@@ -11,7 +11,8 @@ Copy-Item "$root\runtime\*.dll" $bin
 $p="$root\godot\export_presets.cfg"; (Get-Content $p) -replace '^custom_template/release=.*','custom_template/release=""' | Set-Content $p
 function Run([string[]]$a,[string]$name){ $q=Start-Process $Godot -PassThru -NoNewWindow -RedirectStandardOutput "$root\$name.log" -RedirectStandardError "$root\$name.err" -ArgumentList $a; $null=$q.Handle
   if(!$q.WaitForExit(600000)){ $q.Kill(); throw "$name took too long" }; Get-Content "$root\$name.log","$root\$name.err" | Select-Object -Last 25; if($q.ExitCode){ throw "$name ended with $($q.ExitCode)" } }
-Run '--headless','--path',"`"$root\godot`"",'--import' 'import'
+# Godot crashes the first time it runs on a computer, after it has made its settings; the second time it works.
+try { Run '--headless','--path',"`"$root\godot`"",'--import' 'import' } catch { "$_"; Run '--headless','--path',"`"$root\godot`"",'--import' 'import' }
 Run '--headless','--path',"`"$root\godot`"",'--export-release','Windows',"`"$out\Coldwake.exe`"" 'export'
 if(!(Test-Path "$out\Coldwake.exe")){ throw 'nothing was exported' }
 Copy-Item "$bin\*.dll" $out -Force

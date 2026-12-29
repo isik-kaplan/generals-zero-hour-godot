@@ -1299,7 +1299,7 @@ void W3DVolumetricShadow::updateOptimalExtrusionPadding()
 		if (m_shadowLengthScale)
 		{
 			//Find light's distance from origin in xy plane
-			Real lightXYDistance = std::sqrtf(lightPosWorld.X*lightPosWorld.X + lightPosWorld.Y * lightPosWorld.Y);
+			Real lightXYDistance = sqrtf(lightPosWorld.X*lightPosWorld.X + lightPosWorld.Y * lightPosWorld.Y);
 			Real newZ=lightXYDistance*m_shadowLengthScale;
 
 			if (newZ > lightPosWorld.Z)
@@ -2041,9 +2041,9 @@ void W3DVolumetricShadow::Update()
 		//enough to reach the base of the model (presumes base is already touching the ground).
 		// GeneralsX @performance Mr. Meeseeks 26/12/2026 Coarse off-screen cull before expensive getGroundHeight() queries
 		const Real maxAirborneExtent = MAX_SHADOW_LENGTH_EXTRA_AIRBORNE_SCALE_FACTOR * m_robjExtent;
-		if (std::fabsf(pos.X - bcX) > (beX + maxAirborneExtent) ||
-			std::fabsf(pos.Y - bcY) > (beY + maxAirborneExtent) ||
-			std::fabsf(pos.Z - bcZ) > (beZ + maxAirborneExtent))
+		if (fabsf(pos.X - bcX) > (beX + maxAirborneExtent) ||
+			fabsf(pos.Y - bcY) > (beY + maxAirborneExtent) ||
+			fabsf(pos.Z - bcZ) > (beZ + maxAirborneExtent))
 		{
 			if (!volumeShadowCanReachView(*shadowCameraFrustum, m_robj->Get_Bounding_Sphere(), s_frameMinTerrainHeight))
 				return;
@@ -2070,20 +2070,20 @@ void W3DVolumetricShadow::Update()
 			m_cachedGroundFrame = currentFrame;
 			m_hasCachedGroundHeight = TRUE;
 		}
-		if (std::fabsf(pos.Z - groundHeight) >= AIRBORNE_UNIT_GROUND_DELTA)
+		if (fabsf(pos.Z - groundHeight) >= AIRBORNE_UNIT_GROUND_DELTA)
 		{
 			//this unit is above ground, extend shadow volume to reach lowest point on the terrain plus extra bit to make
 			//sure shadow goes under ground.
-			updateVolumes(std::fabsf(pos.Z - s_frameMinTerrainHeight) + SHADOW_EXTRUSION_BUFFER);
+			updateVolumes(fabsf(pos.Z - s_frameMinTerrainHeight) + SHADOW_EXTRUSION_BUFFER);
 		}
 		else
 		{
 			//normal object that is not floating above ground so we don't need to extend the shadow lower than the object's
 			//base since it should be sitting directly at ground level.
 
-			if (std::fabsf(pos.X - bcX) > (beX + m_robjExtent) ||
-				std::fabsf(pos.Y - bcY) > (beY + m_robjExtent) ||
-				std::fabsf(pos.Z - bcZ) > (beZ + m_robjExtent))
+			if (fabsf(pos.X - bcX) > (beX + m_robjExtent) ||
+				fabsf(pos.Y - bcY) > (beY + m_robjExtent) ||
+				fabsf(pos.Z - bcZ) > (beZ + m_robjExtent))
 			{
 				// GeneralsX @feature Olcay Seygan / Ilyas Akin 08/10/2026 Check if shadow volume can reach view frustum
 				if (!volumeShadowCanReachView( *shadowCameraFrustum, m_robj->Get_Bounding_Sphere(), s_frameMinTerrainHeight ))
@@ -2370,7 +2370,7 @@ void W3DVolumetricShadow::updateMeshVolume(Int meshIndex, Int lightIndex, MeshCl
 	{
 		const Vector3 prevRow = getRowXYZ(*prevXForm, rowIndex);
 		const Vector3 currRow = getRowXYZ(objectToWorld, rowIndex);
-		if (std::fabsf(Vector3::Dot_Product(prevRow, currRow)) < cosAngleToCare)
+		if (fabsf(Vector3::Dot_Product(prevRow, currRow)) < cosAngleToCare)
 		{
 			isMeshRotating = true;
 			break;
@@ -2390,7 +2390,7 @@ void W3DVolumetricShadow::updateMeshVolume(Int meshIndex, Int lightIndex, MeshCl
 	if (m_shadowLengthScale)
 	{
 		//Find light's distance from origin in xy plane
-		Real lightXYDistance = std::sqrtf(lightPosWorld.X*lightPosWorld.X + lightPosWorld.Y * lightPosWorld.Y);
+		Real lightXYDistance = sqrtf(lightPosWorld.X*lightPosWorld.X + lightPosWorld.Y * lightPosWorld.Y);
 		Real newZ=lightXYDistance*m_shadowLengthScale;
 
 		if (newZ > lightPosWorld.Z)
@@ -2412,13 +2412,13 @@ void W3DVolumetricShadow::updateMeshVolume(Int meshIndex, Int lightIndex, MeshCl
 		toPrevLight = objectCenter - m_lightPosHistory[ lightIndex ][meshIndex];
 		toPrevLight.Normalize();
 
-		Real cosAngle = std::fabsf(Vector3::Dot_Product(toLight,toPrevLight));
+		Real cosAngle = fabsf(Vector3::Dot_Product(toLight,toPrevLight));
 		if (cosAngle < cosAngleToCare)	//less than 45 degree change
 			isLightMoving =true;
 	}
 	else
 	///@todo: Find a better way to deal with this - use maximum extrusion once!  Also avoid hit for units climbing hills.
-	if (std::fabsf(objectCenter.Z - prevXForm->operator [](2).W) > SHADOW_EXTRUSION_BUFFER)
+	if (fabsf(objectCenter.Z - prevXForm->operator [](2).W) > SHADOW_EXTRUSION_BUFFER)
 		isLightMoving = true;	//treat model rising just like rotation since volume needs update for longer extrusion.
 
 	Vector3 currentMeshPos(0, 0, 0);
@@ -2497,14 +2497,14 @@ void W3DVolumetricShadow::updateMeshVolume(Int meshIndex, Int lightIndex, MeshCl
 		lightRay = Corners[0] - lightPosWorld;	//vector light to corner
 		length= 1.0f/lightRay.Length();
 		lightRay *= length;
-		vectorScaleMax=vectorScale=std::fabsf((Corners[0].Z-floorZ)/lightRay.Z);	//length of vector from top corner to ground.
+		vectorScaleMax=vectorScale=fabsf((Corners[0].Z-floorZ)/lightRay.Z);	//length of vector from top corner to ground.
 		Corners[4]=Corners[0]+lightRay*vectorScale;
 		vectorScaleMax *= length;
 
 		lightRay = Corners[1] - lightPosWorld;	//vector light to corner
 		length= 1.0f/lightRay.Length();
 		lightRay *= length;
-		vectorScaleTemp=std::fabsf((Corners[1].Z-floorZ)/lightRay.Z);	//length of vector from top corner to ground.
+		vectorScaleTemp=fabsf((Corners[1].Z-floorZ)/lightRay.Z);	//length of vector from top corner to ground.
 		Corners[5]=Corners[1]+lightRay*vectorScaleTemp;
 		vectorScaleTemp *= length;
 
@@ -2514,7 +2514,7 @@ void W3DVolumetricShadow::updateMeshVolume(Int meshIndex, Int lightIndex, MeshCl
 		lightRay = Corners[2] - lightPosWorld;	//vector light to corner
 		length= 1.0f/lightRay.Length();
 		lightRay *= length;
-		vectorScale=std::fabsf((Corners[2].Z-floorZ)/lightRay.Z);	//length of vector from top corner to ground.
+		vectorScale=fabsf((Corners[2].Z-floorZ)/lightRay.Z);	//length of vector from top corner to ground.
 		Corners[6]=Corners[2]+lightRay*vectorScale;
 		vectorScale *= length;
 
@@ -2524,7 +2524,7 @@ void W3DVolumetricShadow::updateMeshVolume(Int meshIndex, Int lightIndex, MeshCl
 		lightRay = Corners[3] - lightPosWorld;	//vector light to corner
 		length= 1.0f/lightRay.Length();
 		lightRay *= length;
-		vectorScaleTemp=std::fabsf((Corners[3].Z-floorZ)/lightRay.Z);	//length of vector from top corner to ground.
+		vectorScaleTemp=fabsf((Corners[3].Z-floorZ)/lightRay.Z);	//length of vector from top corner to ground.
 		Corners[7]=Corners[3]+lightRay*vectorScaleTemp;
 		vectorScaleTemp *= length;
 

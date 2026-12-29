@@ -1143,6 +1143,13 @@ AsciiString GameState::realMapPathToPortableMapPath(const AsciiString& in) const
 // ------------------------------------------------------------------------------------------------
 AsciiString GameState::portableMapPathToRealMapPath(const AsciiString& in) const
 {
+	// The name can come from another player. No file has these characters, and "name:stream" is a hidden part of a file.
+	for (const char *c = in.str(); *c; ++c)
+	{
+		if ((UnsignedByte)*c < ' ' || strchr(":*?\"<>|", *c))
+			return AsciiString::TheEmptyString;
+	}
+
 	AsciiString prefix;
 	// The directory where the real map path should be contained in.
 	AsciiString containingBasePath;

@@ -2721,7 +2721,7 @@ void W3DView::rotateCameraTowardPosition(const Coord3D *pLoc, Int milliseconds, 
 	Vector2 dir(pLoc->x-curPos.x, pLoc->y-curPos.y);
 	const Real dirLength = dir.Length();
 	if (dirLength<0.1f) return;
-	Real angle = std::acosf(dir.X/dirLength);
+	Real angle = acosf(dir.X/dirLength);
 	if (dir.Y<0.0f) {
 		angle = -angle;
 	}
@@ -2864,7 +2864,7 @@ void W3DView::cameraModLookToward(Coord3D *pLoc)
 			Vector2 dir(pLoc->x-result.x, pLoc->y-result.y);
 			const Real dirLength = dir.Length();
 			if (dirLength<0.1f) continue;
-			Real angle = std::acosf(dir.X/dirLength);
+			Real angle = acosf(dir.X/dirLength);
 			if (dir.Y<0.0f) {
 				angle = -angle;
 			}
@@ -2945,7 +2945,7 @@ void W3DView::cameraModFinalLookToward(Coord3D *pLoc)
 			Vector2 dir(pLoc->x-result.x, pLoc->y-result.y);
 			const Real dirLength = dir.Length();
 			if (dirLength<0.1f) continue;
-			Real angle = std::acosf(dir.X/dirLength);
+			Real angle = acosf(dir.X/dirLength);
 			if (dir.Y<0.0f) {
 				angle = -angle;
 			}
@@ -3119,7 +3119,7 @@ void W3DView::setupWaypointPath(Bool orient)
 		m_mcwpInfo.waySegLength[i] = dirLength;
 		m_mcwpInfo.totalDistance += m_mcwpInfo.waySegLength[i];
 		if (orient && dirLength >= 0.1f) {
-			angle = std::acosf(dir.X/dirLength);
+			angle = acosf(dir.X/dirLength);
 			if (dir.Y<0.0f) {
 				angle = -angle;
 			}
@@ -3212,7 +3212,7 @@ void W3DView::rotateCameraOneFrame(Real milliseconds)
 		const Real dirLength = dir.Length();
 		if (dirLength>=0.1f)
 		{
-			Real angle = std::acosf(dir.X/dirLength);
+			Real angle = acosf(dir.X/dirLength);
 			if (dir.Y<0.0f) {
 				angle = -angle;
 			}

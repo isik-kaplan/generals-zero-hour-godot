@@ -31,6 +31,7 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include "Common/HostApp.h"
 #include "Common/crc.h"
 #include "Common/GameEngine.h"
 #include "Common/GlobalData.h"
@@ -53,6 +54,7 @@
 #include "GameClient/GameInfoWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetListBox.h"
+#include "GameClient/GadgetStaticText.h"
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/MessageBox.h"
 #include "GameClient/GameWindowTransitions.h"
@@ -397,6 +399,13 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	listboxChatWindow = TheWindowManager->winGetWindowFromId( nullptr, listboxChatWindowID );
 	listboxGames = TheWindowManager->winGetWindowFromId( nullptr, listboxGamesID );
 	staticTextGameInfo = TheWindowManager->winGetWindowFromId( nullptr, staticTextGameInfoID );
+	if (TheHostApp.lobbyAddress) // through the server nobody needs an address; the title has no name of its own
+	{
+		if (buttonDirectConnect) buttonDirectConnect->winHide(TRUE);
+		for (GameWindow *w = parentLanLobby ? parentLanLobby->winGetChild() : nullptr; w; w = w->winGetNext())
+			for (GameWindow *x = w; x; x = x == w ? w->winGetChild() : x->winGetNext())
+				if (BitIsSet(x->winGetStyle(), GWS_STATIC_TEXT) && GadgetStaticTextGetText(x) == TheGameText->fetch("GUI:LANLobby")) GadgetStaticTextSetText(x, UnicodeString(L"ONLINE LOBBY"));
+	}
 	listboxPlayers->winSetTooltipFunc(playerTooltip);
 
 	// Show Menu

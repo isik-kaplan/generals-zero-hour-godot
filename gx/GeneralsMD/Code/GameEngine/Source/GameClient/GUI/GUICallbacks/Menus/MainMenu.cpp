@@ -842,7 +842,7 @@ void MainMenuInit( WindowLayout *layout, void *userData )
 	buttonOnline = TheWindowManager->winGetWindowFromId( parentMainMenu, onlineID );
 #if !defined(SAGE_USE_GAMESPY) && !defined(SAGE_USE_NGMP)
 	if (buttonOnline)
-		buttonOnline->winEnable(FALSE);
+		buttonOnline->winEnable(TheHostApp.goOnline != nullptr);
 #endif
 	buttonNetwork = TheWindowManager->winGetWindowFromId( parentMainMenu, networkID );
 	buttonOptions = TheWindowManager->winGetWindowFromId( parentMainMenu, optionsID );
@@ -1986,7 +1986,7 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 
 				TheShell->push( "Menus/MapSelectMenu.wnd" );
 			}
-			else if( controlID == onlineID )
+			else if( controlID == onlineID && !TheHostApp.goOnline )
 			{
 				if(dontAllowTransitions)
 					break;
@@ -2040,10 +2040,15 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				dropDown = DROPDOWN_NONE;
 
 			}
-			else if( controlID == networkID )
+			else if( controlID == networkID || controlID == onlineID )
 			{
 				if(dontAllowTransitions)
 					break;
+				if (TheHostApp.goOnline && !TheHostApp.goOnline(controlID == onlineID))
+				{
+					MessageBoxOk(UnicodeString(L"Online"), UnicodeString(L"The server does not answer. Is this computer connected to the internet?"), nullptr);
+					break;
+				}
 				dontAllowTransitions = TRUE;
 				buttonPushed = TRUE;
 				dropDownWindows[DROPDOWN_MULTIPLAYER]->winHide(FALSE);

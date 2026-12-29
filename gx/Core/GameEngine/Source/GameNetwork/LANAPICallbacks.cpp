@@ -347,12 +347,12 @@ void LANAPI::OnGameOptions( UnsignedInt playerIP, Int playerSlot, AsciiString op
 
 			if (key == "User")
 			{
-				slot->setLogin(munkee.str()+1);
+				slot->setLogin(munkee.isEmpty() ? "" : munkee.str()+1);
 				return;
 			}
 			else if (key == "Host")
 			{
-				slot->setHost(munkee.str()+1);
+				slot->setHost(munkee.isEmpty() ? "" : munkee.str()+1);
 				return;
 			}
 		}
@@ -371,7 +371,7 @@ void LANAPI::OnGameOptions( UnsignedInt playerIP, Int playerSlot, AsciiString op
 				Bool shouldUnaccept = false;
 				AsciiString key;
 				options.nextToken(&key, "=");
-				Int val = atoi(options.str()+1);
+				Int val = options.isEmpty() ? 0 : atoi(options.str()+1);
 				DEBUG_LOG(("GameOpt request: key=%s, val=%s from player %d", key.str(), options.str(), playerSlot));
 
 				LANGameSlot *slot = m_currentGame->getLANSlot(playerSlot);

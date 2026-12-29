@@ -196,7 +196,7 @@ static void unpack(const Piece &from, uint32 frames, uint32 length, float scale,
 	if (factors[0] == 0)
 	{
 		static const float tens[TENS] = {0.00000001f, 0.0000001f, 0.000001f, 0.00001f, 0.0001f, 0.001f, 0.01f, 0.1f, 1.0f, 10.0f, 100.0f, 1000.0f, 10000.0f, 100000.0f, 1000000.0f, 10000000.0f};
-		for (int i = TENS; i < FACTORS; ++i) { float ratio = (float)(i - TENS); ratio /= (float)(FACTORS - TENS); factors[i] = 1.0f - std::sinf(DEG_TO_RAD(90.0f * ratio)); }
+		for (int i = TENS; i < FACTORS; ++i) { float ratio = (float)(i - TENS); ratio /= (float)(FACTORS - TENS); factors[i] = 1.0f - sinf(DEG_TO_RAD(90.0f * ratio)); }
 		std::copy(tens, tens + TENS, factors);
 	}
 	out.assign((size_t)frames * length, 0);

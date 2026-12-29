@@ -449,7 +449,7 @@ void PolygonClass::Compute_Plane()
 	ay /= (double)NumVerts;
 	az /= (double)NumVerts;
 
-	double len = std::sqrtf((float)(nx*nx + ny*ny + nz*nz));
+	double len = sqrtf((float)(nx*nx + ny*ny + nz*nz));
 	nx /= len;
 	ny /= len;
 	nz /= len;

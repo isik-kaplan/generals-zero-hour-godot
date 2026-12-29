@@ -36,6 +36,7 @@
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/VictoryConditions.h"
 #include "GameNetwork/SimulationRules.h"
+#include "GameNetwork/FileTransfer.h"
 #include "GameNetwork/GameInfo.h"
 #include "GameNetwork/LANAPICallbacks.h"
 #include "GameNetwork/LANGameInfo.h"
@@ -483,7 +484,7 @@ private:
 			else if (o.data[0] == lockstep::kOtherBuild && o.data[1] < MAX_SLOTS)
 			{
 				UnicodeString text; text.format(L"%ls has a different version of the game and cannot take part.", m_names[o.data[1]].str());
-				fprintf(stderr, "ZHE seat %d has another build\n", o.data[1]); TheInGameUI->message(text);
+				fprintf(stderr, "ZHE seat %d has another build\n", o.data[1]); TheInGameUI->messageNoFormat(text);
 			}
 			else if (o.data[0] == lockstep::kDesync)
 			{
@@ -534,7 +535,7 @@ private:
 		while (r.ok && r.at + 1 < r.b.size() && text.getLength() < 200) text.concat((WideChar)r.get(2));
 		line.format(L"[%ls] %ls", m_names[from].str(), text.str());
 		const Player *player = m_started ? ThePlayerList->getPlayerFromSlotIndex(from) : nullptr;
-		if (!player) { TheInGameUI->message(line); return; }
+		if (!player) { TheInGameUI->messageNoFormat(line); return; }
 		const Bool sees = !ThePlayerList->getLocalPlayer()->isPlayerActive() || player->isPlayerActive();
 		if (!(mask >> m_local & 1) || !sees || (TheGameInfo && TheGameInfo->getConstSlot(from)->isMuted())) return;
 		RGBColor color; color.setFromInt(player->getPlayerColor());
@@ -610,8 +611,14 @@ private:
 		if (!r.ok || from != 0 || from == m_local || size == 0 || size > kMaxFile || (!m_files.count(id) && m_files.size() >= kMaxFiles)) return; // only the host sends maps
 		AsciiString portable;
 		for (; r.at < r.b.size(); ++r.at) portable.concat((char)r.b[r.at]);
-		// Refuses names that point outside the map folder.
-		const AsciiString path = TheGameState->portableMapPathToRealMapPath(portable);
+		// Only which of the files of this match's map it is comes from the host, never the place.
+		AsciiString path;
+		if (TheGameInfo)
+		{
+			const AsciiString map = TheGameInfo->getMap(), leaf = TheGameState->getMapLeafName(portable);
+			for (const AsciiString &file : {map, GetPreviewFromMap(map), GetINIFromMap(map), GetStrFileFromMap(map), GetSoloINIFromMap(map), GetAssetUsageFromMap(map), GetReadmeFromMap(map)})
+				if (TheGameState->getMapLeafName(file).compareNoCase(leaf) == 0) path = file;
+		}
 		Transfer &t = m_files[id];
 		if (mask >> m_local & 1) m_link->fetch(id, size);
 		t = Transfer(); t.path = path; t.from = from; t.size = size; t.mask = mask;
@@ -619,7 +626,7 @@ private:
 	}
 	void save(uint16_t id, const Transfer &t, const Bytes &data)
 	{
-		if (t.path.isEmpty() || !hasValidTransferFileExtension(t.path) || !hasValidTransferFileContent(t.path, data.data(), t.size)) { fprintf(stderr, "ZHE a file from the host was refused\n"); return; }
+		if (!t.path.startsWithNoCase(getReceivedMapDir().str()) || !hasValidTransferFileExtension(t.path) || !hasValidTransferFileContent(t.path, data.data(), t.size)) { fprintf(stderr, "ZHE a file from the host was refused\n"); return; }
 		File *file = TheFileSystem->openFile(t.path.str(), File::CREATE | File::BINARY | File::WRITE);
 		if (!file) return;
 		file->write(data.data(), (Int)t.size);
@@ -772,4 +779,15 @@ bool zheUseServer(const std::string &server, const std::string &room)
 	TheHostApp.lobbySend = [](unsigned to, const unsigned char *data, unsigned size) { s_server->send(to, data, size); };
 	TheHostApp.lobbyReceive = [](unsigned &from, unsigned char *data, unsigned size) { uint32_t sender = 0; const int n = s_server->receive(sender, data, size); from = sender; return n; };
 	return true;
+}
+
+bool zheGoOnline(bool online)
+{
+	s_server.reset(); TheHostApp.lobbyAddress = 0;
+	if (!online) return true;
+	const char *other = getenv("ZHE_ONLINE"); // for tests
+	if (!zheUseServer(other ? other : "coldwake.personal.isik-kaplan.com:8089", "everybody")) return false;
+	for (int i = 0; i < 60; ++i) { if (s_server->here()) return true; std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+	s_server.reset(); TheHostApp.lobbyAddress = 0;
+	return false;
 }

@@ -4,7 +4,7 @@ set -eo pipefail
 R=$PWD; G=$1; mkdir -p dist godot/bin
 if [ "$(uname)" = Darwin ]; then
   cp gx/build/macos-vulkan/Godot/libzhe_godot.dylib godot/bin/
-  # The editor sometimes crashes after its first look at a project; the second one finds the work done.
+  # Godot crashes the first time it runs on a computer, after it has made its settings; the second time it works.
   "$G" --headless --path godot --import || "$G" --headless --path godot --import; "$G" --headless --path godot --export-release macOS "$R/dist/Coldwake.app"
   A=dist/Coldwake.app; L=$(find $A -name 'libzhe_godot*' -type f | head -1); [ -n "$L" ] || { echo "the library is not in the app"; exit 1; }
   D=$(dirname "$L")
@@ -25,7 +25,7 @@ if [ "$(uname)" = Darwin ]; then
   ditto -c -k --keepParent $A dist/Coldwake-macos.zip
 else
   O=dist/Coldwake; mkdir -p $O; cp gx/build/linux64-deploy/Godot/libzhe_godot.so godot/bin/
-  # The editor sometimes crashes after its first look at a project; the second one finds the work done.
+  # Godot crashes the first time it runs on a computer, after it has made its settings; the second time it works.
   "$G" --headless --path godot --import || "$G" --headless --path godot --import; "$G" --headless --path godot --export-release Linux "$R/$O/Coldwake.x86_64"
   [ -f $O/libzhe_godot.so ] || cp godot/bin/libzhe_godot.so $O/
   # What was built here goes along; the system's own libraries do not.

@@ -1104,8 +1104,8 @@ void RingMeshClass::Generate(float radius, int slices)
 
 	for (index = 0; index < Vertex_ct; index += 2) {
 
-		float x_pos = -std::sinf (angle);
-		float y_pos = std::cosf (angle);
+		float x_pos = -sinf (angle);
+		float y_pos = cosf (angle);
 
 		//
 		//	Place the inner index

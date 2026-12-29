@@ -449,6 +449,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	s_agreed = o.agreed;
 	TheHostApp.createNetwork = zheCreateNetwork;
 	if (!o.server.empty() && !zheUseServer(o.server, o.room)) fprintf(stderr, "ZHE the server %s was not found, using the local network\n", o.server.c_str());
+	if (o.server.empty()) TheHostApp.goOnline = zheGoOnline;
 	s_fps = s_wantedFps = o.fps;
 	TheHostApp.runsUi = true;
 	const char *steps = getenv("ZHE_STEPS");

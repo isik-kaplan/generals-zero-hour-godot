@@ -148,4 +148,5 @@ Bool isOfficialMap( AsciiString mapName );
 Bool parseMapPreviewChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 void findDrawPositions( Int startX, Int startY, Int width, Int height, Region3D extent,
 															 ICoord2D *ul, ICoord2D *lr );
+AsciiString getReceivedMapDir();	///< where the maps of other players go, ends with a separator
 Bool WouldMapTransfer( const AsciiString& mapName );

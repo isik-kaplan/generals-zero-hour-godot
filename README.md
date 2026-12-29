@@ -10,7 +10,7 @@ Licence: GPL version 3 with EA's additional terms, see [gx/LICENSE.md](gx/LICENS
 |---|---|
 | `gx` | the game's rules and the connection to Godot (`gx/Godot`) |
 | `godot` | what draws the game and takes the input |
-| `net` | matches between computers, and an optional small server |
+| `net` | matches between computers, and the server for matches over the internet |
 | `next` | the version in which EA's code is replaced piece by piece; not finished |
 | `ci`, `.github` | the build on GitHub |
 | `test-*`, `check-*` | tests; most need the game's files |
@@ -21,6 +21,18 @@ Licence: GPL version 3 with EA's additional terms, see [gx/LICENSE.md](gx/LICENS
 The newest builds for Windows, macOS (Apple silicon, 15 or newer) and Linux (x86-64) are under [Releases](https://github.com/isik-kaplan/generals-zero-hour-godot/releases). Unzip it outside the game's folder and start Coldwake. It finds a Steam or EA installation by itself, or asks for the folder. Windows and macOS warn about an unknown program, because the builds are not signed; on macOS allow it under System Settings, Privacy & Security. The Linux build is new and has not been played yet. Everybody in a match needs the same build.
 
 It is young: expect faults, and please report what you see.
+
+## Play online
+
+MULTIPLAYER, ONLINE: everybody with the same build meets in one lobby. The matches go through a small server, so nobody has to open a port. NETWORK is for the home network, or for friends in one VPN. Play custom maps only with people you trust for now.
+
+For a server of your own, run `docker compose up -d` in `net` and open UDP port 8089. The players then put this into `server.cfg` in the game's save folder, and use NETWORK:
+
+```
+[server]
+address="your.server:8089"
+room="a name for your group"
+```
 
 ## Build
 

@@ -975,8 +975,8 @@ void PointGroupClass::Update_Arrays(
 					if (!Billboard) {
 						// If we're not billboarding, then the coordinate we have is in screen space.
 						const float angle = (float)point_orientation[i] / 255.0f * 2 * WWMATH_PI;
-						const float c = std::cosf(angle);
-						const float s = std::sinf(angle);
+						const float c = cosf(angle);
+						const float s = sinf(angle);
 
 						Vector2 orientedVecX(1.0f, 0.0f);
 						Vector2 orientedVecY(0.0f, 1.0f);

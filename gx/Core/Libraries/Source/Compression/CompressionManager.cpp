@@ -287,39 +287,14 @@ Int CompressionManager::decompressData( void *srcVoid, Int srcLen, void *destVoi
 
 	CompressionType compType = getCompressionType(src, srcLen);
 
-	if (compType == COMPRESSION_BTREE)
-	{
-		Int slen = srcLen - 8;
-		Int ret = BTREE_decode(dest, src+8, &slen);
-		if (ret)
-			return ret;
-		else
-			return 0;
-	}
-	if (compType == COMPRESSION_HUFF)
-	{
-		Int slen = srcLen - 8;
-		Int ret = HUFF_decode(dest, src+8, &slen);
-		if (ret)
-			return ret;
-		else
-			return 0;
-	}
+	// BTREE, HUFF and NOX are refused: their unpackers write past dest when the data is damaged, and a map
+	// may come from a stranger. No file of the game uses them, and the game itself packs with REFPACK.
 	if (compType == COMPRESSION_REFPACK)
 	{
 		Int slen = srcLen - 8;
 		Int ret = REF_decode_bounded(dest, destLen, src+8, slen, &slen);
 		if (ret)
 			return ret;
-		else
-			return 0;
-	}
-
-	if (compType == COMPRESSION_NOXLZH)
-	{
-		Bool ret = DecompressMemory(src+8, srcLen-8, dest, destLen);
-		if (ret)
-			return destLen;
 		else
 			return 0;
 	}

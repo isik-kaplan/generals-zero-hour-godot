@@ -37,6 +37,8 @@ func _ready() -> void:
 				app.app.input(3, 0, 0, int(value), true, false)
 				await get_tree().create_timer(0.1).timeout
 				app.app.input(3, 0, 0, int(value), false, false)
+			"down", "up":
+				app.app.input(3, 0, 0, int(value), name == "down", false)
 			"text":
 				for c in value:
 					app.app.input(4, 0, 0, c.unicode_at(0), true, false)

@@ -157,6 +157,8 @@ wchar_t *GetWindowsWideCharAsWchar( WideCharWindows *src );
 #pragma pack(push, 1)
 struct LANMessage
 {
+	LANMessage() { memset((void *)this, 0, sizeof(*this)); } // unused places are sent too: no old memory may leave with them
+
 	enum Type				          ///< What kind of message are we?
 	{
 		// Locating everybody

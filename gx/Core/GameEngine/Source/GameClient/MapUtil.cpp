@@ -771,6 +771,13 @@ Bool MapCache::addMap(
 
 	Bool exists = false;
 	AsciiString nameLookupTag = worldDict.getAsciiString(TheKey_mapName, &exists);
+	// It is written to MapCache.ini: one that spans lines would put text of the map's maker into that file.
+	for (const char *c = nameLookupTag.str(); *c; ++c) {
+		if ((UnsignedByte)*c < ' ') {
+			nameLookupTag.clear();
+			break;
+		}
+	}
 	md.m_nameLookupTag = nameLookupTag;
 
 	if (!exists || nameLookupTag.isEmpty())
@@ -835,6 +842,15 @@ Bool MapCache::addMap(
 MapCache *TheMapCache = nullptr;
 
 // PUBLIC FUNCTIONS //////////////////////////////////////////////////////////////////////////////
+
+AsciiString getReceivedMapDir()
+{
+	AsciiString dir = TheMapCache->getUserMapDir();
+	FileSystem::ensureTrailingPathSeparatorInPath(dir);
+	dir.concat("Received");
+	FileSystem::ensureTrailingPathSeparatorInPath(dir);
+	return dir;
+}
 
 Bool WouldMapTransfer( const AsciiString& mapName )
 {

@@ -106,7 +106,7 @@ public:
 	/// Enumerate the directed links from a waypoint using this,a nd getLink.
 	Int getNumLinks() const {return m_numLinks; }
 	/// Get the n'th directed link.  (May be nullptr).
-	Waypoint *getLink(Int ndx) const {if (ndx>=0 && ndx <= MAX_LINKS) return m_links[ndx]; return nullptr; }
+	Waypoint *getLink(Int ndx) const {if (ndx>=0 && ndx < MAX_LINKS) return m_links[ndx]; return nullptr; }
 	/// Get the waypoint's name.
 	AsciiString getName() const {return m_name; }
 	/// Get the integer id.

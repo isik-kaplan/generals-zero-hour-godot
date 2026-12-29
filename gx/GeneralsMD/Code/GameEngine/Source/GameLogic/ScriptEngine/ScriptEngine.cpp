@@ -6202,7 +6202,7 @@ Bool ScriptEngine::evaluateCounter( Condition *pCondition )
 	DEBUG_ASSERTCRASH(pCondition->getNumParameters() >= 3, ("Not enough parameters."));
 	DEBUG_ASSERTCRASH(pCondition->getConditionType() == Condition::COUNTER, ("Wrong condition."));
 	Int counterNdx = pCondition->getParameter(0)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pCondition->getParameter(0)->getString());
 		pCondition->getParameter(0)->friend_setInt(counterNdx);
 	}
@@ -6225,7 +6225,7 @@ void ScriptEngine::setCounter( ScriptAction *pAction )
 {
 	DEBUG_ASSERTCRASH(pAction->getNumParameters() >= 2, ("Not enough parameters."));
 	Int counterNdx = pAction->getParameter(0)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pAction->getParameter(0)->getString());
 		pAction->getParameter(0)->friend_setInt(counterNdx);
 	}
@@ -6294,7 +6294,7 @@ void ScriptEngine::addCounter( ScriptAction *pAction )
 	DEBUG_ASSERTCRASH(pAction->getNumParameters() >= 2, ("Not enough parameters."));
 	Int value = pAction->getParameter(0)->getInt();
 	Int counterNdx = pAction->getParameter(1)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pAction->getParameter(1)->getString());
 		pAction->getParameter(1)->friend_setInt(counterNdx);
 	}
@@ -6309,7 +6309,7 @@ void ScriptEngine::subCounter( ScriptAction *pAction )
 	DEBUG_ASSERTCRASH(pAction->getNumParameters() >= 2, ("Not enough parameters."));
 	Int value = pAction->getParameter(0)->getInt();
 	Int counterNdx = pAction->getParameter(1)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pAction->getParameter(1)->getString());
 		pAction->getParameter(1)->friend_setInt(counterNdx);
 	}
@@ -6324,7 +6324,7 @@ Bool ScriptEngine::evaluateFlag( Condition *pCondition )
 	DEBUG_ASSERTCRASH(pCondition->getNumParameters() >= 2, ("Not enough parameters."));
 	DEBUG_ASSERTCRASH(pCondition->getConditionType() == Condition::FLAG, ("Wrong condition."));
 	Int flagNdx = pCondition->getParameter(0)->getInt();
-	if (flagNdx == 0) {
+	if (flagNdx <= 0 || flagNdx >= m_numFlags) {	// 0 is not assigned yet; the map file can hold any other number
 		flagNdx = allocateFlag(pCondition->getParameter(0)->getString());
 		pCondition->getParameter(0)->friend_setInt(flagNdx);
 	}
@@ -6352,7 +6352,7 @@ void ScriptEngine::setFlag( ScriptAction *pAction )
 {
 	DEBUG_ASSERTCRASH(pAction->getNumParameters() >= 2, ("Not enough parameters."));
 	Int flagNdx = pAction->getParameter(0)->getInt();
-	if (flagNdx == 0) {
+	if (flagNdx <= 0 || flagNdx >= m_numFlags) {	// 0 is not assigned yet; the map file can hold any other number
 		flagNdx = allocateFlag(pAction->getParameter(0)->getString());
 		pAction->getParameter(0)->friend_setInt(flagNdx);
 	}
@@ -6581,7 +6581,7 @@ Bool ScriptEngine::evaluateTimer( Condition *pCondition )
 	DEBUG_ASSERTCRASH(pCondition->getNumParameters() >= 1, ("Not enough parameters."));
 	DEBUG_ASSERTCRASH(pCondition->getConditionType() == Condition::TIMER_EXPIRED, ("Wrong condition."));
 	Int counterNdx = pCondition->getParameter(0)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pCondition->getParameter(0)->getString());
 		pCondition->getParameter(0)->friend_setInt(counterNdx);
 	}
@@ -6600,7 +6600,7 @@ void ScriptEngine::setTimer( ScriptAction *pAction, Bool millisecondTimer, Bool 
 {
 	DEBUG_ASSERTCRASH(pAction->getNumParameters() >= 2, ("Not enough parameters."));
 	Int counterNdx = pAction->getParameter(0)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pAction->getParameter(0)->getString());
 		pAction->getParameter(0)->friend_setInt(counterNdx);
 	}
@@ -6629,7 +6629,7 @@ void ScriptEngine::pauseTimer( ScriptAction *pAction )
 {
 	DEBUG_ASSERTCRASH(pAction->getNumParameters() >= 1, ("Not enough parameters."));
 	Int counterNdx = pAction->getParameter(0)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pAction->getParameter(0)->getString());
 		pAction->getParameter(0)->friend_setInt(counterNdx);
 	}
@@ -6643,7 +6643,7 @@ void ScriptEngine::restartTimer( ScriptAction *pAction )
 {
 	DEBUG_ASSERTCRASH(pAction->getNumParameters() >= 1, ("Not enough parameters."));
 	Int counterNdx = pAction->getParameter(0)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pAction->getParameter(0)->getString());
 		pAction->getParameter(0)->friend_setInt(counterNdx);
 	}
@@ -6659,7 +6659,7 @@ void ScriptEngine::adjustTimer( ScriptAction *pAction, Bool millisecondTimer, Bo
 {
 	DEBUG_ASSERTCRASH(pAction->getNumParameters() >= 2, ("Not enough parameters."));
 	Int counterNdx = pAction->getParameter(1)->getInt();
-	if (counterNdx == 0) {
+	if (counterNdx <= 0 || counterNdx >= m_numCounters) {	// 0 is not assigned yet; the map file can hold any other number
 		counterNdx = allocateCounter(pAction->getParameter(1)->getString());
 		pAction->getParameter(1)->friend_setInt(counterNdx);
 	}

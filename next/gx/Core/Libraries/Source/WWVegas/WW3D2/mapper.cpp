@@ -290,8 +290,8 @@ void RotateTextureMapperClass::Calculate_Texture_Matrix(Matrix4x4 &tex_matrix)
 
 	// Set up the rotation matrix
 	float c,s;
-	c=std::cosf(CurrentAngle);
-	s=std::sinf(CurrentAngle);
+	c=cosf(CurrentAngle);
+	s=sinf(CurrentAngle);
 	tex_matrix.Make_Identity();
 
 	// subtract center

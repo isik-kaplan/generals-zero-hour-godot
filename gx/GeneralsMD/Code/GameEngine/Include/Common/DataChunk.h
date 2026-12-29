@@ -181,6 +181,7 @@ protected:
 	void clearChunkStack();										// clear the stack
 
 	void decrementDataLeft( int size );							// update data left in chunk(s)
+	void readExact( void *ptr, Int len );						// read all of it or throw ERROR_CORRUPT_FILE_FORMAT
 
 public:
 	void *m_currentObject;														// user parse routines can use this to allow one chunk

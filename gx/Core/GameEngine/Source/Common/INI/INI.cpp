@@ -839,7 +839,7 @@ AsciiString INI::getNextQuotedAsciiString()
 				}
 				else
 				{	Int buflen=strlen(buff);
-					if (buff[buflen-1]=='\"')
+					if (buflen > 0 && buff[buflen-1]=='\"')
 						buff[buflen-1]='\0';
 				}
 			}

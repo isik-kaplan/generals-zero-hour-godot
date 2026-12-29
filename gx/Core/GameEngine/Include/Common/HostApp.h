@@ -17,6 +17,7 @@ struct HostApp
 	unsigned lobbyAddress = 0;
 	void (*lobbySend)(unsigned to, const unsigned char *data, unsigned size) = nullptr;
 	int (*lobbyReceive)(unsigned &from, unsigned char *data, unsigned size) = nullptr;
+	bool (*goOnline)(bool online) = nullptr; // the menu's buttons: play through the public server, or in the local network. False: it cannot be reached
 	bool originalArchivesOnly = false; // from the archives of mods only the look is used, see isLookFile
 	std::string skippedArchives; // names of archives that are not used at all, in small letters, each between two line ends
 	bool draws = false;

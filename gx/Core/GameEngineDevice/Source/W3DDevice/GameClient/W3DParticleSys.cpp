@@ -408,9 +408,9 @@ void W3DParticleSystemManager::doParticles(RenderInfoClass &rinfo)
 			const Coord3D *pos = p->getPosition();
 			const Real psize = p->getSize();
 			if (p != firstVisible &&
-				(std::fabsf(pos->x - bcX) > (beX + psize) ||
-				 std::fabsf(pos->y - bcY) > (beY + psize) ||
-				 std::fabsf(pos->z - bcZ) > (beZ + psize)))
+				(fabsf(pos->x - bcX) > (beX + psize) ||
+				 fabsf(pos->y - bcY) > (beY + psize) ||
+				 fabsf(pos->z - bcZ) > (beZ + psize)))
 			{
 				continue;
 			}

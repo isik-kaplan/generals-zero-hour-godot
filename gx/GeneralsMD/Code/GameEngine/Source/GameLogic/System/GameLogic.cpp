@@ -1119,6 +1119,8 @@ static void populateRandomStartPosition( GameInfo *game )
 				}
 
 				DEBUG_ASSERTCRASH(farthestIndex >= 0, ("Couldn't find a farthest spot!"));
+				if (farthestIndex < 0)
+					farthestIndex = 0; // more players than places on the map: a host can force that
 				slot->setStartPos(farthestIndex);
 				taken[farthestIndex] = TRUE;
 				if( team > -1 )

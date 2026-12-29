@@ -674,7 +674,7 @@ void ParticleEmitterClass::Initialize_Particle(NewParticleStruct * newpart,
 		Vector3 outwards;
 		float pos_l2 = rand_pos.Length2();
 		if (pos_l2) {
-			outwards = rand_pos * (OutwardVel * (1.0f / std::sqrtf(pos_l2)));
+			outwards = rand_pos * (OutwardVel * (1.0f / sqrtf(pos_l2)));
 		} else {
 			outwards.X = OutwardVel;
 			outwards.Y = 0.0f;

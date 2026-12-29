@@ -2044,7 +2044,7 @@ void WaterRenderObjClass::renderWaterMesh()
 	diffuse |= alpha<<24;
 
 	//I pulled some of these constants out of the loops for speed:
-	Real uvCosScale = 0.02f * std::cosf(3.0f * m_riverVOrigin);
+	Real uvCosScale = 0.02f * cosf(3.0f * m_riverVOrigin);
 	Real sinOffset=25*m_riverVOrigin;
 	Real originScale=m_riverVOrigin/vScale;
 	Real bumpSizeDiv=cellSizeY/BUMP_SIZE;

@@ -519,6 +519,9 @@ WorldHeightMap::WorldHeightMap(ChunkInputStream *pStrm, Bool logicalDataOnly):
 
 		throw(ERROR_CORRUPT_FILE_FORMAT);
 	}
+	if (m_data == nullptr || (!logicalDataOnly && m_tileNdxes == nullptr)) {
+		throw(ERROR_CORRUPT_FILE_FORMAT);
+	}
 	// patch bad maps.
 	if (!logicalDataOnly) {
 		for(i=0; i<m_dataSize; i++) {
@@ -755,7 +758,7 @@ Bool WorldHeightMap::ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo
 	*MapObject::getWorldDict() = d;
 	Bool exists;
 	Int theWeather = MapObject::getWorldDict()->getInt(TheKey_weather, &exists);
-	if (exists) {
+	if (exists && theWeather >= 0 && theWeather < WEATHER_COUNT) {	// an index of tables
 		TheWritableGlobalData->m_weather = (Weather) theWeather;
 	}
 	return true;
@@ -770,7 +773,11 @@ Bool WorldHeightMap::ParseWorldDictDataChunk(DataChunkInput &file, DataChunkInfo
 */
 Bool WorldHeightMap::ParseLightingDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
-		TheWritableGlobalData->m_timeOfDay = (TimeOfDay)file.readInt();
+		const Int timeOfDay = file.readInt();
+		if (timeOfDay < TIME_OF_DAY_FIRST || timeOfDay >= TIME_OF_DAY_COUNT) {	// an index of tables
+			throw ERROR_CORRUPT_FILE_FORMAT;
+		}
+		TheWritableGlobalData->m_timeOfDay = (TimeOfDay)timeOfDay;
 		Int i;
 		GlobalData::TerrainLighting	initLightValues	= { { 0,0,0},{0,0,0},{0,0,-1.0f}};
 
@@ -916,6 +923,9 @@ Bool WorldHeightMap::ParseHeightMapDataChunk(DataChunkInput &file, DataChunkInfo
 */
 Bool WorldHeightMap::ParseHeightMapData(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
+	if (m_data != nullptr) {	// a second one would change the size below what is already read
+		throw ERROR_CORRUPT_FILE_FORMAT;
+	}
 	m_width = file.readInt();
 	m_height = file.readInt();
 	if (info->version >= K_HEIGHT_MAP_VERSION_3) {
@@ -930,6 +940,9 @@ Bool WorldHeightMap::ParseHeightMapData(DataChunkInput &file, DataChunkInfo *inf
 
 	if (info->version >= K_HEIGHT_MAP_VERSION_4) {
 		Int numBorders = file.readInt();
+		if (numBorders < 0 || (UnsignedInt)numBorders > file.getChunkDataSizeLeft() / (2 * sizeof(Int))) {
+			throw ERROR_CORRUPT_FILE_FORMAT;
+		}
 		m_boundaries.resize(numBorders);
 		for (int i = 0; i < numBorders; ++i) {
 			m_boundaries[i].x = file.readInt();
@@ -997,6 +1010,9 @@ Bool WorldHeightMap::ParseSizeOnlyInChunk(DataChunkInput &file, DataChunkInfo *i
 */
 Bool WorldHeightMap::ParseSizeOnly(DataChunkInput &file, DataChunkInfo *info, void *userData)
 {
+	if (m_data != nullptr) {	// a second one would change the size below what is already read
+		throw ERROR_CORRUPT_FILE_FORMAT;
+	}
 	m_width = file.readInt();
 	m_height = file.readInt();
 	if (info->version >= K_HEIGHT_MAP_VERSION_3) {
@@ -1011,6 +1027,9 @@ Bool WorldHeightMap::ParseSizeOnly(DataChunkInput &file, DataChunkInfo *info, vo
 
 	if (info->version >= K_HEIGHT_MAP_VERSION_4) {
 		Int numBorders = file.readInt();
+		if (numBorders < 0 || (UnsignedInt)numBorders > file.getChunkDataSizeLeft() / (2 * sizeof(Int))) {
+			throw ERROR_CORRUPT_FILE_FORMAT;
+		}
 		m_boundaries.resize(numBorders);
 		for (int i = 0; i < numBorders; ++i) {
 			m_boundaries[i].x = file.readInt();
@@ -1056,6 +1075,15 @@ Bool WorldHeightMap::ParseBlendTileDataChunk(DataChunkInput &file, DataChunkInfo
 {
 	WorldHeightMap *pThis = (WorldHeightMap *)userData;
 	return pThis->ParseBlendTileData(file, info, userData);
+}
+
+/** The numbers of a texture class come from the map file and are used as indexes of the tile arrays. */
+static void checkTexClass(const TXTextureClass &c)
+{
+	if (c.firstTile < 0 || c.firstTile > NUM_SOURCE_TILES || c.numTiles < 0 || c.numTiles > NUM_SOURCE_TILES - c.firstTile ||
+		c.width < 1 || c.width > 32 || c.width * c.width > NUM_SOURCE_TILES - c.firstTile) {
+		throw ERROR_CORRUPT_FILE_FORMAT;
+	}
 }
 
 /** Function to read in the tiles for a texture class. */
@@ -1112,7 +1140,7 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 {
 	int i, j;
 	Int len = file.readInt();
-	if (m_dataSize != len) {
+	if (m_dataSize != len || m_data == nullptr || m_tileNdxes != nullptr) {
 		throw ERROR_CORRUPT_FILE_FORMAT	;
 	}
 	m_tileNdxes = MSGNEW("WorldHeightMap_ParseBlendTileData") Short[m_dataSize];
@@ -1213,9 +1241,17 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 	} else {
 		m_numCliffInfo = 1;	// cliffInfo[0] is the default info.
 	}
+	// These count entries of the fixed arrays below. There are maps of players with -1 cliffs, which means none.
+	if (m_numBitmapTiles < 0 || m_numBitmapTiles > NUM_SOURCE_TILES || m_numBlendedTiles < 0 || m_numBlendedTiles > NUM_BLEND_TILES ||
+		m_numCliffInfo > NUM_CLIFF_INFO) {
+		throw ERROR_CORRUPT_FILE_FORMAT;
+	}
 // --> file loading here
 	m_numTextureClasses	= file.readInt();
 	DEBUG_ASSERTCRASH(m_numTextureClasses>0 && m_numTextureClasses<200, ("Unlikely m_numTextureClasses."));
+	if (m_numTextureClasses < 0 || m_numTextureClasses > NUM_TEXTURE_CLASSES) {
+		throw ERROR_CORRUPT_FILE_FORMAT;
+	}
 	for (i=0; i<m_numTextureClasses; i++) {
 		m_textureClasses[i].globalTextureClass = -1;
 		m_textureClasses[i].firstTile = file.readInt();
@@ -1227,6 +1263,7 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 	/*	Int legacy = */ file.readInt();
 
 		m_textureClasses[i].name = file.readAsciiString();
+		checkTexClass(m_textureClasses[i]);
 		readTexClass(&m_textureClasses[i], m_sourceTiles);
 	}
 	m_numEdgeTextureClasses = 0;
@@ -1234,12 +1271,16 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 	if (info->version >= K_BLEND_TILE_VERSION_4) {
 		m_numEdgeTiles	= file.readInt();
 		m_numEdgeTextureClasses	= file.readInt();
+		if (m_numEdgeTextureClasses < 0 || m_numEdgeTextureClasses > NUM_TEXTURE_CLASSES) {
+			throw ERROR_CORRUPT_FILE_FORMAT;
+		}
 		for (i=0; i<m_numEdgeTextureClasses; i++) {
 			m_edgeTextureClasses[i].globalTextureClass = -1;
 			m_edgeTextureClasses[i].firstTile = file.readInt();
 			m_edgeTextureClasses[i].numTiles = file.readInt();
 			m_edgeTextureClasses[i].width = file.readInt();
 			m_edgeTextureClasses[i].name = file.readAsciiString();
+			checkTexClass(m_edgeTextureClasses[i]);
 			readTexClass(&m_edgeTextureClasses[i], m_edgeTiles);
 		}
 	}
@@ -1782,7 +1823,7 @@ Int WorldHeightMap::updateTileTexturePositions(Int *edgeHeight)
 void WorldHeightMap::getUVForNdx(Int tileNdx, float *minU, float *minV, float *maxU, float*maxV)
 {
 	Short baseNdx = tileNdx>>2;
-	if (m_sourceTiles[baseNdx] == nullptr) {
+	if (getSourceTile(baseNdx) == nullptr) {
 		// Missing texture.
 		*minU = *minV = *maxU = *maxV = 0.0f;
 		return;
@@ -2725,9 +2766,7 @@ Bool  WorldHeightMap::getRawTileData(Short tileNdx, Int width,
 																				 UnsignedByte *buffer, Int bufLen)
 {
 	TileData *pSrc = nullptr;
-	if (tileNdx/4 < NUM_SOURCE_TILES) {
-		pSrc = m_sourceTiles[tileNdx/4];
-	}
+	pSrc = getSourceTile(tileNdx/4);
 	if (bufLen < (width*width*TILE_BYTES_PER_PIXEL)) {
 		return(false);
 	}

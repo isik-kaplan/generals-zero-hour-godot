@@ -17,6 +17,7 @@ void zheWatchStep(); // for tests (zhe_lab.cpp)
 bool zheStillHosting();
 void zheOfferReturn(); // for every picture: offers the way back into a match that was interrupted by the program's end
 bool zheUseServer(const std::string &server, const std::string &room); // before the engine starts; false when the name cannot be looked up
+bool zheGoOnline(bool online); // the public server for everybody, or back to the local network
 bool zheStartAgreedMatch(const std::string &map, int seat, int people, int computers, int seed, int loss);
 
 // Input may be given from any thread. Positions are in the pixels of the size above.

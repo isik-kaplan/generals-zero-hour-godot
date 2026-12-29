@@ -2180,7 +2180,7 @@ bool GameLogic::onPlaceBeacon(MAYBE_UNUSED GameMessage *msg)
 			// tell the user
 			UnicodeString s;
 			s.format(TheGameText->fetch("GUI:BeaconPlaced"), msgPlayer->getPlayerDisplayName().str());
-			TheInGameUI->message( s );
+			TheInGameUI->messageNoFormat( s ); // holds the name of a player, which is no format
 
 			// play a sound
 			static AudioEventRTS aSound("BeaconPlaced");

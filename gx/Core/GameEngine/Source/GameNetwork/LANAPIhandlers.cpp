@@ -48,26 +48,26 @@
 
 void CopyWcharToWindowsWideChar( WideCharWindows *dest, const WideChar *src, UnsignedInt len )
 {
-	for (UnsignedInt i = 0; i < len; ++i)
+	// What lies behind the end of the text in memory must not be sent to others.
+	UnsignedInt i = 0;
+	for (; i < len && src[i]; ++i)
 	{
 		dest[i] = src[i];
 	}
-	dest[len] = 0;
+	for (; i <= len; ++i)
+	{
+		dest[i] = 0;
+	}
 }
 
 wchar_t *GetWindowsWideCharAsWchar( WideCharWindows *src )
 {
-	static wchar_t buf[MAX_COMPUTERNAME_LENGTH];
+	static wchar_t buf[256]; // more than the longest text of a message, a line of chat
 	// Get the length of the string
 	UnsignedInt len = 0;
-	while (src[len] != 0)
+	while (src[len] != 0 && len < ARRAY_SIZE(buf) - 1)
 	{
 		++len;
-	}
-
-	if (len > MAX_COMPUTERNAME_LENGTH)
-	{
-		return NULL; // too long
 	}
 
 	// Copy the string
@@ -193,6 +193,7 @@ void LANAPI::handleGameAnnounce( LANMessage *msg, UnsignedInt senderIP, Int simu
 				// remove from list
 				removeGame(game);
 				delete game;
+				OnGameList(m_games); // the list on the screen points to the games
 				return;
 			}
 			RequestGameJoin(game, m_directConnectRemoteIP);
@@ -204,6 +205,9 @@ void LANAPI::handleGameAnnounce( LANMessage *msg, UnsignedInt senderIP, Int simu
 		LANGameInfo *game = LookupGame(UnicodeString(GetWindowsWideCharAsWchar(msg->GameInfo.gameName)));
 		if (!game)
 		{
+			Int count = 0;
+			for (LANGameInfo *g = m_games; g; g = g->getNext()) ++count;
+			if (count >= 200) return; // somebody makes them up
 			game = NEW LANGameInfo;
 			// GeneralsX @bugfix BenderAI 13/02/2026 Wrap WideCharWindows with GetWindowsWideCharAsWchar (fighter19 pattern)
 			game->setName(UnicodeString(GetWindowsWideCharAsWchar(msg->GameInfo.gameName)));
@@ -804,6 +808,7 @@ void LANAPI::handleRequestGameLeave( LANMessage *msg, UnsignedInt senderIP )
 				}
 				else
 				{
+					const UnicodeString name = m_currentGame->getPlayerName(player); // not the one in the message: only the sender leaves
 					if (AmIHost())
 					{
 						// remove the deadbeat
@@ -811,8 +816,7 @@ void LANAPI::handleRequestGameLeave( LANMessage *msg, UnsignedInt senderIP )
 						slot.setState(SLOT_OPEN);
 						m_currentGame->setSlot( player, slot );
 					}
-					// GeneralsX @bugfix BenderAI 13/02/2026 Wrap WideCharWindows with GetWindowsWideCharAsWchar (fighter19 pattern)
-					OnPlayerLeave(UnicodeString(GetWindowsWideCharAsWchar(msg->name)));
+					OnPlayerLeave(name);
 					m_currentGame->getLANSlot(player)->setState(SLOT_OPEN);
 					m_currentGame->resetAccepted();
 					RequestGameOptions(GenerateGameOptionsString(), false, senderIP);
@@ -942,7 +946,7 @@ void LANAPI::handleChat( LANMessage *msg, UnsignedInt senderIP )
 
 void LANAPI::handleGameStart( LANMessage *msg, UnsignedInt senderIP )
 {
-	if (!m_inLobby && m_currentGame && m_currentGame->getIP(0) == senderIP && !m_currentGame->isGameInProgress())
+	if (!m_inLobby && m_currentGame && m_currentGame->getIP(0) == senderIP && !m_currentGame->isGameInProgress() && m_currentGame->getLocalSlotNum() >= 0)
 	{
 		OnGameStart();
 	}
