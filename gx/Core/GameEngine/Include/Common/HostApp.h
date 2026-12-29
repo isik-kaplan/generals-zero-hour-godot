@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <string>
+
+// Set by a program that runs the engine headless and does the drawing and the sound itself (the Godot version).
+// The engine then keeps particles, lines, roads and scorch marks as plain data, without a graphics device.
+class AudioManager;
+class ParticleSystemManager;
+class Mouse;
+class NetworkInterface;
+class Keyboard;
+struct HostApp
+{
+	// The lobby's messages go through a server instead of the local network: this computer's address there (0: not used),
+	// to = 0xFFFFFFFF for everybody, and the size of the next message or 0.
+	unsigned lobbyAddress = 0;
+	void (*lobbySend)(unsigned to, const unsigned char *data, unsigned size) = nullptr;
+	int (*lobbyReceive)(unsigned &from, unsigned char *data, unsigned size) = nullptr;
+	bool originalArchivesOnly = false; // from the archives of mods only the look is used, see isLookFile
+	std::string skippedArchives; // names of archives that are not used at all, in small letters, each between two line ends
+	bool draws = false;
+	bool runsUi = false; // the engine's own menus, control bar, camera and minimap run; implies draws
+	enum Sound { NO_SOUND, SILENT, AUDIBLE } sound = NO_SOUND; // silent: everything runs, but on a device that nobody hears
+	unsigned soundsStarted = 0;
+	std::string screenshot;      // file name for a picture that the player asked for
+	unsigned mapVersion = 0;     // goes up when a map is loaded
+	unsigned terrainVersion = 0; // goes up when the ground changes, for example under a new building
+	AudioManager *(*createAudio)() = nullptr;
+	ParticleSystemManager *(*createParticles)() = nullptr;
+	Mouse *(*createMouse)() = nullptr;
+	Keyboard *(*createKeyboard)() = nullptr;
+	NetworkInterface *(*createNetwork)(int stepsPerSecond) = nullptr; // for matches from the lobby
+	int stepsPerSecond = 0; // of a new match, 30 or 60, unless the player's options name one; 0: the engine's own default
+	void (*stepStarts)() = nullptr; // for tests that change the game: it must happen inside a step
+	void (*frameDrawn)() = nullptr; // the 2D drawing of a frame is complete
+};
+extern HostApp TheHostApp;
+inline bool interfaceIsOff(bool headless) { return headless && !TheHostApp.runsUi; }

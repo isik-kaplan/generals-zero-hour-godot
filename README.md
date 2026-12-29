@@ -1,0 +1,27 @@
+# Coldwake
+
+An unofficial engine for Command & Conquer: Generals – Zero Hour that draws with [Godot](https://godotengine.org). It contains no game data: you need your own installation of the game, and it is only read, never changed.
+
+This is a modified version, begun in December 2026, of the source code that Electronic Arts released under the GNU General Public License version 3, by way of TheSuperHackers' GeneralsGameCode and [GeneralsX](https://github.com/fbraz3/GeneralsX) (revision `e71fb1c79c46c33c9fc855355efbbe806aa98484`). It is not made, supported or approved by Electronic Arts, and has no connection with it. All trademarks belong to their owners.
+
+Licence: GPL version 3 with EA's additional terms, see [gx/LICENSE.md](gx/LICENSE.md).
+
+| Folder | What is in it |
+|---|---|
+| `gx` | the game's rules and the connection to Godot (`gx/Godot`) |
+| `godot` | what draws the game and takes the input |
+| `net` | matches between computers, and an optional small server |
+| `next` | the version in which EA's code is replaced piece by piece; not finished |
+| `ci`, `.github` | the build on GitHub |
+| `test-*`, `check-*` | tests; most need the game's files |
+| `reference` | checksums that the tests compare with |
+
+## Download
+
+The newest Windows build is under [Releases](https://github.com/isik-kaplan/generals-zero-hour-godot/releases). Unzip it outside the game's folder and start `Coldwake.exe`. It finds a Steam or EA installation by itself, or asks for the folder. Windows warns about an unknown program, because the build is not signed. Everybody in a match needs the same build.
+
+It is young: expect faults, and please report what you see.
+
+## Build
+
+`.github/workflows/build.yml` has every step. In short: Visual Studio 2022, [godot-cpp](https://github.com/godotengine/godot-cpp) and [vcpkg](https://github.com/microsoft/vcpkg) in folders of that name beside `gx`, then `ci\build-windows.bat` and `ci\package-windows.ps1`.

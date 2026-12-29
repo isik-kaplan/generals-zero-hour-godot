@@ -1,0 +1,11 @@
+Coldwake
+
+An unofficial engine for a game that you already own. It contains no game data: it reads the files of your own
+installation of Command & Conquer Generals Zero Hour and does not change them.
+
+This is a modified version, made in December 2026, of the source code that Electronic Arts released under the GNU
+General Public License version 3, by way of the GeneralsX and TheSuperHackers projects. It is not the original program.
+It is not made, supported or approved by Electronic Arts, and has no connection with it. All trademarks belong to
+their owners. LICENSE.md holds the licence and EA's additional terms.
+
+Also inside: Godot Engine (MIT), FFmpeg (LGPL 2.1 or later), SDL (zlib), zlib.

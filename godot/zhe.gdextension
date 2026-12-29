@@ -1,0 +1,7 @@
+[configuration]
+entry_symbol = "zhe_library_init"
+compatibility_minimum = "4.7"
+[libraries]
+macos.arm64 = "res://bin/libzhe_godot.dylib"
+windows.x86_64 = "res://bin/zhe_godot.dll"
+linux.x86_64 = "res://bin/libzhe_godot.so"

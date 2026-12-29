@@ -1,0 +1,9 @@
+# name|group|map|seed|steps|computer players|armies (see test-deep.sh)
+city|1|Tournament City|11|9000|6|America,China,GLA,AmericaSuperWeaponGeneral,ChinaTankGeneral,GLAToxinGeneral
+fort|1|Fortress Avalanche|12|7500|6|AmericaLaserGeneral,ChinaInfantryGeneral,GLADemolitionGeneral,AmericaAirForceGeneral,ChinaNukeGeneral,GLAStealthGeneral
+rock|2|Red Rock|13|9000|6|GLAStealthGeneral,AmericaAirForceGeneral,ChinaNukeGeneral,GLA,America,China
+white|2|Whiteout|14|7500|6|ChinaTankGeneral,GLADemolitionGeneral,AmericaSuperWeaponGeneral,GLAToxinGeneral,ChinaInfantryGeneral,AmericaLaserGeneral
+desert|3|Tournament Desert|15|18000|2|AmericaAirForceGeneral,GLAToxinGeneral
+beach|3|Bombardment Beach|16|18000|2|ChinaNukeGeneral,AmericaLaserGeneral
+cairo|4|Cairo Commandos|17|15000|3|GLAStealthGeneral,ChinaInfantryGeneral,AmericaSuperWeaponGeneral
+wolf|4|Winter Wolf|18|18000|2|GLADemolitionGeneral,ChinaTankGeneral

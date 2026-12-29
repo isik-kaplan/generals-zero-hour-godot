@@ -1,0 +1,196 @@
+extends Node
+# Plays the steps of script=... and saves pictures. Positions are pixels of the engine's picture.
+var frames: Array[float] = []
+var measuring := false
+
+func _ready() -> void:
+	var app: Node = get_parent()
+	while app.taken < 3:
+		await get_tree().process_frame
+	print("APP first picture after %d ms" % Time.get_ticks_msec())
+	for step: String in app.options.script.split(" ", false):
+		var name := step.get_slice("=", 0)
+		var value := step.trim_prefix(name).trim_prefix("=")
+		var at := Vector2i(int(value.get_slice(",", 0)), int(value.get_slice(",", 1)))
+		match name:
+			"wait":
+				await get_tree().create_timer(int(value) / 1000.0).timeout
+			"move":
+				app.app.input(0, at.x, at.y, 0, false, false)
+			"click", "rclick":
+				var button := 1 if name == "click" else 2
+				app.app.input(0, at.x, at.y, 0, false, false)
+				await get_tree().create_timer(0.1).timeout
+				app.app.input(1, at.x, at.y, button, true, false)
+				await get_tree().create_timer(0.1).timeout
+				app.app.input(1, at.x, at.y, button, false, false)
+			"drag": # x,y,x2,y2 with the left button
+				var to := Vector2i(int(value.get_slice(",", 2)), int(value.get_slice(",", 3)))
+				app.app.input(0, at.x, at.y, 0, false, false)
+				app.app.input(1, at.x, at.y, 1, true, false)
+				for i in 10:
+					await get_tree().create_timer(0.03).timeout
+					var p := Vector2i(Vector2(at).lerp(Vector2(to), (i + 1) / 10.0))
+					app.app.input(0, p.x, p.y, 0, false, false)
+				app.app.input(1, to.x, to.y, 1, false, false)
+			"key":
+				app.app.input(3, 0, 0, int(value), true, false)
+				await get_tree().create_timer(0.1).timeout
+				app.app.input(3, 0, 0, int(value), false, false)
+			"text":
+				for c in value:
+					app.app.input(4, 0, 0, c.unicode_at(0), true, false)
+			"flash": # waits until something explodes in sight, at most so many milliseconds
+				var until := Time.get_ticks_msec() + int(value)
+				while Time.get_ticks_msec() < until and app.last.get("flashes", PackedFloat32Array()).is_empty():
+					await get_tree().process_frame
+			"flashpair": # the same moment with and without the light of explosions: value-on.png, value-off.png
+				app.set_process(false)
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				var on := get_viewport().get_texture().get_image()
+				RenderingServer.global_shader_parameter_set("flash_count", 0)
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				var off := get_viewport().get_texture().get_image()
+				app.set_process(true)
+				on.save_png(value + "-on.png")
+				off.save_png(value + "-off.png")
+				var brighter := 0
+				var most := 0.0
+				for y in range(0, on.get_height(), 2):
+					for x in range(0, on.get_width(), 2):
+						var d := on.get_pixel(x, y).get_luminance() - off.get_pixel(x, y).get_luminance()
+						most = maxf(most, d)
+						if d > 0.02:
+							brighter += 1
+				print("live: flash pair: %d lights, %.2f%% of the picture brighter, most %.2f, first %s" % [app.last.get("flashes", PackedFloat32Array()).size() / 8, brighter * 400.0 / (on.get_width() * on.get_height()), most, app.last.get("flashes", PackedFloat32Array()).slice(0, 8)])
+			"held": # what is kept for drawing now
+				print("live: held: %d pictures, %d models, %d materials, %d effects, %d nodes" % [app.textures.size(), app.units.size(), app.materials.size(), app.effects.materials.size(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+			"pictures": # the pictures of the interface on screen now, and their sizes
+				var shown := {}
+				for b: Array in app.last.ui:
+					if b[0] is String and b[0]:
+						var t: Texture2D = app.textures.get(b[0])
+						shown[b[0]] = "%s %dx%d" % [b[0], t.get_width(), t.get_height()] if t else b[0] + " MISSING"
+				print("live: pictures: ", ", ".join(shown.values()))
+			"ui": # the whole interface as data, for a picture without a window: scratch tool agents/lead/ui.py
+				DirAccess.make_dir_recursive_absolute(value)
+				var list := []
+				for b: Array in app.last.ui:
+					var t: Texture2D = app.images.get(b[0]) if b[0] is int else app.textures.get(b[0])
+					var file := ("%s" % b[0]).validate_filename() if t else ""
+					if t and not FileAccess.file_exists(value.path_join(file + ".png")):
+						var image := t.get_image()
+						if image.is_compressed():
+							image.decompress()
+						image.convert(Image.FORMAT_RGBA8)
+						image.save_png(value.path_join(file + ".png"))
+					var colors := []
+					for c: Color in b[4]:
+						colors.append([c.r, c.g, c.b, c.a])
+					var points := []
+					for v: Vector2 in b[3]:
+						points.append([v.x, v.y])
+					var uvs := []
+					for v: Vector2 in b[5]:
+						uvs.append([v.x, v.y])
+					list.append([file, b[1], Array(b[2]), points, colors, uvs])
+				FileAccess.open(value.path_join("ui.json"), FileAccess.WRITE).store_string(JSON.stringify(list))
+				print("live: interface written, %d parts" % list.size())
+			"memory": # what the pictures take on the graphics side, by format
+				var sum := {}
+				var big := []
+				for k in app.textures:
+					var t: Texture2D = app.textures[k]
+					if t:
+						var i := t.get_image()
+						var f := "format %d%s" % [i.get_format(), "" if i.has_mipmaps() else " without smaller copies"]
+						sum[f] = [sum.get(f, [0, 0])[0] + 1, sum.get(f, [0, 0])[1] + i.get_data_size()]
+						big.append([i.get_data_size(), k])
+				var drawn := 0
+				for k in app.images:
+					drawn += app.images[k].get_image().get_data_size()
+				big.sort()
+				big.reverse()
+				for f in sum:
+					print("live: %s: %d pictures, %.1f MB" % [f, sum[f][0], sum[f][1] / 1048576.0])
+				print("live: made by the game itself: %d, %.1f MB; largest: %s" % [app.images.size(), drawn / 1048576.0, big.slice(0, 12)])
+			"speed": # steps a second, to get to a big battle sooner
+				app.app.input(7, 0, 0, int(value), false, false)
+			"bright": # is the brightness of the options applied
+				print("live: brightness shown %s, power %s" % [app.bright.visible, app.bright.material.get_shader_parameter("power")])
+			"moving": # name=milliseconds: how many parts of things that stand still change in that time
+				var one: PackedFloat32Array = app.last.matrices
+				await get_tree().create_timer(int(value) / 1000.0).timeout
+				var two: PackedFloat32Array = app.last.matrices
+				var turned := 0
+				if one.size() == two.size():
+					for i in range(0, one.size(), 12):
+						for k in 12:
+							if absf(one[i + k] - two[i + k]) > 0.001:
+								turned += 1
+								break
+				print("live: moving parts: %d of %d, before %d" % [turned, two.size() / 12, one.size() / 12])
+			"kinds": # milliseconds: the most parts of each kind (see ZheKind), sliding textures, and the fades of the picture in that time
+				var until := Time.get_ticks_msec() + int(value)
+				var most := {plain = 0, buildings = 0, covered = 0, glowing = 0, faded = 0, sliding = 0, particles = 0}
+				var fades := {}
+				while Time.get_ticks_msec() < until:
+					await get_tree().process_frame
+					var now := {}
+					for id: int in app.last.get("meshes", {}):
+						var list: PackedFloat32Array = app.last.meshes[id]
+						var kind: String = "faded" if id < 0 else ["plain", "buildings", "covered", "glowing"][id >> 24]
+						now[kind] = now.get(kind, 0) + list.size() / 20
+						for i in range(18, list.size(), 20):
+							if list[i] != 0.0:
+								now.sliding = now.get("sliding", 0) + 1
+					now.particles = app.effects.particles
+					for k in now:
+						most[k] = maxi(most[k], now[k])
+					if app.last.get("fade", 0):
+						fades[app.last.fade] = snappedf(app.last.fade_value, 0.01)
+				print("live: most at once: ", most, ", fades (kind: last value): ", fades)
+			"shot":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(value)
+				print("saved %s: frame %d, world %s, %d interface parts, cursor %s, %d sounds so far, draw calls %d" % [value, app.last.frame, app.last.world, app.last.ui.size(), app.last.cursor, app.last.sounds, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+			"measure": # milliseconds
+				await get_tree().create_timer(0.3).timeout # saving a picture takes long
+				frames.clear()
+				measuring = true
+				var before: int = app.taken
+				await get_tree().create_timer(int(value) / 1000.0).timeout
+				measuring = false
+				frames.sort()
+				print("live: %d pictures shown, %d from the engine, median %.1f ms, slowest 1%% %.1f ms, longest %.1f ms" % [frames.size(), app.taken - before, frames[frames.size() / 2], frames[int(frames.size() * 0.99)], frames[-1]])
+			"monkey": # milliseconds of random clicks, boxes and shortcut keys
+				var until := Time.get_ticks_msec() + int(value)
+				while Time.get_ticks_msec() < until:
+					var bar := randi() % 3 == 0
+					var spot := Vector2i(randi() % app.size.x, app.size.y * 3 / 4 + randi() % (app.size.y / 4) if bar else randi() % (app.size.y * 3 / 4))
+					var button := 2 if randi() % 3 == 0 else 1
+					if randi() % 5 == 0:
+						var k: int = [16, 17, 18, 19, 20, 21, 22, 23, 30, 31, 32, 33, 34, 44, 45, 46, 47, 48, 2, 3, 4].pick_random()
+						app.app.input(3, 0, 0, k, true, false)
+						app.app.input(3, 0, 0, k, false, false)
+					else:
+						app.app.input(0, spot.x, spot.y, 0, false, false)
+						app.app.input(1, spot.x, spot.y, button, true, false)
+						if button == 1 and randi() % 4 == 0:
+							spot = Vector2i(randi() % app.size.x, randi() % (app.size.y * 3 / 4))
+							app.app.input(0, spot.x, spot.y, 0, false, false)
+						app.app.input(1, spot.x, spot.y, button, false, false)
+					await get_tree().create_timer(0.07).timeout
+			"speed": # steps per second
+				app.app.input(7, 0, 0, int(value), false, false)
+			"quit":
+				app.app.quit()
+
+func _process(delta: float) -> void:
+	if measuring:
+		frames.append(delta * 1000.0)
+		if delta > 0.03:
+			var l: Dictionary = get_parent().last
+			print("live: slow picture %.0f ms at %.1f s: new textures %d, new meshes %s, shaders %d, terrain pieces %d, ground kinds %s, scene %.1f ms, engine %.1f ms, script %.1f ms, pipelines %d" % [delta * 1000.0, Time.get_ticks_msec() / 1000.0, l.get("textures", {}).size(), l.get("new_meshes", {}).keys(), get_parent().shaders.size(), l.get("chunks", []).size(), l.get("ground", {}).keys(), l.get("scene_ms", 0.0), l.get("engine_ms", 0.0), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)])

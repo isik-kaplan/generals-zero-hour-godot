@@ -1,0 +1,84 @@
+name: build
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.1
+  GODOT_CPP: 7d69bf214ce5f4bd2a75ce9047f606bdd536e679
+  VCPKG: d4482280f57e6bd76281d62d2ae5ead9f0597e7b
+jobs:
+  network:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Matches over bad connections, rooms, files and hostile players
+        working-directory: net
+        run: |
+          for t in lockstep room conditions hostile files; do g++ -std=c++17 -O2 -pthread -I. -o /tmp/$t test_$t.cpp lockstep.cpp match_host.cpp room.cpp ../gx/Godot/zhe_link.cpp & done; wait
+          for t in lockstep room conditions hostile files; do echo "== $t"; timeout 300 /tmp/$t | tail -5; test ${PIPESTATUS[0]} = 0; done
+      - name: Server
+        run: docker build -t coldwake-server net
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: vcpkg-cache
+          key: vcpkg-${{ env.VCPKG }}-${{ hashFiles('gx/vcpkg.json', 'gx/vcpkg-lock.json') }}
+          restore-keys: vcpkg-${{ env.VCPKG }}-
+      - uses: actions/cache@v6
+        with:
+          path: godot-cpp
+          key: godot-cpp-${{ env.GODOT_CPP }}
+      - name: Sources
+        shell: bash
+        run: |
+          [ -d godot-cpp/.git ] || { git clone -q --filter=blob:none https://github.com/godotengine/godot-cpp.git && git -C godot-cpp checkout -q $GODOT_CPP; }
+          git clone -q --filter=blob:none https://github.com/microsoft/vcpkg.git && git -C vcpkg checkout -q $VCPKG
+      - name: Engine
+        shell: cmd
+        run: ci\build-windows.bat
+      - name: Godot
+        shell: bash
+        run: |
+          u=https://github.com/godotengine/godot/releases/download/$GODOT-stable; mkdir -p tools
+          curl -sSfL -o tools/godot.zip $u/Godot_v$GODOT-stable_win64.exe.zip && 7z x -y -otools tools/godot.zip > /dev/null
+          curl -sSfL -o tools/templates.zip $u/Godot_v$GODOT-stable_export_templates.tpz && 7z x -y -otools tools/templates.zip > /dev/null
+          d="$(cygpath "$APPDATA")/Godot/export_templates/$GODOT.stable"; mkdir -p "$d"; cp tools/templates/version.txt tools/templates/windows_*x86_64* "$d/"
+      - name: Package
+        shell: pwsh
+        run: ci/package-windows.ps1 -Godot "$PWD\tools\Godot_v${env:GODOT}-stable_win64_console.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Coldwake-windows
+          path: dist/Coldwake-windows.zip
+          compression-level: 0
+  release:
+    if: github.event_name == 'push'
+    needs: [network, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Coldwake-windows
+      - name: Publish
+        run: |
+          notes="Needs your own installation of Zero Hour. Unzip anywhere outside the game's folder and start Coldwake.exe. Everybody in a match needs the same build. Source: $GITHUB_SHA"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then gh release create "$GITHUB_REF_NAME" Coldwake-windows.zip --title "Coldwake $GITHUB_REF_NAME" --notes "$notes"
+          else gh release delete latest --cleanup-tag -y 2>/dev/null || true; gh release create latest Coldwake-windows.zip --prerelease --target "$GITHUB_SHA" --title "Newest build" --notes "$notes"; fi
