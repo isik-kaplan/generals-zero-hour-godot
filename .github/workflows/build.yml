@@ -37,7 +37,8 @@ jobs:
         with:
           path: vcpkg-cache
           key: vcpkg-${{ env.VCPKG }}-${{ hashFiles('gx/vcpkg.json') }}
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
+        id: binding
         with:
           path: godot-cpp
           key: godot-cpp-${{ env.GODOT_CPP }}
@@ -45,10 +46,16 @@ jobs:
         shell: bash
         run: |
           [ -d godot-cpp/.git ] || { git clone -q --filter=blob:none https://github.com/godotengine/godot-cpp.git && git -C godot-cpp checkout -q $GODOT_CPP; }
-          git clone -q --filter=blob:none https://github.com/microsoft/vcpkg.git && git -C vcpkg checkout -q $VCPKG
+          git clone -q https://github.com/microsoft/vcpkg.git && git -C vcpkg checkout -q $VCPKG
       - name: Engine
         shell: cmd
         run: ci\build-windows.bat
+      - name: Keep the Godot binding
+        if: always() && steps.binding.outputs.cache-hit != 'true' && hashFiles('godot-cpp/build/bin/*.lib') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: godot-cpp
+          key: ${{ steps.binding.outputs.cache-primary-key }}
       - name: Keep the libraries, also when our own code did not compile
         if: always() && steps.libraries.outputs.cache-hit != 'true' && hashFiles('gx/build/win64/build.ninja') != ''
         uses: actions/cache/save@v6
