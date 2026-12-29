@@ -3,6 +3,7 @@ on:
   push:
     branches: [master]
     tags: ['v*']
+    paths-ignore: ['next/**', '**.md']
   pull_request:
   workflow_dispatch:
 concurrency:
@@ -77,9 +78,67 @@ jobs:
           name: Coldwake-windows
           path: dist/Coldwake-windows.zip
           compression-level: 0
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos, os: macos-15 }
+          - { name: linux, os: ubuntu-24.04 }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        id: libraries
+        with:
+          path: vcpkg-cache
+          key: vcpkg-${{ matrix.name }}-${{ env.VCPKG }}-${{ hashFiles('gx/vcpkg.json') }}
+      - uses: actions/cache/restore@v6
+        id: binding
+        with:
+          path: godot-cpp
+          key: godot-cpp-${{ matrix.name }}-${{ env.GODOT_CPP }}
+      - name: Sources
+        run: |
+          [ -d godot-cpp/.git ] || { git clone -q --filter=blob:none https://github.com/godotengine/godot-cpp.git && git -C godot-cpp checkout -q $GODOT_CPP; }
+          git clone -q https://github.com/microsoft/vcpkg.git && git -C vcpkg checkout -q $VCPKG
+          if [ "$RUNNER_OS" = macOS ]; then brew install ninja autoconf autoconf-archive automake libtool
+          else sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ninja-build nasm autoconf autoconf-archive automake libtool libltdl-dev gperf bison patchelf pkg-config \
+            libasound2-dev libpulse-dev libpng-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libdbus-1-dev libudev-dev libgl1-mesa-dev libegl1-mesa-dev libdrm-dev libgbm-dev; fi
+      - name: Engine
+        run: ci/build-unix.sh
+      - name: Keep the Godot binding
+        if: always() && steps.binding.outputs.cache-hit != 'true' && hashFiles('godot-cpp/build/bin/*.a') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: godot-cpp
+          key: ${{ steps.binding.outputs.cache-primary-key }}
+      - name: Keep the libraries, also when our own code did not compile
+        if: always() && steps.libraries.outputs.cache-hit != 'true' && hashFiles('gx/build/*/build.ninja') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: vcpkg-cache
+          key: ${{ steps.libraries.outputs.cache-primary-key }}
+      - name: Godot
+        run: |
+          u=https://github.com/godotengine/godot/releases/download/$GODOT-stable; mkdir -p tools
+          if [ "$RUNNER_OS" = macOS ]; then z=macos.universal; d="$HOME/Library/Application Support/Godot/export_templates/$GODOT.stable"; else z=linux.x86_64; d="$HOME/.local/share/godot/export_templates/$GODOT.stable"; fi
+          curl -sSfL -o tools/godot.zip $u/Godot_v$GODOT-stable_$z.zip && unzip -q tools/godot.zip -d tools
+          curl -sSfL -o tools/templates.zip $u/Godot_v$GODOT-stable_export_templates.tpz && unzip -q tools/templates.zip -d tools
+          mkdir -p "$d"; cp tools/templates/version.txt tools/templates/macos.zip tools/templates/linux_*x86_64 "$d/"
+      - name: Package
+        run: ci/package-unix.sh "$([ "$RUNNER_OS" = macOS ] && echo "$PWD/tools/Godot.app/Contents/MacOS/Godot" || echo "$PWD/tools/Godot_v$GODOT-stable_linux.x86_64")"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Coldwake-${{ matrix.name }}
+          path: dist/Coldwake-*.*
+          compression-level: 0
   release:
-    if: github.event_name == 'push'
-    needs: [network, windows]
+    # Mac and Linux may be missing; without Windows or with failed tests nothing is published.
+    if: always() && github.event_name == 'push' && needs.network.result == 'success' && needs.windows.result == 'success'
+    needs: [network, windows, unix]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -89,9 +148,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: Coldwake-windows
+          pattern: Coldwake-*
+          merge-multiple: true
       - name: Publish
         run: |
-          notes="Needs your own installation of Zero Hour. Unzip anywhere outside the game's folder and start Coldwake.exe. Everybody in a match needs the same build. Source: $GITHUB_SHA"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then gh release create "$GITHUB_REF_NAME" Coldwake-windows.zip --title "Coldwake $GITHUB_REF_NAME" --notes "$notes"
-          else gh release delete latest --cleanup-tag -y 2>/dev/null || true; gh release create latest Coldwake-windows.zip --prerelease --target "$GITHUB_SHA" --title "Newest build" --notes "$notes"; fi
+          notes="Needs your own installation of Zero Hour. Unzip anywhere outside the game's folder and start Coldwake. Everybody in a match needs the same build. Source: $GITHUB_SHA"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then gh release create "$GITHUB_REF_NAME" Coldwake-*.* --title "Coldwake $GITHUB_REF_NAME" --notes "$notes"
+          else gh release delete latest --cleanup-tag -y 2>/dev/null || true; gh release create latest Coldwake-*.* --prerelease --target "$GITHUB_SHA" --title "Newest build" --notes "$notes"; fi

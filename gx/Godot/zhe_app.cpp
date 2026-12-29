@@ -466,8 +466,18 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 		fclose(f);
 	}
 	Init_D3D_To_WW3_Conversion(); // normally done when a graphics device starts
-#ifdef __APPLE__
-	setenv("FONTCONFIG_FILE", "/opt/homebrew/etc/fonts/fonts.conf", 0);
+#ifndef _WIN32
+	{
+		// The font library is built in and knows no computer but the one it was built on.
+		const std::string conf = o.userDir + "/fonts.conf";
+		if (FILE *f = fopen(conf.c_str(), "w"))
+		{
+			fputs("<?xml version=\"1.0\"?><fontconfig><dir>/System/Library/Fonts</dir><dir>/Library/Fonts</dir><dir>/usr/share/fonts</dir><dir>/usr/local/share/fonts</dir>"
+				"<dir>~/Library/Fonts</dir><dir>~/.local/share/fonts</dir><cachedir>~/.cache/fontconfig</cachedir></fontconfig>\n", f);
+			fclose(f);
+			setenv("FONTCONFIG_FILE", conf.c_str(), 0);
+		}
+	}
 #endif
 	TheHostRenderer.draw2D = draw2D;
 	std::vector<std::string> args = {"-headless", "-xres", std::to_string(o.width), "-yres", std::to_string(o.height)};

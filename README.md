@@ -18,10 +18,10 @@ Licence: GPL version 3 with EA's additional terms, see [gx/LICENSE.md](gx/LICENS
 
 ## Download
 
-The newest Windows build is under [Releases](https://github.com/isik-kaplan/generals-zero-hour-godot/releases). Unzip it outside the game's folder and start `Coldwake.exe`. It finds a Steam or EA installation by itself, or asks for the folder. Windows warns about an unknown program, because the build is not signed. Everybody in a match needs the same build.
+The newest builds for Windows, macOS (Apple silicon, 15 or newer) and Linux (x86-64) are under [Releases](https://github.com/isik-kaplan/generals-zero-hour-godot/releases). Unzip it outside the game's folder and start Coldwake. It finds a Steam or EA installation by itself, or asks for the folder. Windows and macOS warn about an unknown program, because the builds are not signed; on macOS allow it under System Settings, Privacy & Security. The Linux build is new and has not been played yet. Everybody in a match needs the same build.
 
 It is young: expect faults, and please report what you see.
 
 ## Build
 
-`.github/workflows/build.yml` has every step. In short: Visual Studio 2022, [godot-cpp](https://github.com/godotengine/godot-cpp) and [vcpkg](https://github.com/microsoft/vcpkg) in folders of that name beside `gx`, then `ci\build-windows.bat` and `ci\package-windows.ps1`.
+`.github/workflows/build.yml` has every step. In short: Visual Studio 2022, [godot-cpp](https://github.com/godotengine/godot-cpp) and [vcpkg](https://github.com/microsoft/vcpkg) in folders of that name beside `gx`, then `ci\build-windows.bat` and `ci\package-windows.ps1`. On macOS and Linux: `ci/build-unix.sh` and `ci/package-unix.sh`.
