@@ -177,7 +177,6 @@ public:
 	Bool getPostProcessHDR(Bool defaultVal = TRUE) const;
 	Bool getPostProcessFXAA(Bool defaultVal = FALSE) const;
 	// GeneralsX @feature Mr. Meeseeks 16/10/2026 Option to toggle air unit ground indicator
-	Bool getAirUnitGroundIndicator(Bool defaultVal = TRUE) const;
 	// GeneralsX @feature Mr. Meeseeks 24/12/2026 Release FPS & performance overlay toggle
 	Bool getShowFPS(Bool defaultVal = FALSE) const;
 
@@ -196,7 +195,6 @@ public:
 	void setPostProcessBloom(Bool val);
 	void setPostProcessHDR(Bool val);
 	void setPostProcessFXAA(Bool val);
-	void setAirUnitGroundIndicator(Bool val);
 	void setShowFPS(Bool val);
 
 	// GeneralsX @feature Mr. Meeseeks 12/06/2026 Audio driver selection preference

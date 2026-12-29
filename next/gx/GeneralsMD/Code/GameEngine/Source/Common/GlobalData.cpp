@@ -141,8 +141,6 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{ "PostProcessBloom",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_postProcessBloom ) },
 	{ "PostProcessHDR",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_postProcessHDR ) },
 	{ "PostProcessFXAA",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_postProcessFXAA ) },
-	// GeneralsX @feature Mr. Meeseeks 16/10/2026 Tactical ground indicator for airborne units (C&C3 style ground ring)
-	{ "AirUnitGroundIndicator",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_airUnitGroundIndicator ) },
 	{ "ShowFPS",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_showFPS ) },
 	{ "UseShadowDecals",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_useShadowDecals ) },
 	{ "TextureReductionFactor",			INI::parseInt,				nullptr,			offsetof( GlobalData, m_textureReductionFactor ) },
@@ -727,7 +725,6 @@ GlobalData::GlobalData()
 	m_postProcessBloom = TRUE;
 	m_postProcessHDR = TRUE;
 	m_postProcessFXAA = FALSE;
-	m_airUnitGroundIndicator = TRUE;
 	m_showFPS = FALSE;
 	m_useShadowDecals = FALSE;
 	m_textureReductionFactor = -1;
@@ -1366,7 +1363,6 @@ void GlobalData::parseGameDataDefinition( INI* ini )
 	TheWritableGlobalData->m_postProcessBloom = optionPref.getPostProcessBloom(TheWritableGlobalData->m_postProcessBloom);
 	TheWritableGlobalData->m_postProcessHDR = optionPref.getPostProcessHDR(TheWritableGlobalData->m_postProcessHDR);
 	TheWritableGlobalData->m_postProcessFXAA = optionPref.getPostProcessFXAA(TheWritableGlobalData->m_postProcessFXAA);
-	TheWritableGlobalData->m_airUnitGroundIndicator = optionPref.getAirUnitGroundIndicator(TheWritableGlobalData->m_airUnitGroundIndicator);
 	TheWritableGlobalData->m_showFPS = optionPref.getShowFPS(TheWritableGlobalData->m_showFPS);
 
 	TheWritableGlobalData->m_antiAliasLevel = optionPref.getAntiAliasing();

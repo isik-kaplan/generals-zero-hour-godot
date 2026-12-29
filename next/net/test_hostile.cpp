@@ -3,6 +3,7 @@
 #include "room.h"
 #include "udp.h"
 #include "../gx/Godot/zhe_link.h"
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstring>

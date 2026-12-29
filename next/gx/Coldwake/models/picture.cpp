@@ -316,7 +316,6 @@ void W3DModelDraw::doDrawModule(const Matrix3D *transformMtx)
 	if (data->m_particlesAttachedToAnimatedBones) updateBonesForClientParticleSystems();
 	handleClientRecoil();
 	updateHeadlightDynamicLight();
-	updateAirGroundIndicator();
 }
 
 void W3DModelDraw::handleClientTurretPositioning()

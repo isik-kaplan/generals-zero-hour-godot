@@ -183,8 +183,6 @@ public:
 	Bool m_postProcessBloom;
 	Bool m_postProcessHDR;
 	Bool m_postProcessFXAA;
-	// GeneralsX @feature Mr. Meeseeks 16/10/2026 Tactical ground indicator for airborne units (C&C3 style ground ring)
-	Bool m_airUnitGroundIndicator;
 	// GeneralsX @feature Mr. Meeseeks 24/12/2026 Release-accessible FPS & performance overlay toggle
 	Bool m_showFPS;
 
@@ -202,7 +200,6 @@ public:
 	Bool isPostProcessBloom() const { return m_enablePostProcessing && m_postProcessBloom; }
 	Bool isPostProcessHDR() const { return m_enablePostProcessing && m_postProcessHDR; }
 	Bool isPostProcessFXAA() const { return m_enablePostProcessing && m_postProcessFXAA; }
-	Bool isAirUnitGroundIndicator() const { return m_airUnitGroundIndicator; }
 	Bool m_useShadowDecals;
 	Int  m_textureReductionFactor;	//how much to cut texture resolution: 2 is half, 3 is quarter, etc.
 	Bool m_enableBehindBuildingMarkers;

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # the newest one waits; a finished run fills the cache
 permissions:
   contents: read
 env:
@@ -23,7 +23,7 @@ jobs:
       - name: Matches over bad connections, rooms, files and hostile players
         working-directory: net
         run: |
-          for t in lockstep room conditions hostile files; do g++ -std=c++17 -O2 -pthread -I. -o /tmp/$t test_$t.cpp lockstep.cpp match_host.cpp room.cpp ../gx/Godot/zhe_link.cpp & done; wait
+          for t in lockstep room conditions hostile files; do g++ -std=c++17 -O2 -pthread -I. -o /tmp/$t test_$t.cpp lockstep.cpp match_host.cpp room.cpp ../gx/Godot/zhe_link.cpp || exit 1; done
           for t in lockstep room conditions hostile files; do echo "== $t"; timeout 300 /tmp/$t | tail -5; test ${PIPESTATUS[0]} = 0; done
       - name: Server
         run: docker build -t coldwake-server net
@@ -32,11 +32,11 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
+        id: libraries
         with:
           path: vcpkg-cache
-          key: vcpkg-${{ env.VCPKG }}-${{ hashFiles('gx/vcpkg.json', 'gx/vcpkg-lock.json') }}
-          restore-keys: vcpkg-${{ env.VCPKG }}-
+          key: vcpkg-${{ env.VCPKG }}-${{ hashFiles('gx/vcpkg.json') }}
       - uses: actions/cache@v6
         with:
           path: godot-cpp
@@ -49,6 +49,12 @@ jobs:
       - name: Engine
         shell: cmd
         run: ci\build-windows.bat
+      - name: Keep the libraries, also when our own code did not compile
+        if: always() && steps.libraries.outputs.cache-hit != 'true' && hashFiles('gx/build/win64/build.ninja') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: vcpkg-cache
+          key: ${{ steps.libraries.outputs.cache-primary-key }}
       - name: Godot
         shell: bash
         run: |
