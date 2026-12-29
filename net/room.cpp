@@ -151,6 +151,7 @@ struct RoomServer::Impl
 				it->second.size = whole; it->second.data.resize(whole); it->second.parts.resize((whole + kFilePart - 1) / kFilePart);
 			}
 			Upload &u = it->second; u.when = now;
+			if (whole != u.size) return; // every part says how long the file is; the memory was made for what the first one said
 			const size_t at = (size_t)part * kFilePart, length = (size_t)(end - p);
 			if (part >= u.parts.size() || length != (std::min)(kFilePart, (size_t)whole - at)) return;
 			if (!u.parts[part])

@@ -199,6 +199,11 @@ static void guests()
 	// The turns would be sent to an address that never asked for them.
 	{ const Bytes h = helloPacket(token(13, 77, made + 3), 5, 77, 0, 1); server.arrived(victim, h.data(), h.size()); check(playing() == 2, "a greeting from an address that is not the guest's own is not accepted"); server.arrived(evil, h.data(), h.size()); check(playing() == 3, "from the own one it is"); }
 
+	// Parts of one file that do not agree about its length: the address checks see a write behind its memory. A server that is still well takes the right part.
+	const auto give = [&](uint32_t whole, uint32_t part, size_t length) { Bytes b{0xCB}; put(b, 13, 8); put(b, 77, 4); put(b, 1, 2); put(b, whole, 4); put(b, part, 4); b.resize(b.size() + length, 0x55); server.arrived(evil, b.data(), b.size()); };
+	give(1025, 0, 1024); for (uint32_t whole : {1u, 1024u, 2048u, 3000u, 16u << 20}) for (uint32_t part : {0u, 1u, 2u, 16383u}) for (size_t length : {1u, 952u, 1024u}) give(whole, part, length);
+	give(1025, 1, 1); check(matches() == 2, "a file whose parts give different lengths does no harm");
+
 	int most = 0; for (uint32_t i = 0; i < 100; ++i) { start(13, 1000 + i, {made + 3}, evil); most = matches(); }
 	check(most <= 9, "one home cannot take all matches"); start(12, 5000, {made + 2}, guest); check(matches() == most + 1, "others still can");
 	for (uint32_t i = 0; i < 100; ++i) join(100 + i, made + 100 + i, evil);
