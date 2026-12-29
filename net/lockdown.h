@@ -30,6 +30,7 @@ inline const char *lockdown()
 	for (int allowed : {
 		__NR_recvfrom, __NR_sendto, __NR_pselect6, __NR_clock_gettime, __NR_clock_nanosleep, __NR_nanosleep, __NR_restart_syscall, __NR_futex, __NR_sched_yield,
 		__NR_munmap, __NR_mremap, __NR_brk, __NR_madvise, __NR_rt_sigreturn, __NR_rt_sigprocmask, __NR_exit, __NR_exit_group, __NR_getpid, __NR_gettid, __NR_tgkill,
+		__NR_rseq, __NR_set_robust_list, // a thread that was started before the lock may only get to run after it
 #ifdef __NR_select
 		__NR_select,
 #endif
