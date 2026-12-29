@@ -345,6 +345,7 @@ public:
 	virtual void RequestChat( UnicodeString message, ChatType format ) override;						///< Send a chat message
 	virtual void RequestPlayerChat( UnicodeString message ) override;
 	virtual void RequestGameStart() override;																				///< Tell everyone the game is starting
+	void repeatGameStart();																				///< Coldwake: again, for a guest who did not get it
 	virtual void RequestGameStartTimer( Int seconds ) override;
 	virtual void RequestGameOptions( AsciiString gameOptions, Bool isPublic, UnsignedInt ip = 0 ) override;		///< Change the game options
 	virtual void RequestGameCreate( UnicodeString gameName, Bool isDirectConnect ) override;	///< Try to host a game
@@ -406,6 +407,7 @@ protected:
 	AsciiString					m_userName;						///< login name
 	AsciiString					m_hostName;						///< machine name
 	UnsignedInt					m_gameStartTime;
+	Bool								m_saidGameStart = FALSE;
 	Int									m_gameStartSeconds;
 
 	// GeneralsX @feature Captain97r 12/12/2026 Bind replies to the selected room even if discovery refreshes the list.

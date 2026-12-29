@@ -21,6 +21,7 @@ if [ "$(uname)" = Darwin ]; then
     done
   done
   cp gx/LICENSE.md godot/NOTICE.txt $A/Contents/Resources/
+  for f in "$D"/*.dylib; do install_name_tool -id "@loader_path/$(basename "$f")" "$f"; done # a library's own name counts as a link too
   find "$D" -type f \( -name '*.dylib' -o -name 'libzhe_godot*' \) -exec codesign --force -s - {} \;
   codesign --force --deep -s - $A; codesign --verify --deep $A
   if otool -L "$D"/* 2>/dev/null | grep -E '/opt/homebrew|/usr/local|/Users/'; then echo "a library still points outside the app"; exit 1; fi

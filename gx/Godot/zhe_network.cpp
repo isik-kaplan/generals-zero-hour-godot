@@ -450,6 +450,7 @@ private:
 		if (!m_link || m_state == LEFT) return;
 		m_link->poll();
 		fetchFiles();
+		if (!m_started && m_local == 0 && TheLAN && Clock::now() - m_startSaid > std::chrono::milliseconds(500)) { m_startSaid = Clock::now(); TheLAN->repeatGameStart(); }
 		// Nobody else will ever be reported as ready: ends the loading screen, then update() says why.
 		if (!m_alone && (m_link->answer() == ZheLink::REFUSED || (m_link->answer() == ZheLink::NONE && m_link->silentMs() > 30000)))
 		{
@@ -611,12 +612,12 @@ private:
 		if (!r.ok || from != 0 || from == m_local || size == 0 || size > kMaxFile || (!m_files.count(id) && m_files.size() >= kMaxFiles)) return; // only the host sends maps
 		AsciiString portable;
 		for (; r.at < r.b.size(); ++r.at) portable.concat((char)r.b[r.at]);
-		// Only which of the files of this match's map it is comes from the host, never the place.
+		// Only which of the files of this match's map it is comes from the host, never the place. No map.ini, solo.ini or picture: see DoAnyMapTransfers.
 		AsciiString path;
 		if (TheGameInfo)
 		{
 			const AsciiString map = TheGameInfo->getMap(), leaf = TheGameState->getMapLeafName(portable);
-			for (const AsciiString &file : {map, GetPreviewFromMap(map), GetINIFromMap(map), GetStrFileFromMap(map), GetSoloINIFromMap(map), GetAssetUsageFromMap(map), GetReadmeFromMap(map)})
+			for (const AsciiString &file : {map, GetStrFileFromMap(map), GetAssetUsageFromMap(map), GetReadmeFromMap(map)})
 				if (TheGameState->getMapLeafName(file).compareNoCase(leaf) == 0) path = file;
 		}
 		Transfer &t = m_files[id];
@@ -643,7 +644,7 @@ private:
 	int m_due = 0, m_lastProgress = -1;
 	const int m_stepsPerTurn; int m_moreSteps = 0;
 	uint32_t m_turns = 0;
-	Clock::time_point m_lastUpdate = Clock::now(), m_lastTurn = Clock::now(), m_leaveAsked, m_progressSent, m_logged, m_seatKept;
+	Clock::time_point m_lastUpdate = Clock::now(), m_lastTurn = Clock::now(), m_leaveAsked, m_progressSent, m_logged, m_seatKept, m_startSaid;
 	bool m_alone = false; // the relay refused this program or never answered
 	Seat m_seat; // token 0: there is no way back
 	uint32_t m_startTurn = 0, m_firstLoaded = 0, m_steps = 0, m_skipped = 0;

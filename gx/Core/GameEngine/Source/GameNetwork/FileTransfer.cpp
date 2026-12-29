@@ -218,18 +218,17 @@ Bool DoAnyMapTransfers(GameInfo *game)
 	if (!mask)
 		return TRUE;
 
+	// Coldwake: rules (map.ini, solo.ini) and pictures of a stranger's map are not read, because their readers are not proven against damaged files.
+	// Without its rules such a map would play differently, so everybody goes back to the lobby.
+	if (game->getMapContentsMask() & (4 | 16))
+		return FALSE;
+
 	TheShell->hideShell();
 	MapTransferLoadScreen *ls = NEW MapTransferLoadScreen;
 	ls->init(TheGameInfo);
 	Bool ok = TRUE;
-	if (TheGameInfo->getMapContentsMask() & 2)
-		ok = doFileTransfer(GetPreviewFromMap(game->getMap()), ls, mask);
-	if (ok && TheGameInfo->getMapContentsMask() & 4)
-		ok = doFileTransfer(GetINIFromMap(game->getMap()), ls, mask);
-	if (ok && TheGameInfo->getMapContentsMask() & 8)
+	if (TheGameInfo->getMapContentsMask() & 8)
 		ok = doFileTransfer(GetStrFileFromMap(game->getMap()), ls, mask);
-	if (ok && TheGameInfo->getMapContentsMask() & 16)
-		ok = doFileTransfer(GetSoloINIFromMap(game->getMap()), ls, mask);
 	if (ok && TheGameInfo->getMapContentsMask() & 32)
 		ok = doFileTransfer(GetAssetUsageFromMap(game->getMap()), ls, mask);
 	if (ok && TheGameInfo->getMapContentsMask() & 64)
