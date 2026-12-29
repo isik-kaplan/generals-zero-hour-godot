@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The server for matches over the internet. usage: server [UDP port, 8089 by default]
+#include "lockdown.h"
 #include "room.h"
 #include <chrono>
 #include <cstdio>
@@ -12,6 +13,11 @@ int main(int argc, char **argv)
 	lockstep::RoomServer server;
 	if (port < 1 || port > 65535 || !server.open((uint16_t)port)) { fprintf(stderr, "cannot open UDP port %d\n", port); return 1; }
 	printf("listening on UDP port %d\n", port); fflush(stdout);
+	const char *locked = lockdown();
+	printf("%s\n", locked); fflush(stdout);
+#ifdef __linux__
+	if (std::string(locked) != kLocked) return 1; // better no server than an open one
+#endif
 	for (std::string last;;)
 	{
 		std::this_thread::sleep_for(std::chrono::seconds(10));

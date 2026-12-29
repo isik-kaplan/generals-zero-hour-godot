@@ -4,7 +4,8 @@ set -eo pipefail
 R=$PWD; G=$1; mkdir -p dist godot/bin
 if [ "$(uname)" = Darwin ]; then
   cp gx/build/macos-vulkan/Godot/libzhe_godot.dylib godot/bin/
-  "$G" --headless --path godot --import; "$G" --headless --path godot --export-release macOS "$R/dist/Coldwake.app"
+  # The editor sometimes crashes after its first look at a project; the second one finds the work done.
+  "$G" --headless --path godot --import || "$G" --headless --path godot --import; "$G" --headless --path godot --export-release macOS "$R/dist/Coldwake.app"
   A=dist/Coldwake.app; L=$(find $A -name 'libzhe_godot*' -type f | head -1); [ -n "$L" ] || { echo "the library is not in the app"; exit 1; }
   D=$(dirname "$L")
   # The libraries it loads that are not part of macOS, and theirs, go beside it.
@@ -24,7 +25,8 @@ if [ "$(uname)" = Darwin ]; then
   ditto -c -k --keepParent $A dist/Coldwake-macos.zip
 else
   O=dist/Coldwake; mkdir -p $O; cp gx/build/linux64-deploy/Godot/libzhe_godot.so godot/bin/
-  "$G" --headless --path godot --import; "$G" --headless --path godot --export-release Linux "$R/$O/Coldwake.x86_64"
+  # The editor sometimes crashes after its first look at a project; the second one finds the work done.
+  "$G" --headless --path godot --import || "$G" --headless --path godot --import; "$G" --headless --path godot --export-release Linux "$R/$O/Coldwake.x86_64"
   [ -f $O/libzhe_godot.so ] || cp godot/bin/libzhe_godot.so $O/
   # What was built here goes along; the system's own libraries do not.
   ldd $O/libzhe_godot.so; for s in $(ldd $O/libzhe_godot.so | awk '/=> .*gx\/build/ {print $3}'); do cp -L "$s" $O/; done

@@ -3,7 +3,7 @@
 # usage: test-server.sh [seconds of play]    HOSTLEAVES=1: the host closes the game halfway, the other must play on
 cd "$HOME/zh-engine"; export AGENT=${AGENT:-net}; T=${1:-40}; PORT=$((20000 + $$ % 20000)); export ZHE_NET_LOG=1 ZHE_SERVER=127.0.0.1:$PORT
 if [ -n "$LINUX" ]; then # the server in a Linux container, image from net/Dockerfile
-  C=$(docker run -d --rm -p 127.0.0.1:$PORT:8089/udp coldwake-server) || exit 1; trap 'docker logs $C > out/server.log 2>&1; cat out/server.log; docker stop -t 1 $C > /dev/null' EXIT; : > out/server.log
+  C=$(docker run -d --rm -e -p 127.0.0.1:$PORT:8089/udp coldwake-server) || exit 1; trap 'docker logs $C > out/server.log 2>&1; cat out/server.log; docker stop -t 1 $C > /dev/null' EXIT; : > out/server.log
 else agents/${AGENT:-net}/server $PORT > out/server.log 2>&1 & S=$!; trap 'kill $S 2>/dev/null' EXIT; fi; sleep 1
 M="move=500,300 wait=300 move=520,310 wait=2500 click=1286,261 wait=1500 click=1286,261 wait=3000"
 play(){ for ((i=0;i<$1/3;i++)); do echo -n "drag=150,60,1450,600 wait=500 click=$((400+RANDOM%800)),$((100+RANDOM%450)) wait=2300 "; done; }

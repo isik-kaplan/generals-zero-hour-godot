@@ -119,7 +119,7 @@ static void onTheServer()
 	// Somebody who knows the number of the match and shares the address, but not the secret, is faster than the friend.
 	auto thief = zheLobbyLink(b.server(), b.port(), 501, 1, 0);
 	std::this_thread::sleep_for(std::chrono::milliseconds(300));
-	auto la = zheLobbyLink(a.server(), a.port(), 501, 0, 0, a.token(501)), lb = zheLobbyLink(b.server(), b.port(), 501, 1, 0, b.token(501));
+	auto la = zheLobbyLink(a.server(), a.port(), 501, 0, 0, a.token(501, a.address())), lb = zheLobbyLink(b.server(), b.port(), 501, 1, 0, b.token(501, a.address()));
 
 	std::atomic<bool> stop{false}; std::atomic<long> packets{0}, answers{0}, answered{0};
 	std::thread attack([&] {
@@ -177,6 +177,34 @@ static void onTheServer()
 	}
 }
 
+// Works on the server as if packets came from any address, which a real attacker can fake.
+static void guests()
+{
+	puts("a hostile guest of an open server");
+	RoomServer server; server.fixedKey(1, 2);
+	const auto from = [](uint32_t ip, uint16_t port) { sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(ip); a.sin_port = htons(port); return a; };
+	const uint32_t made = 100u << 24 | 64u << 16;
+	const auto join = [&](uint64_t secret, uint32_t address, const sockaddr_in &at) { Bytes j{0xC5}; put(j, secret, 8); put(j, 1, 8); put(j, address, 4); put(j, keyedHash(1, 2, secret, (uint64_t)at.sin_addr.s_addr << 16 | at.sin_port), 8); server.arrived(at, j.data(), j.size()); };
+	const auto start = [&](uint64_t secret, uint32_t match, const std::vector<uint32_t> &people, const sockaddr_in &at) { Bytes b{0xC9}; put(b, secret, 8); put(b, match, 4); for (uint32_t p : people) put(b, p, 4); server.arrived(at, b.data(), b.size()); };
+	const auto matches = [&] { const std::string s = server.status(); return atoi(s.c_str() + s.find(", ") + 2); };
+	const auto playing = [&] { const std::string s = server.status(); return atoi(s.c_str() + s.rfind(", ") + 2); };
+	const auto token = [&](uint64_t secret, uint32_t match, uint32_t host) { return keyedHash(secret, 0x5EA7, match, host) | 1; };
+	const sockaddr_in host = from(0x0A000001, 1000), guest = from(0x0A000002, 1000), evil = from(0x0A000003, 1000), victim = from(0x0A000009, 1000);
+	join(11, made + 1, host); join(12, made + 2, guest); join(13, made + 3, evil); check(atoi(server.status().c_str()) == 3, "three are in the lobby");
+
+	start(13, 77, {made + 3, made + 2}, evil); start(11, 77, {made + 1, made + 2}, host);
+	{ const Bytes a = helloPacket(token(11, 77, made + 1), 5, 77, 0, 1), b = helloPacket(token(12, 77, made + 1), 5, 77, 1, 1); server.arrived(host, a.data(), a.size()); server.arrived(guest, b.data(), b.size()); }
+	check(matches() == 2 && playing() == 2, "a number that somebody else has taken first does not stop a match, both get their seats");
+
+	// The turns would be sent to an address that never asked for them.
+	{ const Bytes h = helloPacket(token(13, 77, made + 3), 5, 77, 0, 1); server.arrived(victim, h.data(), h.size()); check(playing() == 2, "a greeting from an address that is not the guest's own is not accepted"); server.arrived(evil, h.data(), h.size()); check(playing() == 3, "from the own one it is"); }
+
+	int most = 0; for (uint32_t i = 0; i < 100; ++i) { start(13, 1000 + i, {made + 3}, evil); most = matches(); }
+	check(most <= 9, "one home cannot take all matches"); start(12, 5000, {made + 2}, guest); check(matches() == most + 1, "others still can");
+	for (uint32_t i = 0; i < 100; ++i) join(100 + i, made + 100 + i, evil);
+	check(atoi(server.status().c_str()) <= 18, "nor fill the lobby");
+}
+
 static void startedAgain()
 {
 	puts("a program that is started again greets first");
@@ -207,4 +235,4 @@ static void otherBuild()
 	check(spy->answer() == ZheLink::NONE && told == 1 && third->answer() == ZheLink::ACCEPTED, "a stranger's other build does not remove a player who is there");
 }
 
-int main() { inTheMatch(); startedAgain(); otherBuild(); onTheServer(); puts(bad ? "FAILED" : "ALL PASSED"); return bad != 0; }
+int main() { inTheMatch(); guests(); startedAgain(); otherBuild(); onTheServer(); puts(bad ? "FAILED" : "ALL PASSED"); return bad != 0; }

@@ -28,7 +28,7 @@ int main()
 	check(c.receive(from, buffer, sizeof buffer) == 0 && a.receive(from, buffer, sizeof buffer) == 0, "another room hears nothing and cannot reach in");
 
 	Bytes map(3000001); std::mt19937 rng(1); for (uint8_t &v : map) v = (uint8_t)rng();
-	auto la = zheLobbyLink(a.server(), a.port(), 77, 0, 10, a.token(77)), lb = zheLobbyLink(b.server(), b.port(), 77, 2, 10, b.token(77)); // the guest may be earlier than the match
+	auto la = zheLobbyLink(a.server(), a.port(), 77, 0, 10, a.token(77, a.address())), lb = zheLobbyLink(b.server(), b.port(), 77, 2, 10, b.token(77, a.address())); // the guest may be earlier than the match
 	a.startMatch(77, {a.address(), 0, b.address()});
 	a.offer(77, 1, map);
 	lb->fetch(1, (uint32_t)map.size());

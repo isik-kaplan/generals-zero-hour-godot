@@ -37,16 +37,19 @@ public:
 	MatchHost();
 	~MatchHost();
 	bool open(uint16_t port); // does nothing when it is open already
-	void add(uint32_t match, const std::vector<Seat> &seats, uint32_t build = 0); // build 0: that of the first who comes
+	void add(uint32_t match, const std::vector<Seat> &seats, uint32_t build = 0, uint64_t owner = 0); // build 0: that of the first who comes. Matches of different owners may have the same number
 	void leave(uint32_t match, int seat); // this player closes the game: do not wait until the silence is noticed
 	int people(); // how many are playing right now, over all matches
 	// For a server that does more on the same port. All of it runs on, or excludes, the host's own thread.
 	void others(std::function<void(const sockaddr_in &from, const uint8_t *data, size_t size)> handler); // packets that belong to no match; before open
 	void send(const sockaddr_in &to, const Bytes &data);
 	void locked(const std::function<void()> &work);
-	bool has(uint32_t match);
+	bool has(uint32_t match, uint64_t owner = 0);
+	// Does this player really use this address? Without it a player could have the turns sent to somebody else. Before open.
+	void proven(std::function<bool(uint64_t token, uint32_t address)> asks);
+	void arrived(const sockaddr_in &from, const uint8_t *data, size_t size); // for tests: as if it came from the network, and a turn passes
 	void close();
-	void offer(uint32_t match, uint16_t file, Bytes data);
+	void offer(uint32_t match, uint16_t file, Bytes data, uint64_t owner = 0);
 
 private:
 	struct Impl;

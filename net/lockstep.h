@@ -3,6 +3,7 @@
 // and every client runs the same turns in the same order. No sockets and no clock here: the caller moves the packets and
 // says what time it is, in microseconds of any clock that only goes forward.
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <map>

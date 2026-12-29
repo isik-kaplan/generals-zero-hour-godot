@@ -16,12 +16,13 @@ namespace
 {
 using Clock = std::chrono::steady_clock;
 enum : uint8_t { kJoin = 0xC5, kHere, kSay, kSaid, kStart, kStarted, kGive, kGot, kProve };
-constexpr size_t kMaxMembers = 2000, kMaxInRoom = 32, kMaxPerHome = 64, kMaxMatches = 200, kMaxPerOwner = 4, kMaxFile = 16 << 20, kMaxStored = 512u << 20, kMaxOfMatch = 24u << 20;
+constexpr size_t kMaxMembers = 2000, kMaxInRoom = 200, kMaxPerHome = 16, kMaxMatches = 200, kMaxMatchesPerHome = 8, kMaxFile = 16 << 20, kMaxStored = 256u << 20, kMaxOfMatch = 24u << 20, kMaxStoredPerHome = 48u << 20;
+constexpr double kLobbyRate = 20000, kLobbyAtOnce = 150000; // bytes a second that one home may say; everybody in the room gets them
 constexpr auto kMemberGone = std::chrono::seconds(60);
 void put(Bytes &b, uint64_t v, int n) { for (int i = 0; i < n; ++i) b.push_back((uint8_t)(v >> (8 * i))); }
 uint64_t get(const uint8_t *&p, int n) { uint64_t v = 0; for (int i = 0; i < n; ++i) v |= (uint64_t)*p++ << (8 * i); return v; }
 uint64_t hashOf(const std::string &s) { uint64_t h = 14695981039346656037ull; for (unsigned char c : s) h = (h ^ c) * 1099511628211ull; return h; }
-uint64_t seatToken(uint64_t secret, uint32_t match) { return keyedHash(secret, 0x5EA7, match, 0) | 1; } // both sides can work it out, so nobody else can take the seat
+uint64_t seatToken(uint64_t secret, uint32_t match, uint32_t host) { return keyedHash(secret, 0x5EA7, match, host) | 1; } // both sides can work it out, so nobody else can take the seat
 bool madeUp(uint32_t address) { return address >> 22 == (100u << 24 | 64u << 16) >> 22; }
 } // namespace
 
@@ -29,12 +30,16 @@ bool madeUp(uint32_t address) { return address >> 22 == (100u << 24 | 64u << 16)
 
 struct RoomServer::Impl
 {
-	struct Member { uint64_t room; uint32_t address; sockaddr_in at; Clock::time_point heard, second; int sent = 0; };
-	struct Started { uint64_t owner; Clock::time_point when; };
+	struct Member { uint64_t room; uint32_t address; sockaddr_in at; Clock::time_point heard; };
+	struct Home { double bytes = kLobbyAtOnce; Clock::time_point when; };
+	struct Started { uint32_t home; Clock::time_point when; std::vector<uint64_t> tokens; };
+	using Match = std::pair<uint64_t, uint32_t>; // the owner's secret and the number: nobody can take somebody else's number
 	struct Upload { size_t size = 0; Bytes data; std::vector<bool> parts; size_t have = 0; Clock::time_point when; };
 	std::map<uint64_t, Member> members; // by their secret
-	std::map<uint32_t, Started> matches;
-	std::map<std::pair<uint32_t, uint16_t>, Upload> uploads;
+	std::map<Match, Started> matches;
+	std::map<uint64_t, uint64_t> tokens; // of seats: whose they are
+	std::map<uint32_t, Home> homes;
+	std::map<std::pair<Match, uint16_t>, Upload> uploads;
 	Clock::time_point cleaned = Clock::now();
 	MatchHost host;
 	uint64_t key[2]; // for the answers that prove an address
@@ -45,7 +50,8 @@ struct RoomServer::Impl
 		if (now - cleaned < std::chrono::seconds(5)) return;
 		cleaned = now;
 		for (auto it = members.begin(); it != members.end();) it = now - it->second.heard > kMemberGone ? members.erase(it) : std::next(it);
-		for (auto it = matches.begin(); it != matches.end();) it = !host.has(it->first) ? matches.erase(it) : std::next(it);
+		for (auto it = matches.begin(); it != matches.end();) if (host.has(it->first.second, it->first.first)) ++it; else { for (uint64_t t : it->second.tokens) tokens.erase(t); it = matches.erase(it); }
+		for (auto it = homes.begin(); it != homes.end();) it = now - it->second.when > std::chrono::seconds(30) ? homes.erase(it) : std::next(it);
 		for (auto it = uploads.begin(); it != uploads.end();) it = !matches.count(it->first.first) || (now - it->second.when > std::chrono::minutes(2) && it->second.have < it->second.parts.size()) ? uploads.erase(it) : std::next(it);
 	}
 
@@ -73,7 +79,7 @@ struct RoomServer::Impl
 				if (home >= kMaxPerHome) return;
 				for (const auto &m : members) if (m.second.room == room) { ++others; if (m.second.address == address) return; }
 				if (others >= kMaxInRoom) return;
-				it = members.emplace(secret, Member{room, address, from, now, now}).first;
+				it = members.emplace(secret, Member{room, address, from, now}).first;
 			}
 			else if (it->second.room != room || it->second.address != address) return;
 			it->second.at = from; it->second.heard = now;
@@ -87,8 +93,11 @@ struct RoomServer::Impl
 		if (data[0] == kSay)
 		{
 			if (size < 14 || size > 13 + kMaxLobby) return;
-			if (now - m.second > std::chrono::seconds(1)) { m.second = now; m.sent = 0; }
-			if (++m.sent > 200) return;
+			Home &h = homes[from.sin_addr.s_addr];
+			if (h.when != Clock::time_point()) h.bytes = (std::min)(kLobbyAtOnce, h.bytes + kLobbyRate * std::chrono::duration<double>(now - h.when).count());
+			h.when = now;
+			if (h.bytes < (double)size + 50) return;
+			h.bytes -= (double)size + 50;
 			const uint32_t to = (uint32_t)get(p, 4);
 			for (const auto &o : members)
 			{
@@ -100,43 +109,44 @@ struct RoomServer::Impl
 		else if (data[0] == kStart)
 		{
 			if (size < 13 || (size - 13) % 4 || size > 13 + 4 * 8) return;
-			const uint32_t match = (uint32_t)get(p, 4);
+			const Match match{secret, (uint32_t)get(p, 4)};
 			const auto old = matches.find(match);
-			if (old != matches.end() && old->second.owner != secret) return;
 			// The start is repeated until the answer arrives; an old number may come back in a later match.
 			if (old == matches.end() || now - old->second.when > std::chrono::seconds(20))
 			{
-				size_t own = 0; for (const auto &x : matches) own += x.second.owner == secret && x.first != match;
-				if (matches.size() >= kMaxMatches || own >= kMaxPerOwner) return;
-				std::vector<MatchHost::Seat> seats;
+				size_t own = 0; for (const auto &x : matches) own += x.second.home == from.sin_addr.s_addr && x.first != match;
+				if (matches.size() >= kMaxMatches || own >= kMaxMatchesPerHome) return;
+				std::vector<MatchHost::Seat> seats; Started started{from.sin_addr.s_addr, now, {}}; std::map<uint64_t, uint64_t> whose;
 				while (p < end)
 				{
 					const uint32_t address = (uint32_t)get(p, 4); uint32_t real = 0; uint64_t token = 0;
 					if (address)
 					{
-						for (const auto &o : members) if (o.second.room == m.room && o.second.address == address) { real = ntohl(o.second.at.sin_addr.s_addr); token = seatToken(o.first, match); }
+						for (const auto &o : members) if (o.second.room == m.room && o.second.address == address) { real = ntohl(o.second.at.sin_addr.s_addr); token = seatToken(o.first, match.second, m.address); whose[token] = o.first; }
 						if (!real) return;
 					}
 					seats.push_back({real, token});
 				}
-				host.add(match, seats);
-				matches[match] = {secret, now};
+				host.add(match.second, seats, 0, secret);
+				if (old != matches.end()) for (uint64_t t : old->second.tokens) tokens.erase(t);
+				for (const auto &w : whose) { started.tokens.push_back(w.first); tokens[w.first] = w.second; }
+				matches[match] = std::move(started);
 			}
-			Bytes b{kStarted}; put(b, secret, 8); put(b, match, 4);
+			Bytes b{kStarted}; put(b, secret, 8); put(b, match.second, 4);
 			host.send(from, b);
 		}
 		else if (data[0] == kGive)
 		{
 			if (size < 24) return;
-			const uint32_t match = (uint32_t)get(p, 4); const uint16_t file = (uint16_t)get(p, 2); const uint32_t whole = (uint32_t)get(p, 4), part = (uint32_t)get(p, 4);
+			const Match match{secret, (uint32_t)get(p, 4)}; const uint16_t file = (uint16_t)get(p, 2); const uint32_t whole = (uint32_t)get(p, 4), part = (uint32_t)get(p, 4);
 			const auto owner = matches.find(match);
-			if (owner == matches.end() || owner->second.owner != secret || whole == 0 || whole > kMaxFile || file > 12) return;
+			if (owner == matches.end() || whole == 0 || whole > kMaxFile || file > 12) return;
 			auto it = uploads.find({match, file});
 			if (it == uploads.end())
 			{
-				size_t stored = whole, ofMatch = whole;
-				for (const auto &u : uploads) { stored += u.second.size; if (u.first.first == match) ofMatch += u.second.size; }
-				if (stored > kMaxStored || ofMatch > kMaxOfMatch) return;
+				size_t stored = whole, ofMatch = whole, ofHome = whole;
+				for (const auto &u : uploads) { stored += u.second.size; if (u.first.first == match) ofMatch += u.second.size; const auto x = matches.find(u.first.first); if (x != matches.end() && x->second.home == owner->second.home) ofHome += u.second.size; }
+				if (stored > kMaxStored || ofMatch > kMaxOfMatch || ofHome > kMaxStoredPerHome) return;
 				it = uploads.emplace(std::make_pair(match, file), Upload()).first;
 				it->second.size = whole; it->second.data.resize(whole); it->second.parts.resize((whole + kFilePart - 1) / kFilePart);
 			}
@@ -147,21 +157,26 @@ struct RoomServer::Impl
 			{
 				std::copy(p, end, u.data.begin() + at);
 				u.parts[part] = true;
-				if (++u.have == u.parts.size()) { host.offer(match, file, std::move(u.data)); u.data = Bytes(); }
+				if (++u.have == u.parts.size()) { host.offer(match.second, file, std::move(u.data), secret); u.data = Bytes(); }
 			}
-			Bytes b{kGot}; put(b, secret, 8); put(b, match, 4); put(b, file, 2); put(b, part, 4);
+			Bytes b{kGot}; put(b, secret, 8); put(b, match.second, 4); put(b, file, 2); put(b, part, 4);
 			host.send(from, b);
 		}
 	}
 };
 
-RoomServer::RoomServer() : m(new Impl) {}
+RoomServer::RoomServer() : m(new Impl)
+{
+	m->host.others([this](const sockaddr_in &from, const uint8_t *data, size_t size) { m->receive(from, data, size); });
+	m->host.proven([this](uint64_t token, uint32_t address) { const auto t = m->tokens.find(token); if (t == m->tokens.end()) return false; const auto x = m->members.find(t->second); return x != m->members.end() && ntohl(x->second.at.sin_addr.s_addr) == address; });
+}
+void RoomServer::arrived(const sockaddr_in &from, const uint8_t *data, size_t size) { m->host.arrived(from, data, size); }
 RoomServer::~RoomServer() { m->host.close(); }
 bool RoomServer::open(uint16_t port)
 {
-	m->host.others([this](const sockaddr_in &from, const uint8_t *data, size_t size) { m->receive(from, data, size); });
 	return m->host.open(port);
 }
+void RoomServer::fixedKey(uint64_t a, uint64_t b) { m->key[0] = a; m->key[1] = b; }
 std::string RoomServer::status()
 {
 	std::string s;
@@ -267,7 +282,7 @@ RoomClient::~RoomClient() { m->stop = true; if (m->thread.joinable()) m->thread.
 bool RoomClient::found() const { return m->found; }
 bool RoomClient::here() { std::lock_guard<std::mutex> hold(m->lock); return m->answered != Clock::time_point() && Clock::now() - m->answered < std::chrono::seconds(10); }
 uint32_t RoomClient::address() const { return m->address; }
-uint64_t RoomClient::token(uint32_t match) const { return seatToken(m->secret, match); }
+uint64_t RoomClient::token(uint32_t match, uint32_t host) const { return seatToken(m->secret, match, host); }
 uint32_t RoomClient::server() const { return ntohl(m->server.sin_addr.s_addr); }
 uint16_t RoomClient::port() const { return ntohs(m->server.sin_port); }
 

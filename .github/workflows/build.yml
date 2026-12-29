@@ -26,8 +26,17 @@ jobs:
         run: |
           for t in lockstep room conditions hostile files; do g++ -std=c++17 -O2 -pthread -I. -o /tmp/$t test_$t.cpp lockstep.cpp match_host.cpp room.cpp ../gx/Godot/zhe_link.cpp || exit 1; done
           for t in lockstep room conditions hostile files; do echo "== $t"; timeout 300 /tmp/$t | tail -5; test ${PIPESTATUS[0]} = 0; done
-      - name: Server
-        run: docker build -t coldwake-server net
+      - name: Invented packets against the server for a minute, with memory checks
+        working-directory: net
+        run: |
+          clang++ -std=c++17 -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined -pthread -o /tmp/fuzz fuzz_server.cpp room.cpp match_host.cpp lockstep.cpp
+          mkdir -p /tmp/corpus; /tmp/fuzz -max_len=6000 -len_control=0 -max_total_time=60 -fork=3 -rss_limit_mb=2000 /tmp/corpus 2>&1 | tail -15; test ${PIPESTATUS[0]} = 0
+      - name: Server, locked in, and a match through it
+        working-directory: net
+        run: |
+          docker compose up -d --build; sleep 2; docker compose logs
+          g++ -std=c++17 -O2 -pthread -I. -o /tmp/remote test_remote.cpp lockstep.cpp match_host.cpp room.cpp ../gx/Godot/zhe_link.cpp
+          /tmp/remote 127.0.0.1 8089 "a room for this test" 15; docker compose down
   windows:
     runs-on: windows-2022
     timeout-minutes: 180

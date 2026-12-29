@@ -6,6 +6,7 @@
 #include "match_host.h"
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace lockstep
 {
@@ -18,6 +19,8 @@ public:
 	RoomServer();
 	~RoomServer();
 	bool open(uint16_t port);
+	void arrived(const sockaddr_in &from, const uint8_t *data, size_t size); // for tests: as if it came from the network
+	void fixedKey(uint64_t a, uint64_t b); // for tests
 	std::string status(); // one line
 
 private:
@@ -39,7 +42,7 @@ public:
 	void send(uint32_t to, const uint8_t *data, size_t size);
 	int receive(uint32_t &from, uint8_t *data, size_t size); // 0: nothing there
 	void startMatch(uint32_t match, const std::vector<uint32_t> &people); // made-up addresses by seat, 0 without a person
-	uint64_t token(uint32_t match) const; // for this computer's seat
+	uint64_t token(uint32_t match, uint32_t host) const; // for this computer's seat in the match that this made-up address has started
 	void offer(uint32_t match, uint16_t file, Bytes data);
 
 private:

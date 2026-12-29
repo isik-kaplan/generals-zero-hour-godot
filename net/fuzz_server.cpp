@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Invents packets for the server and keeps those that reach new code. Build: clang++ -std=c++17 -g -O1 -fsanitize=fuzzer,address,undefined
+// Each input is a list of packets: what kind, from whom, how long, then the bytes. Secrets and tokens are filled in, because nobody finds
+// 64 bits by chance, and what a real member can send matters most. The server runs as it is, only without a network.
+#include "room.h"
+#include "udp.h"
+#include <cstdlib>
+using namespace lockstep;
+static void put(uint8_t *to, uint64_t v, int n) { for (int i = 0; i < n; ++i) to[i] = (uint8_t)(v >> (8 * i)); }
+static uint64_t hashOf(const std::string &s) { uint64_t h = 14695981039346656037ull; for (unsigned char c : s) h = (h ^ c) * 1099511628211ull; return h; }
+constexpr uint32_t kMade = 100u << 24 | 64u << 16;
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
+{
+	static const uint64_t key[2] = {11, 22};
+	RoomServer server;
+	server.fixedKey(key[0], key[1]);
+	sockaddr_in who[4]{};
+	for (int i = 0; i < 4; ++i) { who[i].sin_family = AF_INET; who[i].sin_addr.s_addr = htonl(0x0A000001 + (uint32_t)i); who[i].sin_port = htons((uint16_t)(4000 + i)); }
+	const auto secret = [](int i) { return 1000ull + (uint64_t)i; };
+	const auto join = [&](int i) { uint8_t b[29] = {0xC5}; put(b + 1, secret(i), 8); put(b + 9, hashOf("a room for tests"), 8); put(b + 17, kMade + 1 + (uint32_t)i, 4); put(b + 21, keyedHash(key[0], key[1], secret(i), (uint64_t)who[i].sin_addr.s_addr << 16 | who[i].sin_port), 8); server.arrived(who[i], b, sizeof b); };
+	for (int i = 0; i < 3; ++i) join(i);
+	{ uint8_t b[25] = {0xC9}; put(b + 1, secret(0), 8); put(b + 9, 7, 4); for (int i = 0; i < 3; ++i) put(b + 13 + 4 * i, kMade + 1 + (uint32_t)i, 4); server.arrived(who[0], b, sizeof b); }
+	const auto token = [&](int i) { return keyedHash(secret(i), 0x5EA7, 7, kMade + 1) | 1; };
+	for (int i = 0; i < 2; ++i) { const Bytes b = helloPacket(token(i), 5, 7, (uint8_t)i, 1); server.arrived(who[i], b.data(), b.size()); }
+	static const uint8_t kinds[] = {0xC1, 0xC2, 0xC3, 0xC5, 0xC7, 0xC9, 0xCB, 0};
+	for (size_t at = 0; at + 4 <= size;)
+	{
+		const uint8_t what = data[at], from = data[at + 1] & 3; const size_t length = (data[at + 2] | data[at + 3] << 8) % 1400; at += 4;
+		if (what >= 0xF0) { server.arrived(who[0], nullptr, 0); continue; } // a turn passes
+		Bytes b(data + at, data + at + (length < size - at ? length : size - at)); at += b.size();
+		if (b.empty()) continue;
+		const uint8_t kind = kinds[what & 7]; if (kind) b[0] = kind;
+		if (b.size() >= 9 && !(what & 8)) put(b.data() + 1, kind == 0xC1 || kind == 0xC2 || kind == 0xC3 ? token(from) : secret(from), 8);
+		// An exact copy on the heap, so that a single byte read too far is noticed.
+		uint8_t *exact = (uint8_t *)malloc(b.size()); memcpy(exact, b.data(), b.size()); server.arrived(who[from], exact, b.size()); free(exact);
+	}
+	server.status();
+	return 0;
+}

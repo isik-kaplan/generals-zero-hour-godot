@@ -166,7 +166,7 @@ public:
 		if (s_server)
 		{
 			if (game->amIHost()) { std::vector<uint32_t> people; for (const auto &s : seats) people.push_back(s.address); s_server->startMatch(match, people); }
-			m_link = zheLobbyLink(s_server->server(), s_server->port(), match, (uint8_t)m_local, s_loss, s_server->token(match), build());
+			m_link = zheLobbyLink(s_server->server(), s_server->port(), match, (uint8_t)m_local, s_loss, s_server->token(match, seats[0].address), build());
 			keepSeat(game, s_server->server(), s_server->port());
 			printf("ZHE network: seat %d, match %08X%s, through the server, map %s\n", m_local, match, game->amIHost() ? ", host" : "", game->getMap().str()); fflush(stdout);
 			return;
