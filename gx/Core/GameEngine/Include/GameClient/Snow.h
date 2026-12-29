@@ -92,6 +92,8 @@ class SnowManager : public SubsystemInterface
 	virtual void reset() override;
 	virtual void updateIniSettings ();
 	void setVisible(Bool showWeather);	///<enable/disable rendering of weather - assuming it's available on map.
+	Bool isVisible() const { return m_isVisible; }
+	Real getTime() const { return m_time; }
 
   protected :
 

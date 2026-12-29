@@ -30,6 +30,8 @@ class ZeroHourApp : public RefCounted
 	int64_t m_ground[3] = {-1, -1, -1};
 	ZheFog m_fog;
 	bool m_missedStep = false;
+	bool m_snows = false;
+	bool m_waterMoves = true; // the last picture had moving water, or there was none yet on this map
 	double m_lastFrame = 0;
 
 	static void _bind_methods()
@@ -73,6 +75,7 @@ class ZeroHourApp : public RefCounted
 		out["ground_layers"] = m_engine->ground_layers();
 		out["chunks"] = chunks(cells);
 		out["water"] = m_engine->water();
+		m_waterMoves = true;
 		const double cell = t["cell_size"]; const int border = t["border"];
 		out["land"] = Vector2(((int)t["width"] - 1 - 2 * border) * cell, ((int)t["height"] - 1 - 2 * border) * cell);
 		ZheWaterLook w; zheWaterLook(w);
@@ -82,6 +85,16 @@ class ZeroHourApp : public RefCounted
 		out["water_look"] = look;
 		std::vector<float> waves; zheWaves(waves);
 		out["waves"] = ZeroHour::packed<PackedFloat32Array>(waves);
+		ZheSnow s;
+		m_snows = zheSnow(s);
+		if (m_snows)
+		{
+			Dictionary snow;
+			snow["texture"] = String(s.texture.c_str()); snow["box"] = s.box; snow["spacing"] = s.spacing; snow["velocity"] = s.velocity; snow["sway"] = Vector3(s.sway, s.swayX, s.swayY);
+			snow["size"] = Vector3(s.size, s.least, s.most);
+			need(s.texture, textures);
+			out["snow"] = snow;
+		}
 		ZheLights l;
 		out["lights"] = ZeroHour::lights(l); out["infantry"] = l.infantry;
 		// Shadows of clouds and a pattern that hides the repeating ground textures
@@ -138,8 +151,18 @@ class ZeroHourApp : public RefCounted
 		d["effects"] = effects;
 		std::vector<float> flashes; zheFlashes(flashes);
 		d["flashes"] = ZeroHour::packed<PackedFloat32Array>(flashes);
+		// Moving water: heights as a picture, while they move and once more when they rest
+		ZheMovingWater water;
+		if (zheMovingWater(water) && (water.moving || m_waterMoves))
+		{
+			Dictionary w;
+			w["shows"] = water.shows; w["heights"] = Image::create_from_data(water.perRow, (int)water.heights.size() / water.perRow, false, Image::FORMAT_RF, ZeroHour::packed<PackedFloat32Array>(water.heights).to_byte_array());
+			w["first"] = Vector3(water.first[0], water.first[1], water.first[2]); w["along"] = Vector2(water.along[0], water.along[1]); w["across"] = Vector2(water.across[0], water.across[1]);
+			d["moving_water"] = w;
+			m_waterMoves = water.moving;
+		}
 		ZheScreen screen; zheScreen(screen);
-		d["fade"] = screen.fade; d["fade_value"] = screen.fadeValue; d["gray"] = screen.gray; d["gray_color"] = Vector3(screen.grayColor[0], screen.grayColor[1], screen.grayColor[2]);
+		d["fade"] = screen.fade; d["fade_value"] = screen.fadeValue; d["gray"] = screen.gray; d["blur"] = screen.blur; d["blur_adds"] = screen.blurAdds; d["blur_scene"] = screen.blurScene; d["gray_color"] = Vector3(screen.grayColor[0], screen.grayColor[1], screen.grayColor[2]);
 		ZheSky sky;
 		if (zheSky(sky))
 		{
@@ -247,6 +270,7 @@ class ZeroHourApp : public RefCounted
 		d["world"] = f.world; d["phase"] = f.phase; d["cursor"] = String::utf8(f.cursor.c_str()); d["typing"] = f.typing; d["sun_shadows"] = f.sunShadows; d["brightness"] = f.brightness; d["sounds"] = f.sounds; d["frame"] = f.step30;
 		if (!f.screenshot.empty()) d["screenshot"] = String::utf8(f.screenshot.c_str());
 		if (!f.cursor.empty() && m_cursors.insert(f.cursor).second) d["cursor_file"] = m_engine->read_file(String::utf8(("Data/Cursors/" + f.cursor + ".ani").c_str()));
+		if (m_snows) d["snow_time"] = zheSnowTime();
 		if (f.camera.valid)
 		{
 			const float *m = f.camera.transform;

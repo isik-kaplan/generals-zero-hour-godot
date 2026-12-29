@@ -35,6 +35,8 @@
 #include <ctype.h>
 #include <stdio.h>
 
+#define COLDWAKE_VERSION "0.2.0" // the release tag must be v and this
+
 Version *TheVersion = nullptr;	///< The Version singleton
 
 Version::Version()
@@ -485,7 +487,7 @@ UnicodeString Version::getUnicodeProjectWatermark() const
 		snprintf(versionSuffix, sizeof(versionSuffix), " - %s", formattedTag);
 	}
 
-	snprintf(finalCredit, sizeof(finalCredit), "Coldwake - unofficial, built on GeneralsX%s", versionSuffix);
+	snprintf(finalCredit, sizeof(finalCredit), "Coldwake " COLDWAKE_VERSION " - unofficial, built on GeneralsX%s", versionSuffix);
 
 	UnicodeString watermark;
 	watermark.translate(finalCredit);

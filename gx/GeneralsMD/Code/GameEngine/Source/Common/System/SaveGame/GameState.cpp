@@ -340,6 +340,7 @@ void GameState::init()
 	addSnapshotBlock( "CHUNK_GameStateMap",						TheGameStateMap,					SNAPSHOT_SAVELOAD );
 	addSnapshotBlock( "CHUNK_TerrainLogic",						TheTerrainLogic,					SNAPSHOT_SAVELOAD );
 	addSnapshotBlock( "CHUNK_ChangedGround",					&TheTerrainLogic->changedGround(),	SNAPSHOT_SAVELOAD ); // missing in older saves, then the ground is as in the map file
+	addSnapshotBlock( "CHUNK_WaterSurface",						&TheTerrainLogic->waterSurface(),	SNAPSHOT_SAVELOAD ); // missing in older saves, then the water starts at rest
 	addSnapshotBlock( "CHUNK_TeamFactory",						TheTeamFactory,						SNAPSHOT_SAVELOAD );
 	addSnapshotBlock( "CHUNK_Players",								ThePlayerList,						SNAPSHOT_SAVELOAD );
 	addSnapshotBlock( "CHUNK_GameLogic",							TheGameLogic,							SNAPSHOT_SAVELOAD );
@@ -352,6 +353,7 @@ void GameState::init()
 	addSnapshotBlock( "CHUNK_Partition",							ThePartitionManager,			SNAPSHOT_SAVELOAD );
 	addSnapshotBlock( "CHUNK_ParticleSystem",					TheParticleSystemManager,	SNAPSHOT_SAVELOAD );
 	addSnapshotBlock( "CHUNK_TerrainVisual",					TheTerrainVisual,					SNAPSHOT_SAVELOAD );
+	addSnapshotBlock( "CHUNK_Scenery",								TheTerrainVisual->getScenery(),	SNAPSHOT_SAVELOAD ); // missing in older saves, then every tree stands as on the map
 	addSnapshotBlock( "CHUNK_GhostObject",						TheGhostObjectManager,		SNAPSHOT_SAVELOAD );
 
 	// add all the snapshot objects to our list of data blocks for deep CRCs of logic

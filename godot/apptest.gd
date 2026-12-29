@@ -15,6 +15,10 @@ func _ready() -> void:
 		match name:
 			"wait":
 				await get_tree().create_timer(int(value) / 1000.0).timeout
+			"step": # map,step: until this step of the first, second ... map since the start; the one behind the menu counts
+				while app.maps < at.x or app.last.frame < at.y:
+					await get_tree().process_frame
+				print("live: map %d step %d" % [app.maps, app.last.frame])
 			"move":
 				app.app.input(0, at.x, at.y, 0, false, false)
 			"click", "rclick":
@@ -68,6 +72,7 @@ func _ready() -> void:
 							brighter += 1
 				print("live: flash pair: %d lights, %.2f%% of the picture brighter, most %.2f, first %s" % [app.last.get("flashes", PackedFloat32Array()).size() / 8, brighter * 400.0 / (on.get_width() * on.get_height()), most, app.last.get("flashes", PackedFloat32Array()).slice(0, 8)])
 			"held": # what is kept for drawing now
+				print("live: snow %s, hot air %s, dam water %s, blur %s" % [app.snow.visible and app.snow.get_child_count() > 0, app.effects.drawn_with(9), app.flood != null and app.flood.visible, app.view.look.shader == app.view.blurred])
 				print("live: held: %d pictures, %d models, %d materials, %d effects, %d nodes" % [app.textures.size(), app.units.size(), app.materials.size(), app.effects.materials.size(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 			"pictures": # the pictures of the interface on screen now, and their sizes
 				var shown := {}

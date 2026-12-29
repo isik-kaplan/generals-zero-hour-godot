@@ -74,6 +74,7 @@
 #include "W3DDevice/GameClient/W3DBibBuffer.h"
 #include "W3DDevice/GameClient/W3DPropBuffer.h"
 #include "W3DDevice/GameClient/W3DTreeBuffer.h"
+#include "W3DDevice/GameClient/Scenery.h"
 #include "W3DDevice/GameClient/Module/W3DTreeDraw.h"
 #include "W3DDevice/GameClient/W3DRoadBuffer.h"
 #include "W3DDevice/GameClient/W3DBridgeBuffer.h"
@@ -647,21 +648,10 @@ void BaseHeightMapRenderObjClass::updateMacroTexture(AsciiString textureName)
 //=============================================================================
 /** Updates the macro noise/lightmap texture (pass 3) */
 //=============================================================================
-std::vector<StaticModel> TheStaticModels;
-
-static void removeStaticModel(Int id)
-{
-	for (size_t i = 0; i < TheStaticModels.size(); ++i) {
-		if (TheStaticModels[i].id == id) {
-			TheStaticModels.erase(TheStaticModels.begin() + i);
-			return;
-		}
-	}
-}
-
 void BaseHeightMapRenderObjClass::reset()
 {
-	TheStaticModels.clear();
+	TheScenery.clear();
+	TheBibs.clear();
 	if (m_treeBuffer) {
 		m_treeBuffer->clearAllTrees();
 	}
@@ -2063,8 +2053,8 @@ void BaseHeightMapRenderObjClass::addTree(DrawableID id, Coord3D location, Real 
 	if (m_treeBuffer) {
 		m_treeBuffer->addTree(id, location, scale, angle, randomScaleAmount, data);
 	}
-	else if (data) {
-		TheStaticModels.push_back({id, data->m_modelName, location, scale, angle});
+	else if (data && TheHostApp.draws) {
+		TheScenery.add(data->m_modelName, location, scale, angle, data);
 	}
 };
 
@@ -2077,9 +2067,6 @@ void BaseHeightMapRenderObjClass::removeTree(DrawableID id)
 {
 	if (m_treeBuffer) {
 		m_treeBuffer->removeTree(id);
-	}
-	else {
-		removeStaticModel(id);
 	}
 };
 
@@ -2119,8 +2106,8 @@ void BaseHeightMapRenderObjClass::addProp(Int id, Coord3D location, Real angle, 
 	if (m_propBuffer) {
 		m_propBuffer->addProp(id, location, angle, scale, modelName);
 	}
-	else {
-		TheStaticModels.push_back({id, modelName, location, scale, angle});
+	else if (TheHostApp.draws) {
+		TheScenery.add(modelName, location, scale, angle, nullptr);
 	}
 };
 
@@ -2134,9 +2121,6 @@ void BaseHeightMapRenderObjClass::removeProp(Int id)
 {
 	if (m_propBuffer) {
 		m_propBuffer->removeProp(id);
-	}
-	else {
-		removeStaticModel(id);
 	}
 };
 

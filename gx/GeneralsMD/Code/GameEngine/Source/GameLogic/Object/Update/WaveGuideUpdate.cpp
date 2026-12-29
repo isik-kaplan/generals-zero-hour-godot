@@ -430,7 +430,7 @@ void WaveGuideUpdate::doWaterMotion()
 	{
 
 		// push up the water here
-		TheTerrainVisual->addWaterVelocity( m_transformedShapePoints[ i ].x,
+		TheTerrainLogic->waterSurface().addVelocity( m_transformedShapePoints[ i ].x,
 																				m_transformedShapePoints[ i ].y,
 																				modData->m_waterVelocity,
 																				modData->m_preferredHeight );

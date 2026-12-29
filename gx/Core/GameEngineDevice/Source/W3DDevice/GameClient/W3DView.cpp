@@ -1055,6 +1055,9 @@ void W3DView::reset()
 	setZoomToDefault();
 
 	setViewFilter(FT_VIEW_DEFAULT);
+	m_filter = Filter();
+	m_grayDirection = 0;
+	m_blurToValid = FALSE;
 
 	Coord2D gb = { 0,0 };
 	setGuardBandBias( &gb );
@@ -1889,6 +1892,91 @@ void W3DView::setFadeParameters(Int fadeFrames, Int direction)
 {
 	ScreenBWFilter::setFadeParameters(fadeFrames, direction);
 	ScreenCrossFadeFilter::setFadeParameters(fadeFrames,direction);
+	m_grayStep = 0;
+	m_graySteps = logicFramesFromBaseFrames(fadeFrames);
+	m_grayDirection = direction;
+	if (direction > 0)
+		m_filter.gray = 0.0f;
+}
+
+// The original counted drawn pictures at 30 a second. These are steps, so the time is the same on every computer.
+void W3DView::stepFilter()
+{
+	if (!TheHostApp.draws)
+		return; // the old drawing code counts for itself
+
+	if (m_viewFilter == FT_VIEW_MOTION_BLUR_FILTER)
+	{
+		if (TheGameLogic->getFrame() != m_blurFrame && TheGameLogic->getFrame() % logicFramesFromBaseFrames(1) == 0)
+			stepBlur();
+		return;
+	}
+	m_filter.blur = 0;
+
+	if (m_viewFilter == FT_VIEW_BW_FILTER && m_grayDirection != 0)
+	{
+		const Bool done = ++m_grayStep >= m_graySteps;
+		const Real part = done ? 1.0f : (Real)m_grayStep / m_graySteps;
+		m_filter.gray = m_grayDirection > 0 ? part : 1.0f - part;
+		if (!done)
+			return;
+		if (m_grayDirection < 0)
+		{
+			m_viewFilterMode = FM_VIEW_DEFAULT;
+			m_viewFilter = FT_VIEW_DEFAULT;
+		}
+		m_grayDirection = 0;
+	}
+}
+
+void W3DView::startBlur()
+{
+	m_filter.blurAdds = m_viewFilterMode == FM_VIEW_MB_IN_AND_OUT_SATURATE || m_viewFilterMode == FM_VIEW_MB_IN_SATURATE || m_viewFilterMode == FM_VIEW_MB_OUT_SATURATE;
+	m_blurShrinks = m_viewFilterMode == FM_VIEW_MB_OUT_SATURATE || m_viewFilterMode == FM_VIEW_MB_OUT_ALPHA;
+	m_filter.blur = m_blurShrinks ? Filter::MOST_BLUR : 0;
+	m_blurNewScene = TRUE;
+}
+
+// Blurs towards the middle for 12 steps, jumps, and gets clear again for 12 steps; or only one half of that.
+void W3DView::stepBlur()
+{
+	const Int STEP = 5;
+	const Bool jumps = m_viewFilterMode == FM_VIEW_MB_IN_AND_OUT_SATURATE || m_viewFilterMode == FM_VIEW_MB_IN_AND_OUT_ALPHA;
+	Bool goesOn = m_viewFilterMode >= FM_VIEW_MB_IN_AND_OUT_ALPHA && m_viewFilterMode <= FM_VIEW_MB_OUT_SATURATE; // no map uses the blur that follows a unit
+
+	m_blurFrame = TheGameLogic->getFrame();
+	if (m_blurNewScene)
+		++m_filter.blurScene;
+	m_blurNewScene = FALSE;
+
+	if (!goesOn)
+	{
+		m_filter.blur = 0;
+	}
+	else if (m_blurShrinks)
+	{
+		m_filter.blur -= STEP;
+		goesOn = m_filter.blur > 0;
+	}
+	else
+	{
+		m_filter.blur += STEP;
+		if (m_filter.blur >= Filter::MOST_BLUR)
+		{
+			goesOn = jumps && m_blurToValid;
+			m_blurShrinks = TRUE;
+			m_blurNewScene = TRUE;
+			if (goesOn)
+				lookAt(&m_blurTo);
+		}
+	}
+
+	if (!goesOn)
+	{
+		m_blurToValid = FALSE;
+		m_viewFilter = FT_VIEW_DEFAULT;
+		m_viewFilterMode = FM_VIEW_DEFAULT;
+	}
 }
 
 void W3DView::set3DWireFrameMode(Bool enable)
@@ -1902,24 +1990,31 @@ void W3DView::set3DWireFrameMode(Bool enable)
 void W3DView::setViewFilterPos(const Coord3D *pos)
 {
 	ScreenMotionBlurFilter::setZoomToPos(pos);
+	m_blurTo = *pos;
+	m_blurToValid = TRUE;
 }
 //-------------------------------------------------------------------------------------------------
 /** Sets the view filter mode. */
 //-------------------------------------------------------------------------------------------------
+// The host draws the black and white screen and the motion blur. The cross fade is refused: only a key of EA's test version asked for it.
+static Bool canShow(FilterTypes filter, FilterModes mode)
+{
+	if (TheHostApp.draws)
+		return filter != FT_VIEW_CROSSFADE || mode == FM_NULL_MODE;
+	return mode == FM_NULL_MODE || filter == FT_NULL_FILTER || W3DShaderManager::filterSetup(filter, mode);
+}
+
 Bool W3DView::setViewFilterMode(FilterModes filterMode)
 {
 	FilterModes oldMode = m_viewFilterMode;	//save previous mode in case setup fails.
 
 	m_viewFilterMode = filterMode;
-	if (m_viewFilterMode != FM_NULL_MODE &&
-		m_viewFilter != FT_NULL_FILTER) {
-		if (!W3DShaderManager::filterSetup(m_viewFilter, m_viewFilterMode))
-		{
-			//setup failed so restore previous mode.
-			m_viewFilterMode = oldMode;
-			return FALSE;
-		}
+	if (!canShow(m_viewFilter, m_viewFilterMode)) {
+		m_viewFilterMode = oldMode;
+		return FALSE;
 	}
+	if (m_viewFilter == FT_VIEW_MOTION_BLUR_FILTER)
+		startBlur();
 	return TRUE;
 }
 //-------------------------------------------------------------------------------------------------
@@ -1930,15 +2025,12 @@ Bool W3DView::setViewFilter(FilterTypes filter)
 	FilterTypes oldFilter = m_viewFilter;	//save previous filter in case setup fails.
 
 	m_viewFilter = filter;
-	if (m_viewFilterMode != FM_NULL_MODE &&
-		m_viewFilter != FT_NULL_FILTER) {
-		if (!W3DShaderManager::filterSetup(m_viewFilter, m_viewFilterMode))
-		{
-			//setup failed so restore previous mode.
-			m_viewFilter = oldFilter;
-			return FALSE;
-		};
+	if (!canShow(m_viewFilter, m_viewFilterMode)) {
+		m_viewFilter = oldFilter;
+		return FALSE;
 	}
+	if (m_viewFilter == FT_VIEW_MOTION_BLUR_FILTER)
+		startBlur();
 	return TRUE;
 }
 

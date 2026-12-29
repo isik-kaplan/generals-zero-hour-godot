@@ -1,0 +1,28 @@
+name: release
+# A tag v0.x.y publishes what the build of the same commit on master has made. Nothing is built again: what was tested is what people get.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag is the version that the game shows
+        run: grep -q "define COLDWAKE_VERSION \"${GITHUB_REF_NAME#v}\"" gx/Core/GameEngine/Source/Common/version.cpp
+      - name: Publish
+        run: |
+          run=$(gh run list --workflow build.yml --branch master --commit "$GITHUB_SHA" --limit 1 --json databaseId,status -q '.[]|select(.status=="completed").databaseId')
+          [ -n "$run" ] || { echo "the build of this commit has not finished"; exit 1; }
+          # Mac and Linux may be missing; without Windows or with failed network tests nothing is published.
+          for job in network windows; do gh run view "$run" --json jobs -q '.jobs[]|select(.conclusion=="success").name' | grep -qx $job || { echo "$job failed"; exit 1; }; done
+          mkdir out; gh run download "$run" --dir out
+          notes="Needs your own installation of Zero Hour. Unzip anywhere outside the game's folder and start Coldwake. Everybody in a match needs the same version."
+          gh release create "$GITHUB_REF_NAME" $(find out -type f -name 'Coldwake-*.*') --latest --title "Coldwake ${GITHUB_REF_NAME#v}" --notes "$notes" --generate-notes

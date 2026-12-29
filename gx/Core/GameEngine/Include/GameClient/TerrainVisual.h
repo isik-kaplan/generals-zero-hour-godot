@@ -257,6 +257,8 @@ public:
 	virtual void removeAllBibs()=0;
 	virtual void removeBibHighlighting()=0;
 
+	virtual Snapshot *getScenery() = 0; ///< the trees and props, for the saved game
+
 	virtual void removeTreesAndPropsForConstruction(
 		const Coord3D* pos,
 		const GeometryInfo& geom,

@@ -18,7 +18,7 @@ Licence: GPL version 3 with EA's additional terms, see [gx/LICENSE.md](gx/LICENS
 
 ## Download
 
-The newest builds for Windows, macOS (Apple silicon, 15 or newer) and Linux (x86-64) are under [Releases](https://github.com/isik-kaplan/generals-zero-hour-godot/releases). Unzip it outside the game's folder and start Coldwake. It finds a Steam or EA installation by itself, or asks for the folder. Windows and macOS warn about an unknown program, because the builds are not signed; on macOS allow it under System Settings, Privacy & Security. The Linux build is new and has not been played yet. Everybody in a match needs the same build.
+The newest builds for Windows, macOS (Apple silicon, 15 or newer) and Linux (x86-64) are under [Releases](https://github.com/isik-kaplan/generals-zero-hour-godot/releases/latest). Unzip it outside the game's folder and start Coldwake. It finds a Steam or EA installation by itself, or asks for the folder. Windows and macOS warn about an unknown program, because the builds are not signed; on macOS allow it under System Settings, Privacy & Security. The Linux build is new and has not been played yet. Everybody in a match needs the same version; the main menu shows it.
 
 It is young: expect faults, and please report what you see.
 

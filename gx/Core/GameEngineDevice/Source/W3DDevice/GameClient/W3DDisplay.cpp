@@ -90,6 +90,7 @@ static void drawFramerateBar();
 #include "W3DDevice/GameClient/HeightMap.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "W3DDevice/GameClient/W3DScene.h"
+#include "W3DDevice/GameClient/Scenery.h"
 #include "W3DDevice/GameClient/W3DTerrainTracks.h"
 #include "W3DDevice/GameClient/W3DWater.h"
 #include "W3DDevice/GameClient/W3DVideoBuffer.h"
@@ -2100,6 +2101,7 @@ void W3DDisplay::update()
 void W3DDisplay::step()
 {
 	stepViews();
+	TheScenery.step();
 }
 
 // Everything in 2D over the world: menus, control bar, mouse, movies, letter box and cinematic text.

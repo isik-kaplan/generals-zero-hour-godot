@@ -4119,6 +4119,10 @@ Path *Pathfinder::internal_findHierarchicalPath( Bool isHuman, const LocomotorSu
 
 	m_isTunneling = false;
 
+	// The rough search goes from block to block and can choose the longer side of a building. A goal this near is found without it, as in the original.
+	if (s_roughRoutes && !closestOK && WWMath::Fabs(to->x - clipFrom.x) < ROUGH_SEARCH_FROM && WWMath::Fabs(to->y - clipFrom.y) < ROUGH_SEARCH_FROM)
+		return nullptr;
+
 	PathfindLayerEnum destinationLayer = TheTerrainLogic->getLayerForDestination(to);
 
 	ICoord2D cell;

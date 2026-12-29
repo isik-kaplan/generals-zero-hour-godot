@@ -53,6 +53,8 @@
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "W3DDevice/GameClient/W3DWater.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
+#include "W3DDevice/GameClient/Scenery.h"
+#include <algorithm>
 #include "W3DDevice/GameClient/W3DDebugIcons.h"
 #include "W3DDevice/GameClient/W3DTerrainTracks.h"
 #include "W3DDevice/GameClient/W3DShadow.h"
@@ -947,10 +949,43 @@ Int W3DTerrainVisual::getRawMapHeight(const ICoord2D *gridPos)
 
 }
 
+static void addBib( Bib bib, const Matrix3D &at, const ThingTemplate *building, const GeometryInfo &info, Real extra )
+{
+	if( !TheHostApp.draws )
+		return;
+
+	const Real exitWidth = building->getFactoryExitWidth();
+	extra += building->getFactoryExtraBibWidth();
+	const Real x = info.getMajorRadius(), y = info.getGeomType() == GEOMETRY_BOX ? info.getMinorRadius() : x;
+
+	Vector3 center;
+	Matrix3D::Transform_Vector( at, Vector3( exitWidth * 0.5f, 0.0f, 0.0f ), &center );
+	bib.x = center.X;
+	bib.y = center.Y;
+	bib.angle = at.Get_Z_Rotation();
+	bib.sizeX = 2.0f * (x + extra) + exitWidth;
+	bib.sizeY = 2.0f * (y + extra);
+
+	for( Bib &b : TheBibs )
+	{
+		if( b.object == bib.object && b.drawable == bib.drawable )
+		{
+			b = bib;
+			return;
+		}
+	}
+	TheBibs.push_back( bib );
+}
+
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainVisual::addFactionBibDrawable(Drawable *factionBuilding, Bool highlight, Real extra)
 {
+	Bib bib;
+	bib.drawable = factionBuilding->getID();
+	bib.red = highlight;
+	addBib( bib, *factionBuilding->getTransformMatrix(), factionBuilding->getTemplate(), factionBuilding->getTemplate()->getTemplateGeometryInfo(), extra );
+
 #ifdef DO_SEISMIC_SIMULATIONS
 	if (m_clientHeightMap)
 #else
@@ -993,6 +1028,11 @@ void W3DTerrainVisual::addFactionBibDrawable(Drawable *factionBuilding, Bool hig
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainVisual::addFactionBib(Object *factionBuilding, Bool highlight, Real extra)
 {
+	Bib bib;
+	bib.object = factionBuilding->getID();
+	bib.red = highlight;
+	addBib( bib, *factionBuilding->getTransformMatrix(), factionBuilding->getTemplate(), factionBuilding->getGeometryInfo(), extra );
+
 #ifdef DO_SEISMIC_SIMULATIONS
 	if (m_clientHeightMap)
 #else
@@ -1035,6 +1075,9 @@ void W3DTerrainVisual::addFactionBib(Object *factionBuilding, Bool highlight, Re
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainVisual::removeFactionBibDrawable(Drawable *factionBuilding)
 {
+	const DrawableID id = factionBuilding->getID();
+	TheBibs.erase( std::remove_if( TheBibs.begin(), TheBibs.end(), [id]( const Bib &b ) { return b.drawable == id; } ), TheBibs.end() );
+
 	if (m_terrainRenderObject) {
 		m_terrainRenderObject->removeTerrainBibDrawable(factionBuilding->getID());
 	}
@@ -1044,6 +1087,9 @@ void W3DTerrainVisual::removeFactionBibDrawable(Drawable *factionBuilding)
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainVisual::removeFactionBib(Object *factionBuilding)
 {
+	const ObjectID id = factionBuilding->getID();
+	TheBibs.erase( std::remove_if( TheBibs.begin(), TheBibs.end(), [id]( const Bib &b ) { return b.object == id; } ), TheBibs.end() );
+
 	if (m_terrainRenderObject) {
 		m_terrainRenderObject->removeTerrainBib(factionBuilding->getID());
 	}
@@ -1053,6 +1099,8 @@ void W3DTerrainVisual::removeFactionBib(Object *factionBuilding)
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainVisual::removeAllBibs()
 {
+	TheBibs.clear();
+
 	if (m_terrainRenderObject) {
 		m_terrainRenderObject->removeAllTerrainBibs();
 	}
@@ -1062,6 +1110,9 @@ void W3DTerrainVisual::removeAllBibs()
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainVisual::removeBibHighlighting()
 {
+	for( Bib &b : TheBibs )
+		b.red = FALSE;
+
 	if (m_terrainRenderObject) {
 		m_terrainRenderObject->removeTerrainBibHighlighting();
 	}
@@ -1073,6 +1124,8 @@ void W3DTerrainVisual::removeTreesAndPropsForConstruction(const Coord3D* pos,
 																				const GeometryInfo& geom,
 																				Real angle)
 {
+	TheScenery.removeForConstruction( pos, geom, angle );
+
 	if (m_terrainRenderObject) {
 		m_terrainRenderObject->removeTreesAndPropsForConstruction(pos, geom, angle);
 	}
@@ -1286,3 +1339,7 @@ void W3DTerrainVisual::loadPostProcess()
 
 }
 
+Snapshot *W3DTerrainVisual::getScenery()
+{
+	return &TheScenery;
+}

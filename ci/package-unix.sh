@@ -8,6 +8,8 @@ if [ "$(uname)" = Darwin ]; then
   "$G" --headless --path godot --import || "$G" --headless --path godot --import; "$G" --headless --path godot --export-release macOS "$R/dist/Coldwake.app"
   A=dist/Coldwake.app; L=$(find $A -name 'libzhe_godot*' -type f | head -1); [ -n "$L" ] || { echo "the library is not in the app"; exit 1; }
   D=$(dirname "$L")
+  # Our library is for Apple processors only.
+  P=$A/Contents/MacOS/Coldwake; lipo "$P" -thin arm64 -output "$P.thin"; mv "$P.thin" "$P"; chmod +x "$P"
   # The libraries it loads that are not part of macOS, and theirs, go beside it.
   todo=("$L")
   while [ ${#todo[@]} -gt 0 ]; do

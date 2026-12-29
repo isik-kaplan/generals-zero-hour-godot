@@ -26,6 +26,7 @@
 #include "GameClient/ControlBar.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/GameText.h"
+#include "GameClient/Snow.h"
 #include "GameClient/GameClient.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Module/AIUpdate.h"
@@ -39,13 +40,14 @@
 #include "Platform/PlatformWindow.h"
 #include "Platform/PlatformInput.h"
 #include "W3DDevice/GameClient/BaseHeightMap.h"
+#include "W3DDevice/GameClient/Scenery.h"
 #include "W3DDevice/GameClient/Module/W3DDebrisDraw.h"
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
 #include "W3DDevice/GameClient/W3DAssetManager.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/TileData.h"
 #include "W3DDevice/GameClient/W3DScene.h"
-#include "W3DDevice/GameClient/W3DShaderManager.h"
+#include "W3DDevice/GameClient/W3DView.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "GameClient/TerrainVisual.h"
 #include "WW3D2/assetmgr.h"
@@ -229,19 +231,21 @@ void collect(RenderObjClass *robj, uint32_t color, float opacity, uint64_t &key,
 	}
 }
 
-void collectStatic(const StaticModel &tree, uint64_t key, ZheScene &out)
+void collectScenery(ZheScene &out)
 {
-	if (!g_view.has(tree.location.x, tree.location.y, 100)) return;
-	const std::string name = tree.model.str();
-	auto it = s_staticModels.find(name);
-	if (it == s_staticModels.end()) it = s_staticModels.emplace(name, WW3DAssetManager::Get_Instance()->Create_Render_Obj(name.c_str())).first;
-	if (!it->second) return;
-	Matrix3D m(true);
-	m.Set_Translation(Vector3(tree.location.x, tree.location.y, tree.location.z));
-	m.Rotate_Z(tree.angle);
-	m.Scale(tree.scale);
-	it->second->Set_Transform(m);
-	collect(it->second, 0, 1.0f, key, out);
+	const std::vector<Scenery::Piece> &pieces = TheScenery.pieces();
+	for (size_t i = 0; i < pieces.size(); ++i)
+	{
+		const Scenery::Piece &p = pieces[i];
+		if (p.state == Scenery::Piece::GONE || !g_view.has(p.location.x, p.location.y, 100)) continue;
+		const std::string name = p.model.str();
+		auto it = s_staticModels.find(name);
+		if (it == s_staticModels.end()) it = s_staticModels.emplace(name, WW3DAssetManager::Get_Instance()->Create_Render_Obj(name.c_str())).first;
+		if (!it->second) continue;
+		it->second->Set_Transform(TheScenery.transform(i));
+		uint64_t key = (1ull << 43) + i * 64; // above any drawable
+		collect(it->second, 0, 1.0f, key, out);
+	}
 }
 
 } // namespace
@@ -492,8 +496,7 @@ void zheScene(float milliseconds, float x, float z, float radius, ZheScene &out)
 			else if (W3DDebrisDraw *debris = dynamic_cast<W3DDebrisDraw *>(*dm)) collect(debris->getRenderObject(), color, 1.0f, key, out);
 		}
 	}
-	uint64_t tree = 1ull << 43; // above any drawable
-	for (const StaticModel &t : TheStaticModels) { collectStatic(t, tree, out); tree += 64; }
+	collectScenery(out);
 }
 
 // The world as the original drawing code would show it: hidden and fogged things are left out, and buildings that the
@@ -570,8 +573,7 @@ void zheWorld(float x, float z, float radius, ZheScene &out)
 		s_tint = ZHE_NO_TINT; s_infantry = false; s_kind = ZHE_KIND_PLAIN;
 	}
 	W3DDisplay::m_3DScene->Destroy_Iterator(it);
-	uint64_t tree = 1ull << 43;
-	for (const StaticModel &t : TheStaticModels) { collectStatic(t, tree, out); tree += 64; }
+	collectScenery(out);
 }
 
 bool zheMesh(int id, ZheMesh &out)
@@ -854,24 +856,6 @@ bool zheSky(ZheSky &out)
 	return out.mesh >= 0;
 }
 
-namespace
-{
-// The numbers of the original's black and white filter, which counts drawn pictures. Here it counts steps.
-struct Gray : ScreenBWFilter
-{
-	static float step()
-	{
-		if (m_fadeDirection == 0) return m_curFadeValue;
-		const float part = ++m_curFadeFrame < m_fadeFrames ? (float)m_curFadeFrame / m_fadeFrames : 1.0f;
-		m_curFadeValue = m_fadeDirection > 0 ? part : 1 - part;
-		if (part < 1) return m_curFadeValue;
-		if (m_fadeDirection < 0) { TheTacticalView->setViewFilterMode(FM_VIEW_DEFAULT); TheTacticalView->setViewFilter(FT_VIEW_DEFAULT); }
-		m_curFadeFrame = 0; m_fadeDirection = 0;
-		return m_curFadeValue;
-	}
-};
-} // namespace
-
 void zheScreen(ZheScreen &out)
 {
 	out = ZheScreen();
@@ -885,11 +869,13 @@ void zheScreen(ZheScreen &out)
 		default: break;
 	}
 	out.fadeValue = TheScriptEngine->getFadeValue();
+	const W3DView::Filter &f = ((W3DView *)TheTacticalView)->getFilter();
+	out.blur = f.blur; out.blurAdds = f.blurAdds; out.blurScene = f.blurScene;
 	if (TheTacticalView->getViewFilterType() != FT_VIEW_BW_FILTER) return;
 	const FilterModes mode = TheTacticalView->getViewFilterMode();
 	if (mode == FM_VIEW_BW_RED_AND_WHITE) out.grayColor[1] = out.grayColor[2] = 0;
 	if (mode == FM_VIEW_BW_GREEN_AND_WHITE) out.grayColor[0] = out.grayColor[2] = 0;
-	out.gray = Gray::step();
+	out.gray = f.gray;
 }
 
 void zheWaterLook(ZheWaterLook &out)
@@ -957,6 +943,34 @@ void zheWater(std::vector<ZheWater> &out)
 		out.push_back(std::move(w));
 	}
 }
+
+bool zheMovingWater(ZheMovingWater &out)
+{
+	out = ZheMovingWater();
+	const WaterSurface &w = TheTerrainLogic->waterSurface();
+	if (!w.isEnabled()) return false;
+	Vector3 first; Vector2 along, across;
+	w.getPoints(first, along, across, out.perRow, out.heights);
+	out.first[0] = first.X; out.first[1] = first.Z; out.first[2] = -first.Y;
+	out.along[0] = along.X; out.along[1] = -along.Y; out.across[0] = across.X; out.across[1] = -across.Y;
+	out.moving = w.isMoving();
+	for (size_t i = 0; i < out.heights.size() && !out.shows; ++i)
+	{
+		const Vector2 at = Vector2(first.X, first.Y) + along * (Real)(i % out.perRow) + across * (Real)(i / out.perRow);
+		out.shows = out.heights[i] > TheTerrainLogic->getGroundHeight(at.X, at.Y);
+	}
+	return true;
+}
+
+bool zheSnow(ZheSnow &out)
+{
+	const WeatherSetting &w = **TheWeatherSetting;
+	if (!TheSnowManager || !w.m_snowEnabled || w.m_snowBoxDensity <= 0 || w.m_snowBoxDimensions <= 0) return false;
+	out = {w.m_snowTexture.str(), w.m_snowBoxDimensions, 1 / w.m_snowBoxDensity, w.m_snowVelocity, w.m_snowAmplitude, w.m_snowFrequencyScaleX, w.m_snowFrequencyScaleY,
+		w.m_snowPointSize, w.m_snowMinPointSize, w.m_snowMaxPointSize};
+	return true;
+}
+float zheSnowTime() { return TheSnowManager && TheSnowManager->isVisible() ? TheSnowManager->getTime() : -1; }
 
 bool zheReadFile(const char *name, std::vector<uint8_t> &out)
 {

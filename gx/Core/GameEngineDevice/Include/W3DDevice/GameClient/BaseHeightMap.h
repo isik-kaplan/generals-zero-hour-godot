@@ -41,10 +41,6 @@
 typedef UnsignedByte HeightSampleType;	//type of data to store in heightmap
 class W3DTreeBuffer;
 
-/// Trees and props normally go into graphics buffers. Without graphics they are listed here for an outside renderer.
-struct StaticModel { Int id; AsciiString model; Coord3D location; Real scale; Real angle; };
-extern std::vector<StaticModel> TheStaticModels;
-
 class W3DBibBuffer;
 class W3DRoadBuffer;
 class W3DBridgeBuffer;

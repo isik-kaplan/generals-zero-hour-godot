@@ -31,11 +31,16 @@ var fog: ImageTexture
 var typing := false
 var cursors := preload("res://cursors.gd").new()
 var taken := 0
+var maps := 0
 var user_folder := ""
 var leaving := false
 var shaders := {} # by their text
 var sky := MeshInstance3D.new()
 var sky_height := 0.0
+var snow := preload("res://snow.gd").new()
+var flood: MeshInstance3D # water that a broken dam lets go; only three missions have it
+var flood_pictures: Array[ImageTexture] = [null, null] # its heights now and one step before
+var flood_moved := false
 var last := {} # numbers of the newest picture, for the tests
 
 func _ready() -> void:
@@ -198,6 +203,7 @@ void fragment() { COLOR = vec4(pow(texture(screen, SCREEN_UV).rgb, vec3(power)),
 	sky.visible = false
 	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(sky)
+	world.add_child(snow)
 	camera.projection = Camera3D.PROJECTION_FRUSTUM
 	world.add_child(camera)
 	effects.texture = texture
@@ -246,6 +252,8 @@ func _process(_delta: float) -> void:
 		camera.transform = f.camera
 		sky.position = Vector3(camera.position.x, sky_height, camera.position.z)
 		var near := 5.0
+		if f.has("snow_time"):
+			snow.fall(f.snow_time, camera.position)
 		camera.set_frustum((v.w - v.z) * near, Vector2(v.x + v.y, v.z + v.w) * near / 2, near, 12000)
 	typing = f.typing
 	bright.visible = absf(f.brightness - 1.0) > 0.001
@@ -302,10 +310,16 @@ func forget() -> void:
 	effects.forget()
 
 func new_map(f: Dictionary) -> void:
+	maps += 1
 	for c in land.get_children():
 		c.queue_free()
 	chunks.clear()
 	mirrored.clear()
+	flood = null
+	if f.has("snow"):
+		snow.begin(f.snow, texture(f.snow.texture))
+	else:
+		snow.end()
 	var data := Image.create(8, 2, false, Image.FORMAT_RGBAF)
 	for s in 2:
 		for i in 8:
@@ -331,6 +345,7 @@ func new_map(f: Dictionary) -> void:
 		chunks[c.cell] = node
 	mirror_edges()
 	var look := water_material(f.water_look)
+	water_look = f.water_look
 	add_waves(f.waves)
 	for w: Dictionary in f.water:
 		for i in w.points.size(): # water at the edge of the map goes on beyond it
@@ -349,6 +364,7 @@ func new_map(f: Dictionary) -> void:
 		node.material_override = look
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		land.add_child(node)
+var water_look := {}
 var mirrored := {} # cell -> copies beyond the edge of the map
 var light_texture: ImageTexture
 var flash_texture: ImageTexture
@@ -430,7 +446,7 @@ func ground_material(kind: int, file: String) -> Material:
 	return m
 
 # As the original: a wobbling texture with sparkles, clear at the shore and more solid with depth.
-func water_material(look: Dictionary) -> ShaderMaterial:
+func water_material(look: Dictionary, moving := false) -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
 render_mode cull_disabled, unshaded, depth_draw_never, %s;
@@ -443,7 +459,7 @@ uniform sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 color;
 uniform float full_depth;
 uniform float opacity;
-void vertex() { world_at = VERTEX; }
+%s
 void fragment() {
 	float t = TIME * 0.06;
 	vec2 at = vec2(world_at.x, -world_at.z);
@@ -454,7 +470,7 @@ void fragment() {
 	ALBEDO = clamp(c, 0.0, 1.0) * seen(world_at);
 	ALPHA = full_depth > 0.0 ? clamp(deep / full_depth, 0.0, opacity) : opacity;
 }
-""" % ("blend_add" if look.additive else "blend_mix")
+""" % ["blend_add" if look.additive else "blend_mix", FLOOD if moving else "void vertex() { world_at = VERTEX; }"]
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.render_priority = -10
@@ -492,6 +508,53 @@ func mirror_edges() -> void:
 				if not mirrored.has(cell):
 					mirrored[cell] = []
 				mirrored[cell].append(copy)
+
+const FLOOD := """global uniform float phase;
+uniform sampler2D heights_now : filter_nearest, repeat_disable;
+uniform sampler2D heights_before : filter_nearest, repeat_disable;
+uniform vec2 first;
+uniform vec2 along;
+uniform vec2 across;
+void vertex() {
+	ivec2 p = ivec2(UV * vec2(textureSize(heights_now, 0) - 1) + 0.5);
+	vec2 at = first + along * float(p.x) + across * float(p.y);
+	VERTEX = vec3(at.x, mix(texelFetch(heights_before, p, 0).r, texelFetch(heights_now, p, 0).r, phase), at.y);
+	world_at = VERTEX;
+}"""
+
+# The surface lies under the ground until the dam breaks and is not drawn then. A step costs one small picture of heights.
+func show_flood(f: Dictionary) -> void:
+	if not f.has("moving_water"):
+		if flood_moved: # at rest: the step before is the same as now
+			flood_moved = false
+			flood.material_override.set_shader_parameter("heights_before", flood_pictures[0])
+		return
+	var w: Dictionary = f.moving_water
+	var heights: Image = w.heights
+	if flood == null:
+		var grid := PlaneMesh.new() # the shader puts its points in their places
+		grid.subdivide_width = heights.get_width() - 2
+		grid.subdivide_depth = heights.get_height() - 2
+		flood = MeshInstance3D.new()
+		flood.mesh = grid
+		flood.material_override = water_material(water_look, true)
+		flood.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var corner := Vector2(w.first.x, w.first.z)
+		var box := AABB(Vector3(corner.x, -1000, corner.y), Vector3(0, 3000, 0))
+		for end: Vector2 in [corner + w.along * (heights.get_width() - 1), corner + w.across * (heights.get_height() - 1), corner + w.along * (heights.get_width() - 1) + w.across * (heights.get_height() - 1)]:
+			box = box.expand(Vector3(end.x, 0, end.y))
+		flood.custom_aabb = box
+		for k in ["along", "across"]:
+			flood.material_override.set_shader_parameter(k, w[k])
+		flood.material_override.set_shader_parameter("first", corner)
+		land.add_child(flood)
+		flood_pictures = [ImageTexture.create_from_image(heights), ImageTexture.create_from_image(heights)]
+	flood_pictures.reverse()
+	flood_pictures[0].update(heights)
+	flood.material_override.set_shader_parameter("heights_now", flood_pictures[0])
+	flood.material_override.set_shader_parameter("heights_before", flood_pictures[1])
+	flood_moved = true
+	flood.visible = w.shows
 
 # The waves at the shore move in the shader, so they cost nothing.
 func add_waves(w: PackedFloat32Array) -> void:
@@ -614,6 +677,8 @@ func show_world(f: Dictionary) -> void:
 		view.look.set_shader_parameter(k, f[k])
 	view.look.set_shader_parameter("gray_tint", f.gray_color)
 	view.look.set_shader_parameter("fade_strength", f.fade_value)
+	view.show_blur(f.blur, f.blur_adds, f.blur_scene)
+	show_flood(f)
 	show_sky(f)
 	effects.show_effects(f.effects)
 	for kind: int in f.ground:

@@ -35,6 +35,8 @@
 #include "WW3D2/ww3d.h"
 #include "WW3D2/texturefilter.h"
 
+#include <algorithm>
+#include <string>
 #include "Common/GlobalData.h"
 
 #define DEFINE_TERRAIN_LOD_NAMES
@@ -1516,8 +1518,13 @@ AsciiString GlobalData::BuildUserDataPathFromRegistry()
 		if (userDataDir.isNotEmpty())
 		{
 #ifdef _WIN32
-			if (!userDataDir.endsWith("\\"))
-				userDataDir.concat('\\');
+			// Godot names it with '/'. The paths of maps are compared with this one letter by letter, and they have '\\'.
+			std::string native = overridePath;
+			std::replace(native.begin(), native.end(), '/', '\\');
+			while (!native.empty() && native.back() == '\\')
+				native.pop_back();
+			userDataDir = native.c_str();
+			userDataDir.concat('\\');
 #else
 			if (!userDataDir.endsWith("/"))
 				userDataDir.concat('/');

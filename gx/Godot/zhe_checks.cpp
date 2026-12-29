@@ -3,6 +3,7 @@
 // ZHE_CHECK is a list of commands with a space between them, done one after the other:
 //   mission=USA|China|GLA,number from 1[,difficulty 0-2]     starts it as the menu does
 //   challenge=number of the general 0-11,number from 1[,difficulty]
+//   map=file[,difficulty] (any map as a mission)
 //   at=step  wait=ms  speed=steps per second  until=menu|game|game,skip|score|input (at most 120 s)
 //   save  load[=file]  dump=name (all that is saved, as text, in the user folder)  loadraw=file (without looking at its header first)
 //   win  lose  state  buttons (what can be pressed now)  press=Menu.wnd:Button (with the mouse)  move=x,y  set=Menu.wnd:Thing,number  get=Menu.wnd:Thing
@@ -118,7 +119,8 @@ void dump(const std::string &name)
 	SumText sum; sum.out.f = fopen((base + ".sum.txt").c_str(), "w");
 	if (!save.out.f || !sum.out.f) { printf("CHECK dump %s cannot be written\n", name.c_str()); return; }
 	Snapshot *const parts[] = {TheCampaignManager, TheTerrainLogic, TheTeamFactory, ThePlayerList, TheGameLogic, TheRadar, TheScriptEngine, TheSidesList, TheTacticalView,
-		TheGameClient, TheInGameUI, ThePartitionManager, TheParticleSystemManager, TheTerrainVisual, TheGhostObjectManager};
+		TheGameClient, TheInGameUI, ThePartitionManager, TheParticleSystemManager, TheTerrainVisual, TheGhostObjectManager,
+		&TheTerrainLogic->waterSurface(), TheTerrainVisual->getScenery()};
 	for (Snapshot *p : parts) if (p->isXferEnabled()) save.xferSnapshot(p);
 	fprintf(sum.out.f, "seed %08X\n", GetGameLogicRandomSeedCRC());
 	for (Object *o = TheGameLogic->getFirstObject(); o; o = o->getNextObject()) sum.xferSnapshot(o);
@@ -199,6 +201,16 @@ void startMission(const std::string &value, bool challenge)
 	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
 	msg->appendIntegerArgument(GAME_SINGLE_PLAYER); msg->appendIntegerArgument(difficulty); msg->appendIntegerArgument(TheCampaignManager->getRankPoints());
 	if (challenge) msg->appendIntegerArgument(TheGlobalData->m_framesPerSecondLimit);
+	InitRandom(0);
+}
+
+void startMap(const std::string &value)
+{
+	const size_t comma = value.find(','); const int difficulty = comma == std::string::npos ? DIFFICULTY_NORMAL : atoi(value.c_str() + comma + 1);
+	TheWritableGlobalData->m_pendingFile = value.substr(0, comma).c_str();
+	if (TheGameLogic->isInGame()) TheGameLogic->clearGameData();
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+	msg->appendIntegerArgument(GAME_SINGLE_PLAYER); msg->appendIntegerArgument(difficulty); msg->appendIntegerArgument(0);
 	InitRandom(0);
 }
 
@@ -311,6 +323,7 @@ void zheChecks(uint32_t step, bool newStep)
 		if (name == "wait") due = timeGetTime() + atoi(value.c_str());
 		else if (name == "speed") zheInput({ZHE_SPEED, 0, 0, atoi(value.c_str())});
 		else if (name == "mission" || name == "challenge") startMission(value, name == "challenge");
+		else if (name == "map") startMap(value);
 		else if (name == "state") state();
 		else if (name == "dump") dump(value);
 		else if (name == "win") TheScriptEngine->debugVictory();

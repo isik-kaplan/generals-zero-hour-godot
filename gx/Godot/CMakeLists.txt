@@ -30,9 +30,9 @@ function(zhe_link_engine target)
 endfunction()
 
 # Plays a real match without a window or Godot, for testing.
-add_executable(match_test match_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net>)
+add_executable(match_test match_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net>)
 zhe_link_engine(match_test)
-add_executable(app_test app_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net>)
+add_executable(app_test app_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net>)
 zhe_link_engine(app_test)
 
 # The extension. Only its entry point is exported, so nothing in here can clash with Godot.
@@ -51,7 +51,7 @@ target_compile_definitions(zhe_binding PRIVATE THREADS_ENABLED)
 set_target_properties(zhe_binding PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_compile_features(zhe_binding PRIVATE cxx_std_17)
 
-add_library(zhe_godot SHARED zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net> $<TARGET_OBJECTS:zhe_binding>)
+add_library(zhe_godot SHARED zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net> $<TARGET_OBJECTS:zhe_binding>)
 zhe_link_engine(zhe_godot)
 target_link_libraries(zhe_godot PRIVATE ${GODOTCPP_LIB})
 if(MSVC)

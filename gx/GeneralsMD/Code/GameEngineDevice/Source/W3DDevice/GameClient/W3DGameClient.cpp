@@ -51,6 +51,7 @@
 #include "W3DDevice/GameClient/W3DAssetManager.h"
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameClient/W3DStatusCircle.h"
+#include "W3DDevice/GameClient/Scenery.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/W3DShadow.h"
 #include "W3DDevice/GameClient/HeightMap.h"
@@ -217,6 +218,7 @@ void W3DGameClient::notifyTerrainObjectMoved(Object *obj)
 	if (TheTerrainRenderObject) {
 		TheTerrainRenderObject->unitMoved(obj);
 	}
+	TheScenery.unitMoved( obj );
 
 }
 

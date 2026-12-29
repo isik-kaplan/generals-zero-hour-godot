@@ -1241,7 +1241,7 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 	} else {
 		m_numCliffInfo = 1;	// cliffInfo[0] is the default info.
 	}
-	// These count entries of the fixed arrays below. There are maps of players with -1 cliffs, which means none.
+	// These count entries of the fixed arrays below. There are maps of players with -1 cliffs or edge classes, which means none.
 	if (m_numBitmapTiles < 0 || m_numBitmapTiles > NUM_SOURCE_TILES || m_numBlendedTiles < 0 || m_numBlendedTiles > NUM_BLEND_TILES ||
 		m_numCliffInfo > NUM_CLIFF_INFO) {
 		throw ERROR_CORRUPT_FILE_FORMAT;
@@ -1271,7 +1271,7 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 	if (info->version >= K_BLEND_TILE_VERSION_4) {
 		m_numEdgeTiles	= file.readInt();
 		m_numEdgeTextureClasses	= file.readInt();
-		if (m_numEdgeTextureClasses < 0 || m_numEdgeTextureClasses > NUM_TEXTURE_CLASSES) {
+		if (m_numEdgeTextureClasses > NUM_TEXTURE_CLASSES) {
 			throw ERROR_CORRUPT_FILE_FORMAT;
 		}
 		for (i=0; i<m_numEdgeTextureClasses; i++) {

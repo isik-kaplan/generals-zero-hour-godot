@@ -313,6 +313,7 @@ void frameDrawn()
 		}
 	}
 	zheChecks(step, s_frame.step);
+	zheLooks(step, s_frame.step);
 	static const char *replay = getenv("ZHE_REPLAY");
 	static bool replaying = false;
 	if (replay && s_frames == 60) { TheShell->hideShell(); replaying = TheRecorder->playbackFile(replay); printf("REPLAY %s %s\n", replay, replaying ? "starts" : "cannot be opened"); fflush(stdout); }

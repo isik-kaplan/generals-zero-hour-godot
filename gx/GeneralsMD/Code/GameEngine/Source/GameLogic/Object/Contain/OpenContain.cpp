@@ -1987,7 +1987,7 @@ void OpenContain::loadPostProcess()
 			addOrRemoveObjFromWorld( obj, FALSE );
 
 		// record in the object who we are contained by
-		obj->friend_setContainedBy( us );
+		obj->friend_restoreContainedBy( us );
 
 	}
 

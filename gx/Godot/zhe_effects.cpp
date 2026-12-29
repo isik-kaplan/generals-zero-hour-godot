@@ -10,6 +10,7 @@
 #include "GameClient/ParticleSys.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/Shadow.h"
+#include "W3DDevice/GameClient/Scenery.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/InGameUI.h"
 #include "GameLogic/Module/AIUpdate.h"
@@ -106,8 +107,8 @@ void collectParticles(ZheEffects &out, Lines &lines)
 	std::vector<LinePoint> streak;
 	for (ParticleSystem *sys : TheParticleSystemManager->getAllParticleSystems())
 	{
-		if (!sys || sys->isUsingDrawables() || sys->isUsingSmudge() || !sys->getFirstParticle()) continue;
-		const int blend = blendOf(sys->getShaderType());
+		if (!sys || sys->isUsingDrawables() || (sys->isUsingSmudge() && !TheGlobalData->m_useHeatEffects) || !sys->getFirstParticle()) continue;
+		const int blend = sys->isUsingSmudge() ? ZHE_HAZE : blendOf(sys->getShaderType());
 		if (sys->isUsingStreak())
 		{
 			streak.clear();
@@ -122,7 +123,8 @@ void collectParticles(ZheEffects &out, Lines &lines)
 			addRibbon(lineBatch(lines, sys->getParticleTypeName().str(), blend), streak);
 			continue;
 		}
-		const bool flat = sys->getParticleAlignment() != ParticleSystemInfo::PARTICLE_ALIGNMENT_BILLBOARD;
+		const char *texture = blend == ZHE_HAZE ? "" : sys->getParticleTypeName().str();
+		const bool flat = blend != ZHE_HAZE && sys->getParticleAlignment() != ParticleSystemInfo::PARTICLE_ALIGNMENT_BILLBOARD;
 		size_t batch = SIZE_MAX;
 		for (Particle *p = sys->getFirstParticle(); p; p = p->m_systemNext)
 		{
@@ -134,8 +136,8 @@ void collectParticles(ZheEffects &out, Lines &lines)
 			if (!g_view.has(at.x, at.y, size)) continue;
 			if (batch == SIZE_MAX)
 			{
-				const auto added = batches.emplace(std::make_tuple(std::string(sys->getParticleTypeName().str()), blend, flat), out.sprites.size());
-				if (added.second) out.sprites.push_back({sys->getParticleTypeName().str(), blend, flat, {}});
+				const auto added = batches.emplace(std::make_tuple(std::string(texture), blend, flat), out.sprites.size());
+				if (added.second) out.sprites.push_back({texture, blend, flat, {}});
 				batch = added.first->second;
 			}
 			std::vector<float> &d = out.sprites[batch].data;
@@ -351,6 +353,14 @@ public:
 			setSize(x, y);
 			offsetU = info.m_offsetX * m_oowDecalSizeX; offsetV = info.m_offsetY * m_oowDecalSizeY;
 		}
+		Decal(HostDecals &owner, const ShadowTypeInfo &info, Real x, Real y, Real angle) : Decal(owner, nullptr, info)
+		{
+			m_x = x; m_y = y; m_localAngle = angle;
+			// lit like the ground
+			const auto &a = TheGlobalData->m_terrainAmbient[0], &d = TheGlobalData->m_terrainDiffuse[0];
+			const auto part = [](Real v) { return (int)(std::min(v, 1.0f) * 255); };
+			m_diffuse = GameMakeColor(part(a.red + d.red), part(a.green + d.green), part(a.blue + d.blue), 255);
+		}
 		void release() override { m_owner.m_all.remove(this); delete this; }
 #if defined(RTS_DEBUG)
 		void getRenderCost(RenderCost &) const override {}
@@ -404,7 +414,17 @@ public:
 	};
 	Shadow *addDecal(RenderObjClass *robj, Shadow::ShadowTypeInfo *info) override { return robj && info ? add(robj, *info) : nullptr; }
 	Shadow *addDecal(Shadow::ShadowTypeInfo *info) override { return info ? add(nullptr, *info) : nullptr; }
-	void collect(Lines &lines) const { for (const Decal *d : m_all) d->collect(lines); }
+	void collect(Lines &lines)
+	{
+		for (const Decal *d : m_all) d->collect(lines);
+		for (const Bib &b : TheBibs)
+		{
+			Shadow::ShadowTypeInfo info;
+			info.m_type = SHADOW_ALPHA_DECAL; info.m_sizeX = b.sizeX; info.m_sizeY = b.sizeY;
+			strcpy(info.m_ShadowName, b.red ? "TBRedBib" : "TBBib");
+			Decal(*this, info, b.x, b.y, b.angle).collect(lines);
+		}
+	}
 
 private:
 	Shadow *add(RenderObjClass *robj, const Shadow::ShadowTypeInfo &info) { m_all.push_back(new Decal(*this, robj, info)); return m_all.back(); }

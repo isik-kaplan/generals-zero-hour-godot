@@ -33,6 +33,7 @@
 #include <utility>
 #include "Common/GameMemory.h"
 #include "Common/Snapshot.h"
+#include "GameLogic/WaterSurface.h"
 #include "Common/STLTypedefs.h"
 #include "GameClient/TerrainRoads.h"
 
@@ -332,6 +333,7 @@ public:
 	PathfindLayerEnum getHighestLayerForDestination(const Coord3D *pos, Bool onlyHealthyBridges = false);
 
 	void enableWaterGrid( Bool enable );			///< enable/disable the water grid
+	WaterSurface &waterSurface() { return m_waterSurface; } ///< the moving water of a few missions
 
 	ChangedGround &changedGround() { return m_changedGround; } ///< the heights that differ from the map file
 
@@ -382,6 +384,8 @@ protected:
 	Bool m_waterGridEnabled;			 ///< TRUE when water grid is enabled
 
 	ChangedGround m_changedGround;
+
+	WaterSurface m_waterSurface;
 
 	static WaterHandle m_gridWaterHandle;		///< water handle for the grid water (we only presently have one)
 

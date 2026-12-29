@@ -32,6 +32,9 @@ struct ClosestPointOnPathInfo
 	PathfindLayerEnum		layer;
 };
 
+// Coldwake: whether the way is open, or would be half a cell to one side. See Path.cpp.
+Bool isWayBeside(const Object *obj, LocomotorSurfaceTypeMask surfaces, PathfindLayerEnum layer, const Coord3D &from, const Coord3D &to);
+
 /**
  * This class encapsulates a "path" returned by the Pathfinder.
  */

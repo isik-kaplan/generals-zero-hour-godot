@@ -65,6 +65,13 @@ MiniAudioMusicStream::~MiniAudioMusicStream()
 	}
 }
 
+int MiniAudioMusicStream::passes() const
+{
+	const ma_uint64 one = m_passFrames, written = m_written; // written first: what comes in meanwhile makes the answer smaller, never larger
+	const ma_uint64 waiting = m_ringInitialized ? ma_pcm_rb_available_read(const_cast<ma_pcm_rb *>(&m_ring)) : 0;
+	return one && written > waiting ? static_cast<int>((written - waiting) / one) : 0;
+}
+
 void MiniAudioMusicStream::stop()
 {
 	{
@@ -86,6 +93,7 @@ void MiniAudioMusicStream::decode()
 		if (!endOfInput || !m_wroteFrames || !m_decoder.rewind()) {
 			m_failed = true;
 		}
+		if (!m_passFrames) m_passFrames = m_written.load();
 		m_wroteFrames = false;
 	}
 	m_finished = true;
@@ -126,6 +134,7 @@ void MiniAudioMusicStream::writeFrame(AVFrame *frame)
 			ma_copy_pcm_frames(output, input, count, format, channels);
 		}
 		ma_pcm_rb_commit_write(&m_ring, count);
+		m_written += count;
 		m_wroteFrames = true;
 		offset += count;
 	}

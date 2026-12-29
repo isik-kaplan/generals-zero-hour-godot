@@ -2,7 +2,6 @@ name: build
 on:
   push:
     branches: [master]
-    tags: ['v*']
     paths-ignore: ['next/**', '**.md']
   pull_request:
   workflow_dispatch:
@@ -144,23 +143,3 @@ jobs:
           name: Coldwake-${{ matrix.name }}
           path: dist/Coldwake-*.*
           compression-level: 0
-  release:
-    # Mac and Linux may be missing; without Windows or with failed tests nothing is published.
-    if: always() && github.event_name == 'push' && needs.network.result == 'success' && needs.windows.result == 'success'
-    needs: [network, windows, unix]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: Coldwake-*
-          merge-multiple: true
-      - name: Publish
-        run: |
-          notes="Needs your own installation of Zero Hour. Unzip anywhere outside the game's folder and start Coldwake. Everybody in a match needs the same build. Source: $GITHUB_SHA"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then gh release create "$GITHUB_REF_NAME" Coldwake-*.* --title "Coldwake $GITHUB_REF_NAME" --notes "$notes"
-          else gh release delete latest --cleanup-tag -y 2>/dev/null || true; gh release create latest Coldwake-*.* --prerelease --target "$GITHUB_SHA" --title "Newest build" --notes "$notes"; fi

@@ -32,6 +32,12 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 		if (b.empty()) continue;
 		const uint8_t kind = kinds[what & 7]; if (kind) b[0] = kind;
 		if (b.size() >= 9 && !(what & 8)) put(b.data() + 1, kind == 0xC1 || kind == 0xC2 || kind == 0xC3 ? token(from) : secret(from), 8);
+		if (kind == 0xCB && (what & 16) && b.size() >= 23) // a part of a file as a real host sends it: right match, right length
+		{
+			put(b.data() + 9, 7, 4); b[13] %= 14; b[14] = 0;
+			const uint32_t whole = 1 + (b[15] | b[16] << 8) % (3 * (uint32_t)kFilePart), part = b[19] % 4; put(b.data() + 15, whole, 4); put(b.data() + 19, part, 4);
+			const size_t begin = (size_t)part * kFilePart; b.resize(23 + (begin < whole ? (whole - begin < kFilePart ? whole - begin : kFilePart) : 1), 0x55);
+		}
 		// An exact copy on the heap, so that a single byte read too far is noticed.
 		uint8_t *exact = (uint8_t *)malloc(b.size()); memcpy(exact, b.data(), b.size()); server.arrived(who[from], exact, b.size()); free(exact);
 	}

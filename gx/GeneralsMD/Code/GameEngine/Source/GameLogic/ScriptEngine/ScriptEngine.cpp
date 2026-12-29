@@ -5470,6 +5470,8 @@ void ScriptEngine::update()
 	if (m_fade!=FADE_NONE) {
 		updateFades();
 	}
+	if (TheTacticalView)
+		TheTacticalView->stepFilter();
 
 	if (m_endGameTimer>=0) {
 		return; // we are just timing down

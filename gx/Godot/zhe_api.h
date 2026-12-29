@@ -17,7 +17,7 @@ enum ZheKind { ZHE_KIND_PLAIN, ZHE_KIND_BUILDING, ZHE_KIND_COVERED, ZHE_KIND_GLO
 struct ZheInstance { int32_t mesh; int32_t now, before; uint32_t color; float opacity; uint32_t tint = ZHE_NO_TINT; uint32_t slide = 0; /* of the texture: u and v in 1/4096, 12 bits each */ bool infantry = false; /* the lamps shine brighter on these */ int kind = ZHE_KIND_PLAIN; };
 struct ZheScene { std::vector<ZheInstance> instances; std::vector<float> matrices; };
 
-enum ZheBlend { ZHE_OPAQUE, ZHE_CUTOUT, ZHE_ALPHA, ZHE_ADD, ZHE_MULTIPLY, ZHE_SCREEN, ZHE_DECAL_ALPHA, ZHE_DECAL_ADD, ZHE_TRACK }; // screen: black is see-through
+enum ZheBlend { ZHE_OPAQUE, ZHE_CUTOUT, ZHE_ALPHA, ZHE_ADD, ZHE_MULTIPLY, ZHE_SCREEN, ZHE_DECAL_ALPHA, ZHE_DECAL_ADD, ZHE_TRACK, ZHE_HAZE }; // screen: black is see-through; haze: bends what is behind it, only its opacity counts
 // Particles that share a texture. 16 floats each: position, size, previous position, previous size, angle, 3 unused, colour.
 struct ZheSprites { std::string texture; int blend; bool flat; std::vector<float> data; };
 // Triangles. sides: for lines that turn towards the viewer, the direction and the signed half width of each point.
@@ -110,15 +110,24 @@ bool zheGroundPiece(int cellX, int cellY, int cells, ZheGroundPiece &out);
 struct ZheGroundLayers { int size = 0; std::vector<std::vector<uint8_t>> rgba; int plain = 0, blended = 0, third = 0, stretched = 0, edges = 0; /* cells of each kind; edges have a drawn border that is not shown */ };
 bool zheGroundLayers(ZheGroundLayers &out); // call before zheGroundPiece
 void zheWater(std::vector<ZheWater> &out);
+// The water that three missions let move (a dam breaks): the height of every point of a grid, the place of the first point, and the
+// way to the next one in a row and to the next row. shows: some of it is above the ground. False: this map has none.
+struct ZheMovingWater { int perRow = 0; bool moving = false, shows = false; float first[3], along[2], across[2]; /* x, z */ std::vector<float> heights; };
+bool zheMovingWater(ZheMovingWater &out);
 // The water gets more solid with its depth: depth / fullDepth, up to opacity.
 struct ZheWaterLook { std::string texture; float color[3]; float fullDepth, opacity; bool additive; };
 void zheWaterLook(ZheWaterLook &out);
 // The sky around the camera, which some missions switch on: a mesh, its height, and the texture that this map puts in place of each of its own.
 struct ZheSky { int mesh = -1; float height = 0; std::vector<std::pair<std::string, std::string>> textures; };
 bool zheSky(ZheSky &out); // false while it is off
-// What scripts do to the whole picture: a fade (1 add, 2 subtract, 3 saturate, 4 multiply) and black and white (times a colour). Call once per step.
-struct ZheScreen { int fade = 0; float fadeValue = 0; float gray = 0; float grayColor[3] = {1, 1, 1}; };
+// What scripts do to the whole picture: a fade (1 add, 2 subtract, 3 saturate, 4 multiply), black and white (times a colour) and motion blur.
+struct ZheScreen { int fade = 0; float fadeValue = 0; float gray = 0; float grayColor[3] = {1, 1, 1};
+	int blur = 0; bool blurAdds = false; uint32_t blurScene = 0; /* motion blur, 0 to 60, of a still picture that is taken when blurScene changes */ };
 void zheScreen(ZheScreen &out);
+// Snow or rain in a box around the camera, as the map sets it. size: of a flake, as the width at distance 1 in heights of the picture; least and most in pixels.
+struct ZheSnow { std::string texture; float box = 0, spacing = 1, velocity = 0, sway = 0, swayX = 0, swayY = 0, size = 0, least = 0, most = 0; };
+bool zheSnow(ZheSnow &out); // false: none on this map
+float zheSnowTime();        // seconds, less than 0 while it is switched off
 // Waves at the shore: x, level, y, direction x and y, time offset in ms, kind, 1 for a mirrored picture
 void zheWaves(std::vector<float> &out);
 // How much the player sees of each square of the map, 0 to 255. The first is at the map's corner, rows go up in the engine's y.

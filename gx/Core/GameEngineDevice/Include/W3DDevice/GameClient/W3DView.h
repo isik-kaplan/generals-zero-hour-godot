@@ -246,6 +246,18 @@ public:
 	virtual FilterModes getViewFilterMode() override {return m_viewFilterMode;}			///< Turns on viewport special effect (black & white mode)
 	virtual FilterTypes getViewFilterType() override {return m_viewFilter;}			///< Turns on viewport special effect (black & white mode)
 	virtual void setFadeParameters(Int fadeFrames, Int direction) override;
+	virtual void stepFilter() override;
+
+	/// What the scripts do to the whole picture. The host draws it.
+	struct Filter
+	{
+		enum { MOST_BLUR = 60 };
+		Real gray = 0.0f;						///< 0 coloured to 1 black and white
+		Int blur = 0;								///< 0 none to MOST_BLUR
+		Bool blurAdds = FALSE;			///< the blur makes the picture brighter
+		UnsignedInt blurScene = 0;	///< the blur is of a still picture; this goes up when a new one must be taken
+	};
+	const Filter &getFilter() const { return m_filter; }
 	virtual void set3DWireFrameMode(Bool enable) override;	///<enables custom wireframe rendering of 3D viewport
 
 	Bool updateCameraMovements();
@@ -259,6 +271,17 @@ private:
 	CameraClass *m_2DCamera;												///< camera for UI overlayed on top of 3D scene
 	FilterModes m_viewFilterMode;
 	FilterTypes m_viewFilter;
+
+	void startBlur();
+	void stepBlur();
+	Filter m_filter;
+	Int m_grayStep = 0, m_graySteps = 0, m_grayDirection = 0;
+	Coord3D m_blurTo{};							///< where the camera goes in the middle of the blur
+	Bool m_blurToValid = FALSE;
+	Bool m_blurShrinks = FALSE;
+	Bool m_blurNewScene = FALSE;		///< the camera has just gone there
+	UnsignedInt m_blurFrame = 0;
+
 	Bool m_isWireFrameEnabled;
 	Bool m_nextWireFrameEnabled;											///< used to delay wireframe changes by 1 frame (needed for transitions).
 

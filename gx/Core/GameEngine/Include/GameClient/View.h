@@ -177,6 +177,7 @@ public:
 	virtual Bool setViewFilter( FilterTypes filter) { return FALSE;}			///< Turns on viewport special effect (black & white mode)
 
 	virtual void setFadeParameters(Int fadeFrames, Int direction) { };
+	virtual void stepFilter() { }		///< once per step of the scripts, also while time is frozen
 	virtual void set3DWireFrameMode(Bool enable) { };
 
  	virtual void resetCamera(const Coord3D *location, Int frames, Real easeIn=0.0f, Real easeOut=0.0f) {}; ///< Move camera to location, and reset to default angle & zoom.

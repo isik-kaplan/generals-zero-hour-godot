@@ -27,6 +27,7 @@ public:
 	bool finished() const { return !m_thread.joinable() || m_finished.load(); }
 	ma_data_source *source() { return &m_ring; }
 	bool failed() const { return m_failed.load(); }
+	int passes() const; // how often it was played to its end, as heard and not as decoded
 
 private:
 	void decode();
@@ -36,6 +37,7 @@ private:
 	ma_pcm_rb m_ring{};
 	bool m_ringInitialized = false;
 	bool m_wroteFrames = false;
+	std::atomic<ma_uint64> m_written{0}, m_passFrames{0}; // all frames so far, and those of one pass once it is known
 	std::thread m_thread;
 	std::atomic<bool> m_stop{false};
 	std::atomic<bool> m_failed{false};

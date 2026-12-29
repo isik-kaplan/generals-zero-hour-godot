@@ -509,6 +509,7 @@ set(GAMEENGINE_SRC
     Include/GameLogic/SidesList.h
 #    Include/GameLogic/Squad.h
     Include/GameLogic/TerrainLogic.h
+    Include/GameLogic/WaterSurface.h
 #    Include/GameLogic/TurretAI.h
 #    Include/GameLogic/VictoryConditions.h
 #    Include/GameLogic/Weapon.h
@@ -886,6 +887,7 @@ set(GAMEENGINE_SRC
     Source/GameLogic/Map/PolygonTrigger.cpp
     Source/GameLogic/Map/SidesList.cpp
     Source/GameLogic/Map/TerrainLogic.cpp
+    Source/GameLogic/Map/WaterSurface.cpp
 #    Source/GameLogic/Object/Armor.cpp
 #    Source/GameLogic/Object/Behavior/AutoHealBehavior.cpp
 #    Source/GameLogic/Object/Behavior/BattleBusSlowDeathBehavior.cpp
