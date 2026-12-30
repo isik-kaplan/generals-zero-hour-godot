@@ -16,6 +16,6 @@ try { Run '--headless','--path',"`"$root\godot`"",'--import' 'import' } catch { 
 Run '--headless','--path',"`"$root\godot`"",'--export-release','Windows',"`"$out\Coldwake.exe`"" 'export'
 if(!(Test-Path "$out\Coldwake.exe")){ throw 'nothing was exported' }
 Copy-Item "$bin\*.dll" $out -Force
-Copy-Item "$root\gx\LICENSE.md","$root\godot\NOTICE.txt" $out
+Copy-Item "$root\gx\LICENSE.md","$root\godot\NOTICE.txt","$root\godot\Coldwake.bar" $out
 Compress-Archive -Path $out -DestinationPath "$root\dist\Coldwake-windows.zip" -Force
 Get-ChildItem $out | ForEach-Object { "$($_.Name) $([int]($_.Length/1KB)) KB" }

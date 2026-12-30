@@ -25,6 +25,7 @@ int main(int argc, char **argv)
 	ZheAppOptions o;
 	o.sound = 1;
 	o.gameDir = argv[1]; o.baseDir = argv[2]; o.userDir = argv[3];
+	if (const char *bar = getenv("ZHE_BAR")) o.ownBar = bar;
 	std::vector<std::string> steps(argv + 5, argv + argc);
 	if (!steps.empty() && steps[0].rfind("lan=", 0) == 0)
 	{

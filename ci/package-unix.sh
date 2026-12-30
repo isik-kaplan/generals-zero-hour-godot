@@ -20,7 +20,7 @@ if [ "$(uname)" = Darwin ]; then
       install_name_tool -change "$d" "@loader_path/$n" "$f"
     done
   done
-  cp gx/LICENSE.md godot/NOTICE.txt $A/Contents/Resources/
+  cp gx/LICENSE.md godot/NOTICE.txt godot/Coldwake.bar $A/Contents/Resources/
   for f in "$D"/*.dylib; do install_name_tool -id "@loader_path/$(basename "$f")" "$f"; done # a library's own name counts as a link too
   find "$D" -type f \( -name '*.dylib' -o -name 'libzhe_godot*' \) -exec codesign --force -s - {} \;
   codesign --force --deep -s - $A; codesign --verify --deep $A
@@ -35,6 +35,6 @@ else
   ldd $O/libzhe_godot.so; for s in $(ldd $O/libzhe_godot.so | awk '/=> .*gx\/build/ {print $3}'); do cp -L "$s" $O/; done
   for f in $O/*.so*; do strip --strip-unneeded "$f"; patchelf --set-rpath '$ORIGIN' "$f"; done
   if ldd $O/libzhe_godot.so | grep 'not found'; then exit 1; fi
-  cp gx/LICENSE.md godot/NOTICE.txt $O/; tar -C dist -czf dist/Coldwake-linux.tar.gz Coldwake
+  cp gx/LICENSE.md godot/NOTICE.txt godot/Coldwake.bar $O/; tar -C dist -czf dist/Coldwake-linux.tar.gz Coldwake
 fi
 du -sh dist/*

@@ -69,7 +69,7 @@ func _ready() -> void:
 	build()
 	var online := ConfigFile.new() # [server] address="example.org:8089" room="our secret name": matches through a server
 	online.load(user + "/server.cfg")
-	app.start({server = options.get("server", online.get_value("server", "address", "")), room = options.get("room", online.get_value("server", "room", "")), game_dir = game, base_dir = options.get("base", find_base(game)), user_dir = user + "/", old_options = options.get("old_options", old_options()), width = size.x, height = size.y,
+	app.start({server = options.get("server", online.get_value("server", "address", "")), room = options.get("room", online.get_value("server", "room", "")), game_dir = game, base_dir = options.get("base", find_base(game)), user_dir = user + "/", old_options = options.get("old_options", old_options()), own_bar = own_bar(), width = size.x, height = size.y,
 		fps = maxi(60, int(DisplayServer.screen_get_refresh_rate())) if not options.has("script") else 60, sound = 1 if AudioServer.get_driver_name() == "Dummy" else 2, args = arguments(), agreed = agreed()})
 	get_tree().auto_accept_quit = false
 	if options.has("script"):
@@ -78,6 +78,14 @@ func _ready() -> void:
 	print("APP window after %d ms" % opened)
 	await warm.run(self)
 	ready_to_show = true
+
+# Our control bar: next to the program, inside the Mac's app, or in the project.
+func own_bar() -> String:
+	var here := OS.get_executable_path().get_base_dir()
+	for p in [here.path_join("Coldwake.bar"), here.path_join("../Resources/Coldwake.bar").simplify_path(), ProjectSettings.globalize_path("res://Coldwake.bar")]:
+		if FileAccess.file_exists(p):
+			return p
+	return ProjectSettings.globalize_path("res://Coldwake.bar")
 
 # The options of the player's own Zero Hour. Tests have a folder of their own and take nothing from there.
 func old_options() -> String:

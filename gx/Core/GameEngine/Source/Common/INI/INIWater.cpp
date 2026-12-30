@@ -91,7 +91,8 @@ void INI::parseWaterTransparencyDefinition( INI *ini )
 	if (TheWaterTransparency == nullptr) {
 		TheWaterTransparency = newInstance(WaterTransparencySetting);
 	} else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES) {
-		WaterTransparencySetting* wt = (WaterTransparencySetting*) (TheWaterTransparency.getNonOverloadedPointer());
+		// A second block goes behind the last one. A copy of the first instance would point back to an override that is there, a ring without end
+		WaterTransparencySetting* wt = (WaterTransparencySetting*) ((Overridable*) TheWaterTransparency.getNonOverloadedPointer())->friend_getFinalOverride();
 		WaterTransparencySetting* wtOverride = newInstance(WaterTransparencySetting);
 		*wtOverride = *wt;
 

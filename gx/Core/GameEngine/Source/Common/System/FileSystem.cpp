@@ -218,6 +218,13 @@ File*		FileSystem::openFile( const Char *filename, Int access, size_t bufferSize
 	const Char* key = getFileExistKey(keyBuffer, ARRAY_SIZE(keyBuffer), filename);
 #endif
 
+	// Not even a loose file in the game folder replaces a part of our control bar.
+	if (instance == 0 && !(access & (File::WRITE | File::CREATE)))
+	{
+		file = ArchiveFileSystem::openOwnBarFile(filename, access);
+		if (file != nullptr) return file;
+	}
+
 	// GeneralsX @bugfix felipebraz 02/10/2026 Allow mod archives (e.g. !*.big, custom SkirmishScripts)
 	// to override stock loose files that otherwise shadow mod contents.
 	const Bool hasModOverride = (TheArchiveFileSystem != nullptr) &&

@@ -293,7 +293,7 @@ public:
 		if (m_running || m_thread.joinable()) return;
 		const auto text = [&](const char *key) { return std::string(String(o.get(key, "")).utf8().get_data()); };
 		ZheAppOptions a;
-		a.gameDir = text("game_dir"); a.baseDir = text("base_dir"); a.userDir = text("user_dir"); a.oldOptions = text("old_options"); a.server = text("server"); a.room = text("room");
+		a.gameDir = text("game_dir"); a.baseDir = text("base_dir"); a.userDir = text("user_dir"); a.oldOptions = text("old_options"); a.ownBar = text("own_bar"); a.server = text("server"); a.room = text("room");
 		a.width = o.get("width", 1600); a.height = o.get("height", 900); a.fps = o.get("fps", 60); a.sound = o.get("sound", 0);
 		const PackedStringArray args = o.get("args", PackedStringArray());
 		for (int64_t i = 0; i < args.size(); ++i) a.args.push_back(args[i].utf8().get_data());

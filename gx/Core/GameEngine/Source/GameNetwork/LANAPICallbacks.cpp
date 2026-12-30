@@ -42,6 +42,8 @@
 #include "Common/RandomValue.h"
 #include "Common/UserPreferences.h"
 #include "GameClient/GameText.h"
+#include "Common/HostApp.h"
+#include "Common/PlayerTemplate.h"
 #include "GameClient/LanguageFilter.h"
 #include "GameClient/MapUtil.h"
 #include "GameClient/MessageBox.h"
@@ -66,6 +68,21 @@ const Color chatSystemColor =  GameMakeColor(255,255,255,255);
 const Color acceptTrueColor =  GameMakeColor(0,255,0,255);
 const Color acceptFalseColor =  GameMakeColor(255,0,0,255);
 
+
+Bool LanIsOnline() { return TheHostApp.lobbyAddress != 0; }
+const char *LanLobbyLayout() { return LanIsOnline() ? "Menus/WOLCustomLobby.wnd" : "Menus/LanLobbyMenu.wnd"; }
+const char *LanRoomLayout() { return LanIsOnline() ? "Menus/GameSpyGameOptionsMenu.wnd" : "Menus/LanGameOptionsMenu.wnd"; }
+const char *LanMapLayout() { return LanIsOnline() ? "Menus/WOLMapSelectMenu.wnd" : "Menus/LanMapSelectMenu.wnd"; }
+
+static NameKeyType layoutKey(const char *layout, const char *name)
+{
+	AsciiString key;
+	key.format("%s:%s", layout + strlen("Menus/"), name);
+	return TheNameKeyGenerator->nameToKey(key);
+}
+NameKeyType LanLobbyKey(const char *name, const char *onlineName) { return layoutKey(LanLobbyLayout(), onlineName && LanIsOnline() ? onlineName : name); }
+NameKeyType LanMapKey(const char *name, const char *onlineName) { return layoutKey(LanMapLayout(), onlineName && LanIsOnline() ? onlineName : name); }
+NameKeyType LanRoomKey(const char *name, const char *onlineName) { return layoutKey(LanRoomLayout(), onlineName && LanIsOnline() ? onlineName : name); }
 
 UnicodeString LANAPIInterface::getErrorStringFromReturnType( ReturnType ret )
 {
@@ -406,7 +423,12 @@ void LANAPI::OnGameOptions( UnsignedInt playerIP, Int playerSlot, AsciiString op
 				}
 				else if (key == "PlayerTemplate")
 				{
-					if (val >= PLAYERTEMPLATE_MIN && val < ThePlayerTemplateStore->getPlayerTemplateCount() && val != slot->getPlayerTemplate())
+					const PlayerTemplate *army = val >= 0 ? ThePlayerTemplateStore->getNthPlayerTemplate(val) : nullptr;
+					if (army && m_currentGame->oldFactionsOnly() && !army->isOldFaction())
+					{
+						change = true; // not in this match: tell him again what he has
+					}
+					else if (val >= PLAYERTEMPLATE_MIN && val < ThePlayerTemplateStore->getPlayerTemplateCount() && val != slot->getPlayerTemplate())
 					{
 						slot->setPlayerTemplate(val);
 						if (val == PLAYERTEMPLATE_OBSERVER)
@@ -538,7 +560,7 @@ void LANAPI::OnGameJoin( ReturnType ret, LANGameInfo *theGame )
 	if (ret == RET_OK)
 	{
 		LANbuttonPushed = true;
-		TheShell->push( "Menus/LanGameOptionsMenu.wnd" );
+		TheShell->push( LanRoomLayout() );
 		//lanUpdateSlotList();
 
 		LANPreferences pref;
@@ -629,7 +651,7 @@ void LANAPI::OnGameCreate( ReturnType ret )
 	{
 
 		LANbuttonPushed = true;
-		TheShell->push( "Menus/LanGameOptionsMenu.wnd" );
+		TheShell->push( LanRoomLayout() );
 
 		RequestLobbyLeave( false );
 		//RequestGameAnnounce(); // can't do this here, since we don't have a map set
@@ -656,6 +678,27 @@ void LANAPI::OnGameCreate( ReturnType ret )
 
 void LANAPI::OnPlayerList( LANPlayer *playerList )
 {
+	if (m_inLobby && LanIsOnline())
+	{
+		// By name, in the second column; the first is for a picture. This list allows several choices, so its choice must not be read as one number.
+		std::vector<LANPlayer *> players;
+		for (LANPlayer *p = m_lobbyPlayers; p; p = p->getNext()) players.push_back(p);
+		std::stable_sort(players.begin(), players.end(), [](LANPlayer *a, LANPlayer *b) { return a->getName().compareNoCase(b->getName()) < 0; });
+		const Int top = GadgetListBoxGetTopVisibleEntry(listboxPlayers);
+		GadgetListBoxReset(listboxPlayers);
+		for (LANPlayer *p : players)
+		{
+			const Color color = p->getIP() == m_localIP ? GameMakeColor(255, 0, 0, 255) : playerColor;
+			const Int row = GadgetListBoxAddEntryText(listboxPlayers, UnicodeString(L" "), color, -1, 0);
+			if (row < 0)
+				break; // the list is full
+			GadgetListBoxAddEntryText(listboxPlayers, p->getName(), color, row, 1);
+			GadgetListBoxSetItemData(listboxPlayers, reinterpret_cast<void*>(std::uintptr_t(p->getIP())), row, 0);
+		}
+		GadgetListBoxSetTopVisibleEntry(listboxPlayers, top);
+		return;
+	}
+
 	if (m_inLobby)
 	{
 

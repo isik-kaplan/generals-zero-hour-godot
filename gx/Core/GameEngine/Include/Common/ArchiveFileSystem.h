@@ -163,6 +163,8 @@ public:
 	Bool					isModArchive(ArchiveFile *archive, const Char *filename) const;
 
 	ArchivedDirectoryInfo* friend_getArchivedDirectoryInfo(const Char* directory);
+	static File*			openOwnBarFile(const Char *filename, Int access); ///< a file of our control bar (HostApp::ownBar), or null
+
 	ArchiveFile*			friend_getArchiveFile(const AsciiString& filename) const { return getArchiveFile(filename); }
 
 protected:
@@ -179,6 +181,8 @@ protected:
 	ArchivedDirectoryInfoResult getArchivedDirectoryInfo(const Char* directory);
 
 	virtual void loadIntoDirectoryTree(ArchiveFile *archiveFile, Bool overwrite = FALSE);	///< load the archive file's header information and apply it to the global archive directory tree.
+
+	void					loadOwnBar(const Char *path);
 
 	ArchiveFileMap m_archiveFileMap;
 	ArchivedDirectoryInfo m_rootDirectory;

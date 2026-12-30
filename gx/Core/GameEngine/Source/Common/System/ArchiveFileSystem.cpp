@@ -50,7 +50,11 @@
 #include "Common/ArchiveFile.h"
 #include "Common/ArchiveFileSystem.h"
 #include "Common/AsciiString.h"
+#include "Common/LocalFileSystem.h"
 #include "Common/PerfTimer.h"
+#include "Common/RAMFile.h"
+
+#include <vector>
 
 
 //----------------------------------------------------------------------------
@@ -106,8 +110,13 @@ ArchiveFileSystem::ArchiveFileSystem()
 {
 }
 
+// Our control bar (HostApp::ownBar). Its windows and its scheme hold only the changes to the player's own files.
+static ArchiveFile *s_ownBar = nullptr;
+static std::map<std::string, std::string> s_ownTexts;
+
 ArchiveFileSystem::~ArchiveFileSystem()
 {
+	s_ownBar = nullptr;
 	ArchiveFileMap::iterator iter = m_archiveFileMap.begin();
 	while (iter != m_archiveFileMap.end()) {
 		ArchiveFile *file = iter->second;
@@ -116,11 +125,18 @@ ArchiveFileSystem::~ArchiveFileSystem()
 	}
 }
 
+static std::string plainPath(const char *path)
+{
+	std::string p;
+	while (*path == '/' || *path == '\\') ++path;
+	for (const char *c = path; *c; ++c) p += *c == '/' ? '\\' : (char)tolower((unsigned char)*c);
+	return p;
+}
+
 // Interface, texts and pictures. Nothing here changes how a match runs, so computers with different mods stay equal.
 static Bool isLookFile(const char *path)
 {
-	std::string p;
-	for (const char *c = path; *c; ++c) p += *c == '/' ? '\\' : (char)tolower((unsigned char)*c);
+	const std::string p = plainPath(path);
 	const auto starts = [&p](const char *s) { return p.compare(0, strlen(s), s) == 0; };
 	const auto ends = [&p](const char *s) { const size_t n = strlen(s); return p.size() >= n && p.compare(p.size() - n, n, s) == 0; };
 	return starts("window\\") || starts("art\\textures\\") || starts("art\\terrain\\") || starts("data\\ini\\mappedimages\\") ||
@@ -129,9 +145,97 @@ static Bool isLookFile(const char *path)
 }
 extern Bool isOriginalArchive(const char *path);
 
+static std::string wholeFile(File *file)
+{
+	std::string s;
+	if (!file) return s;
+	s.resize(file->size());
+	if (file->read(&s[0], (Int)s.size()) != (Int)s.size()) s.clear();
+	file->close();
+	return s;
+}
+
+static std::vector<std::string> linesOf(const std::string &s)
+{
+	std::vector<std::string> lines(1);
+	for (const char c : s) { if (c == '\n') lines.emplace_back(); else lines.back() += c; }
+	return lines;
+}
+
+// "=<first line> <count>" takes lines of the original, "+" adds one, see bar/make.py. False: they were made for another original.
+static Bool applyChanges(const std::string &original, const std::string &changes, std::string &text)
+{
+	unsigned size = 0, mark = 0, hash = 2166136261u;
+	if (sscanf(changes.c_str(), "COLDWAKE CHANGES %u %u", &size, &mark) != 2 || size != original.size()) return FALSE;
+	for (const char c : original) hash = (hash ^ (unsigned char)c) * 16777619u;
+	if (hash != mark) return FALSE;
+
+	const std::vector<std::string> from = linesOf(original), steps = linesOf(changes);
+	text.clear();
+	for (size_t i = 1; i + 1 < steps.size(); ++i)
+	{
+		unsigned first = 0, count = 0;
+		if (steps[i][0] == '+') { text += steps[i].substr(1) + '\n'; continue; }
+		if (sscanf(steps[i].c_str(), "=%u %u", &first, &count) != 2 || first > from.size() || count > from.size() - first) return FALSE;
+		for (; count; --count) text += from[first++] + '\n';
+	}
+	if (!text.empty()) text.pop_back();
+	return TRUE;
+}
+
+// All of it or nothing: a bar with only some of its windows could not be used.
+void ArchiveFileSystem::loadOwnBar(const Char *path)
+{
+	ArchiveFile *bar = TheLocalFileSystem->doesFileExist(path) ? openArchiveFile(path) : nullptr;
+	if (!bar) { fprintf(stderr, "WARNING: no control bar in %s, the game's own is shown\n", path); return; }
+
+	FilenameList names;
+	bar->getFileListInDirectory("", "", "*", names, TRUE);
+	std::map<std::string, std::string> texts;
+	for (const AsciiString &name : names)
+	{
+		if (!name.endsWithNoCase(".wnd") && !name.endsWithNoCase(".ini")) continue;
+		const std::string changes = wholeFile(bar->openFile(name.str()));
+		if (changes.compare(0, 17, "COLDWAKE CHANGES ") != 0) continue;
+		std::string &text = texts[plainPath(name.str())];
+		Bool made = FALSE;
+		for (FileInstance i = 0; !made; ++i)
+		{
+			ArchiveFile *archive = getArchiveFile(name, i);
+			if (!archive) break;
+			made = applyChanges(wholeFile(archive->openFile(name.str())), changes, text);
+		}
+		if (made) continue;
+		fprintf(stderr, "WARNING: our control bar does not fit this game's %s, the game's own bar is shown\n", name.str());
+		delete bar;
+		return;
+	}
+	s_ownBar = bar;
+	s_ownTexts.swap(texts);
+	loadIntoDirectoryTree(bar, TRUE);
+	m_archiveFileMap[path] = bar;
+	fprintf(stderr, "INFO: our own control bar is used\n");
+}
+
+File *ArchiveFileSystem::openOwnBarFile(const Char *filename, Int access)
+{
+	if (!s_ownBar || !filename) return nullptr;
+	const auto text = s_ownTexts.find(plainPath(filename));
+	if (text == s_ownTexts.end()) return s_ownBar->openFile(filename, access);
+	RAMFile *file = newInstance(RAMFile);
+	file->deleteOnClose();
+	if (file->openFromMemory(filename, text->second.data(), (Int)text->second.size())) return file;
+	file->close();
+	return nullptr;
+}
+
 void ArchiveFileSystem::loadIntoDirectoryTree(ArchiveFile* archiveFile, Bool overwrite)
 {
 	const Bool lookOnly = TheHostApp.originalArchivesOnly && !isOriginalArchive(archiveFile->getName().str());
+	// Another control bar, whatever its file is called: its windows, scheme and picture lists would mix with ours. Its texts and pictures stay.
+	const Bool otherBar = !TheHostApp.ownBar.empty() && archiveFile != s_ownBar && !isOriginalArchive(archiveFile->getName().str()) &&
+		(archiveFile->friend_getArchivedFileInfo("Data\\INI\\ControlBarScheme.ini") || archiveFile->friend_getArchivedFileInfo("Window\\ControlBar.wnd"));
+	if (otherBar) fprintf(stderr, "INFO: the control bar in %s is not used\n", archiveFile->getName().str());
 
 	FilenameList filenameList;
 
@@ -142,6 +246,7 @@ void ArchiveFileSystem::loadIntoDirectoryTree(ArchiveFile* archiveFile, Bool ove
 	while (it != filenameList.end())
 	{
 		if (lookOnly && !isLookFile(it->str())) { ++it; continue; }
+		if (otherBar && (plainPath(it->str()).compare(0, 7, "window\\") == 0 || plainPath(it->str()).compare(0, 9, "data\\ini\\") == 0)) { ++it; continue; }
 		ArchivedDirectoryInfo *dirInfo = &m_rootDirectory;
 
 		AsciiString path;
@@ -302,7 +407,7 @@ File * ArchiveFileSystem::openFile(const Char *filename, Int access, FileInstanc
 	if (archive == nullptr)
 		return nullptr;
 
-	return archive->openFile(filename, access);
+	return archive == s_ownBar ? openOwnBarFile(filename, access) : archive->openFile(filename, access);
 }
 
 Bool ArchiveFileSystem::getFileInfo(const AsciiString& filename, FileInfo *fileInfo, FileInstance instance) const
@@ -361,7 +466,10 @@ void ArchiveFileSystem::getFileListInDirectory(const AsciiString& currentDirecto
 {
 	ArchiveFileMap::const_iterator it = m_archiveFileMap.begin();
 	while (it != m_archiveFileMap.end()) {
-		it->second->getFileListInDirectory(currentDirectory, originalDirectory, searchName, filenameList, searchSubdirectories);
+		// Only what can be opened: files of mods that are not used are in no list either.
+		FilenameList names;
+		it->second->getFileListInDirectory(currentDirectory, originalDirectory, searchName, names, searchSubdirectories);
+		for (const AsciiString &name : names) if (getArchiveFile(name)) filenameList.insert(name);
 		it++;
 	}
 }

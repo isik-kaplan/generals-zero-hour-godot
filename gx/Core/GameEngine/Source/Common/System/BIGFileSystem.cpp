@@ -772,6 +772,8 @@ void BIGFileSystem::init() {
 #if RTS_ZEROHOUR
     loadBaseGeneralsAssetsForZH(this, primaryAssetsDirectory);
 #endif
+
+	if (!TheHostApp.ownBar.empty()) loadOwnBar(TheHostApp.ownBar.c_str());
 }
 
 void BIGFileSystem::reset() {

@@ -114,6 +114,7 @@ static NameKeyType buttonChatID = NAMEKEY_INVALID;
 static NameKeyType buttonSelectMapID = NAMEKEY_INVALID;
 static NameKeyType checkboxLimitSuperweaponsID = NAMEKEY_INVALID;
 static NameKeyType comboBoxStartingCashID = NAMEKEY_INVALID;
+static NameKeyType checkboxLimitArmiesID = NAMEKEY_INVALID;
 static NameKeyType windowMapID = NAMEKEY_INVALID;
 // GeneralsX @feature Antigravity 07/12/2026 Display local LAN IP in the LAN game room for easy Direct IP sharing.
 static NameKeyType staticLocalIPID = NAMEKEY_INVALID;
@@ -127,6 +128,8 @@ static GameWindow *textEntryChat = nullptr;
 static GameWindow *textEntryMapDisplay = nullptr;
 static GameWindow *checkboxLimitSuperweapons = nullptr;
 static GameWindow *comboBoxStartingCash = nullptr;
+static GameWindow *checkboxLimitArmies = nullptr; // only in the online layout
+static Bool shownArmiesLimited = FALSE; // what the lists of armies offer now
 static GameWindow *windowMap = nullptr;
 static GameWindow *staticLocalIP = nullptr;
 
@@ -663,6 +666,42 @@ static void handleLimitSuperweaponsClick()
   }
 }
 
+// Fills the lists of armies again when the limit changed. Choosing the first entry of a list changes the seat, so the seats are put back.
+static void updateArmyLists(LANGameInfo *game)
+{
+	if (game->oldFactionsOnly() == shownArmiesLimited)
+		return;
+	shownArmiesLimited = game->oldFactionsOnly();
+	const Bool wasIniting = s_isIniting, updates = AreSlotListUpdatesEnabled(), host = game->amIHost();
+	s_isIniting = TRUE;
+	EnableSlotListUpdates(FALSE);
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		LANGameSlot *slot = game->getLANSlot(i);
+		const LANGameSlot before = *slot;
+		PopulatePlayerTemplateComboBox(i, comboBoxPlayerTemplate, game, !(host && slot->isAI()));
+		*slot = before;
+		const PlayerTemplate *army = slot->getPlayerTemplate() >= 0 ? ThePlayerTemplateStore->getNthPlayerTemplate(slot->getPlayerTemplate()) : nullptr;
+		if (host && shownArmiesLimited && army && !army->isOldFaction())
+			slot->setPlayerTemplate(PLAYERTEMPLATE_RANDOM);
+	}
+	EnableSlotListUpdates(updates);
+	s_isIniting = wasIniting;
+}
+
+static void handleLimitArmiesClick()
+{
+	LANGameInfo *myGame = TheLAN->GetMyGame();
+	const Bool limited = GadgetCheckBoxIsChecked(checkboxLimitArmies);
+	if (!myGame || !myGame->amIHost() || s_isIniting || limited == myGame->oldFactionsOnly())
+		return;
+	myGame->setOldFactionsOnly(limited);
+	updateArmyLists(myGame);
+	myGame->resetAccepted();
+	TheLAN->RequestGameOptions(GenerateGameOptionsString(), true);
+	lanUpdateSlotList();
+}
+
 // GeneralsX @feature Captain97r 12/12/2026 Refresh the rate when an older peer joins.
 static void updateLANRoomLabel()
 {
@@ -698,17 +737,17 @@ void lanUpdateSlotList()
 void InitLanGameGadgets()
 {
 	//Initialize the gadget IDs
-	parentLanGameOptionsID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:LanGameOptionsMenuParent" );
-	buttonBackID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:ButtonBack" );
-	buttonStartID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:ButtonStart" );
-	textEntryChatID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:TextEntryChat" );
-	textEntryMapDisplayID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:TextEntryMapDisplay" );
-	listboxChatWindowLanGameID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:ListboxChatWindowLanGame" );
-	buttonChatID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:ButtonEmote" ); // TODO Rename ButtonEmote to ButtonChat in .wnd file
-	buttonSelectMapID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:ButtonSelectMap" );
-  checkboxLimitSuperweaponsID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:CheckboxLimitSuperweapons" );
-  comboBoxStartingCashID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:ComboBoxStartingCash" );
-	windowMapID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:MapWindow" );
+	parentLanGameOptionsID = LanRoomKey( "LanGameOptionsMenuParent", "GameSpyGameOptionsMenuParent" );
+	buttonBackID = LanRoomKey( "ButtonBack" );
+	buttonStartID = LanRoomKey( "ButtonStart" );
+	textEntryChatID = LanRoomKey( "TextEntryChat" );
+	textEntryMapDisplayID = LanRoomKey( "TextEntryMapDisplay" );
+	listboxChatWindowLanGameID = LanRoomKey( "ListboxChatWindowLanGame", "ListboxChatWindowGameSpyGameSetup" );
+	buttonChatID = LanRoomKey( "ButtonEmote" ); // TODO Rename ButtonEmote to ButtonChat in .wnd file
+	buttonSelectMapID = LanRoomKey( "ButtonSelectMap" );
+  checkboxLimitSuperweaponsID = LanRoomKey( "CheckboxLimitSuperweapons" );
+  comboBoxStartingCashID = LanRoomKey( "ComboBoxStartingCash" );
+	windowMapID = LanRoomKey( "MapWindow" );
 
 	// Initialize the pointers to our gadgets
 	parentLanGameOptions = TheWindowManager->winGetWindowFromId( nullptr, parentLanGameOptionsID );
@@ -732,6 +771,29 @@ void InitLanGameGadgets()
   comboBoxStartingCash = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxStartingCashID );
   DEBUG_ASSERTCRASH(comboBoxStartingCash, ("Could not find the comboBoxStartingCash"));
 	PopulateStartingCashComboBox(comboBoxStartingCash, TheLAN->GetMyGame());
+	checkboxLimitArmiesID = LanRoomKey( "CheckBoxLimitArmies" );
+	checkboxLimitArmies = TheWindowManager->winGetWindowFromId( parentLanGameOptions, checkboxLimitArmiesID );
+	shownArmiesLimited = TheLAN->GetMyGame()->oldFactionsOnly();
+	if (LanIsOnline())
+	{
+		// What the server cannot tell us, and names which would lie over the lists of seats.
+		static const char *const unused[] = { "CheckBoxUseStats", "ButtonCommunicator" };
+		for (const char *name : unused)
+			if (GameWindow *win = TheWindowManager->winGetWindowFromId(parentLanGameOptions, LanRoomKey(name))) win->winHide(TRUE);
+		for (Int i = 0; i < MAX_SLOTS; ++i)
+			for (const char *name : { "GenericPing%d", "StaticTextPlayer%d" })
+			{
+				AsciiString one;
+				one.format(name, i);
+				if (GameWindow *win = TheWindowManager->winGetWindowFromId(parentLanGameOptions, LanRoomKey(one.str()))) win->winHide(TRUE);
+			}
+		if (GameWindow *title = TheWindowManager->winGetWindowFromId(parentLanGameOptions, LanRoomKey("StaticTextGameName")))
+		{
+			UnicodeString text = TheLAN->GetMyGame()->getPlayerName(0);
+			text.concat(L"'s match");
+			GadgetStaticTextSetText(title, text);
+		}
+	}
 
 	windowMap = TheWindowManager->winGetWindowFromId( parentLanGameOptions,windowMapID  );
 	DEBUG_ASSERTCRASH(windowMap, ("Could not find the LanGameOptionsMenu.wnd:MapWindow" ));
@@ -745,8 +807,8 @@ void InitLanGameGadgets()
 	for (Int i = 0; i < MAX_SLOTS; i++)
 	{
 		AsciiString tmpString;
-		tmpString.format("LanGameOptionsMenu.wnd:ComboBoxPlayer%d", i);
-		comboBoxPlayerID[i] = TheNameKeyGenerator->nameToKey( tmpString );
+		tmpString.format("ComboBoxPlayer%d", i);
+		comboBoxPlayerID[i] = LanRoomKey( tmpString.str() );
 		comboBoxPlayer[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxPlayerID[i] );
 		GadgetComboBoxReset(comboBoxPlayer[i]);
 		GadgetComboBoxGetEditBox(comboBoxPlayer[i])->winSetTooltipFunc(playerTooltip);
@@ -773,15 +835,15 @@ void InitLanGameGadgets()
 		}
 		*/
 
-		tmpString.format("LanGameOptionsMenu.wnd:ComboBoxColor%d", i);
-		comboBoxColorID[i] = TheNameKeyGenerator->nameToKey( tmpString );
+		tmpString.format("ComboBoxColor%d", i);
+		comboBoxColorID[i] = LanRoomKey( tmpString.str() );
 		comboBoxColor[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxColorID[i] );
 		DEBUG_ASSERTCRASH(comboBoxColor[i], ("Could not find the comboBoxColor[%d]",i ));
 		PopulateColorComboBox(i, comboBoxColor, TheLAN->GetMyGame());
 		GadgetComboBoxSetSelectedPos(comboBoxColor[i], 0);
 
-		tmpString.format("LanGameOptionsMenu.wnd:ComboBoxPlayerTemplate%d", i);
-		comboBoxPlayerTemplateID[i] = TheNameKeyGenerator->nameToKey( tmpString );
+		tmpString.format("ComboBoxPlayerTemplate%d", i);
+		comboBoxPlayerTemplateID[i] = LanRoomKey( tmpString.str() );
 		comboBoxPlayerTemplate[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxPlayerTemplateID[i] );
 		DEBUG_ASSERTCRASH(comboBoxPlayerTemplate[i], ("Could not find the comboBoxPlayerTemplate[%d]",i ));
 		PopulatePlayerTemplateComboBox(i, comboBoxPlayerTemplate, TheLAN->GetMyGame(), TRUE);
@@ -790,26 +852,26 @@ void InitLanGameGadgets()
 		comboBoxPlayerTemplate[i]->winSetTooltipFunc(playerTemplateComboBoxTooltip);
 		GadgetComboBoxGetListBox(comboBoxPlayerTemplate[i])->winSetTooltipFunc(playerTemplateListBoxTooltip);
 
-		tmpString.format("LanGameOptionsMenu.wnd:ComboBoxTeam%d", i);
-		comboBoxTeamID[i] = TheNameKeyGenerator->nameToKey( tmpString );
+		tmpString.format("ComboBoxTeam%d", i);
+		comboBoxTeamID[i] = LanRoomKey( tmpString.str() );
 		comboBoxTeam[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxTeamID[i] );
 		DEBUG_ASSERTCRASH(comboBoxTeam[i], ("Could not find the comboBoxTeam[%d]",i ));
 		PopulateTeamComboBox(i, comboBoxTeam, TheLAN->GetMyGame());
 
 		tmpString.clear();
-		tmpString.format("LanGameOptionsMenu.wnd:ButtonAccept%d", i);
-		buttonAcceptID[i] = TheNameKeyGenerator->nameToKey( tmpString );
+		tmpString.format("ButtonAccept%d", i);
+		buttonAcceptID[i] = LanRoomKey( tmpString.str() );
 		buttonAccept[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, buttonAcceptID[i] );
 		DEBUG_ASSERTCRASH(buttonAccept[i], ("Could not find the buttonAccept[%d]",i ));
 		buttonAccept[i]->winSetTooltipFunc(gameAcceptTooltip);
 //
 //		tmpString.format("LanGameOptionsMenu.wnd:ButtonStartPosition%d", i);
-//		buttonStartPositionID[i] = TheNameKeyGenerator->nameToKey( tmpString );
+//		buttonStartPositionID[i] = LanRoomKey( tmpString.str() );
 //		buttonStartPosition[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, buttonStartPositionID[i] );
 //		DEBUG_ASSERTCRASH(buttonStartPosition[i], ("Could not find the ButtonStartPosition[%d]",i ));
 
-		tmpString.format("LanGameOptionsMenu.wnd:ButtonMapStartPosition%d", i);
-		buttonMapStartPositionID[i] = TheNameKeyGenerator->nameToKey( tmpString );
+		tmpString.format("ButtonMapStartPosition%d", i);
+		buttonMapStartPositionID[i] = LanRoomKey( tmpString.str() );
 		buttonMapStartPosition[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, buttonMapStartPositionID[i] );
 		DEBUG_ASSERTCRASH(buttonMapStartPosition[i], ("Could not find the ButtonMapStartPosition[%d]",i ));
 
@@ -820,9 +882,9 @@ void InitLanGameGadgets()
 		GadgetButtonSetEnabledColor(buttonAccept[0], acceptTrueColor );
 
 	// GeneralsX @feature Antigravity 07/12/2026 Dynamically create local IP label between Back and Start buttons in LAN game room.
-	staticLocalIPID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:StaticLocalIP" );
+	staticLocalIPID = LanRoomKey( "StaticLocalIP" );
 	staticLocalIP = TheWindowManager->winGetWindowFromId( parentLanGameOptions, staticLocalIPID );
-	if (!staticLocalIP && buttonBack && buttonStart && TheWindowManager)
+	if (!LanIsOnline() && !staticLocalIP && buttonBack && buttonStart && TheWindowManager)
 	{
 		GameWindow *gadgetParent = buttonBack->winGetParent();
 		if (gadgetParent && gadgetParent == buttonStart->winGetParent())
@@ -883,6 +945,7 @@ void DeinitLanGameGadgets()
 	textEntryMapDisplay = nullptr;
   checkboxLimitSuperweapons = nullptr;
   comboBoxStartingCash = nullptr;
+	checkboxLimitArmies = nullptr;
 	if (windowMap)
 	{
 		windowMap->winSetUserData(nullptr);
@@ -976,6 +1039,8 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 		buttonSelectMap->winEnable( FALSE );
     checkboxLimitSuperweapons->winEnable( FALSE ); // Can look but only host can touch
     comboBoxStartingCash->winEnable( FALSE );      // Ditto
+		if (checkboxLimitArmies)
+			checkboxLimitArmies->winEnable( FALSE );
 		TheLAN->GetMyGame()->setMapCRC( TheLAN->GetMyGame()->getMapCRC() );		// force a recheck
 		TheLAN->GetMyGame()->setMapSize( TheLAN->GetMyGame()->getMapSize() ); // of if we have the map
 		TheLAN->RequestHasMap();
@@ -1015,7 +1080,7 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 	}
 	lanUpdateSlotList();
 	LanPositionStartSpots();
-	TheTransitionHandler->setGroup("LanGameOptionsFade");
+	TheTransitionHandler->setGroup(LanIsOnline() ? "GameSpyGameOptionsMenuFade" : "LanGameOptionsFade");
 
 	// animate controls
 	//TheShell->registerWithAnimateManager(buttonBack, WIN_ANIMATION_SLIDE_RIGHT, TRUE, 1);
@@ -1047,6 +1112,13 @@ void updateGameOptions()
 		GadgetStaticTextSetText(textEntryMapDisplay, mapDisplayName);
 
     GadgetCheckBoxSetChecked( checkboxLimitSuperweapons, theGame->getSuperweaponRestriction() != 0 );
+		if (checkboxLimitArmies && GadgetCheckBoxIsChecked(checkboxLimitArmies) != theGame->oldFactionsOnly())
+			GadgetCheckBoxSetChecked( checkboxLimitArmies, theGame->oldFactionsOnly() );
+		if (theGame->oldFactionsOnly() != shownArmiesLimited)
+		{
+			updateArmyLists(theGame);
+			lanUpdateSlotList();
+		}
 		Int itemCount = GadgetComboBoxGetLength(comboBoxStartingCash);
     Int index = 0;
     for ( ; index < itemCount; index++ )
@@ -1133,7 +1205,7 @@ void LanGameOptionsMenuShutdown( WindowLayout *layout, void *userData )
 	}
 
 	TheShell->reverseAnimatewindow();
-	TheTransitionHandler->reverse("LanGameOptionsFade");
+	TheTransitionHandler->reverse(LanIsOnline() ? "GameSpyGameOptionsMenuFade" : "LanGameOptionsFade");
 	if (TheLAN)
 		TheLAN->ResetGameStartTimer();
 
@@ -1340,7 +1412,7 @@ WindowMsgHandledType LanGameOptionsMenuSystem( GameWindow *window, UnsignedInt m
 				{
 					//buttonBack->winEnable( false );
 
-					mapSelectLayout = TheWindowManager->winCreateLayout( "Menus/LanMapSelectMenu.wnd" );
+					mapSelectLayout = TheWindowManager->winCreateLayout( LanMapLayout() );
 					mapSelectLayout->runInit();
 					mapSelectLayout->hide( FALSE );
 					mapSelectLayout->bringForward();
@@ -1368,6 +1440,10 @@ WindowMsgHandledType LanGameOptionsMenuSystem( GameWindow *window, UnsignedInt m
         {
           handleLimitSuperweaponsClick();
         }
+				else if ( checkboxLimitArmies && controlID == checkboxLimitArmiesID )
+				{
+					handleLimitArmiesClick();
+				}
 				else
 				{
 					for (Int i = 0; i < MAX_SLOTS; i++)

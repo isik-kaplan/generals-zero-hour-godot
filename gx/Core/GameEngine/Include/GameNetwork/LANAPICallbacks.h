@@ -70,6 +70,16 @@ extern const Color acceptTrueColor;
 extern const Color acceptFalseColor;
 
 
+// Through the server the lobby and the match's screen use the game's own online layouts. They hold the same parts, a few under other names.
+Bool LanIsOnline();
+NameKeyType LanLobbyKey(const char *name, const char *onlineName = nullptr);
+NameKeyType LanRoomKey(const char *name, const char *onlineName = nullptr);
+const char *LanLobbyLayout();
+NameKeyType LanMapKey(const char *name, const char *onlineName = nullptr);
+const char *LanRoomLayout();
+const char *LanMapLayout();
+void LanShowOnlineGames(LANGameInfo *gameList);
+
 void lanUpdateSlotList();
 void updateGameOptions();
 void setLANPlayerTooltip(LANPlayer* player);

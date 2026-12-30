@@ -38,6 +38,7 @@ struct HostApp
 	int stepsPerSecond = 0; // of a new match, 30 or 60, unless the player's options name one; 0: the engine's own default
 	void (*stepStarts)() = nullptr; // for tests that change the game: it must happen inside a step
 	void (*frameDrawn)() = nullptr; // the 2D drawing of a frame is complete
+	std::string ownBar; // the file with our control bar; when it is named, those in other archives are not used
 };
 extern HostApp TheHostApp;
 inline bool interfaceIsOff(bool headless) { return headless && !TheHostApp.runsUi; }

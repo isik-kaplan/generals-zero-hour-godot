@@ -68,6 +68,7 @@ class HostMouse : public Mouse
 public:
 	void init() override { Mouse::init(); m_inputMovesAbsolute = TRUE; }
 	void initCursorResources() override {}
+	void draw() override { drawCursorText(); if (m_visible) drawTooltip(); } // Godot draws the cursor alone
 	void setCursor(MouseCursor cursor) override
 	{
 		Mouse::setCursor(cursor);
@@ -495,6 +496,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 		fclose(f);
 	}
 	if (!o.oldOptions.empty()) borrowOptions(o.oldOptions);
+	TheHostApp.ownBar = o.ownBar;
 	Init_D3D_To_WW3_Conversion(); // normally done when a graphics device starts
 #ifndef _WIN32
 	{

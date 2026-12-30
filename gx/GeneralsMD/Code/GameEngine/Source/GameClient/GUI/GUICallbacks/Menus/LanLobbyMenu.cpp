@@ -54,6 +54,7 @@
 #include "GameClient/GameInfoWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetListBox.h"
+#include "GameClient/GadgetPushButton.h"
 #include "GameClient/GadgetStaticText.h"
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/MessageBox.h"
@@ -345,7 +346,7 @@ static void playerTooltip(GameWindow *window,
 		return;
 	}
 
-	UnsignedInt playerIP = (UnsignedInt)(uintptr_t)GadgetListBoxGetItemData( window, row, col );
+	UnsignedInt playerIP = (UnsignedInt)(uintptr_t)GadgetListBoxGetItemData( window, row, 0 );
 	LANPlayer *player = TheLAN->LookupPlayer(playerIP);
 	if (!player)
 	{
@@ -358,6 +359,224 @@ static void playerTooltip(GameWindow *window,
 }
 
 
+// THE ONLINE LOBBY ///////////////////////////////////////////////////////////////////////////////
+// The layout is the game's own for its old online service, arranged and coloured as players know it from there.
+static NameKeyType buttonRefreshID = NAMEKEY_INVALID;
+static NameKeyType buttonSortNewestID = NAMEKEY_INVALID;
+static NameKeyType buttonSortMapID = NAMEKEY_INVALID;
+static GameWindow *arrowNewest = nullptr;
+static GameWindow *arrowMap = nullptr;
+static Bool focusOnChat = FALSE;
+static Bool sortByMap = FALSE;
+static Bool sortAscending = FALSE; // the newest first
+
+// The match in a row, or null. A row keeps a pointer, which counts only while the match is still in the list.
+static LANGameInfo *gameInRow(Int row)
+{
+	const void *data = row >= 0 ? GadgetListBoxGetItemData(listboxGames, row, 0) : nullptr;
+	for (Int i = 0; data; ++i)
+	{
+		LANGameInfo *game = TheLAN->LookupGameByListOffset(i);
+		if (!game || game == data)
+			return game;
+	}
+	return nullptr;
+}
+
+static UnicodeString mapOf(LANGameInfo *game)
+{
+	// Not findMap: for a name that is not there it searches all maps and the disk, and strangers can announce 200 made-up ones again and again
+	for (const char slash : { '\\', '/' })
+	{
+		std::string key = game->getMap().str();
+		for (char &c : key) c = c == '\\' || c == '/' ? slash : (char)tolower((unsigned char)c);
+		const MapCache::const_iterator map = TheMapCache->find(AsciiString(key.c_str()));
+		if (map != TheMapCache->end())
+			return map->second.m_displayName;
+	}
+	UnicodeString text;
+	text.translate(getFileName(game->getMap().str()));
+	return text;
+}
+
+static void countSeats(LANGameInfo *game, Int &taken, Int &seats)
+{
+	taken = seats = 0;
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		const GameSlot *slot = game->getConstSlot(i);
+		if (slot->isOccupied()) ++taken;
+		if (slot->isOccupied() || slot->isOpen()) ++seats;
+	}
+}
+
+static void updateOnlineButtons()
+{
+	Int row = -1;
+	GadgetListBoxGetSelected(listboxGames, &row);
+	const LANGameInfo *game = gameInRow(row);
+	buttonJoin->winEnable(game && !game->isGameInProgress());
+	if (arrowNewest) { arrowNewest->winHide(sortByMap); arrowNewest->winEnable(sortAscending); }
+	if (arrowMap) { arrowMap->winHide(!sortByMap); arrowMap->winEnable(sortAscending); }
+}
+
+void LanShowOnlineGames(LANGameInfo *gameList)
+{
+	if (!listboxGames)
+		return;
+	Int row = -1;
+	GadgetListBoxGetSelected(listboxGames, &row);
+	const void *selected = row >= 0 ? GadgetListBoxGetItemData(listboxGames, row, 0) : nullptr;
+	const Int top = GadgetListBoxGetTopVisibleEntry(listboxGames);
+
+	struct Entry { LANGameInfo *game; UnicodeString map; };
+	std::vector<Entry> games;
+	for (LANGameInfo *game = gameList; game; game = game->getNext())
+		games.push_back({game, mapOf(game)});
+	std::sort(games.begin(), games.end(), [](const Entry &a, const Entry &b) {
+		if (a.game->isGameInProgress() != b.game->isGameInProgress()) return !a.game->isGameInProgress();
+		const Int byMap = sortByMap ? a.map.compareNoCase(b.map) : 0;
+		if (byMap) return sortAscending ? byMap < 0 : byMap > 0;
+		return sortAscending && !sortByMap ? a.game->getAge() < b.game->getAge() : a.game->getAge() > b.game->getAge();
+	});
+
+	GadgetListBoxReset(listboxGames);
+	Int again = -1;
+	for (size_t i = 0; i < games.size(); ++i)
+	{
+		LANGameInfo *game = games[i].game;
+		Int taken, seats;
+		countSeats(game, taken, seats);
+		const Bool off = game->isGameInProgress() || !game->getSimulationRate();
+		const Color color = off ? gameInProgressColor : i % 2 ? GameMakeColor(191, 198, 201, 255) : gameColor;
+		const Color seatColor = off ? color : taken >= seats ? GameMakeColor(255, 80, 80, 255) : taken * 10 >= seats * 6 ? GameMakeColor(16, 173, 144, 255) : color;
+		UnicodeString number;
+		number.format(L"%d/%d", taken, seats);
+		UnicodeString name = game->getPlayerName(0);
+		if (game->isGameInProgress())
+			name.concat(L" (playing)");
+		const Int added = GadgetListBoxAddEntryText(listboxGames, name, color, -1, 0);
+		if (added < 0)
+			break;
+		GadgetListBoxAddEntryText(listboxGames, games[i].map, color, added, 1);
+		GadgetListBoxAddEntryText(listboxGames, number, seatColor, added, 3);
+		GadgetListBoxSetItemData(listboxGames, game, added, 0);
+		if (game == selected)
+			again = added;
+	}
+	if (games.empty())
+		GadgetListBoxAddEntryText(listboxGames, UnicodeString(L"No matches are open"), GameMakeColor(255, 194, 15, 255), -1, 0);
+	if (again >= 0)
+		GadgetListBoxSetSelected(listboxGames, again);
+	GadgetListBoxSetTopVisibleEntry(listboxGames, top);
+	updateOnlineButtons();
+}
+
+static void onlineGameTooltip(GameWindow *window, WinInstanceData *instData, UnsignedInt mouse)
+{
+	Int row, col;
+	GadgetListBoxGetEntryBasedOnXY(window, LOLONGTOSHORT(mouse), HILONGTOSHORT(mouse), row, col);
+	LANGameInfo *game = gameInRow(row);
+	if (!game)
+		return;
+	UnicodeString text = mapOf(game);
+	for (Int i = 0; i < MAX_SLOTS; ++i)
+	{
+		const GameSlot *slot = game->getConstSlot(i);
+		if (!slot->isOccupied())
+			continue;
+		text.concat(L"\n");
+		text.concat(slot->getName());
+	}
+	TheMouse->setCursorTooltip(text);
+}
+
+static void initOnlineLobby()
+{
+	buttonRefreshID = buttonSortNewestID = buttonSortMapID = NAMEKEY_INVALID;
+	arrowNewest = arrowMap = nullptr;
+	if (!LanIsOnline())
+		return;
+
+	const auto part = [](const char *name) { return TheWindowManager->winGetWindowFromId(nullptr, LanLobbyKey(name)); };
+	buttonRefreshID = LanLobbyKey("ButtonRefresh");
+	buttonSortNewestID = LanLobbyKey("ButtonSortAlpha");
+	buttonSortMapID = LanLobbyKey("ButtonSortPing");
+	arrowNewest = part("WindowSortAlpha");
+	arrowMap = part("WindowSortPing");
+	if (GameWindow *w = part("ButtonSortAlpha")) GadgetButtonSetText(w, UnicodeString(L"Sort by Newest"));
+	if (GameWindow *w = part("ButtonSortPing")) GadgetButtonSetText(w, UnicodeString(L"Sort by Map"));
+	for (const char *name : { "ButtonBuddy", "ButtonSortBuddies", "WindowSortBuddies" }) // there are no accounts
+		if (GameWindow *w = part(name)) w->winHide(TRUE);
+	listboxGames->winSetTooltipFunc(onlineGameTooltip);
+
+	// The name stands where the old service had its list of rooms, and looks like the line for the chat.
+	GameWindow *rooms = part("ComboBoxGroupRooms");
+	if (!rooms)
+		return;
+	rooms->winHide(TRUE);
+	ICoord2D at, size;
+	rooms->winGetPosition(&at.x, &at.y);
+	rooms->winGetSize(&size.x, &size.y);
+	const Int labelWidth = size.x * 3 / 10;
+
+	WinInstanceData label, entry;
+	TextData labelData;
+	EntryData entryData;
+	label.init();
+	entry.init();
+	memset(&labelData, 0, sizeof(labelData));
+	memset(&entryData, 0, sizeof(entryData));
+	labelData.centeredVertically = TRUE;
+	entryData.maxTextLen = g_lanPlayerNameLength;
+	label.m_style = GWS_STATIC_TEXT | GWS_MOUSE_TRACK;
+	entry.m_id = textEntryPlayerNameID;
+	entry.m_style = GWS_ENTRY_FIELD | GWS_MOUSE_TRACK | GWS_TAB_STOP;
+	entry.m_decoratedNameString = "WOLCustomLobby.wnd:TextEntryPlayerName";
+	GameFont *font = textEntryChat->winGetFont();
+	if (GameWindow *w = TheWindowManager->gogoGadgetStaticText(rooms->winGetParent(), WIN_STATUS_ENABLED, at.x, at.y, labelWidth, size.y, &label, &labelData, font, FALSE))
+	{
+		w->winSetEnabledTextColors(GameMakeColor(254, 254, 254, 255), GameMakeColor(0, 0, 0, 255));
+		GadgetStaticTextSetText(w, UnicodeString(L"Your name"));
+	}
+	textEntryPlayerName = TheWindowManager->gogoGadgetTextEntry(rooms->winGetParent(), WIN_STATUS_ENABLED | WIN_STATUS_IMAGE, at.x + labelWidth, at.y, size.x - labelWidth, size.y, &entry, &entryData, font, FALSE);
+	if (!textEntryPlayerName)
+		return;
+	for (Int i = 0; i < 4; ++i)
+	{
+		textEntryPlayerName->winSetEnabledImage(i, textEntryChat->winGetEnabledImage(i));
+		textEntryPlayerName->winSetDisabledImage(i, textEntryChat->winGetDisabledImage(i));
+		textEntryPlayerName->winSetHiliteImage(i, textEntryChat->winGetHiliteImage(i));
+	}
+	textEntryPlayerName->winSetEnabledTextColors(textEntryChat->winGetEnabledTextColor(), textEntryChat->winGetEnabledTextBorderColor());
+	textEntryPlayerName->winSetHiliteTextColors(textEntryChat->winGetHiliteTextColor(), textEntryChat->winGetHiliteTextBorderColor());
+}
+
+// The buttons which only the online lobby has. True: it was one of them.
+static Bool onlineButton(Int id)
+{
+	if (!LanIsOnline())
+		return FALSE;
+	if (id == buttonRefreshID)
+	{
+		static UnsignedInt last = 0;
+		const UnsignedInt now = timeGetTime();
+		if (!last || now - last > 3000)
+		{
+			last = now;
+			TheLAN->RequestLocations();
+		}
+		return TRUE;
+	}
+	if (id != buttonSortNewestID && id != buttonSortMapID)
+		return FALSE;
+	const Bool map = id == buttonSortMapID;
+	sortAscending = map == sortByMap ? !sortAscending : map; // maps begin at A, matches with the newest
+	sortByMap = map;
+	LanShowOnlineGames(TheLAN->LookupGameByListOffset(0));
+	return TRUE;
+}
+
 //-------------------------------------------------------------------------------------------------
 /** Initialize the Lan Lobby Menu */
 //-------------------------------------------------------------------------------------------------
@@ -368,20 +587,20 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	LANisShuttingDown = false;
 
 	// get the ids for our controls
-	parentLanLobbyID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:LanLobbyMenuParent" );
-	buttonBackID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ButtonBack" );
-	buttonClearID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ButtonClear" );
-	buttonHostID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ButtonHost" );
-	buttonJoinID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ButtonJoin" );
-	buttonDirectConnectID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ButtonDirectConnect" );
-	buttonChatID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ButtonEmote" ); // TODO Rename ButtonEmote to ButtonChat in .wnd file
-	staticToolTipID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:StaticToolTip" );
-	textEntryPlayerNameID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:TextEntryPlayerName" );
-	textEntryChatID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:TextEntryChat" );
-	listboxPlayersID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ListboxPlayers" );
-	listboxChatWindowID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ListboxChatWindowLanLobby" );
-	listboxGamesID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:ListboxGames" );
-	staticTextGameInfoID = TheNameKeyGenerator->nameToKey( "LanLobbyMenu.wnd:StaticTextGameInfo" );
+	parentLanLobbyID = LanLobbyKey( "LanLobbyMenuParent", "WOLLobbyMenuParent" );
+	buttonBackID = LanLobbyKey( "ButtonBack" );
+	buttonClearID = LanLobbyKey( "ButtonClear" );
+	buttonHostID = LanLobbyKey( "ButtonHost" );
+	buttonJoinID = LanLobbyKey( "ButtonJoin" );
+	buttonDirectConnectID = LanLobbyKey( "ButtonDirectConnect" );
+	buttonChatID = LanLobbyKey( "ButtonEmote" ); // TODO Rename ButtonEmote to ButtonChat in .wnd file
+	staticToolTipID = LanLobbyKey( "StaticToolTip" );
+	textEntryPlayerNameID = LanLobbyKey( "TextEntryPlayerName" );
+	textEntryChatID = LanLobbyKey( "TextEntryChat" );
+	listboxPlayersID = LanLobbyKey( "ListboxPlayers" );
+	listboxChatWindowID = LanLobbyKey( "ListboxChatWindowLanLobby", "ListboxChat" );
+	listboxGamesID = LanLobbyKey( "ListboxGames", "ListboxGamesLarge" );
+	staticTextGameInfoID = LanLobbyKey( "StaticTextGameInfo" );
 
 
 	// Get pointers to the window buttons
@@ -399,13 +618,7 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	listboxChatWindow = TheWindowManager->winGetWindowFromId( nullptr, listboxChatWindowID );
 	listboxGames = TheWindowManager->winGetWindowFromId( nullptr, listboxGamesID );
 	staticTextGameInfo = TheWindowManager->winGetWindowFromId( nullptr, staticTextGameInfoID );
-	if (TheHostApp.lobbyAddress) // through the server nobody needs an address; the title has no name of its own
-	{
-		if (buttonDirectConnect) buttonDirectConnect->winHide(TRUE);
-		for (GameWindow *w = parentLanLobby ? parentLanLobby->winGetChild() : nullptr; w; w = w->winGetNext())
-			for (GameWindow *x = w; x; x = x == w ? w->winGetChild() : x->winGetNext())
-				if (BitIsSet(x->winGetStyle(), GWS_STATIC_TEXT) && GadgetStaticTextGetText(x) == TheGameText->fetch("GUI:LANLobby")) GadgetStaticTextSetText(x, UnicodeString(L"ONLINE LOBBY"));
-	}
+	initOnlineLobby();
 	listboxPlayers->winSetTooltipFunc(playerTooltip);
 
 	// Show Menu
@@ -516,12 +729,15 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	defaultName = prefs.getUserName();
 	defaultName.truncateTo(g_lanPlayerNameLength);
 
-	GadgetTextEntrySetText( textEntryPlayerName, defaultName);
+	if (textEntryPlayerName)
+		GadgetTextEntrySetText( textEntryPlayerName, defaultName);
 	// Clear the text entry line
 	GadgetTextEntrySetText(textEntryChat, UnicodeString::TheEmptyString);
 
 	GadgetListBoxReset(listboxPlayers);
 	GadgetListBoxReset(listboxGames);
+	if (LanIsOnline())
+		LanShowOnlineGames(nullptr);
 
 	defaultName.truncateTo(g_lanPlayerNameLength);
 	TheLAN->RequestSetName(defaultName);
@@ -548,7 +764,8 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	// Set Keyboard to Main Parent
 	//TheWindowManager->winSetFocus( parentLanLobby );
 	TheWindowManager->winSetFocus( textEntryChat );
-	CreateLANGameInfoWindow(staticTextGameInfo);
+	if (!LanIsOnline())
+		CreateLANGameInfoWindow(staticTextGameInfo);
 
 	//TheShell->showShellMap(FALSE);
 	//shellmapOn = FALSE;
@@ -561,8 +778,9 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	layout->bringForward();
 
 	justEntered = TRUE;
+	focusOnChat = LanIsOnline();
 	initialGadgetDelay = 2;
-	GameWindow *win = TheWindowManager->winGetWindowFromId(nullptr, TheNameKeyGenerator->nameToKey("LanLobbyMenu.wnd:GadgetParent"));
+	GameWindow *win = TheWindowManager->winGetWindowFromId(nullptr, LanLobbyKey("GadgetParent"));
 	if(win)
 		win->winHide(TRUE);
 
@@ -606,7 +824,8 @@ static void shutdownComplete( WindowLayout *layout )
 void LanLobbyMenuShutdown( WindowLayout *layout, void *userData )
 {
 	LANPreferences prefs;
-	prefs["UserName"] = UnicodeStringToQuotedPrintable(GadgetTextEntryGetText( textEntryPlayerName ));
+	if (textEntryPlayerName)
+		prefs["UserName"] = UnicodeStringToQuotedPrintable(GadgetTextEntryGetText( textEntryPlayerName ));
 	prefs.write();
 
 	DestroyGameInfoWindow();
@@ -638,7 +857,7 @@ void LanLobbyMenuShutdown( WindowLayout *layout, void *userData )
 	}
 
 	TheShell->reverseAnimatewindow();
-	TheTransitionHandler->reverse("LanLobbyFade");
+	TheTransitionHandler->reverse(LanIsOnline() ? "WOLCustomLobbyFade" : "LanLobbyFade");
 	//if(	shellmapOn)
 //		TheShell->showShellMap(TRUE);
 }
@@ -658,12 +877,19 @@ void LanLobbyMenuUpdate( WindowLayout * layout, void *userData)
 	{
 		if(initialGadgetDelay == 1)
 		{
-			TheTransitionHandler->setGroup("LanLobbyFade");
+			TheTransitionHandler->setGroup(LanIsOnline() ? "WOLCustomLobbyFade" : "LanLobbyFade");
 			initialGadgetDelay = 2;
 			justEntered = FALSE;
 		}
 		else
 			initialGadgetDelay--;
+	}
+
+	if (focusOnChat && !justEntered && TheTransitionHandler->isFinished()) // the fade hides everything, which takes the focus away
+	{
+		focusOnChat = FALSE;
+		if (!LANisShuttingDown && !TheWindowManager->winGetFocus())
+			TheWindowManager->winSetFocus(textEntryChat);
 	}
 
 	if(LANisShuttingDown && TheShell->isAnimFinished() && TheTransitionHandler->isFinished())
@@ -778,7 +1004,7 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 
 					if (rowSelected >= 0)
 					{
-						LANGameInfo * theGame = TheLAN->LookupGameByListOffset(rowSelected);
+						LANGameInfo * theGame = gameInRow(rowSelected);
 						if (theGame)
 						{
 							TheLAN->RequestGameJoin(theGame);
@@ -796,12 +1022,17 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 				if( controlID == listboxGamesID )
 				{
 					int rowSelected = mData2;
+					if (LanIsOnline())
+					{
+						updateOnlineButtons();
+						break;
+					}
 					if( rowSelected < 0 )
 					{
 						HideGameInfoWindow(TRUE);
 						break;
 					}
-					LANGameInfo * theGame = TheLAN->LookupGameByListOffset(rowSelected);
+					LANGameInfo * theGame = gameInRow(rowSelected);
 					if (theGame)
 						RefreshGameInfoWindow(theGame, theGame->getName());
 					else
@@ -852,7 +1083,7 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 
 					if (rowSelected >= 0)
 					{
-						LANGameInfo * theGame = TheLAN->LookupGameByListOffset(rowSelected);
+						LANGameInfo * theGame = gameInRow(rowSelected);
 						if (theGame)
 						{
 							TheLAN->RequestGameJoin(theGame);
@@ -876,6 +1107,9 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 					if (!txtInput.isEmpty()) {
 						TheLAN->RequestPlayerChat(txtInput);
 					}
+				}
+				else if (onlineButton(controlID))
+				{
 				}
 				else if (controlID == buttonDirectConnectID)
 				{
