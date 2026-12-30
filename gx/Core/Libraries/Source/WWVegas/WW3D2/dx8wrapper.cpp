@@ -1764,6 +1764,8 @@ void DX8Wrapper::Get_Render_Target_Resolution(int & set_w,int & set_h,int & set_
 		set_bits			= BitDepth;		// should we get the actual bit depth of the target?
 		set_windowed	= IsWindowed;	// this doesn't really make sense for render targets (shouldn't matter)...
 
+	} else if (TheHostRenderer.active) { // no device, so its size would be 640x480 and scrolling too fast
+		set_w = TheHostRenderer.width; set_h = TheHostRenderer.height; set_bits = BitDepth; set_windowed = IsWindowed;
 	} else {
 		Get_Device_Resolution (set_w, set_h, set_bits, set_windowed);
 	}

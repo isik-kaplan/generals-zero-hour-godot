@@ -4,7 +4,7 @@
 #include "zhe_api.h"
 #include <functional>
 
-struct ZheAppOptions { std::string gameDir, baseDir, userDir; int width = 1600, height = 900, fps = 60; int sound = 0; /* 0 none, 1 silent, 2 audible */ std::vector<std::string> args;
+struct ZheAppOptions { std::string gameDir, baseDir, userDir, oldOptions; /* the Options.ini of the player's Zero Hour, only read; may be empty */ int width = 1600, height = 900, fps = 60; int sound = 0; /* 0 none, 1 silent, 2 audible */ std::vector<std::string> args;
 	std::string server, room; /* host or host:port, and a name that friends share: matches go through that server; empty: the local network */
 	struct Agreed { std::string map; int seat = 0, people = 0, computers = 0, seed = 1, loss = 0; } agreed; /* for tests: an online match without a lobby */ };
 // The network of matches from the lobby (zhe_network.cpp).

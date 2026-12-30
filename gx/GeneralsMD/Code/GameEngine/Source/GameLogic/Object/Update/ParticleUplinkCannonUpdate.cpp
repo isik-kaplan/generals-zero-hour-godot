@@ -1131,7 +1131,7 @@ Bool ParticleUplinkCannonUpdate::calculateDefaultInformation()
 	//Get the local bone positions for each of the outer nodes.
 	Coord3D bonePositions[ MAX_OUTER_NODES ];
 	Matrix3D boneMatrices[ MAX_OUTER_NODES ];
-	int numBones = obj->getMultiLogicalBonePosition( data->m_outerEffectBaseBoneName.str(), data->m_outerEffectNumBones, bonePositions, boneMatrices, FALSE );
+	int numBones = obj->getMultiLogicalBonePosition( data->m_outerEffectBaseBoneName.str(), std::min<UnsignedInt>( data->m_outerEffectNumBones, MAX_OUTER_NODES ), bonePositions, boneMatrices, FALSE );
 
 	if( numBones != data->m_outerEffectNumBones )
 	{

@@ -72,7 +72,7 @@ void RiderChangeContainModuleData::parseRiderInfo( INI* ini, void *instance, voi
 	const char* name = ini->getNextToken();
 
 	//Template name
-	rider->m_templateName.format( name );
+	rider->m_templateName = name; // never as a format: the text can come from the map of another player
 
 	//Model condition state
 	INI::parseIndexList( ini, instance, &(rider->m_modelConditionFlagType), ModelConditionFlags::getBitNames() );
@@ -85,7 +85,7 @@ void RiderChangeContainModuleData::parseRiderInfo( INI* ini, void *instance, voi
 
 	//Command set override
 	name = ini->getNextToken();
-	rider->m_commandSet.format( name );
+	rider->m_commandSet = name;
 
 	//Locomotor set type
 	rider->m_locomotorSetType = (LocomotorSetType)INI::scanIndexList( ini->getNextToken(), TheLocomotorSetNames );

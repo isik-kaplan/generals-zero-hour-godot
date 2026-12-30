@@ -3481,6 +3481,7 @@ void W3DDisplay::clearShroud()
 //=============================================================================
 void W3DDisplay::setBorderShroudLevel(UnsignedByte level)
 {
+	TheHostApp.borderFog = level;
 	if (TheTerrainRenderObject && TheTerrainRenderObject->getShroud())
 	{
 		TheTerrainRenderObject->getShroud()->setBorderShroudLevel((W3DShroudLevel)level);

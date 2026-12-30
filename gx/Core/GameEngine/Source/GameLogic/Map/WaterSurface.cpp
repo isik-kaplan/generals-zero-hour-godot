@@ -104,8 +104,8 @@ void WaterSurface::setResolution( Real cellsX, Real cellsY, Real cellSize )
 	if( m_cellsX == cellsX && m_cellsY == cellsY )
 		return;
 
-	m_cellsX = cellsX;
-	m_cellsY = cellsY;
+	m_cellsX = std::clamp( cellsX, 1.0f, 4096.0f ); // their product is the size of the array
+	m_cellsY = std::clamp( cellsY, 1.0f, 4096.0f );
 	if( !m_points.empty() )
 	{
 		m_points.assign( (m_cellsX + 3) * (m_cellsY + 3), Point() );

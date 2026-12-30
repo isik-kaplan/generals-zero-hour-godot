@@ -66,7 +66,26 @@ Bool OptionPreferences::loadFromIniFile()
 		return load(fname);
 	}
 
-	return load("Options.ini");
+	const Bool found = load("Options.ini");
+	for (const auto &option : TheHostApp.borrowedOptions)
+		if (emplace(option.first.c_str(), option.second.c_str()).second) // not where the player's own file names it
+			m_borrowed.insert(option.first.c_str());
+	return found;
+}
+
+// What is only borrowed stays out of the player's file, or it would count as chosen there.
+Bool OptionPreferences::write()
+{
+	const PreferenceMap all = *this;
+	for (const auto &option : TheHostApp.borrowedOptions)
+	{
+		const iterator it = find(option.first.c_str());
+		if (it != end() && m_borrowed.count(it->first) && it->second == option.second.c_str())
+			erase(it);
+	}
+	const Bool written = UserPreferences::write();
+	static_cast<PreferenceMap &>(*this) = all;
+	return written;
 }
 
 WW3D::MultiSampleModeEnum OptionPreferences::getAntiAliasing() const

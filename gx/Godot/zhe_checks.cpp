@@ -248,7 +248,13 @@ void drawn(const std::string &word)
 		for (size_t i = 0; i < n; ++i) { x += g.positions[i * 3]; z += g.positions[i * 3 + 1]; y -= g.positions[i * 3 + 2]; for (int k = 0; k < 4; ++k) c[k] += g.colors[i * 4 + k]; }
 		printf("DRAWN line %s blend %d points %zu middle %.0f %.0f %.0f colour %.2f %.2f %.2f %.2f\n", g.texture.c_str(), g.blend, n, x / n, y / n, z / n, c[0] / n, c[1] / n, c[2] / n, c[3] / n);
 	}
-	for (const ZheSprites &b : e.sprites) if (b.texture.find(word) != std::string::npos) printf("DRAWN sprite %s blend %d flat %d floats %zu\n", b.texture.c_str(), b.blend, (int)b.flat, b.data.size());
+	for (const ZheSprites &b : e.sprites) for (const auto &l : b.layers) if (l.second.find(word) != std::string::npos)
+	{
+		size_t n = 0;
+		for (size_t i = 0; i < b.data.size(); i += 16) n += (int)b.data[i + 9] == l.first;
+		printf("DRAWN sorted %s floats %zu\n", l.second.c_str(), n * 16);
+	}
+	for (const ZheSprites &b : e.sprites) if (b.blend != ZHE_SORTED && b.texture.find(word) != std::string::npos) printf("DRAWN sprite %s blend %d flat %d floats %zu\n", b.texture.c_str(), b.blend, (int)b.flat, b.data.size());
 }
 void closing()
 {

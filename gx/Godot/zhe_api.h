@@ -4,6 +4,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -17,9 +18,12 @@ enum ZheKind { ZHE_KIND_PLAIN, ZHE_KIND_BUILDING, ZHE_KIND_COVERED, ZHE_KIND_GLO
 struct ZheInstance { int32_t mesh; int32_t now, before; uint32_t color; float opacity; uint32_t tint = ZHE_NO_TINT; uint32_t slide = 0; /* of the texture: u and v in 1/4096, 12 bits each */ bool infantry = false; /* the lamps shine brighter on these */ int kind = ZHE_KIND_PLAIN; };
 struct ZheScene { std::vector<ZheInstance> instances; std::vector<float> matrices; };
 
-enum ZheBlend { ZHE_OPAQUE, ZHE_CUTOUT, ZHE_ALPHA, ZHE_ADD, ZHE_MULTIPLY, ZHE_SCREEN, ZHE_DECAL_ALPHA, ZHE_DECAL_ADD, ZHE_TRACK, ZHE_HAZE }; // screen: black is see-through; haze: bends what is behind it, only its opacity counts
-// Particles that share a texture. 16 floats each: position, size, previous position, previous size, angle, 3 unused, colour.
-struct ZheSprites { std::string texture; int blend; bool flat; std::vector<float> data; };
+enum ZheBlend { ZHE_OPAQUE, ZHE_CUTOUT, ZHE_ALPHA, ZHE_ADD, ZHE_MULTIPLY, ZHE_SCREEN, ZHE_DECAL_ALPHA, ZHE_DECAL_ADD, ZHE_TRACK, ZHE_HAZE, ZHE_SORTED }; // screen: black is see-through; haze: bends what is behind it, only its opacity counts
+// Particles that share a texture. 16 floats each: position, size, previous position, previous size, angle, layer, 1 if it adds, 1 unused, colour.
+// Those with ZHE_SORTED come in one list, the farthest first, because smoke and fire of different textures lie between each other. Each names
+// its texture by a layer, below ZHE_LAYERS; layers holds the names of those in use. A layer keeps its texture until the program ends.
+enum { ZHE_LAYERS = 96 };
+struct ZheSprites { std::string texture; int blend; bool flat; std::vector<float> data; std::map<int, std::string> layers; };
 // Triangles. sides: for lines that turn towards the viewer, the direction and the signed half width of each point.
 struct ZheGeometry { std::string texture; int blend = ZHE_ALPHA; std::vector<float> positions, uvs, colors, sides, normals; /* empty: up */ std::vector<int32_t> indices; };
 struct ZheEffects { std::vector<ZheSprites> sprites; std::vector<ZheGeometry> lines; };
@@ -130,8 +134,9 @@ bool zheSnow(ZheSnow &out); // false: none on this map
 float zheSnowTime();        // seconds, less than 0 while it is switched off
 // Waves at the shore: x, level, y, direction x and y, time offset in ms, kind, 1 for a mirrored picture
 void zheWaves(std::vector<float> &out);
-// How much the player sees of each square of the map, 0 to 255. The first is at the map's corner, rows go up in the engine's y.
-struct ZheFog { int width = 0, height = 0; float cellSize = 0; uint8_t outside = 0; std::vector<uint8_t> levels; };
+// How much the player sees of each square of the map, 0 to 255, rows go up in the engine's y. One more square on each side is the land
+// beyond the map; the one after the first in both directions is at the map's corner.
+struct ZheFog { int width = 0, height = 0; float cellSize = 0; std::vector<uint8_t> levels; };
 bool zheFog(ZheFog &out);
 // Ambient light, then up to 3 lights with the direction they shine in. First for the ground, then for objects.
 struct ZheLight { float color[3]; float direction[3]; };

@@ -48,6 +48,7 @@
 #include <map>
 #include <mutex>
 #include <set>
+#include <sstream>
 
 namespace
 {
@@ -95,7 +96,7 @@ protected:
 		memset(out, 0, sizeof *out);
 		out->pos.x = in.x; out->pos.y = in.y; out->time = timeGetTime();
 		out->leftState = out->rightState = out->middleState = MBS_None;
-		if (in.kind == ZHE_MOUSE_WHEEL) out->wheelPos = in.code * MOUSE_WHEEL_DELTA;
+		if (in.kind == ZHE_MOUSE_WHEEL) out->wheelPos = in.code; // 120 is one notch
 		if (in.kind == ZHE_MOUSE_BUTTON)
 		{
 			const MouseButtonState state = !in.down ? MBS_Up : in.twice ? MBS_DoubleClick : MBS_Down;
@@ -240,6 +241,7 @@ void stepStarts()
 {
 	static const bool lab = getenv("ZHE_LAB") != nullptr, watch = getenv("ZHE_WATCH") != nullptr; // see zhe_lab.cpp
 	if (lab) zheLabStep(); else if (watch) zheWatchStep();
+	if (TheGameLogic->isInGame()) zheLooks(TheGameLogic->getFrame(), true); // here and not while drawing: only now do new units find their barrels and flashes
 	static const char *spawn = getenv("ZHE_SPAWN"); // for tests, alone only: things that appear in the middle of the view at step 60, name,name
 	if (spawn && TheGameLogic->isInGame() && !TheGameLogic->isInShellGame() && TheGameLogic->getFrame() == 60 && !TheNetwork && !s_firstSpawned)
 	{
@@ -313,7 +315,6 @@ void frameDrawn()
 		}
 	}
 	zheChecks(step, s_frame.step);
-	zheLooks(step, s_frame.step);
 	static const char *replay = getenv("ZHE_REPLAY");
 	static bool replaying = false;
 	if (replay && s_frames == 60) { TheShell->hideShell(); replaying = TheRecorder->playbackFile(replay); printf("REPLAY %s %s\n", replay, replaying ? "starts" : "cannot be opened"); fflush(stdout); }
@@ -432,6 +433,32 @@ std::string wholeFile(const std::string &name)
 }
 bool shadowsChosen(const std::string &userDir) { const std::string s = wholeFile(userDir + "Options.ini"); return s.find("UseShadowVolumes") != std::string::npos || s.find("StaticGameLOD") != std::string::npos; }
 
+// How much detail the player chose in Zero Hour, for what their Coldwake options do not name. Only this, and only values that make sense.
+void borrowOptions(const std::string &file)
+{
+	static const std::string yesNo = "|yes|no|", levels = "|Low|Medium|High|VeryHigh|Custom|";
+	static const std::map<std::string, std::string> known = {{"StaticGameLOD", levels}, {"IdealStaticGameLOD", levels}, {"TextureReduction", "|0|1|2|"}, {"MaxParticleCount", ""},
+		{"DynamicLOD", yesNo}, {"ExtraAnimations", yesNo}, {"HeatEffects", yesNo}, {"ShowTrees", yesNo}, {"ShowSoftWaterEdge", yesNo}, {"UseCloudMap", yesNo},
+		{"UseLightMap", yesNo}, {"UseShadowVolumes", yesNo}, {"UseShadowDecals", yesNo}, {"BuildingOcclusion", yesNo}};
+	std::istringstream lines(wholeFile(file));
+	for (std::string line; std::getline(lines, line);)
+	{
+		const auto trimmed = [](const std::string &s) { const size_t a = s.find_first_not_of(" \t\r"); return a == std::string::npos ? std::string() : s.substr(a, s.find_last_not_of(" \t\r") - a + 1); };
+		const size_t equals = line.find('=');
+		if (equals == std::string::npos) continue;
+		const auto option = known.find(trimmed(line.substr(0, equals)));
+		const std::string value = trimmed(line.substr(equals + 1));
+		if (option == known.end() || value.empty() || value.size() > 8 || value.find('|') != std::string::npos) continue;
+		if (option->second.empty())
+		{
+			if (value.find_first_not_of("0123456789") != std::string::npos || atoi(value.c_str()) < 100 || atoi(value.c_str()) > 5000) continue;
+		}
+		else if (option->second.find("|" + value + "|") == std::string::npos) continue;
+		TheHostApp.borrowedOptions[option->first] = value;
+	}
+	if (!TheHostApp.borrowedOptions.empty()) printf("APP %zu settings for detail from the player's Zero Hour\n", TheHostApp.borrowedOptions.size());
+}
+
 // A player of Generals Online gets the look they know. Its settings are only read.
 bool generalsOnlineHasNoShadows()
 {
@@ -457,9 +484,9 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	TheHostApp.stepsPerSecond = steps && atoi(steps) == 30 ? 30 : 60;
 	TheHostApp.createMouse = []() -> Mouse * { return NEW HostMouse; };
 	TheHostApp.createKeyboard = []() -> Keyboard * { return NEW HostKeyboard; };
-	TheHostApp.frameDrawn = frameDrawn; if (getenv("ZHE_SPAWN") || getenv("ZHE_LAB") || getenv("ZHE_WATCH")) TheHostApp.stepStarts = stepStarts;
+	TheHostApp.frameDrawn = frameDrawn; if (getenv("ZHE_LOOK") || getenv("ZHE_SPAWN") || getenv("ZHE_LAB") || getenv("ZHE_WATCH")) TheHostApp.stepStarts = stepStarts;
 	TheHostApp.sound = o.sound == 2 ? HostApp::AUDIBLE : o.sound == 1 ? HostApp::SILENT : HostApp::NO_SOUND;
-	TheHostRenderer.active = true;
+	TheHostRenderer.active = true; TheHostRenderer.width = o.width; TheHostRenderer.height = o.height;
 	if (FILE *f = fopen((o.userDir + "mods.cfg").c_str(), "r")) // one archive name in each line that is not to be used
 	{
 		TheHostApp.skippedArchives = "\n";
@@ -467,6 +494,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 		TheHostApp.skippedArchives += "\n";
 		fclose(f);
 	}
+	if (!o.oldOptions.empty()) borrowOptions(o.oldOptions);
 	Init_D3D_To_WW3_Conversion(); // normally done when a graphics device starts
 #ifndef _WIN32
 	{

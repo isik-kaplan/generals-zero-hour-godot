@@ -25,6 +25,7 @@ struct HostDraw2D
 struct HostRenderer
 {
 	bool active = false;
+	int width = 640, height = 480; // of the picture
 	void (*draw2D)(const HostDraw2D &draw) = nullptr;
 };
 extern HostRenderer TheHostRenderer;

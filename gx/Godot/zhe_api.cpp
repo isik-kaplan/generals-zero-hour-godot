@@ -7,6 +7,7 @@
 #include "Common/file.h"
 #include "Common/FileSystem.h"
 #include "Common/FramePacer.h"
+#include "Common/HostApp.h"
 #include "Common/GameEngine.h"
 #include "Common/GameUtility.h"
 #include "Common/GlobalData.h"
@@ -987,15 +988,14 @@ bool zheFog(ZheFog &out)
 	if (!ThePartitionManager || !ThePartitionManager->hasCells()) return false;
 	const Player *player = rts::getObservedOrLocalPlayer_Safe();
 	if (!player) return false;
-	out.width = ThePartitionManager->getCellCountX(); out.height = ThePartitionManager->getCellCountY(); out.cellSize = ThePartitionManager->getCellSize();
-	out.outside = TheGlobalData->m_shroudAlpha;
-	out.levels.resize((size_t)out.width * out.height);
-	uint8_t *o = out.levels.data();
-	for (int y = 0; y < out.height; ++y)
-		for (int x = 0; x < out.width; ++x)
+	const int across = ThePartitionManager->getCellCountX(), up = ThePartitionManager->getCellCountY();
+	out.width = across + 2; out.height = up + 2; out.cellSize = ThePartitionManager->getCellSize();
+	out.levels.assign((size_t)out.width * out.height, TheHostApp.borderFog < 0 ? TheGlobalData->m_shroudAlpha : (uint8_t)TheHostApp.borderFog);
+	for (int y = 0; y < up; ++y)
+		for (int x = 0; x < across; ++x)
 		{
 			const CellShroudStatus s = ThePartitionManager->getShroudStatusForPlayer(player->getPlayerIndex(), x, y);
-			*o++ = s == CELLSHROUD_CLEAR ? TheGlobalData->m_clearAlpha : s == CELLSHROUD_FOGGED ? TheGlobalData->m_fogAlpha : TheGlobalData->m_shroudAlpha;
+			out.levels[(size_t)(y + 1) * out.width + x + 1] = s == CELLSHROUD_CLEAR ? TheGlobalData->m_clearAlpha : s == CELLSHROUD_FOGGED ? TheGlobalData->m_fogAlpha : TheGlobalData->m_shroudAlpha;
 		}
 	return true;
 }

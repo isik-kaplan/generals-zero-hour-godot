@@ -494,9 +494,9 @@ void AI::destroyGroup( AIGroup *group )
  */
 AIGroup *AI::findGroup( UnsignedInt id )
 {
-	/// @todo Optimize this (MSB)
-	std::list<AIGroup *>::iterator i;
-	for( i=m_groupList.begin(); i!=m_groupList.end(); ++i )
+	// from the end, as in destroyGroup
+	std::list<AIGroup *>::reverse_iterator i;
+	for( i=m_groupList.rbegin(); i!=m_groupList.rend(); ++i )
 		if ((*i)->getID() == id)
 			return (*i);
 

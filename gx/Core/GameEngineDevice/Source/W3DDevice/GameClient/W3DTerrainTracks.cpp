@@ -567,7 +567,7 @@ TerrainTracksRenderObjClassSystem::TerrainTracksRenderObjClassSystem()
 	m_vertexMaterialClass = nullptr;
 	m_vertexBuffer = nullptr;
 
-	m_maxTankTrackEdges=TheGlobalData->m_maxTankTrackEdges;
+	m_maxTankTrackEdges=std::min<Int>( TheGlobalData->m_maxTankTrackEdges, MAX_TRACK_EDGE_COUNT );
 	m_maxTankTrackOpaqueEdges=TheGlobalData->m_maxTankTrackOpaqueEdges;
 	m_maxTankTrackFadeDelay=TheGlobalData->m_maxTankTrackFadeDelay;
 }
@@ -976,7 +976,7 @@ void TerrainTracksRenderObjClassSystem::setDetail()
 	clearTracks();
 	ReleaseResources();
 
-	m_maxTankTrackEdges=TheGlobalData->m_maxTankTrackEdges;
+	m_maxTankTrackEdges=std::min<Int>( TheGlobalData->m_maxTankTrackEdges, MAX_TRACK_EDGE_COUNT );
 	m_maxTankTrackOpaqueEdges=TheGlobalData->m_maxTankTrackOpaqueEdges;
 	m_maxTankTrackFadeDelay=TheGlobalData->m_maxTankTrackFadeDelay;
 

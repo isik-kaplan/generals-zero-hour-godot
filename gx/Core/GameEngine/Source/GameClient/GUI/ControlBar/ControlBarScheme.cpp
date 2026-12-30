@@ -536,22 +536,22 @@ static void drawClearBar( const ControlBarSchemeImage *bar, Coord2D multi, ICoor
 	army->draw( (X( fields[1][0] ) + X( fields[1][1] ) - w) / 2, (Y( 870 ) + Y( 894 ) - h) / 2, money->winGetEnabledTextColor(), money->winGetEnabledTextBorderColor() );
 }
 
-// The middle of a wide button's picture, for a button of 54x35.
-static const Image *middleOf( const Image *whole )
+// The player's own bars have the wrench twice in their file: wide, which the scheme names, and in the 54x35 of this button.
+static const Image *smallWrench( const Image *whole, Int left )
 {
 	static std::map<const Image *, Image *> made;
-	if (!whole || whole->getImageHeight() <= 0) return whole;
+	if (!whole || whole->getTextureSize()->x != 1024 || whole->getTextureSize()->y != 1024) return whole;
 	Image *&part = made[whole];
 	if (!part)
 	{
-		const Real keep = std::min( 1.0f, whole->getImageHeight() * 54.0f / 35.0f / whole->getImageWidth() );
-		Region2D uv = *whole->getUV();
-		const Real cut = (uv.hi.x - uv.lo.x) * (1.0f - keep) / 2;
-		uv.lo.x += cut;
-		uv.hi.x -= cut;
+		Region2D uv;
+		uv.lo.x = left / 1024.0f;
+		uv.lo.y = 934 / 1024.0f;
+		uv.hi.x = (left + 54) / 1024.0f;
+		uv.hi.y = 969 / 1024.0f;
 		ICoord2D size;
-		size.x = whole->getImageWidth() * keep;
-		size.y = whole->getImageHeight();
+		size.x = 54;
+		size.y = 35;
 		part = newInstance( Image );
 		part->setFilename( whole->getFilename() );
 		part->setStatus( whole->getStatus() );
@@ -853,10 +853,10 @@ void ControlBarScheme::init()
 			placeInClearBar( "ControlBar.wnd:ButtonIdleWorker", 609, 962, 663, 997, multi, uiOriginX );
 			if ((win = TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ButtonIdleWorker" ) )) != nullptr)
 			{
-				GadgetButtonSetEnabledImage( win, middleOf( m_idleWorkerButtonEnable ) );
-				GadgetButtonSetHiliteImage( win, middleOf( m_idleWorkerButtonHightlited ) );
-				GadgetButtonSetHiliteSelectedImage( win, middleOf( m_idleWorkerButtonPushed ) );
-				GadgetButtonSetDisabledImage( win, middleOf( m_idleWorkerButtonDisabled ) );
+				GadgetButtonSetEnabledImage( win, smallWrench( m_idleWorkerButtonEnable, 0 ) );
+				GadgetButtonSetHiliteImage( win, smallWrench( m_idleWorkerButtonHightlited, 64 ) );
+				GadgetButtonSetHiliteSelectedImage( win, smallWrench( m_idleWorkerButtonPushed, 128 ) );
+				GadgetButtonSetDisabledImage( win, smallWrench( m_idleWorkerButtonDisabled, 192 ) );
 			}
 			placeInClearBar( "ControlBar.wnd:ButtonPlaceBeacon", 609, 999, 663, 1034, multi, uiOriginX );
 			placeInClearBar( "ControlBar.wnd:PopupCommunicator", 609, 1036, 663, 1071, multi, uiOriginX );

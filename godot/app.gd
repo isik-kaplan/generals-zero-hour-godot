@@ -35,6 +35,9 @@ var maps := 0
 var user_folder := ""
 var leaving := false
 var shaders := {} # by their text
+var warm: RefCounted = preload("res://warm.gd").new()
+var ready_to_show := false
+var opened := 0 # when, in ms
 var sky := MeshInstance3D.new()
 var sky_height := 0.0
 var snow := preload("res://snow.gd").new()
@@ -65,11 +68,21 @@ func _ready() -> void:
 	build()
 	var online := ConfigFile.new() # [server] address="example.org:8089" room="our secret name": matches through a server
 	online.load(user + "/server.cfg")
-	app.start({server = options.get("server", online.get_value("server", "address", "")), room = options.get("room", online.get_value("server", "room", "")), game_dir = game, base_dir = options.get("base", find_base(game)), user_dir = user + "/", width = size.x, height = size.y,
+	app.start({server = options.get("server", online.get_value("server", "address", "")), room = options.get("room", online.get_value("server", "room", "")), game_dir = game, base_dir = options.get("base", find_base(game)), user_dir = user + "/", old_options = options.get("old_options", old_options()), width = size.x, height = size.y,
 		fps = maxi(60, int(DisplayServer.screen_get_refresh_rate())) if not options.has("script") else 60, sound = 1 if AudioServer.get_driver_name() == "Dummy" else 2, args = arguments(), agreed = agreed()})
 	get_tree().auto_accept_quit = false
 	if options.has("script"):
 		add_child(preload("res://apptest.gd").new())
+	opened = Time.get_ticks_msec()
+	print("APP window after %d ms" % opened)
+	await warm.run(self)
+	ready_to_show = true
+
+# The options of the player's own Zero Hour. Tests have a folder of their own and take nothing from there.
+func old_options() -> String:
+	if OS.get_name() != "Windows" or options.has("user"):
+		return ""
+	return OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Command and Conquer Generals Zero Hour Data/Options.ini")
 
 # The player's own Zero Hour: chosen earlier, next to this program, what the installer noted, or a Steam library. Nothing is written there.
 func find_game() -> String:
@@ -211,6 +224,8 @@ void fragment() { COLOR = vec4(pow(texture(screen, SCREEN_UV).rgb, vec3(power)),
 	world.add_child(effects)
 
 func _process(_delta: float) -> void:
+	if not ready_to_show and Time.get_ticks_msec() < opened + 6000: # a slow computer goes on with it behind the menu
+		return
 	var f: Dictionary = app.take()
 	if f.is_empty():
 		if not app.is_running():
@@ -220,6 +235,8 @@ func _process(_delta: float) -> void:
 			leave(1 if problem else 0)
 		return
 	taken += 1
+	if taken == 1:
+		print("APP engine's first picture after %d ms" % Time.get_ticks_msec())
 	if f.has("forget"):
 		forget()
 	for key: String in f.textures:
@@ -384,9 +401,9 @@ const GROUND_POINT := """	vec3 ambient_light, direct_light;
 
 # The ground: up to three textures blended over each other, then light, pattern, clouds and fog.
 func land_material(info: Dictionary) -> ShaderMaterial:
-	print("live: ground: %d textures, cells: %d plain, %d blended, %d with a third texture, %d stretched on cliffs, %d with a drawn border" % [info.images.size(), info.plain, info.blended, info.third, info.stretched, info.edges])
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
+	if info.has("plain"):
+		print("live: ground: %d textures, cells: %d plain, %d blended, %d with a third texture, %d stretched on cliffs, %d with a drawn border" % [info.images.size(), info.plain, info.blended, info.third, info.stretched, info.edges])
+	var shader := compiled("""shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled, depth_draw_opaque;
 #define LIGHT_SET 0
 #include "res://light.gdshaderinc"
@@ -405,7 +422,7 @@ void fragment() {
 	ALBEDO = c * shade * overlay(world_at, TIME) * seen(world_at);
 }
 #include "res://lit.gdshaderinc"
-""" % [CLOUDS, GROUND_POINT]
+""" % [CLOUDS, GROUND_POINT])
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	var layers := Texture2DArray.new()
@@ -415,10 +432,8 @@ void fragment() {
 
 # For things that lie on the ground and do not move.
 func lit_material(t: Texture2D, modes: String, alpha: String, bridge := false) -> ShaderMaterial:
-	var key := "lit|%s|%s|%s" % [modes, alpha, bridge]
-	if not materials.has(key):
-		var shader := Shader.new()
-		shader.code = """shader_type spatial;
+	var m := ShaderMaterial.new()
+	m.shader = compiled("""shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled, %s;
 #define LIGHT_SET 0
 #include "res://light.gdshaderinc"
@@ -431,10 +446,7 @@ void fragment() {
 	%s
 }
 #include "res://lit.gdshaderinc"
-""" % [modes, CLOUDS, "	world_at = VERTEX;\n	shade = COLOR.rgb;\n	in_lamp = 1.0;\n" if bridge else GROUND_POINT, "cloud(world_at, TIME)" if bridge else "overlay(world_at, TIME)", alpha]
-		materials[key] = shader
-	var m := ShaderMaterial.new()
-	m.shader = materials[key]
+""" % [modes, CLOUDS, "	world_at = VERTEX;\n	shade = COLOR.rgb;\n	in_lamp = 1.0;\n" if bridge else GROUND_POINT, "cloud(world_at, TIME)" if bridge else "overlay(world_at, TIME)", alpha])
 	m.set_shader_parameter("albedo", t)
 	return m
 
@@ -447,8 +459,7 @@ func ground_material(kind: int, file: String) -> Material:
 
 # As the original: a wobbling texture with sparkles, clear at the shore and more solid with depth.
 func water_material(look: Dictionary, moving := false) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
+	var shader := compiled("""shader_type spatial;
 render_mode cull_disabled, unshaded, depth_draw_never, %s;
 #define LIGHT_SET 0
 #include "res://light.gdshaderinc"
@@ -470,7 +481,7 @@ void fragment() {
 	ALBEDO = clamp(c, 0.0, 1.0) * seen(world_at);
 	ALPHA = full_depth > 0.0 ? clamp(deep / full_depth, 0.0, opacity) : opacity;
 }
-""" % ["blend_add" if look.additive else "blend_mix", FLOOD if moving else "void vertex() { world_at = VERTEX; }"]
+""" % ["blend_add" if look.additive else "blend_mix", FLOOD if moving else "void vertex() { world_at = VERTEX; }"])
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.render_priority = -10
@@ -481,7 +492,7 @@ void fragment() {
 		m.set_shader_parameter(k, look[k])
 	return m
 
-# Wide screens see past the end of the map. The outermost land goes on there as in a mirror, instead of ending in black.
+# Wide screens see past the end of the map. It is black there, as in the original, but a script can light it: then the outermost land goes on as in a mirror.
 func mirror_edges() -> void:
 	var all := AABB()
 	for cell: Vector2i in chunks:
@@ -569,8 +580,7 @@ func add_waves(w: PackedFloat32Array) -> void:
 			st.set_uv(Vector2(corner & 1, corner >> 1))
 			st.set_uv2(Vector2(w[i + 7], 0))
 			st.add_vertex(Vector3(w[i], w[i + 1], -w[i + 2]))
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
+	var shader := compiled("""shader_type spatial;
 render_mode cull_disabled, unshaded, depth_draw_never;
 #define LIGHT_SET 0
 #include "res://light.gdshaderinc"
@@ -611,7 +621,7 @@ void fragment() {
 	ALBEDO = c.rgb * seen(world_at);
 	ALPHA = c.a * strength;
 }
-"""
+""")
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.render_priority = -9
@@ -623,16 +633,20 @@ void fragment() {
 	node.extra_cull_margin = 100
 	land.add_child(node)
 
+# Many textures, few kinds of shader: compiling one takes long.
+func compiled(code: String) -> Shader:
+	if not shaders.has(code):
+		shaders[code] = Shader.new()
+		shaders[code].code = code
+	return shaders[code]
+
 func unit_material(s: Dictionary, skinned: bool, fade: bool, kind: int) -> ShaderMaterial:
 	var key := "%s|%s|%s|%s|%s|%d" % [s.passes, s.two_sided, s.house, skinned, fade, kind]
 	if materials.has(key):
 		return materials[key]
 	var code := SURFACE.code(s, fade, kind)
-	if not shaders.has(code): # many textures, few kinds of shader: compiling one takes long
-		shaders[code] = Shader.new()
-		shaders[code].code = code
 	var m := ShaderMaterial.new()
-	m.shader = shaders[code]
+	m.shader = compiled(code)
 	m.set_shader_parameter("skinned", skinned)
 	if kind < SURFACE.COVERED:
 		SURFACE.fill(m, s, texture)
@@ -641,10 +655,48 @@ func unit_material(s: Dictionary, skinned: bool, fade: bool, kind: int) -> Shade
 	materials[key] = m
 	return m
 
+# For a surface of a mod or another map that looks.gd does not know: its picture, plainly lit, for the seconds until its shader is ready.
+func simple_look(s: Dictionary) -> Dictionary:
+	var p: Dictionary = s.passes[0].duplicate()
+	var stage: Dictionary = p.stages[0].duplicate()
+	stage.merge({mapping = 0, uvs = 0, slides = false}, true)
+	p.merge({stages = [stage, {texture = "", mapping = 0, uvs = 0, slides = false, scale = Vector2.ONE}], gradient = 1, detail_color = 0, detail_alpha = 0, alpha_test = false, lit = true, ambient_from_mesh = false, diffuse_from_mesh = false}, true)
+	if p.dst != SURFACE.ZERO:
+		p.merge({src = 2, dst = SURFACE.ONE_MINUS_SRC_ALPHA}, true)
+	return {two_sided = false, house = 0, passes = [p]}
+
+func finish_later(mesh: ArrayMesh, late: Dictionary) -> void:
+	for m: ShaderMaterial in late.values():
+		m.shader.get_rid() # starts the work; whoever draws it too early waits for it
+	await get_tree().create_timer(1.0).timeout
+	var unseen := MeshInstance3D.new()
+	unseen.mesh = mesh
+	unseen.visible = false
+	for i: int in late:
+		unseen.set_surface_override_material(i, late[i])
+	world.add_child(unseen)
+	await get_tree().create_timer(6.0).timeout
+	for i: int in late:
+		mesh.surface_set_material(i, late[i])
+	unseen.queue_free()
+
 func add_mesh(id: int, info: Dictionary) -> void:
 	var mesh: ArrayMesh = info.mesh
+	var late := {}
 	for i in mesh.get_surface_count():
-		mesh.surface_set_material(i, unit_material(info.surfaces[i], info.skinned, id < 0, maxi(id, 0) >> 24))
+		var s: Dictionary = info.surfaces[i]
+		var known := shaders.size()
+		var m := unit_material(s, info.skinned, id < 0, maxi(id, 0) >> 24)
+		if shaders.size() > known and ready_to_show:
+			late[i] = m
+			print("live: not in looks.gd: %s, %s" % [warm.line(s, mesh.surface_get_format(i), id < 0, maxi(id, 0) >> 24), info.name])
+			known = shaders.size()
+			var simple := unit_material(simple_look(s), info.skinned, id < 0, maxi(id, 0) >> 24)
+			if shaders.size() == known:
+				m = simple
+		mesh.surface_set_material(i, m)
+	if late:
+		finish_later(mesh, late)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -689,7 +741,7 @@ func show_world(f: Dictionary) -> void:
 		else:
 			fog = ImageTexture.create_from_image(f.fog)
 		RenderingServer.global_shader_parameter_set("fog", fog)
-		RenderingServer.global_shader_parameter_set("fog_area", Vector4(1.0 / f.fog_size.x, 1.0 / f.fog_size.y, f.fog_outside, 0))
+		RenderingServer.global_shader_parameter_set("fog_area", Vector4(1.0 / f.fog_size.x, 1.0 / f.fog_size.y, f.fog_border, 0))
 
 # Some missions show a sky. It stays around the camera and has no light or fog of its own.
 func show_sky(f: Dictionary) -> void:
@@ -701,8 +753,7 @@ func show_sky(f: Dictionary) -> void:
 		sky.mesh = f.sky_mesh
 		for i in sky.mesh.get_surface_count():
 			var m := ShaderMaterial.new()
-			m.shader = Shader.new()
-			m.shader.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled;\nuniform sampler2D albedo : filter_linear_mipmap, repeat_disable;\nvoid fragment() { ALBEDO = texture(albedo, UV).rgb; }\n"
+			m.shader = compiled("shader_type spatial;\nrender_mode unshaded, cull_disabled;\nuniform sampler2D albedo : filter_linear_mipmap, repeat_disable;\nvoid fragment() { ALBEDO = texture(albedo, UV).rgb; }\n")
 			m.set_shader_parameter("albedo", texture(f.sky_textures[i]))
 			sky.set_surface_override_material(i, m)
 
@@ -770,8 +821,8 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
 			app.input(0, at.x, at.y, 0, false, false)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			if event.pressed:
-				app.input(2, at.x, at.y, 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1, false, false)
+			if event.pressed: # touchpads and fine wheels send parts of a notch, which is 120
+				app.input(2, at.x, at.y, roundi(120 * event.factor) * (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1), false, false)
 		elif event.button_index <= MOUSE_BUTTON_MIDDLE:
 			app.input(1, at.x, at.y, event.button_index, event.pressed, event.double_click)
 	elif event is InputEventKey:

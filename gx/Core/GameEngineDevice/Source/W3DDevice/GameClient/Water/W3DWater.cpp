@@ -2344,8 +2344,8 @@ void WaterRenderObjClass::setGridResolution(Real gridCellsX, Real gridCellsY, Re
 	if (m_gridCellsX != gridCellsX || m_gridCellsY != gridCellsY)
 	{
 		//resolution has changed
-		m_gridCellsX=gridCellsX;
-		m_gridCellsY=gridCellsY;
+		m_gridCellsX=std::clamp(gridCellsX, 1.0f, 4096.0f);
+		m_gridCellsY=std::clamp(gridCellsY, 1.0f, 4096.0f);
 
 		if (m_meshData)
 		{

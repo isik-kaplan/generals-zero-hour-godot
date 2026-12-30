@@ -1250,6 +1250,7 @@ static void parseAnimation(INI* ini, void *instance, void * /*store*/, const voi
 	const char* timesToRepeatToken = ini->getNextTokenOrNull();
 	Int timesToRepeat = timesToRepeatToken ? INI::scanInt(timesToRepeatToken) : 1;
 	if (timesToRepeat < 1) timesToRepeat = 1;
+	if (timesToRepeat > 1000) timesToRepeat = 1000;
 
 	W3DAnimationInfo animInfo(animName, (animType == ANIM_IDLE), distanceCovered);
 

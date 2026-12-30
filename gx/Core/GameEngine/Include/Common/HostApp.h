@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <map>
 #include <string>
 
 // Set by a program that runs the engine headless and does the drawing and the sound itself (the Godot version).
@@ -20,12 +21,14 @@ struct HostApp
 	bool (*goOnline)(bool online) = nullptr; // the menu's buttons: play through the public server, or in the local network. False: it cannot be reached
 	bool originalArchivesOnly = false; // from the archives of mods only the look is used, see isLookFile
 	std::string skippedArchives; // names of archives that are not used at all, in small letters, each between two line ends
+	std::map<std::string, std::string> borrowedOptions; // used where the player's own options name nothing; never saved
 	bool draws = false;
 	bool runsUi = false; // the engine's own menus, control bar, camera and minimap run; implies draws
 	enum Sound { NO_SOUND, SILENT, AUDIBLE } sound = NO_SOUND; // silent: everything runs, but on a device that nobody hears
 	unsigned soundsStarted = 0;
 	std::string screenshot;      // file name for a picture that the player asked for
 	unsigned mapVersion = 0;     // goes up when a map is loaded
+	int borderFog = -1;          // how much is seen of the land beyond the map, 0 to 255, as a script sets it; -1: as of unexplored land
 	unsigned terrainVersion = 0; // goes up when the ground changes, for example under a new building
 	AudioManager *(*createAudio)() = nullptr;
 	ParticleSystemManager *(*createParticles)() = nullptr;

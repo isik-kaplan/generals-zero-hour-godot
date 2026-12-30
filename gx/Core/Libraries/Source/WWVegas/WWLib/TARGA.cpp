@@ -117,7 +117,7 @@ long TGAHeader::ImageBufferSize() const
 {
 	const long pixel_count = ImagePixelCount();
 	const long depth_bytes = ImageBytesPerPixel();
-	if ((depth_bytes == 0) || (pixel_count > (LONG_MAX / depth_bytes))) {
+	if ((depth_bytes == 0) || (pixel_count > (INT_MAX / depth_bytes))) {
 		return 0;
 	}
 	return pixel_count * depth_bytes;

@@ -73,13 +73,20 @@ void FlightDeckBehaviorModuleData::parseRunwayStrip( INI* ini, void *instance, v
 	const char *token = ini->getNextTokenOrNull();
 	if( token )
 	{
-		runwayNames[ RUNWAY_START_BONE ].format( token );
+		runwayNames[ RUNWAY_START_BONE ]= token; // never as a format: the text can come from the map of another player
 		token = ini->getNextTokenOrNull();
 		if( token )
 		{
-			runwayNames[ RUNWAY_END_BONE ].format( token );
+			runwayNames[ RUNWAY_END_BONE ] = token;
 		}
 	}
+}
+
+static void parseRunwayCount( INI* ini, void *instance, void *store, const void *userData )
+{
+	INI::parseInt( ini, instance, store, userData );
+	if( *(Int *)store > MAX_RUNWAYS )
+		*(Int *)store = MAX_RUNWAYS; // the arrays end there
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -89,7 +96,7 @@ void FlightDeckBehaviorModuleData::buildFieldParse(MultiIniFieldParse& p)
 
 	static const FieldParse dataFieldParse[] =
 	{
-		{ "NumRunways",							INI::parseInt,										nullptr, offsetof( FlightDeckBehaviorModuleData, m_numCols ) },
+		{ "NumRunways",							parseRunwayCount,								nullptr, offsetof( FlightDeckBehaviorModuleData, m_numCols ) },
 		{ "NumSpacesPerRunway",			INI::parseInt,										nullptr, offsetof( FlightDeckBehaviorModuleData, m_numRows ) },
 
 		{ "Runway1Spaces",					INI::parseAsciiStringVector,			nullptr, offsetof( FlightDeckBehaviorModuleData, m_runwayInfo[ 0 ].m_spacesBoneNames ) },
