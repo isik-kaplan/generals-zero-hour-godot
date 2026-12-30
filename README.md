@@ -18,7 +18,13 @@ Licence: GPL version 3 with EA's additional terms, see [gx/LICENSE.md](gx/LICENS
 
 ## Download
 
-The newest builds for Windows, macOS (Apple silicon, 15 or newer) and Linux (x86-64) are under [Releases](https://github.com/isik-kaplan/generals-zero-hour-godot/releases/latest). Unzip it outside the game's folder and start Coldwake. It finds a Steam or EA installation by itself, or asks for the folder. Windows and macOS warn about an unknown program, because the builds are not signed; on macOS allow it under System Settings, Privacy & Security. The Linux build is new and has not been played yet. Everybody in a match needs the same version; the main menu shows it.
+The newest builds are under [Releases](https://github.com/isik-kaplan/generals-zero-hour-godot/releases/latest). Everybody in a match needs the same version; the main menu shows it. Coldwake finds a Steam or EA installation of the game by itself, or asks for the folder.
+
+- **Windows**: `Coldwake-setup.exe` installs it for you alone, without administrator rights, and adds `coldwake://` links; or unpack `Coldwake-windows.zip` into a folder of its own. The builds are not signed with a bought certificate, so Windows shows "Windows protected your PC" and "Unknown publisher" at the first start: "More info", then "Run anyway".
+- **macOS** (Apple silicon, 15 or newer): open `Coldwake-macos.dmg`, drag Coldwake to Applications and start it there. macOS says that Apple could not check it for malware: click Done, then System Settings, Privacy & Security, scroll down to Coldwake, "Open Anyway", and confirm with your password. Once for the first start.
+- **Linux** (x86-64): unpack `Coldwake-linux.tar.gz` and start it there, or run `./install.sh` in it: it installs for you alone, without root, with a menu entry and links; `./install.sh remove` takes it away. It is new and has not been played yet.
+
+At its start the game asks GitHub once whether there is a newer version, and tells it only its own version; "Updates" in the main menu turns that off. An update is installed only when you click, and only when it carries our signature.
 
 It is young: expect faults, and please report what you see.
 
