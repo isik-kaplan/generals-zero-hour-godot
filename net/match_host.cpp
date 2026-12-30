@@ -9,6 +9,7 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <unordered_map>
 #ifdef _WIN32
 #include <mmsystem.h>
 #pragma comment(lib, "winmm.lib")
@@ -30,7 +31,7 @@ constexpr auto kNeverCame = std::chrono::seconds(120); // loading can take long 
 constexpr size_t kMaxTurns = 30 * 60 * 60 * 8;         // eight hours
 
 constexpr size_t kMaxFiles = 12, kMaxFileBytes = 24 << 20; // of one match
-constexpr size_t kHistory = 256 << 20;                   // of all matches together
+constexpr size_t kHistory = 320 << 20;                   // of all matches together; with the maps of room.cpp (256 MB) it must fit into the memory of compose.yml
 constexpr double kFileRate = 8e6;                       // bytes a second for one player
 
 struct Place { uint32_t address; bool person, here = false, left = false; sockaddr_in at{}; Clock::time_point heard; double fileBytes = 1e6; };
@@ -120,7 +121,10 @@ struct MatchHost::Impl
 	std::function<bool(uint64_t, uint32_t)> proven;
 	bool mayComeFrom(const Place &p, uint64_t token, const sockaddr_in &from) const { return !proven || p.at.sin_addr.s_addr == from.sin_addr.s_addr || proven(token, ntohl(from.sin_addr.s_addr)); }
 	std::list<Match> matches;
+	std::unordered_map<uint64_t, Match *> byToken; // of every seat that somebody may use
 	std::thread thread;
+	Match *matchOf(uint64_t token) const { const auto f = byToken.find(token); return f == byToken.end() ? nullptr : f->second; }
+	void forget(const Match &m) { for (auto it = byToken.begin(); it != byToken.end();) if (it->second == &m) it = byToken.erase(it); else ++it; }
 
 	void receive(const sockaddr_in &from, const uint8_t *data, size_t size)
 	{
@@ -144,7 +148,7 @@ struct MatchHost::Impl
 				}
 				if (p.left) return;
 				const bool news = m.relay.sessionOf((int)seat) != session;
-				if (m.relay.begin((int)seat, token, session, microseconds()) && news) { m.build = build; p.here = true; p.at = from; p.heard = Clock::now(); }
+				if (m.relay.begin((int)seat, token, session, microseconds()) && news) { byToken[token] = &m; m.build = build; p.here = true; p.at = from; p.heard = Clock::now(); }
 				return;
 			}
 			return;
@@ -153,10 +157,11 @@ struct MatchHost::Impl
 		{
 			const uint8_t *p = data + 1;
 			const uint64_t token = get(p, 8); const uint16_t file = (uint16_t)get(p, 2);
-			for (Match &m : matches)
+			if (Match *const found = matchOf(token))
 			{
+				Match &m = *found;
 				const int seat = m.relay.seatOf(token);
-				if (seat < 0) continue;
+				if (seat < 0) return;
 				const auto f = m.files.find(file);
 				if (f == m.files.end() || m.places[seat].at.sin_addr.s_addr != from.sin_addr.s_addr) return;
 				while (p + 4 <= data + size && m.places[seat].fileBytes > 0)
@@ -173,11 +178,11 @@ struct MatchHost::Impl
 			}
 			return;
 		}
-		for (Match &m : matches)
+		if (Match *const found = size >= 9 ? matchOf(tokenOf(data)) : nullptr)
 		{
-			bool fresh = false;
+			Match &m = *found; bool fresh = false;
 			const int seat = m.relay.receive(data, size, microseconds(), &fresh);
-			if (seat < 0) continue;
+			if (seat < 0) { if (others) others(from, data, size); return; }
 			// Following the latest address lets a player change network in the middle of a match. A copy of an older packet,
 			// sent by somebody else, does not count.
 			if (fresh && m.places[seat].here && mayComeFrom(m.places[seat], tokenOf(data), from)) { m.places[seat].at = from; m.places[seat].heard = Clock::now(); }
@@ -206,11 +211,11 @@ struct MatchHost::Impl
 			if (!m.reported && m.relay.desyncTurn() >= 0) { m.reported = true; m.relay.announce({kDesync, kEverySeat}); }
 			if (m.relay.turnCount() % 30 == 0)
 			{
-				const size_t limit = (std::min)((std::max)(kHistory / matches.size(), size_t(4) << 20), size_t(64) << 20);
+				const size_t limit = (std::min)(kHistory / matches.size(), size_t(64) << 20);
 				const int slowest = m.relay.trim(limit);
 				if (slowest >= 0) { m.leaves(slowest); m.relay.announce({kSeatLeft, (uint8_t)slowest}); }
 			}
-			if (!anybody || m.relay.turnCount() > kMaxTurns) { it = matches.erase(it); continue; }
+			if (!anybody || m.relay.turnCount() > kMaxTurns) { forget(m); it = matches.erase(it); continue; }
 			m.relay.closeTurn();
 			++it;
 		}
@@ -309,9 +314,9 @@ void MatchHost::offer(uint32_t id, uint16_t file, Bytes data, uint64_t owner)
 void MatchHost::add(uint32_t id, const std::vector<Seat> &seats, uint32_t build, uint64_t owner)
 {
 	std::lock_guard<std::recursive_mutex> hold(m->lock);
-	m->matches.remove_if([&](const Match &old) { return old.id == id && old.owner == owner; });
+	m->matches.remove_if([&](const Match &old) { const bool same = old.id == id && old.owner == owner; if (same) m->forget(old); return same; });
 	std::vector<uint64_t> tokens; for (const Seat &s : seats) tokens.push_back(s.token);
-	m->matches.emplace_front(id, tokens); m->matches.front().build = build; m->matches.front().owner = owner;
+	m->matches.emplace_front(id, tokens); for (const uint64_t token : tokens) if (token) m->byToken[token] = &m->matches.front(); m->matches.front().build = build; m->matches.front().owner = owner;
 	for (const Seat &s : seats) { Place p; p.address = s.token ? 0 : s.address; p.person = s.address != 0; p.heard = Clock::now(); m->matches.front().places.push_back(p); }
 }
 } // namespace lockstep

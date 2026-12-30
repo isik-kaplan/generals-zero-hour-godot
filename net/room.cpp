@@ -16,7 +16,7 @@ namespace
 {
 using Clock = std::chrono::steady_clock;
 enum : uint8_t { kJoin = 0xC5, kHere, kSay, kSaid, kStart, kStarted, kGive, kGot, kProve };
-constexpr size_t kMaxMembers = 2000, kMaxInRoom = 200, kMaxPerHome = 16, kMaxMatches = 200, kMaxMatchesPerHome = 8, kMaxFile = 16 << 20, kMaxStored = 256u << 20, kMaxOfMatch = 24u << 20, kMaxStoredPerHome = 48u << 20;
+constexpr size_t kMaxMembers = 2000, kMaxInRoom = 200, kMaxPerHome = 16, kMaxMatches = 600, kMaxMatchesPerHome = 8, kMaxFile = 16 << 20, kMaxStored = 256u << 20, kMaxOfMatch = 24u << 20, kMaxStoredPerHome = 48u << 20;
 constexpr double kLobbyRate = 20000, kLobbyAtOnce = 150000; // bytes a second that one home may say; everybody in the room gets them
 constexpr auto kMemberGone = std::chrono::seconds(60);
 void put(Bytes &b, uint64_t v, int n) { for (int i = 0; i < n; ++i) b.push_back((uint8_t)(v >> (8 * i))); }
