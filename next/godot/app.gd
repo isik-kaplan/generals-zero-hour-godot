@@ -450,12 +450,13 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled, depth_draw
 #include "res://light.gdshaderinc"
 %suniform sampler2DArray layers : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray small_layers : filter_linear_mipmap_anisotropic, repeat_enable;
+#define SOFTER 0.15 // steps to the next smaller picture: without them the ground flickers when the camera moves
 uniform float places[256]; // where each texture is: its layer, or -1 - its layer among the small ones
 vec3 look(vec2 at, float place) {
 	if (place < 0.0) {
-		return texture(small_layers, vec3(at, -1.0 - place)).rgb;
+		return texture(small_layers, vec3(at, -1.0 - place), SOFTER).rgb;
 	}
-	return texture(layers, vec3(at, place)).rgb;
+	return texture(layers, vec3(at, place), SOFTER).rgb;
 }
 varying vec2 third_at;
 varying vec2 cover;
