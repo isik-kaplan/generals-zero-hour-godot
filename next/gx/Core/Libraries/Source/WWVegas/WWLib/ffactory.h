@@ -39,11 +39,7 @@
 #include "Vector.h"
 #include "wwstring.h"
 
-/*
-**
-*/
-#include "RAWFILE.h"
-class	FileClass;
+#include "WWFILE.h"
 
 /*
 ** FileFactoryClass is a pure virtual class used to
@@ -57,71 +53,5 @@ public:
 	virtual void Return_File( FileClass *file ) = 0;
 };
 
-//
-// Handy auto pointer class.  Prevents you from having to call Return_File manually
-//
-class file_auto_ptr
-{
-public:
-	explicit	file_auto_ptr(FileFactoryClass *fac, const char *filename);
-				~file_auto_ptr();
-
-	operator FileClass*() const
-		{return (get()); }
-
-	FileClass& operator*() const
-		{return (*get()); }
-
-	FileClass *operator->() const
-		{return (get()); }
-
-	FileClass *get() const
-		{return (_Ptr); }
-
-private:
-	// prevent these from getting auto-generated or used
-						file_auto_ptr(const file_auto_ptr &other);
-	file_auto_ptr	&operator=(const file_auto_ptr &other);
-
-	FileClass			*_Ptr;
-	FileFactoryClass	*_Fac;
-};
-
-/*
-** RawFileFactoryClass is a derived FileFactoryClass which
-** gives RawFileClass objects
-*/
-class	RawFileFactoryClass {
-public:
-	RawFileClass * Get_File( char const *filename );
-	void Return_File( FileClass *file );
-};
-
-#define no_SIMPLE_FILE
-/*
-** SimpleFileFactoryClass is a slightly more capable derivative of
-** FileFactoryClass which adds some simple extra functionality. It supports a
-** current subdirectory, and also adds some logging capabilities. Note that
-** it currently creates BufferedFileClass objects instead of RawFileClass
-** objects.
-*/
-class	SimpleFileFactoryClass : public FileFactoryClass {
-
-public:
-	SimpleFileFactoryClass();
-	virtual ~SimpleFileFactoryClass() override {}
-
-	virtual FileClass *	Get_File( char const *filename ) override;
-	virtual void			Return_File( FileClass *file ) override;
-
-protected:
-	StringClass				SubDirectory;
-	bool						IsStripPath;
-
-	// Mutex must be mutable because const functions lock on it.
-	mutable CriticalSectionClass	Mutex;
-};
-
-extern FileFactoryClass	*	_TheFileFactory;
-extern RawFileFactoryClass	*	_TheWritingFileFactory;
-
+// The files of the game, as soon as W3DFileSystem is there
+extern FileFactoryClass *_TheFileFactory;

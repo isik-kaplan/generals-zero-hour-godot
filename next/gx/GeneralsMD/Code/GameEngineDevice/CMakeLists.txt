@@ -32,7 +32,6 @@ target_precompile_headers(z_gameenginedevice PRIVATE
     [["Precompiled/BasePrecomp.h"]] # Must be first
     [["Common/STLTypedefs.h"]]
     [["Common/SubsystemInterface.h"]]
-    [["WWLib/INI.h"]]
     [["WWLib/WWCommon.h"]]
     [["PchCompat.h"]] # TheSuperHackers @build 08/02/2026 Platform-safe windows.h wrapper
 )

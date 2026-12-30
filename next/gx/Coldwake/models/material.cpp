@@ -18,10 +18,9 @@
 
 // Coldwake: the material of a part of a model, and how its textures move. Derived from EA's vertmaterial.cpp and mapper.cpp.
 #include "models/material.h"
+#include "models/settings.h"
 #include "WW3D2/ww3d.h"
-#include "WWLib/INI.h"
 #include "WWLib/RANDOM.h"
-#include "WWLib/XSTRAW.h"
 #include "WWMath/wwmath.h"
 
 namespace models
@@ -38,10 +37,8 @@ static float randomAngle()
 std::unique_ptr<Motion> Motion::make(Kind kind, const std::string &settings)
 {
 	if (kind == NONE || kind == SILHOUETTE || kind > GRID_WORLD_REFLECTION) return nullptr;
-	INIClass ini;
-	std::string text = "[Args]\n" + settings;
-	if (!settings.empty()) { BufferStraw straw((void *)text.c_str(), (int)text.size() + 1); ini.Load(straw); }
-	const auto number = [&ini](const char *name, float otherwise) { return ini.Get_Float("Args", name, otherwise); };
+	const Settings of(settings);
+	const auto number = [&of](const char *name, float otherwise) { return of.number(name, otherwise); };
 	const auto pair = [&number](const char *u, const char *v, float otherwise) { return Vector2(number(u, otherwise), number(v, otherwise)); };
 
 	std::unique_ptr<Motion> m(new Motion);
@@ -52,16 +49,16 @@ std::unique_ptr<Motion> Motion::make(Kind kind, const std::string &settings)
 		case LINEAR: case SCREEN: case BUMP:
 			m->m_speed = pair("UPerSec", "VPerSec", 0.0f) * -0.001f;
 			m->m_start = pair("UOffset", "VOffset", 0.0f);
-			m->m_clamp = ini.Get_Bool("Args", "ClampFix", false);
+			m->m_clamp = of.yes("ClampFix", false);
 			break;
 		case GRID:
 		{
 			const float rate = number("FPS", 1.0f);
-			m->m_gridBits = ini.Get_Int("Args", "Log2Width", 1);
-			m->m_frames = ini.Get_Int("Args", "Last", 0);
+			m->m_gridBits = of.whole("Log2Width", 1);
+			m->m_frames = of.whole("Last", 0);
 			const unsigned width = 1 << m->m_gridBits;
 			if (m->m_frames == 0) m->m_frames = width * width;
-			m->m_first = (unsigned)ini.Get_Int("Args", "Offset", 0) % m->m_frames;
+			m->m_first = (unsigned)of.whole("Offset", 0) % m->m_frames;
 			m->m_direction = rate == 0.0f ? 0 : rate < 0.0f ? -1 : 1;
 			if (rate != 0.0f) m->m_frameTime = (unsigned)(1000.0f / fabs(rate));
 			if (m->m_frameTime == 0) m->m_frameTime = 1; // EA divided by zero above 1000 pictures a second
@@ -75,7 +72,7 @@ std::unique_ptr<Motion> Motion::make(Kind kind, const std::string &settings)
 		case STEP:
 			m->m_speed = pair("UStep", "VStep", 0.0f);
 			m->m_rate = number("SPS", 0.0f) / 1000.0f;
-			m->m_clamp = ini.Get_Bool("Args", "ClampFix", false);
+			m->m_clamp = of.yes("ClampFix", false);
 			break;
 		case ZIGZAG:
 			m->m_speed.Set(number("UPerSec", 0.0f) / 1000.0f, number("VPerSec", 0.0f) / 1000.0f);

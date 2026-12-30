@@ -37,7 +37,6 @@
 #include "lookuptable.h"
 #include <stdlib.h>
 #include "WWDebug/wwdebug.h"
-#include "WWDebug/wwprofile.h"
 
 // TODO: convert to use loouptablemanager...
 float _FastAcosTable[ARC_TABLE_SIZE];

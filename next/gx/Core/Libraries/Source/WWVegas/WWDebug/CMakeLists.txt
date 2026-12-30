@@ -1,8 +1,6 @@
 set(WWDEBUG_SRC
     wwdebug.h
-    wwmemlog.cpp
     wwmemlog.h
-    wwprofile.cpp
     wwprofile.h
 )
 

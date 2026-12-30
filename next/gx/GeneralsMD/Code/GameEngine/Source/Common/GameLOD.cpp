@@ -44,9 +44,6 @@
 
 #define PROFILE_ERROR_LIMIT	0.94f	//fraction of profiled result needed to get a match.  Allows some room for error/fluctuation.
 
-//Hack to get access to a static method on the W3DDevice side. -MW
-extern Bool testMinimumRequirements(ChipsetType *videoChipType, CpuType *cpuType, Int *cpuFreq, MemValueType *numRAM, Real *intBenchIndex, Real *floatBenchIndex, Real *memBenchIndex);
-
 GameLODManager *TheGameLODManager=nullptr;
 
 static const FieldParse TheStaticGameLODFieldParseTable[] =
@@ -340,22 +337,10 @@ void GameLODManager::init()
 	m_idealDetailLevel=(StaticGameLODLevel)optionPref.getIdealStaticGameDetail();
 
 	//always get this data in case we need it later.
-	testMinimumRequirements(nullptr,&m_cpuType,&m_cpuFreq,&m_numRAM,nullptr,nullptr,nullptr);
-	// GeneralsX @bugfix Copilot 11/05/2026 Apply non-Windows hardware fallbacks only when detection returns unknown/zero values.
-#ifndef _WIN32
-	if (m_numRAM == 0)
-	{
-		m_numRAM = 1024*1024*1024; // assume 1GB RAM
-	}
-	if (m_cpuType == XX)
-	{
-		m_cpuType = P4;            // assume P4
-	}
-	if (m_cpuFreq == 0)
-	{
-		m_cpuFreq = 2000;          // assume 2GHz
-	}
-#endif
+	// Every computer that runs this passes for the fastest one that EA's presets know.
+	m_cpuType = P4;
+	m_cpuFreq = 2000;
+	m_numRAM = 1024*1024*1024;
 
 	if ((Real)(m_numRAM)/(Real)(256*1024*1024) >= PROFILE_ERROR_LIMIT)
 		m_memPassed=TRUE;	//check if they have at least 256 MB
@@ -367,7 +352,7 @@ void GameLODManager::init()
 		if (m_cpuType == XX || TheGlobalData->m_forceBenchmark)
 		{
 			//need to run the benchmark
-			testMinimumRequirements(nullptr,nullptr,nullptr,nullptr,&m_intBenchIndex,&m_floatBenchIndex,&m_memBenchIndex);
+			m_intBenchIndex = m_floatBenchIndex = m_memBenchIndex = 10.0f;
 
 			if (TheGlobalData->m_forceBenchmark)
 			{
@@ -521,7 +506,7 @@ StaticGameLODLevel GameLODManager::getRecommendedStaticLODLevel()
 		m_idealDetailLevel = STATIC_GAME_LOD_LOW;
 
 		//get system configuration - only need vide chip type, got rest in ::init().
-		testMinimumRequirements(&m_videoChipType,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr);
+		m_videoChipType = (ChipsetType)TheGlobalData->m_chipSetType;
 		if (m_videoChipType == DC_UNKNOWN)
 			m_videoChipType = DC_TNT2;	//presume it's at least TNT2 level
 

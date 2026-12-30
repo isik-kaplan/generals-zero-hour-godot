@@ -197,7 +197,6 @@ Tasks available in VS Code (Cmd+Shift+P → "Tasks: Run Task"):
 ## References
 
 - Build scripts: `scripts/docker-*.sh`
-- Tasks: `.vscode/tasks.json`
 
 ---
 

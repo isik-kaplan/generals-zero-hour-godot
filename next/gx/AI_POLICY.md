@@ -17,7 +17,7 @@ Before opening a pull request, ensure that:
 
 - **It builds and works:** Verify that the code compiles and has been tested on at least one supported target (or clearly state what was and was not tested).
 - **No hallucinated code or claims:** Do not submit references to nonexistent APIs, files, or test results that were not actually observed.
-- **Project standards are respected:** Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md), including platform isolation (`Core/GameEngineDevice/`), cross-platform determinism in `GameLogic`, and Conventional Commits.
+- **Project standards are respected:** Follow [CONTRIBUTING.md](CONTRIBUTING.md), including platform isolation (`Core/GameEngineDevice/`), cross-platform determinism in `GameLogic`, and Conventional Commits.
 
 ## 3. Disclosure
 

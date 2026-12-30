@@ -35,7 +35,6 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "multilist.h"
-#include "WWDebug/wwmemlog.h"
 
 /*
 ** Declare the pool for ListNodes
@@ -92,7 +91,6 @@ int GenericMultiListClass::Count()
 
 bool GenericMultiListClass::Internal_Add(MultiListObjectClass *obj, bool onlyonce)
 {
-	WWMEMLOG(MEM_GAMEDATA);
 	assert(obj);
 
 	if (onlyonce && Is_In_List(obj)) {
@@ -121,7 +119,6 @@ bool GenericMultiListClass::Internal_Add(MultiListObjectClass *obj, bool onlyonc
 
 bool GenericMultiListClass::Internal_Add_Tail(MultiListObjectClass * obj,bool onlyonce)
 {
-	WWMEMLOG(MEM_GAMEDATA);
 	assert(obj);
 
 	if (onlyonce && Is_In_List(obj)) {

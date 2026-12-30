@@ -1,11 +1,7 @@
 set(WWMATH_SRC
     aabox.h
-    aabtreecull.cpp
-    aabtreecull.h
     aaplane.h
-    cardinalspline.h
     castres.h
-    catmullromspline.h
     colmath.cpp
     colmath.h
     colmathaabox.cpp
@@ -20,18 +16,10 @@ set(WWMATH_SRC
     colmathobbtri.cpp
     colmathplane.cpp
     colmathplane.h
-    cullsys.cpp
-    cullsys.h
     curve.cpp
     curve.h
-    euler.cpp
-    euler.h
     frustum.cpp
     frustum.h
-    gridcull.cpp
-    gridcull.h
-    hermitespline.cpp
-    hermitespline.h
     lineseg.cpp
     lineseg.h
     lookuptable.cpp
@@ -44,26 +32,18 @@ set(WWMATH_SRC
     matrix4.h
     #normalcone.h
     obbox.h
-    ode.cpp
-    ode.h
     plane.h
     quat.cpp
     quat.h
     rect.h
     sphere.h
-    tcbspline.h
     tri.cpp
     tri.h
-    v3_rnd.cpp
-    v3_rnd.h
     vector2.h
     vector2i.h
     vector3.h
     Vector3i.h
     vector4.h
-    vehiclecurve.h
-    vp.cpp
-    vp.h
     wwmath.cpp
     wwmath.h
 )
