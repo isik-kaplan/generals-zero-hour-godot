@@ -61,7 +61,8 @@ public:
 	}
 
 private:
-	struct Pair { NameKeyType key; std::variant<Bool, Int, Real, AsciiString, UnicodeString> value; };
+	using Value = std::variant<Bool, Int, Real, AsciiString, UnicodeString>;
+	struct Pair { NameKeyType key; Value value; };
 	std::shared_ptr<std::vector<Pair>> m_pairs;
 
 	static bool before(const Pair &p, NameKeyType key) { return p.key < key; }
@@ -79,11 +80,11 @@ private:
 		else if (m_pairs.use_count() != 1) m_pairs = std::make_shared<std::vector<Pair>>(*m_pairs);
 		return *m_pairs;
 	}
-	template<DataType T> static auto get(const Pair *p, Bool *exists = nullptr)
+	template<DataType T> static std::variant_alternative_t<(size_t)T, Value> get(const Pair *p, Bool *exists = nullptr)
 	{
 		const auto *value = p ? std::get_if<(size_t)T>(&p->value) : nullptr;
 		if (exists) *exists = value != nullptr;
-		return value ? *value : std::decay_t<decltype(*value)>();
+		return value ? *value : std::variant_alternative_t<(size_t)T, Value>();
 	}
 	template<DataType T, class V> void set(NameKeyType key, V value)
 	{
