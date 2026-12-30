@@ -659,9 +659,7 @@ set(GAMEENGINE_SRC
     Source/GameClient/GUI/GUICallbacks/Menus/KeyboardOptionsMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/LanGameOptionsMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/LanLobbyMenu.cpp
-    Source/GameClient/GUI/GUICallbacks/Menus/LanMapSelectMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/MainMenu.cpp
-    Source/GameClient/GUI/GUICallbacks/Menus/MapSelectMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/NetworkDirectConnect.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/OptionsMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/PopupPlayerInfo.cpp
@@ -672,7 +670,6 @@ set(GAMEENGINE_SRC
     Source/GameClient/GUI/GUICallbacks/Menus/ScoreScreen.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/SinglePlayerMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/SkirmishGameOptionsMenu.cpp
-    Source/GameClient/GUI/GUICallbacks/Menus/SkirmishMapSelectMenu.cpp
 #    Source/GameClient/GUI/GUICallbacks/MessageBox.cpp
 #    Source/GameClient/GUI/GUICallbacks/ReplayControls.cpp
 #    Source/GameClient/GUI/HeaderTemplate.cpp
@@ -845,6 +842,8 @@ set(GAMEENGINE_SRC
     Source/GameLogic/Object/ObjectCreationList.cpp
     Source/GameLogic/Object/ObjectTypes.cpp
     Source/GameLogic/Object/PartitionManager.cpp
+    ${CMAKE_SOURCE_DIR}/Coldwake/menus/MapSelect.cpp
+    ${CMAKE_SOURCE_DIR}/Coldwake/menus/menus.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/near/near.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/near/near_fog.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/near/near_places.cpp

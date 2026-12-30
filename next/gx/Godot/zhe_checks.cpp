@@ -6,7 +6,7 @@
 //   at=step  wait=ms  speed=steps per second  until=menu|game|game,skip|score|input (at most 120 s)
 //   save  load[=file]  dump=name (all that is saved, as text, in the user folder)  loadraw=file (without looking at its header first)
 //   win  lose  state  buttons (what can be pressed now)  press=Menu.wnd:Button (with the mouse)  move=x,y  set=Menu.wnd:Thing,number  get=Menu.wnd:Thing
-//   map=file[,difficulty] (any map as a mission)  seed=number (of the match)  ground (all heights in one number)  flatten (81 barracks, each flattens its ground)  crater (nine holes)  kill=word in the name  script=word (all scripts that contain it)
+//   open=Menus/Screen.wnd  map=file[,difficulty] (any map as a mission)  seed=number (of the match)  ground (all heights in one number)  flatten (81 barracks, each flattens its ground)  crater (nine holes)  put=Template,x,y[,me|foe[,health in percent]] (a unit or building at this place of the screen)  kill=word in the name  script=word (all scripts that contain it)
 //   closing (windows that close themselves while the mouse presses or enters them)
 //   hold=code  release=code  click=x,y  right=x,y  none (selects nothing)  chosen (how many are selected)  drawn[=word] (pictures on the ground and in the air)
 //   type=text  key=code  drain=step (says when the match ends by itself)  quit
@@ -53,6 +53,7 @@
 #include "GameClient/View.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/GhostObject.h"
+#include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/ScriptActions.h"
@@ -369,6 +370,22 @@ void zheChecks(uint32_t step, bool newStep)
 		else if (name == "speed") zheInput({ZHE_SPEED, 0, 0, atoi(value.c_str())});
 		else if (name == "mission" || name == "challenge") startMission(value, name == "challenge");
 		else if (name == "map") startMap(value);
+		else if (name == "open") TheShell->push(value.c_str()); // a screen that no button of this menu leads to
+		else if (name == "put") // on the ground under this place of the screen
+		{
+			char thing[128] = "", whose[8] = "me"; int x = 0, y = 0; float health = 100; sscanf(value.c_str(), "%127[^,],%d,%d,%7[^,],%f", thing, &x, &y, whose, &health);
+			Player *me = ThePlayerList->getLocalPlayer(), *owner = strcmp(whose, "me") ? nullptr : me;
+			for (Int i = 0; !owner && i < ThePlayerList->getPlayerCount(); ++i) { Player *p = ThePlayerList->getNthPlayer(i); if (p != me && me->getRelationship(p->getDefaultTeam()) == ENEMIES) owner = p; }
+			const ThingTemplate *t = TheThingFactory->findTemplate(thing); const ICoord2D at = {x, y}; Coord3D ground;
+			if (!t || !owner) printf("CHECK cannot put %s\n", value.c_str());
+			else
+			{
+				TheTacticalView->screenToTerrain(&at, &ground);
+				Object *o = TheThingFactory->newObject(t, owner->getDefaultTeam()); o->setPosition(&ground);
+				BodyModuleInterface *body = o->getBodyModule(); if (health < 100) body->internalChangeHealth(body->getMaxHealth() * (health - 100) / 100);
+				printf("CHECK put %s at %.0f,%.0f, health %.0f of %.0f\n", thing, ground.x, ground.y, body->getHealth(), body->getMaxHealth());
+			}
+		}
 		else if (name == "kill") // everything whose name holds the word
 		{
 			int n = 0;
