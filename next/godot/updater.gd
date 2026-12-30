@@ -135,7 +135,7 @@ func open() -> void:
 			box.tell("Coldwake " + version, "Looking for updates...", [])
 			await look()
 			continue
-		if await box.ask("Coldwake %s is available" % found.version, "You have %s. Everybody in an online match needs the same version.\n\n%s" % [version, found.notes], ["Install and start again", "Later"], true) != 0:
+		if await box.ask("Coldwake %s is available" % found.version, "You have %s.\n\n%s" % [version, found.notes], ["Install and start again", "Later"], true) != 0:
 			return
 		var problem := await install()
 		if cancelled:
