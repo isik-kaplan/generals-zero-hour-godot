@@ -1000,8 +1000,6 @@ GlobalData::GlobalData()
 	// Default DoubleClickTime to System double click time.
 	m_doubleClickTimeMS = GetDoubleClickTime(); // Note: This is actual MS, not frames.
 
-	m_forceBenchmark = FALSE;	///<forces running of CPU detection benchmark, even on known cpu's.
-
 	m_keyboardCameraRotateSpeed = 0.1f;
 
 	// GeneralsX @feature Bender 01/04/2026 Cross-platform user data directory (Registry-based)

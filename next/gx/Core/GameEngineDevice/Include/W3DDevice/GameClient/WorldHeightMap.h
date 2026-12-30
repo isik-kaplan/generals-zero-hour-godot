@@ -87,7 +87,6 @@ typedef struct {
 
 class ChunkInputStream;
 class InputStream;
-class OutputStream;
 class DataChunkInput;
 struct DataChunkInfo;
 

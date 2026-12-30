@@ -52,7 +52,6 @@
 
 class DataChunkInput;
 struct DataChunkInfo;
-class DataChunkOutput;
 class GameInfo;
 class Player;
 class Team;

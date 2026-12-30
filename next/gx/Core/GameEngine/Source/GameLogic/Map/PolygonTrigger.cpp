@@ -128,7 +128,6 @@ PolygonTrigger *PolygonTrigger::getPolygonTriggerByID(Int triggerID)
 /**
 * PolygonTrigger::ParsePolygonTriggersDataChunk - read a polygon triggers chunk.
 * Format is the newer CHUNKY format.
-*	See PolygonTrigger::WritePolygonTriggersDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -238,50 +237,6 @@ Bool PolygonTrigger::ParsePolygonTriggersDataChunk(DataChunkInput &file, DataChu
 	s_currentID = maxTriggerId+1;
 	DEBUG_ASSERTCRASH(file.atEndOfChunk(), ("Incorrect data file length."));
 	return true;
-}
-
-/**
-* PolygonTrigger::WritePolygonTriggersDataChunk - Writes a Polygon triggers chunk.
-* Format is the newer CHUNKY format.
-*	See PolygonTrigger::ParsePolygonTriggersDataChunk for the reader.
-*	Input: DataChunkInput
-*
-*/
-void PolygonTrigger::WritePolygonTriggersDataChunk(DataChunkOutput &chunkWriter)
-{
-#if RTS_GENERALS && RETAIL_COMPATIBLE_DATA
-	const DataChunkVersionType version = K_TRIGGERS_VERSION_3;
-#else
-	const DataChunkVersionType version = K_TRIGGERS_VERSION_4;
-#endif
-	chunkWriter.openDataChunk("PolygonTriggers", version);
-
-		PolygonTrigger *pTrig;
-		Int count = 0;
-		for (pTrig=PolygonTrigger::getFirstPolygonTrigger(); pTrig; pTrig = pTrig->getNext()) {
-			count++;
-		}
-		chunkWriter.writeInt(count);
-		for (pTrig=PolygonTrigger::getFirstPolygonTrigger(); pTrig; pTrig = pTrig->getNext()) {
-			chunkWriter.writeAsciiString(pTrig->getTriggerName());
-			if (version >= K_TRIGGERS_VERSION_4) {
-				chunkWriter.writeAsciiString(pTrig->getLayerName());
-			}
-			chunkWriter.writeInt(pTrig->getID());
-			chunkWriter.writeByte(pTrig->isWaterArea());
-			chunkWriter.writeByte(pTrig->isRiver());
-			chunkWriter.writeInt(pTrig->getRiverStart());
-			chunkWriter.writeInt(pTrig->getNumPoints());
-			Int i;
-			for (i=0; i<pTrig->getNumPoints(); i++) {
-				ICoord3D loc = *pTrig->getPoint(i);
-				chunkWriter.writeInt( loc.x);
-				chunkWriter.writeInt( loc.y);
-				chunkWriter.writeInt( loc.z);
-			}
-		}
-
-	chunkWriter.closeDataChunk();
 }
 
 /**

@@ -1,741 +1,315 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: Xfer.cpp /////////////////////////////////////////////////////////////////////////////////
-// Author: Colin Day, February 2002
-// Desc:   The Xfer system is capable of setting up operations to work with blocks of data
-//				 from other subsystems.  It can work things such as file reading, file writing,
-//				 CRC computations etc
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-// USER INCLUDES //////////////////////////////////////////////////////////////////////////////////
-#include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
-#include "Common/Upgrade.h"
-#include "Common/GameState.h"
-#include "Common/Xfer.h"
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Coldwake: saving, loading and checksums. See Xfer.h.
+#include "PreRTS.h"
+#include <cstdio>
+#include <cstring>
 #include "Common/BitFlagsIO.h"
+#include "Common/GameState.h"
+#include "Common/Snapshot.h"
+#include "Common/Upgrade.h"
+#include "Common/XferDeepCRC.h"
+#include "Common/XferLoad.h"
+#include "Common/XferSave.h"
+#include "GameLogic/GameLogic.h"
 
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-Xfer::Xfer()
+void Xfer::xferMatrix3D(Matrix3D *matrix)
 {
-
-	m_options = XO_NONE;
-	m_xferMode = XFER_INVALID;
-
-}
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-Xfer::~Xfer()
-{
-
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Open */
-// ------------------------------------------------------------------------------------------------
-void Xfer::open( AsciiString identifier )
-{
-
-	// save identifier
-	m_identifier = identifier;
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferByte( Byte *byteData )
-{
-
-	xferImplementation( byteData, sizeof( Byte ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferVersion( XferVersion *versionData, XferVersion currentVersion )
-{
-
-	xferImplementation( versionData, sizeof( XferVersion ) );
-
-	// sanity, after the xfer, version data is never allowed to be higher than the current version
-	if( *versionData > currentVersion )
+	versionOne();
+	for (int row = 0; row < 3; ++row)
 	{
-
-		throw XFER_INVALID_VERSION;
-
-	}
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferUnsignedByte( UnsignedByte *unsignedByteData )
-{
-
-	xferImplementation( unsignedByteData, sizeof( UnsignedByte ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferBool( Bool *boolData )
-{
-
-	xferImplementation( boolData, sizeof( Bool ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferInt( Int *intData )
-{
-
-	xferImplementation( intData, sizeof( Int ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferUnsignedInt( UnsignedInt *unsignedIntData )
-{
-
-	xferImplementation( unsignedIntData, sizeof( UnsignedInt ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferShort( Short *shortData )
-{
-
-	xferImplementation( shortData, sizeof( Short ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferUnsignedShort( UnsignedShort *unsignedShortData )
-{
-
-	xferImplementation( unsignedShortData, sizeof( UnsignedShort ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferReal( Real *realData )
-{
-
-	xferImplementation( realData, sizeof( Real ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferDouble( double *doubleData )
-{
-
-	xferImplementation( doubleData, sizeof( double ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferMapName( AsciiString *mapNameData )
-{
-	if (getXferMode() == XFER_SAVE)
-	{
-		AsciiString tmp = TheGameState->realMapPathToPortableMapPath(*mapNameData);
-		xferAsciiString(&tmp);
-	}
-	else if (getXferMode() == XFER_LOAD)
-	{
-		xferAsciiString(mapNameData);
-		*mapNameData = TheGameState->portableMapPathToRealMapPath(*mapNameData);
+		Vector4 &v = (*matrix)[row];
+		xferReal(&v.X); xferReal(&v.Y); xferReal(&v.Z); xferReal(&v.W);
 	}
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferAsciiString( AsciiString *asciiStringData )
+void Xfer::xferMapName(AsciiString *path)
 {
-
-	xferImplementation( (void *)asciiStringData->str(), sizeof( Byte ) * asciiStringData->getLength() );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferMarkerLabel( AsciiString asciiStringData )
-{
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferUnicodeString( UnicodeString *unicodeStringData )
-{
-
-	xferImplementation( (void *)unicodeStringData->str(), sizeof( WideChar ) * unicodeStringData->getLength() );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferCoord3D( Coord3D *coord3D )
-{
-
-	xferReal( &coord3D->x );
-	xferReal( &coord3D->y );
-	xferReal( &coord3D->z );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferICoord3D( ICoord3D *iCoord3D )
-{
-
-	xferInt( &iCoord3D->x );
-	xferInt( &iCoord3D->y );
-	xferInt( &iCoord3D->z );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferCoord2D( Coord2D *coord2D )
-{
-
-	xferReal( &coord2D->x );
-	xferReal( &coord2D->y );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferICoord2D( ICoord2D *iCoord2D )
-{
-
-	xferInt( &iCoord2D->x );
-	xferInt( &iCoord2D->y );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferIRegion2D( IRegion2D *iRegion2D )
-{
-
-	xferICoord2D( &iRegion2D->lo );
-	xferICoord2D( &iRegion2D->hi );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferColor( Color *color )
-{
-
-	xferImplementation( color, sizeof( Color ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferRGBColor( RGBColor *rgbColor )
-{
-
-	xferReal( &rgbColor->red );
-	xferReal( &rgbColor->green );
-	xferReal( &rgbColor->blue );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferRGBAColorInt( RGBAColorInt *rgbaColorInt )
-{
-
-	xferUnsignedInt( &rgbaColorInt->red );
-	xferUnsignedInt( &rgbaColorInt->green );
-	xferUnsignedInt( &rgbaColorInt->blue );
-	xferUnsignedInt( &rgbaColorInt->alpha );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferObjectID( ObjectID *objectID )
-{
-
-	xferImplementation( objectID, sizeof( ObjectID ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferDrawableID( DrawableID *drawableID )
-{
-
-	xferImplementation( drawableID, sizeof( DrawableID ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferSTLObjectIDVector( std::vector<ObjectID> *objectIDVectorData )
-{
-	//
-	// the fact that this is a list and a little higher level than a simple data type
-	// is reason enough to have every one of these versioned
-	//
-	XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xferVersion( &version, currentVersion );
-
-	// xfer the count of the vector
-	UnsignedShort listCount = objectIDVectorData->size();
-	xferUnsignedShort( &listCount );
-
-	// xfer vector data
-	ObjectID objectID;
-	if( getXferMode() == XFER_SAVE || getXferMode() == XFER_CRC )
+	if (m_xferMode == XFER_SAVE)
 	{
+		AsciiString portable = TheGameState->realMapPathToPortableMapPath(*path);
+		xferAsciiString(&portable);
+	}
+	else if (m_xferMode == XFER_LOAD)
+	{
+		xferAsciiString(path);
+		*path = TheGameState->portableMapPathToRealMapPath(*path);
+	}
+}
 
-		// save all ids
-		std::vector< ObjectID >::const_iterator it;
-		for( it = objectIDVectorData->begin(); it != objectIDVectorData->end(); ++it )
+void Xfer::xferScienceType(ScienceType *science)
+{
+	if (m_xferMode == XFER_CRC) { plain(science); return; }
+	AsciiString name;
+	if (m_xferMode == XFER_SAVE) name = TheScienceStore->getInternalNameForScience(*science);
+	xferAsciiString(&name);
+	if (m_xferMode == XFER_LOAD && (*science = TheScienceStore->getScienceFromInternalName(name)) == SCIENCE_INVALID) throw XFER_UNKNOWN_STRING;
+}
+
+void Xfer::xferScienceVec(ScienceVec *sciences)
+{
+	versionOne();
+	UnsignedShort count = (UnsignedShort)sciences->size();
+	plain(&count);
+	if (m_xferMode != XFER_LOAD) { for (ScienceType science : *sciences) xferScienceType(&science); return; }
+	sciences->clear(); // new things may already have some
+	for (; count; --count) { ScienceType science; xferScienceType(&science); sciences->push_back(science); }
+}
+
+void Xfer::xferUpgradeMask(UpgradeMaskType *upgrades)
+{
+	versionOne();
+	if (m_xferMode == XFER_CRC) { plain(upgrades); return; }
+	std::vector<AsciiString> names;
+	if (m_xferMode == XFER_SAVE)
+		for (UpgradeTemplate *u = TheUpgradeCenter->firstUpgradeTemplate(); u; u = u->friend_getNext())
+			if (upgrades->testForAll(u->getUpgradeMask())) names.push_back(u->getUpgradeName());
+	UnsignedShort count = (UnsignedShort)names.size();
+	plain(&count);
+	if (m_xferMode == XFER_SAVE) { for (AsciiString &name : names) xferAsciiString(&name); return; }
+	upgrades->clear();
+	for (; count; --count)
+	{
+		AsciiString name;
+		xferAsciiString(&name);
+		const UpgradeTemplate *upgrade = TheUpgradeCenter->findUpgrade(name);
+		if (!upgrade) throw XFER_UNKNOWN_STRING;
+		upgrades->set(upgrade->getUpgradeMask());
+	}
+}
+
+// ---- checksum
+
+void XferCRC::xferSnapshot(Snapshot *snapshot) { if (snapshot) snapshot->crc(this); }
+
+void XferCRC::xferReal(Real *v)
+{
+	UnsignedInt oneNaN = 0xFFC00000u;
+	if (*v != *v) xferImplementation(&oneNaN, sizeof(Real));
+	else xferImplementation(v, sizeof(Real));
+}
+
+void XferCRC::xferImplementation(void *data, Int dataSize)
+{
+	if (!data) return;
+	const auto add = [this](UnsignedInt value) { m_crc = (m_crc << 1) + value + (m_crc >> 31); };
+	const UnsignedByte *p = (const UnsignedByte *)data;
+	UnsignedInt value;
+	for (; dataSize >= 4; dataSize -= 4, p += 4) { memcpy(&value, p, 4); add(value); }
+	if (dataSize <= 0) return;
+	value = 0;
+	memcpy(&value, p, dataSize);
+	add(value);
+}
+
+void XferDeepCRC::open(AsciiString identifier)
+{
+	XferCRC::open(identifier);
+	m_record = m_wanted ? &TheGameLogic->getCRCBuffer() : nullptr;
+	m_recorded = 0;
+	AsciiString start;
+	start.format("[ START OF DEEP CRC FRAME %d ]", TheGameLogic->getFrame());
+	xferLogString(start);
+}
+
+void XferDeepCRC::close()
+{
+	if (m_record)
+	{
+		AsciiString end;
+		end.format("[ END OF DEEP CRC FRAME %d ]", TheGameLogic->getFrame());
+		xferLogString(end);
+		TheGameLogic->storeCRCBuffer(m_recorded);
+		m_record = nullptr;
+	}
+	m_identifier.clear();
+}
+
+void XferDeepCRC::record(const void *data, size_t size)
+{
+	if (!m_record || !size) return;
+	if (m_record->empty()) m_record->resize(1024 * 1024);
+	while (m_recorded + size >= m_record->size()) m_record->resize(m_record->size() * 2);
+	memcpy(m_record->data() + m_recorded, data, size);
+	m_recorded += size;
+}
+
+void XferDeepCRC::xferImplementation(void *data, Int dataSize)
+{
+	if (!data || dataSize < 1) return;
+	record(data, dataSize);
+	XferCRC::xferImplementation(data, dataSize);
+}
+
+void XferDeepCRC::xferAsciiString(AsciiString *s)
+{
+	if (s->getLength() > 16385) throw XFER_STRING_ERROR;
+	UnsignedShort len = (UnsignedShort)s->getLength();
+	xferUnsignedShort(&len);
+	xferUser((void *)s->str(), len);
+}
+
+void XferDeepCRC::xferUnicodeString(UnicodeString *s)
+{
+	if (s->getLength() > 255) throw XFER_STRING_ERROR;
+	Byte len = (Byte)s->getLength();
+	xferByte(&len);
+	if (len > 0) xferUser((void *)s->str(), sizeof(WideChar) * len); // more than 127 is below zero: it always was like this, and the checksum may not change
+}
+
+// ---- file
+
+void XferLoad::open(AsciiString path)
+{
+	if (m_file) throw XFER_FILE_ALREADY_OPEN;
+	Xfer::open(path);
+	m_unitsPerCharacter = 0;
+	m_file = fopen(path.str(), "rb");
+	if (!m_file) throw XFER_FILE_NOT_FOUND;
+}
+
+void XferLoad::close()
+{
+	if (!m_file) throw XFER_FILE_NOT_OPEN;
+	fclose(m_file);
+	m_file = nullptr;
+	m_identifier.clear();
+}
+
+Int XferLoad::beginBlock()
+{
+	XferBlockSize size;
+	return fread(&size, sizeof size, 1, m_file) == 1 ? size : 0;
+}
+
+void XferLoad::skip(Int dataSize) { if (fseek(m_file, dataSize, SEEK_CUR) != 0) throw XFER_SKIP_ERROR; }
+
+void XferLoad::xferSnapshot(Snapshot *snapshot)
+{
+	if (!snapshot) throw XFER_INVALID_PARAMETERS;
+	snapshot->xfer(this);
+	if (!(m_options & XO_NO_POST_PROCESSING)) TheGameState->addPostProcessSnapshot(snapshot);
+}
+
+void XferLoad::xferImplementation(void *data, Int dataSize) { if (fread(data, dataSize, 1, m_file) != 1) throw XFER_READ_ERROR; }
+
+void XferLoad::xferAsciiString(AsciiString *s)
+{
+	char text[256];
+	UnsignedByte len;
+	xferUnsignedByte(&len);
+	if (len) xferUser(text, len);
+	text[len] = 0;
+	s->set(text);
+}
+
+void XferLoad::xferUnicodeString(UnicodeString *s)
+{
+	UnsignedShort units[2 * 255];
+	UnsignedByte len;
+	xferUnsignedByte(&len);
+	if (!len) { s->clear(); return; }
+	xferUser(units, sizeof units[0] * len);
+	if (!m_unitsPerCharacter) // no text holds a zero, but the upper half of a 32 bit character is one
+	{
+		bool zero = len >= 2 && (units[1] == 0 || (len >= 4 && units[3] == 0));
+		if (len == 1)
 		{
-
-			objectID = *it;
-			xferObjectID( &objectID );
-
+			UnsignedShort next = 1;
+			const long here = ftell(m_file);
+			zero = fread(&next, sizeof next, 1, m_file) == 1 && next == 0;
+			fseek(m_file, here, SEEK_SET);
 		}
-
+		m_unitsPerCharacter = zero ? 2 : 1;
 	}
-	else if( getXferMode() == XFER_LOAD )
+	if (m_unitsPerCharacter == 2) xferUser(units + len, sizeof units[0] * len);
+
+	WideChar text[2 * 255 + 1];
+	Int n = 0;
+	for (Int i = 0; i < len; ++i)
 	{
-
-		// sanity, the list should be empty before we transfer more data into it
-		if( !objectIDVectorData->empty() )
-		{
-
-			throw XFER_LIST_NOT_EMPTY;
-
-		}
-
-		// read all ids
-		for( UnsignedShort i = 0; i < listCount; ++i )
-		{
-
-			xferObjectID( &objectID );
-			objectIDVectorData->push_back( objectID );
-
-		}
-
+		UnsignedInt c = units[i];
+		if (m_unitsPerCharacter == 2) c = units[2 * i] | (UnsignedInt)units[2 * i + 1] << 16;
+		else if (sizeof(WideChar) > 2 && c >= 0xD800 && c <= 0xDBFF && i + 1 < len && units[i + 1] >= 0xDC00 && units[i + 1] <= 0xDFFF)
+			c = 0x10000 + ((c - 0xD800) << 10) + (units[++i] - 0xDC00);
+		if (sizeof(WideChar) == 2 && c > 0x10FFFF) c = 0xFFFD;
+		if (sizeof(WideChar) == 2 && c > 0xFFFF) { text[n++] = (WideChar)(0xD800 + ((c - 0x10000) >> 10)); c = 0xDC00 + (c & 0x3FF); }
+		text[n++] = (WideChar)c;
 	}
-	else
-	{
-
-		throw XFER_MODE_UNKNOWN;
-
-	}
+	text[n] = 0;
+	s->set(text);
 }
 
-// ------------------------------------------------------------------------------------------------
-/** STL Object ID list (cause it's a common data structure we use a lot)
-	* Version Info;
-	* 1: Initial version */
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferSTLObjectIDList( std::list< ObjectID > *objectIDListData )
+XferSave::~XferSave()
 {
-
-	//
-	// the fact that this is a list and a little higher level than a simple data type
-	// is reason enough to have every one of these versioned
-	//
-	XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xferVersion( &version, currentVersion );
-
-	// xfer the count of the list
-	UnsignedShort listCount = objectIDListData->size();
-	xferUnsignedShort( &listCount );
-
-	// xfer list data
-	ObjectID objectID;
-	if( getXferMode() == XFER_SAVE || getXferMode() == XFER_CRC )
-	{
-
-		// save all ids
-		std::list< ObjectID >::const_iterator it;
-		for( it = objectIDListData->begin(); it != objectIDListData->end(); ++it )
-		{
-
-			objectID = *it;
-			xferObjectID( &objectID );
-
-		}
-
-	}
-	else if( getXferMode() == XFER_LOAD )
-	{
-
-		// sanity, the list should be empty before we transfer more data into it
-		if( !objectIDListData->empty() )
-		{
-
-			throw XFER_LIST_NOT_EMPTY;
-
-		}
-
-		// read all ids
-		for( UnsignedShort i = 0; i < listCount; ++i )
-		{
-
-			xferObjectID( &objectID );
-			objectIDListData->push_back( objectID );
-
-		}
-
-	}
-	else
-	{
-
-		throw XFER_MODE_UNKNOWN;
-
-	}
-
+	if (m_file) fclose(m_file); // left open only when something went wrong, which was already reported
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferSTLIntList( std::list< Int > *intListData )
+void XferSave::open(AsciiString path)
 {
-
-	// sanity
-	if( intListData == nullptr )
-		return;
-
-	// version
-	XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xferVersion( &version, currentVersion );
-
-	// xfer the count of the list
-	UnsignedShort listCount = intListData->size();
-	xferUnsignedShort( &listCount );
-
-	// xfer list data
-	Int intData;
-	if( getXferMode() == XFER_SAVE || getXferMode() == XFER_CRC )
-	{
-
-		// save all ids
-		std::list< Int >::const_iterator it;
-		for( it = intListData->begin(); it != intListData->end(); ++it )
-		{
-
-			intData = *it;
-			xferInt( &intData );
-
-		}
-
-	}
-	else if( getXferMode() == XFER_LOAD )
-	{
-
-		// sanity, the list should be empty before we transfer more data into it
-		if( !intListData->empty() )
-		{
-
-			throw XFER_LIST_NOT_EMPTY;
-
-		}
-
-		// read all ids
-		for( UnsignedShort i = 0; i < listCount; ++i )
-		{
-
-			xferInt( &intData );
-			intListData->push_back( intData );
-
-		}
-
-	}
-	else
-	{
-
-		throw XFER_MODE_UNKNOWN;
-
-	}
-
+	if (m_file) throw XFER_FILE_ALREADY_OPEN;
+	Xfer::open(path);
+	m_file = fopen(path.str(), "w+b");
+	if (!m_file) throw XFER_FILE_NOT_FOUND;
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferScienceType( ScienceType *science )
+void XferSave::close()
 {
-
-	// sanity
-
-	AsciiString scienceName;
-
-	if( getXferMode() == XFER_SAVE )
-	{
-		// translate to string
-		scienceName = TheScienceStore->getInternalNameForScience( *science );
-
-		// write the string
-		xferAsciiString( &scienceName );
-
-	}
-	else if( getXferMode() == XFER_LOAD )
-	{
-		xferAsciiString( &scienceName );
-
-		// translate to science
-		*science = TheScienceStore->getScienceFromInternalName( scienceName );
-		if( *science == SCIENCE_INVALID )
-		{
-
-			throw XFER_UNKNOWN_STRING;
-
-		}
-
-	}
-	else if( getXferMode() == XFER_CRC )
-	{
-			xferImplementation( science, sizeof( *science ) );
-
-	}
-	else
-	{
-
-		throw XFER_MODE_UNKNOWN;
-
-	}
-
+	if (!m_file) throw XFER_FILE_NOT_OPEN;
+	const bool failed = ferror(m_file) != 0, notClosed = fclose(m_file) != 0; // the last part is only written here, so a full disk can show up as late as this
+	m_file = nullptr;
+	m_identifier.clear();
+	if (failed || notClosed) throw XFER_WRITE_ERROR;
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferScienceVec( ScienceVec *scienceVec )
+Int XferSave::beginBlock()
 {
-
-	// sanity
-
-	// this deserves a version number
-	const XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xferVersion( &version, currentVersion );
-
-	// count of vector
-	UnsignedShort count = scienceVec->size();
-	xferUnsignedShort( &count );
-
-	if( getXferMode() == XFER_SAVE )
-	{
-		for( ScienceVec::const_iterator it = scienceVec->begin(); it != scienceVec->end(); ++it )
-		{
-			ScienceType science = *it;
-			xferScienceType(&science);
-		}
-	}
-	else if( getXferMode() == XFER_LOAD )
-	{
-		// vector should be empty at this point
-		if( scienceVec->empty() == FALSE )
-		{
-			// Not worth an assert, since things can give you Sciences on creation.  Just handle it and load.
-			scienceVec->clear();
-
-			// Homework for today.  Write 2000 words reconciling "Your code must never crash" with "Intentionally putting crashes in the code".  Fucktard.
-//			DEBUG_CRASH(( "xferScienceVec - vector is not empty, but should be" ));
-//			throw XFER_LIST_NOT_EMPTY;
-		}
-
-		for( UnsignedShort i = 0; i < count; ++i )
-		{
-			ScienceType science;
-			xferScienceType(&science);
-			scienceVec->push_back( science );
-		}
-
-	}
-	else if( getXferMode() == XFER_CRC )
-	{
-		for( ScienceVec::const_iterator it = scienceVec->begin(); it != scienceVec->end(); ++it )
-		{
-			ScienceType science = *it;
-			xferImplementation( &science, sizeof( ScienceType ) );
-		}
-	}
-	else
-	{
-
-		throw XFER_MODE_UNKNOWN;
-
-	}
-
+	m_blocks.push_back(ftell(m_file));
+	XferBlockSize size = 0;
+	xferInt(&size);
+	return XFER_OK;
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferUpgradeMask( UpgradeMaskType *upgradeMaskData )
+void XferSave::endBlock()
 {
-
-	// this deserves a version number
-	XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xferVersion( &version, currentVersion );
-
-	//Kris: The Upgrade system has been converted from Int64 to BitFlags. However because the
-	//names of upgrades are saved to preserve order reassignments (inserting a new upgrade in
-	//the INI file will skew the bit values), we must continue saving the names of the upgrades
-	//in order to recalculate the actual bit value of said upgrade.
-	//---------------------------------------------------------------------------------------------
-	//NOTE: The xfer code didn't have to change with the bitset upgrades, because either way, we're
-	//converting data <-> Ascii, so the minor syntax works with the before and after code!
-
-	// check which type of xfer we're doing
-	if( getXferMode() == XFER_SAVE )
-	{
-		AsciiString upgradeName;
-
-		// count how many bits are set in the mask
-		UnsignedShort count = 0;
-		UpgradeTemplate *upgradeTemplate;
-		for( upgradeTemplate = TheUpgradeCenter->firstUpgradeTemplate(); upgradeTemplate; upgradeTemplate = upgradeTemplate->friend_getNext() )
-		{
-			// if the mask of this upgrade is set, it counts
-			if( upgradeMaskData->testForAll( upgradeTemplate->getUpgradeMask() ) )
-			{
-				count++;
-			}
-		}
-
-		// write the count
-		xferUnsignedShort( &count );
-
-		// write out the upgrades as strings
-		for( upgradeTemplate = TheUpgradeCenter->firstUpgradeTemplate(); upgradeTemplate; upgradeTemplate = upgradeTemplate->friend_getNext() )
-		{
-			// if the mask of this upgrade is set, it counts
-			if( upgradeMaskData->testForAll( upgradeTemplate->getUpgradeMask() ) )
-			{
-				upgradeName = upgradeTemplate->getUpgradeName();
-				xferAsciiString( &upgradeName );
-			}
-		}
-	}
-	else if( getXferMode() == XFER_LOAD )
-	{
-		AsciiString upgradeName;
-		const UpgradeTemplate *upgradeTemplate;
-
-		// how many strings are we going to read from the file
-		UnsignedShort count;
-		xferUnsignedShort( &count );
-
-		// zero the mask data
-		upgradeMaskData->clear();
-
-		// read all the strings and set the mask vaules
-		for( UnsignedShort i = 0; i < count; ++i )
-		{
-
-			// read the string
-			xferAsciiString( &upgradeName );
-
-			// find this upgrade template
-			upgradeTemplate = TheUpgradeCenter->findUpgrade( upgradeName );
-			if( upgradeTemplate == nullptr )
-			{
-
-				throw XFER_UNKNOWN_STRING;
-
-			}
-
-			// set the mask data
-			upgradeMaskData->set( upgradeTemplate->getUpgradeMask() );
-
-		}
-
-	}
-	else if( getXferMode() == XFER_CRC )
-	{
-
-		// just xfer implementation the data itself
-		xferImplementation(upgradeMaskData, sizeof(UpgradeMaskType));
-
-	}
-	else
-	{
-
-		throw XFER_MODE_UNKNOWN;
-
-	}
-
+	if (m_blocks.empty()) throw XFER_BEGIN_END_MISMATCH;
+	const long here = ftell(m_file), start = m_blocks.back();
+	m_blocks.pop_back();
+	fseek(m_file, start, SEEK_SET);
+	XferBlockSize size = (XferBlockSize)(here - start - (long)sizeof size);
+	xferInt(&size);
+	fseek(m_file, here, SEEK_SET);
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferUser( void *data, Int dataSize )
+void XferSave::skip(Int dataSize) { fseek(m_file, dataSize, SEEK_CUR); }
+
+void XferSave::xferSnapshot(Snapshot *snapshot)
 {
-
-	xferImplementation( data, dataSize );
-
+	if (!snapshot) throw XFER_INVALID_PARAMETERS;
+	snapshot->xfer(this);
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferMatrix3D( Matrix3D* mtx )
+void XferSave::xferImplementation(void *data, Int dataSize) { if (fwrite(data, dataSize, 1, m_file) != 1) throw XFER_WRITE_ERROR; }
+
+void XferSave::xferAsciiString(AsciiString *s)
 {
-	// this deserves a version number
-	const XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xferVersion( &version, currentVersion );
-
- 	Vector4& tmp0 = (*mtx)[0];
- 	Vector4& tmp1 = (*mtx)[1];
- 	Vector4& tmp2 = (*mtx)[2];
-
-	xferReal(&tmp0.X);
-	xferReal(&tmp0.Y);
-	xferReal(&tmp0.Z);
-	xferReal(&tmp0.W);
-
-	xferReal(&tmp1.X);
-	xferReal(&tmp1.Y);
-	xferReal(&tmp1.Z);
-	xferReal(&tmp1.W);
-
-	xferReal(&tmp2.X);
-	xferReal(&tmp2.Y);
-	xferReal(&tmp2.Z);
-	xferReal(&tmp2.W);
+	if (s->getLength() > 255) throw XFER_STRING_ERROR;
+	UnsignedByte len = (UnsignedByte)s->getLength();
+	xferUnsignedByte(&len);
+	if (len) xferUser((void *)s->str(), len);
 }
 
+void XferSave::xferUnicodeString(UnicodeString *s) // as UTF-16 on every computer, as Windows holds it
+{
+	std::vector<UnsignedShort> units;
+	for (const WideChar *p = s->str(); *p; ++p)
+	{
+		UnsignedInt c = (UnsignedInt)*p;
+		if (c > 0x10FFFF) c = 0xFFFD;
+		if (c > 0xFFFF) { units.push_back((UnsignedShort)(0xD800 + ((c - 0x10000) >> 10))); c = 0xDC00 + (c & 0x3FF); }
+		units.push_back((UnsignedShort)c);
+	}
+	if (units.size() > 255) throw XFER_STRING_ERROR;
+	UnsignedByte len = (UnsignedByte)units.size();
+	xferUnsignedByte(&len);
+	if (len) xferUser(units.data(), sizeof units[0] * len);
+}

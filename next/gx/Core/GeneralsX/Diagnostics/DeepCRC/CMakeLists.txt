@@ -13,6 +13,5 @@ target_link_libraries(corei_gx_diagnostics_public INTERFACE
 
 target_sources(corei_gx_diagnostics_private INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/GeneralsX/Diagnostics/DeepCRC.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/Source/XferDeepCRC.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/DeepCRCDumper.cpp
 )

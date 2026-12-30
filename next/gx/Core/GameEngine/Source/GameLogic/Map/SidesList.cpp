@@ -238,7 +238,6 @@ void SidesList::clear()
 /**
 * SidesList::ParseSidesDataChunk - read a Sides chunk.
 * Format is the newer CHUNKY format.
-*	See SidesList::WriteSidesDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -319,74 +318,6 @@ Bool SidesList::ParseSidesDataChunk(DataChunkInput &file, DataChunkInfo *info, v
 	return true;
 }
 
-
-/**
-* SidesList::WriteSidesDataChunk - Writes a Sides chunk.
-* Format is the newer CHUNKY format.
-*	See SidesList::ParseSidesDataChunk for the reader.
-*	Input: DataChunkInput
-*
-*/
-void SidesList::WriteSidesDataChunk(DataChunkOutput &chunkWriter)
-{
-	DEBUG_ASSERTCRASH(TheSidesList, ("TheSidesList is null"));
-	if (TheSidesList==nullptr)
-		return;
-	/**********HEIGHT MAP DATA ***********************/
-	chunkWriter.openDataChunk("SidesList", K_SIDES_DATA_VERSION_3);
-
-		chunkWriter.writeInt(TheSidesList->getNumSides());
-		Int i;
-		for (i=0; i<TheSidesList->getNumSides(); i++) {
-			chunkWriter.writeDict(*TheSidesList->getSideInfo(i)->getDict());
-			BuildListInfo* pBuildList = TheSidesList->getSideInfo(i)->getBuildList();
-			Int count = 0;
-			while (pBuildList) {
-				count++;
-				pBuildList = pBuildList->getNext();
-			}
-			chunkWriter.writeInt(count);
-			pBuildList = TheSidesList->getSideInfo(i)->getBuildList();
-			while (pBuildList) {
-				chunkWriter.writeAsciiString(pBuildList->getBuildingName());
-				chunkWriter.writeAsciiString(pBuildList->getTemplateName());
-				chunkWriter.writeReal(pBuildList->getLocation()->x);
-				chunkWriter.writeReal(pBuildList->getLocation()->y);
-				chunkWriter.writeReal(pBuildList->getLocation()->z);
-				chunkWriter.writeReal(pBuildList->getAngle());
-				chunkWriter.writeByte(pBuildList->isInitiallyBuilt());
-				chunkWriter.writeInt(pBuildList->getNumRebuilds());
-				// BEGIN stuff new to K_SIDES_DATA_VERSION_3
-				chunkWriter.writeAsciiString(pBuildList->getScript());
-				chunkWriter.writeInt(pBuildList->getHealth());
-				chunkWriter.writeByte(pBuildList->getWhiner());
-				chunkWriter.writeByte(pBuildList->getUnsellable());
-				chunkWriter.writeByte(pBuildList->getRepairable());
-				// END stuff new to K_SIDES_DATA_VERSION_3
-
-				pBuildList = pBuildList->getNext();
-			}
-		}
-
-		// BEGIN stuff new to K_SIDES_DATA_VERSION_2
-		chunkWriter.writeInt(TheSidesList->getNumTeams());
-		for (i=0; i<TheSidesList->getNumTeams(); i++) {
-			chunkWriter.writeDict(*TheSidesList->getTeamInfo(i)->getDict());
-		}
-		// END stuff new to K_SIDES_DATA_VERSION_2
-
-		ScriptList *scripts[MAX_PLAYER_COUNT];
-		for (i=0; i<TheSidesList->getNumSides(); i++) {
-			scripts[i] = TheSidesList->getSideInfo(i)->getScriptList();
-		}
-		ScriptList::WriteScriptsDataChunk(chunkWriter, scripts, TheSidesList->getNumSides());
-	chunkWriter.closeDataChunk();
-
-	Bool modified = TheSidesList->validateSides();
-	DEBUG_ASSERTLOG(!modified, ("*** had to clean up sideslist on read"));
-	modified = false;	// silence compiler warnings in release build
-
-}
 
 TeamsInfo *SidesList::findTeamInfo(AsciiString name, Int* index /*= nullptr*/)
 {

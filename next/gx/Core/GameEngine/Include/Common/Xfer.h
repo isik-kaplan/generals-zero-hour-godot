@@ -1,191 +1,116 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: Xfer.h ///////////////////////////////////////////////////////////////////////////////////
-// Author: Colin Day, February 2002
-// Desc:   The Xfer system is capable of setting up operations to work with blocks of data
-//				 from other subsystems.  It can work things such as file reading, file writing,
-//				 CRC computations etc
-//
-// TheSuperHackers @info helmutbuhler 04/09/2025
-//         The baseclass Xfer has 3 implementations:
-//          - XferLoad: Load gamestate
-//          - XferSave: Save gamestate
-//          - XferCRC: Calculate gamestate CRC
-//            - XferDeepCRC: This derives from XferCRC and also writes the gamestate data relevant
-//              to crc calculation to a file (only used in developer builds)
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Coldwake: one description of what a thing holds, used to save it, to load it and to add up its checksum. The order and the bytes are EA's:
+// saved games, replays and the comparison between players depend on them.
 #pragma once
 
-// INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
+#include <list>
+#include <vector>
 #include "Common/Science.h"
 #include "Common/Upgrade.h"
 
-// FORWARD REFERENCES /////////////////////////////////////////////////////////////////////////////
 class Snapshot;
+class Matrix3D;
 typedef Int Color;
 enum ObjectID CPP_11(: Int);
 enum DrawableID CPP_11(: Int);
-enum KindOfType CPP_11(: Int);
-enum ScienceType CPP_11(: Int);
-class Matrix3D;
 
-// ------------------------------------------------------------------------------------------------
 typedef UnsignedByte XferVersion;
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-enum XferMode CPP_11(: Int)
-{
-	XFER_INVALID = 0,
-
-	XFER_SAVE,
-	XFER_LOAD,
-	XFER_CRC,
-
-	NUM_XFER_TYPES
-};
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-enum XferStatus CPP_11(: Int)
-{
-	XFER_STATUS_INVALID = 0,
-
-	XFER_OK,														///< all is green and good
-	XFER_EOF,														///< end of file encountered
-	XFER_FILE_NOT_FOUND,								///< requested file does not exist
-	XFER_FILE_NOT_OPEN,									///< file was not open
-	XFER_FILE_ALREADY_OPEN,							///< this xfer is already open
-	XFER_READ_ERROR,										///< error reading from file
-	XFER_WRITE_ERROR,										///< error writing to file
-	XFER_MODE_UNKNOWN,									///< unknown xfer mode
-	XFER_SKIP_ERROR,										///< error skipping file
-	XFER_BEGIN_END_MISMATCH,						///< mismatched pair calls of begin/end block
-	XFER_OUT_OF_MEMORY,									///< out of memory
-	XFER_STRING_ERROR,									///< error with strings
-	XFER_INVALID_VERSION,								///< invalid version encountered
-	XFER_INVALID_PARAMETERS,						///< invalid parameters
-	XFER_LIST_NOT_EMPTY,								///< trying to xfer into a list that should be empty, but isn't
-	XFER_UNKNOWN_STRING,								///< unrecognized string value
-
-	XFER_ERROR_UNKNOWN,									///< unknown error (isn't that useful!)
-
-	NUM_XFER_STATUS
-};
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-enum XferOptions CPP_11(: UnsignedInt)
-{
-	XO_NONE										= 0x00000000,
-	XO_NO_POST_PROCESSING			= 0x00000001,
-
-	XO_ALL										= 0xFFFFFFFF
-};
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
 typedef Int XferBlockSize;
 
-// GeneralsX @bugfix alviss7 22/11/2026 Unicode strings are length prefixed with a single
-// byte, so they never hold more than 255 code units plus the terminator.
-const Int MAX_XFER_UNICODE_STRING_LEN = 256;
+enum XferMode CPP_11(: Int) { XFER_INVALID = 0, XFER_SAVE, XFER_LOAD, XFER_CRC };
 
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
+enum XferStatus CPP_11(: Int) ///< thrown when it goes wrong
+{
+	XFER_STATUS_INVALID = 0,
+	XFER_OK,
+	XFER_EOF,
+	XFER_FILE_NOT_FOUND,
+	XFER_FILE_NOT_OPEN,
+	XFER_FILE_ALREADY_OPEN,
+	XFER_READ_ERROR,
+	XFER_WRITE_ERROR,
+	XFER_MODE_UNKNOWN,
+	XFER_SKIP_ERROR,
+	XFER_BEGIN_END_MISMATCH,
+	XFER_OUT_OF_MEMORY,
+	XFER_STRING_ERROR,       ///< too long
+	XFER_INVALID_VERSION,    ///< newer than this program
+	XFER_INVALID_PARAMETERS,
+	XFER_LIST_NOT_EMPTY,     ///< asked to load into a list that already holds something
+	XFER_UNKNOWN_STRING,     ///< a name that the game does not know
+	XFER_ERROR_UNKNOWN
+};
+
+enum XferOptions CPP_11(: UnsignedInt) { XO_NONE = 0, XO_NO_POST_PROCESSING = 1 };
+
 class Xfer
 {
-
 public:
+	virtual ~Xfer() {}
 
-	Xfer();
-	virtual ~Xfer();
+	XferMode getXferMode() const { return m_xferMode; }
+	AsciiString getIdentifier() const { return m_identifier; }
+	void setOptions(UnsignedInt options) { m_options |= options; }
+	UnsignedInt getOptions() const { return m_options; }
 
-	virtual XferMode getXferMode() { return m_xferMode; }
-	AsciiString getIdentifier() { return m_identifier; }
+	virtual void open(AsciiString identifier) { m_identifier = identifier; }
+	virtual void close() = 0;
+	virtual Int beginBlock() { return 0; } ///< loading: the size of the block
+	virtual void endBlock() {}
+	virtual void skip(Int dataSize) {}
+	virtual void xferSnapshot(Snapshot *snapshot) = 0;
 
-	// xfer management
-	virtual void setOptions( UnsignedInt options ) { BitSet( m_options, options ); }
-	virtual UnsignedInt getOptions() { return m_options; }
-	virtual void open( AsciiString identifier ) = 0;		///< xfer open event
-	virtual void close() = 0;											///< xfer close event
-	virtual Int beginBlock() = 0;									///< xfer begin block event
-	virtual void endBlock() = 0;									///< xfer end block event
-	virtual void skip( Int dataSize ) = 0;							///< xfer skip data
+	virtual void xferUser(void *data, Int dataSize) { xferImplementation(data, dataSize); }
+	void xferByte(Byte *v) { plain(v); }
+	void xferUnsignedByte(UnsignedByte *v) { plain(v); }
+	void xferBool(Bool *v) { plain(v); }
+	void xferInt(Int *v) { plain(v); }
+	virtual void xferUnsignedInt(UnsignedInt *v) { plain(v); }
+	void xferShort(Short *v) { plain(v); }
+	void xferUnsignedShort(UnsignedShort *v) { plain(v); }
+	void xferDouble(double *v) { plain(v); }
+	void xferColor(Color *v) { plain(v); }
+	void xferObjectID(ObjectID *v) { plain(v); }
+	virtual void xferDrawableID(DrawableID *v) { plain(v); }
+	virtual void xferReal(Real *v) { plain(v); }
+	virtual void xferAsciiString(AsciiString *s) { xferImplementation((void *)s->str(), s->getLength()); }
+	virtual void xferUnicodeString(UnicodeString *s) { xferImplementation((void *)s->str(), sizeof(WideChar) * s->getLength()); }
+	virtual void xferLogString(const AsciiString &s) {} ///< only for the record of a deep checksum
 
-	virtual void xferSnapshot( Snapshot *snapshot ) = 0;		///< entry point for xfering a snapshot
-
-	//
-	// default transfer methods, these call the implementation method with the data
-	// parameters.  You may use the default, or derive and create new ways to xfer each
-	// of these types of data
-	//
-	virtual void xferVersion( XferVersion *versionData, XferVersion currentVersion );
-	virtual void xferByte( Byte *byteData );
-	virtual void xferUnsignedByte( UnsignedByte *unsignedByteData );
-	virtual void xferBool( Bool *boolData );
-	virtual void xferInt( Int *intData );
-	virtual void xferUnsignedInt( UnsignedInt *unsignedIntData );
-	virtual void xferShort( Short *shortData );
-	virtual void xferUnsignedShort( UnsignedShort *unsignedShortData );
-	virtual void xferReal( Real *realData );
-	virtual void xferDouble( double *doubleData );
-	virtual void xferMarkerLabel( AsciiString asciiStringData ); // This is purely for readability purposes - it is explicitly discarded on load.
-	virtual void xferAsciiString( AsciiString *asciiStringData );
-	virtual void xferUnicodeString( UnicodeString *unicodeStringData );
-	virtual void xferCoord3D( Coord3D *coord3D );
-	virtual void xferICoord3D( ICoord3D *iCoord3D );
-	virtual void xferCoord2D( Coord2D *coord2D );
-	virtual void xferICoord2D( ICoord2D *iCoord2D );
-	virtual void xferIRegion2D( IRegion2D *iRegion2D );
-	virtual void xferColor( Color *color );
-	virtual void xferRGBColor( RGBColor *rgbColor );
-	virtual void xferRGBAColorInt( RGBAColorInt *rgbaColorInt );
-	virtual void xferObjectID( ObjectID *objectID );
-	virtual void xferDrawableID( DrawableID *drawableID );
-	virtual void xferSTLObjectIDVector( std::vector<ObjectID> *objectIDVectorData );
-	virtual void xferSTLObjectIDList( std::list< ObjectID > *objectIDListData );
-	virtual void xferSTLIntList( std::list< Int > *intListData );
-	virtual void xferScienceType( ScienceType *science );
-	virtual void xferScienceVec( ScienceVec *scienceVec );
-	virtual void xferUpgradeMask( UpgradeMaskType *upgradeMaskData );
-	virtual void xferUser( void *data, Int dataSize );
-	virtual void xferMatrix3D( Matrix3D* mtx );
-	virtual void xferMapName( AsciiString *mapNameData );
-
-#if DEEP_CRC_TO_MEMORY
-	virtual void xferLogString(const AsciiString& str) {}
-#endif
+	void xferVersion(XferVersion *version, XferVersion newest) { plain(version); if (*version > newest) throw XFER_INVALID_VERSION; }
+	void xferCoord2D(Coord2D *v) { xferReal(&v->x); xferReal(&v->y); }
+	void xferCoord3D(Coord3D *v) { xferReal(&v->x); xferReal(&v->y); xferReal(&v->z); }
+	void xferICoord2D(ICoord2D *v) { plain(&v->x); plain(&v->y); }
+	void xferICoord3D(ICoord3D *v) { plain(&v->x); plain(&v->y); plain(&v->z); }
+	void xferIRegion2D(IRegion2D *v) { xferICoord2D(&v->lo); xferICoord2D(&v->hi); }
+	void xferRGBColor(RGBColor *v) { xferReal(&v->red); xferReal(&v->green); xferReal(&v->blue); }
+	void xferRGBAColorInt(RGBAColorInt *v) { plain(&v->red); plain(&v->green); plain(&v->blue); plain(&v->alpha); }
+	void xferMatrix3D(Matrix3D *matrix);
+	void xferSTLObjectIDVector(std::vector<ObjectID> *ids) { list(ids); }
+	void xferSTLObjectIDList(std::list<ObjectID> *ids) { list(ids); }
+	void xferSTLIntList(std::list<Int> *numbers) { list(numbers); }
+	void xferMapName(AsciiString *path);           ///< saved without the folders of this computer
+	void xferScienceType(ScienceType *science);    ///< saved by name, as are upgrades: a mod may change their numbers
+	void xferScienceVec(ScienceVec *sciences);
+	void xferUpgradeMask(UpgradeMaskType *upgrades);
 
 protected:
+	virtual void xferImplementation(void *data, Int dataSize) = 0;
 
-	// this is the actual xfer implementation that each derived class should implement
-	virtual void xferImplementation( void *data, Int dataSize ) = 0;
+	UnsignedInt m_options = XO_NONE;
+	XferMode m_xferMode = XFER_INVALID;
+	AsciiString m_identifier;
 
-	UnsignedInt m_options;					///< xfer options
-	XferMode m_xferMode;						///< the current xfer mode
-	AsciiString m_identifier;				///< the string identifier
-
+private:
+	template<class T> void plain(T *v) { xferImplementation(v, sizeof(T)); }
+	void versionOne() { XferVersion version = 1; xferVersion(&version, 1); }
+	template<class List> void list(List *values)
+	{
+		versionOne();
+		UnsignedShort count = (UnsignedShort)values->size();
+		plain(&count);
+		if (m_xferMode != XFER_LOAD) { for (auto value : *values) plain(&value); return; }
+		if (!values->empty()) throw XFER_LIST_NOT_EMPTY;
+		for (; count; --count) { typename List::value_type value; plain(&value); values->push_back(value); }
+	}
 };

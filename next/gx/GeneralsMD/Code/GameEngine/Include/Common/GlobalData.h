@@ -327,8 +327,6 @@ public:
 	Bool m_constantDebugUpdate;		///< should we update the debug stats constantly, vs every 2 seconds?
 	Bool m_showTeamDot;						///< Shows the little colored team dot representing which team you are controlling.
 
-	Bool m_forceBenchmark;	///<forces running of CPU detection benchmark, even on known cpu's.
-
 	Int m_fixedSeed;							///< fixed random seed for game logic (less than 0 to disable)
 
 	Real m_particleScale;					///< Global size modifier for particle effects.

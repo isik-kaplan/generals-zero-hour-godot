@@ -1,480 +1,124 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// Registry.cpp
-// Simple interface for storing/retrieving registry values
-// Author: Matthew D. Campbell, December 2001
-
-#include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
-
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Coldwake: the settings of the installer. Windows has them in its registry. Elsewhere they are variables, such as CNC_ZH_LANGUAGE,
+// or stand in registry.ini of GeneralsX. Without either, the folders and archives that are there tell it.
+#include "PreRTS.h"
 #include "Common/Registry.h"
-#include "WWLib/registryini.h"
+#include <cctype>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <string>
 
-#include <ctype.h>
-#include <stdlib.h>
-#include <sys/stat.h>
-
-#ifndef S_ISDIR
-#define S_ISDIR(mode) (((mode) & S_IFDIR) == S_IFDIR)
-#endif
-
-// GeneralsX @build felipebraz 11/02/2026 Phase 1.5 - Linux port
-// Windows Registry types not available on Linux - define stub types
-#ifdef _UNIX
-#ifndef HKEY_LOCAL_MACHINE
-typedef void* HKEY;  // Stub type for Linux (unused but needed for compilation)
-#define HKEY_LOCAL_MACHINE  ((HKEY)(uintptr_t)0x80000002)
-#define HKEY_CURRENT_USER   ((HKEY)(uintptr_t)0x80000001)
-#endif
-#include <unistd.h>  // getcwd
-#endif
-
-// GeneralsX @bugfix GitHubCopilot 16/03/2026 Detect language BIGs in configured asset roots, not only CWD.
-static Bool doesLanguageBigExist(const char* rootPath, const char* bigFile)
+namespace
 {
-	struct stat st;
-	char lowerBigFile[256] = { 0 };
+bool exists(const std::string &path) { std::error_code e; return std::filesystem::exists(path, e); }
+bool isFolder(const std::string &path) { std::error_code e; return std::filesystem::is_directory(path, e); }
+std::string lower(std::string s) { for (char &c : s) c = (char)tolower((unsigned char)c); return s; }
 
-	for (int i = 0; bigFile[i] != '\0' && i < static_cast<int>(sizeof(lowerBigFile) - 1); ++i) {
-		lowerBigFile[i] = static_cast<char>(tolower(static_cast<unsigned char>(bigFile[i])));
-	}
-
-	if (rootPath == nullptr || rootPath[0] == '\0') {
-		if (stat(bigFile, &st) == 0 || stat(lowerBigFile, &st) == 0) {
-			return TRUE;
+#ifdef _WIN32
+bool stored(const std::string &path, const std::string &key, AsciiString &value)
+{
+	for (HKEY root : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE})
+		for (DWORD view : {(DWORD)0, (DWORD)RRF_SUBKEY_WOW6432KEY}) // the installer was a 32 bit program
+		{
+			char text[256];
+			DWORD size = sizeof text;
+			if (RegGetValueA(root, path.c_str(), key.c_str(), RRF_RT_REG_SZ | view, nullptr, text, &size) == ERROR_SUCCESS) { value = text; return true; }
 		}
-		return FALSE;
-	}
-
-	AsciiString fullPath = rootPath;
-	const Int len = fullPath.getLength();
-	if (len > 0) {
-		const char lastChar = fullPath.getCharAt(len - 1);
-		if (lastChar != '/' && lastChar != '\\') {
-			fullPath.concat('/');
-		}
-	}
-	fullPath.concat(bigFile);
-
-	if (stat(fullPath.str(), &st) == 0) {
-		return TRUE;
-	}
-
-	AsciiString lowerPath = rootPath;
-	const Int lowerLen = lowerPath.getLength();
-	if (lowerLen > 0) {
-		const char lastChar = lowerPath.getCharAt(lowerLen - 1);
-		if (lastChar != '/' && lastChar != '\\') {
-			lowerPath.concat('/');
-		}
-	}
-	lowerPath.concat(lowerBigFile);
-
-	return stat(lowerPath.str(), &st) == 0;
+	return false;
+}
+#else
+std::string trimmed(const std::string &s)
+{
+	const size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
+	return a == std::string::npos ? "" : s.substr(a, b - a + 1);
 }
 
-// GeneralsX @feature felipebraz 18/02/2026 Auto-detect base Generals install path
-// Steam ZH standalone puts base Generals assets in ./ZH_Generals/ (subdir).
-// Dev split install puts them in ../Generals/ (sibling dir).
-// Check both in priority order.
-static Bool tryRelativeGeneralsPath(AsciiString& val)
+std::string registryFile()
 {
-	struct stat st;
-
-	// Steam standalone ZH: base Generals assets live in ZH_Generals/ subdirectory
-	const char *steamPath = "ZH_Generals/";
-	if (stat(steamPath, &st) == 0 && S_ISDIR(st.st_mode))
-	{
-		val = steamPath;
-		return TRUE;
-	}
-
-	// Dev split install: Generals and ZH installed side-by-side under same parent
-	const char *devPath = "../Generals/";
-	if (stat(devPath, &st) == 0 && S_ISDIR(st.st_mode))
-	{
-		val = devPath;
-		return TRUE;
-	}
-
-	return FALSE;
+	const auto folder = [](const char *variable) { const char *v = getenv(variable); return std::string(v ? v : ""); };
+	const std::string home = folder("HOME");
+#ifdef __APPLE__
+	if (!home.empty()) return home + "/Library/Application Support/GeneralsX/registry.ini";
+#else
+	if (!folder("XDG_CONFIG_HOME").empty()) return folder("XDG_CONFIG_HOME") + "/GeneralsX/registry.ini";
+	if (!home.empty()) return home + "/.config/GeneralsX/registry.ini";
+#endif
+	return "GeneralsX/registry.ini";
 }
 
-// GeneralsX @feature felipebraz 20/08/2026 Cross-platform auto-detect game language from BIG files
-// GeneralsX @bugfix felipebraz 06/11/2026 Detect German2.big / German2ZH.big for German Steam installs (issue #378)
-// When registry has no Language key (e.g. Steam on Windows, Linux, macOS),
-// detect the language by checking which language-specific BIG file is present.
-// Precedence mirrors the original installer language selection.
-static Bool tryAutoDetectLanguage(AsciiString& val)
+bool stored(const std::string &path, const std::string &key, AsciiString &value)
 {
-	// Each entry: BIG file to probe → language string the game expects
-	const struct { const char *bigFile; const char *language; } candidates[] = {
-		{ "BrazilianZH.big", "brazilian" },
-		{ "EnglishZH.big",   "english"   },
-		{ "GermanZH.big",    "german"    },
-		{ "German2ZH.big",   "German2"   },
-		{ "FrenchZH.big",    "french"    },
-		{ "SpanishZH.big",   "spanish"   },
-		{ "ChineseZH.big",   "chinese"   },
-		{ "KoreanZH.big",    "korean"    },
-		{ "PolishZH.big",    "polish"    },
-		{ "German2.big",     "German2"   },
-		{ nullptr,           nullptr     }
-	};
-
-	const char* searchRoots[] = {
-		getenv("CNC_GENERALS_ZH_PATH"),
-		getenv("CNC_GENERALS_PATH"),
-		getenv("CNC_ZH_INSTALLPATH"),
-		nullptr
-	};
-
-	for (int i = 0; candidates[i].bigFile != nullptr; ++i)
+	const std::string name = key.empty() ? "@" : lower(key);
+	for (const char *root : {"hkey_current_user\\", "hkey_local_machine\\"})
 	{
-		for (int rootIndex = 0; rootIndex < static_cast<int>(ARRAY_SIZE(searchRoots)); ++rootIndex) {
-			if (doesLanguageBigExist(searchRoots[rootIndex], candidates[i].bigFile)) {
-				val = candidates[i].language;
-				return TRUE;
+		std::ifstream file(registryFile());
+		bool here = false, found = false;
+		for (std::string line; std::getline(file, line);)
+		{
+			line = trimmed(line);
+			if (line.empty() || line[0] == ';' || line[0] == '#') continue;
+			if (line[0] == '[' && line.back() == ']')
+			{
+				std::string section = lower(line.substr(1, line.size() - 2));
+				const size_t view = section.find("wow6432node\\");
+				if (view != std::string::npos) section.erase(view, 12);
+				here = section == root + lower(path);
+				continue;
 			}
+			const size_t is = line.find('=');
+			if (here && is != std::string::npos && lower(trimmed(line.substr(0, is))) == name) { value = trimmed(line.substr(is + 1)).c_str(); found = true; } // the last one counts
 		}
+		if (found) return true;
 	}
+	return false;
+}
+#endif
 
-	return FALSE;
+bool languageOfArchives(AsciiString &value)
+{
+	static const struct { const char *archive, *language; } known[] = {
+		{"BrazilianZH.big", "brazilian"}, {"EnglishZH.big", "english"}, {"GermanZH.big", "german"}, {"German2ZH.big", "German2"}, {"FrenchZH.big", "french"},
+		{"SpanishZH.big", "spanish"}, {"ChineseZH.big", "chinese"}, {"KoreanZH.big", "korean"}, {"PolishZH.big", "polish"}, {"German2.big", "German2"}};
+	for (const auto &k : known)
+		for (const char *variable : {"CNC_GENERALS_ZH_PATH", "CNC_GENERALS_PATH", "CNC_ZH_INSTALLPATH", ""})
+		{
+			const char *v = *variable ? getenv(variable) : nullptr;
+			std::string folder = v ? v : "";
+			if (!folder.empty() && folder.back() != '/' && folder.back() != '\\') folder += '/';
+			if (exists(folder + k.archive) || exists(folder + lower(k.archive))) { value = k.language; return true; }
+		}
+	return false;
 }
 
-// GeneralsX @build felipebraz 11/02/2026 Phase 1.5 - Linux port
-// Windows Registry API not available on Linux.
-// Approach adapted from fighter19's DXVK port: map registry keys to
-// environment variables (CNC_GENERALS_<KEY>, CNC_ZH_<KEY>), with a
-// relative-path fallback for the standard project layout.
-#ifdef _UNIX
-
-// GeneralsX @feature GitHubCopilot 29/03/2026 Persist non-Windows registry values in registry.ini.
-static const char *getRegistryIniRoot(HKEY root)
+bool find(const char *game, const char *variable, const AsciiString &path, const AsciiString &key, AsciiString &value)
 {
-	return root == HKEY_LOCAL_MACHINE ? RegistryIni::LocalMachineRoot() : RegistryIni::CurrentUserRoot();
+#ifndef _WIN32
+	std::string name = variable;
+	for (const char *c = key.str(); *c; ++c) name += (char)toupper((unsigned char)*c);
+	if (const char *v = getenv(name.c_str())) if (*v) { value = v; return true; }
+#endif
+	if (stored(std::string("SOFTWARE\\Electronic Arts\\EA Games\\") + game + path.str(), key.str(), value)) return true;
+	return key == "Language" && languageOfArchives(value);
+}
 }
 
-// GeneralsX @feature GitHubCopilot 29/03/2026 Route low-level non-Windows registry reads through registry.ini.
-Bool  getStringFromRegistry(HKEY root, AsciiString path, AsciiString key, AsciiString& val)
+Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString &value)
 {
-	std::string storedValue;
-	if (!RegistryIni::ReadString(getRegistryIniRoot(root), path.str(), key.str(), storedValue))
-	{
-		return FALSE;
-	}
-
-	val = storedValue.c_str();
-	return TRUE;
+	return find("Command and Conquer Generals Zero Hour", "CNC_ZH_", path, key, value);
 }
 
-Bool getUnsignedIntFromRegistry(HKEY root, AsciiString path, AsciiString key, UnsignedInt& val)
+Bool GetStringFromGeneralsRegistry(AsciiString path, AsciiString key, AsciiString &value)
 {
-	unsigned int storedValue = 0;
-	if (!RegistryIni::ReadUnsignedInt(getRegistryIniRoot(root), path.str(), key.str(), storedValue))
-	{
-		return FALSE;
-	}
-
-	val = storedValue;
-	return TRUE;
-}
-
-Bool setStringInRegistry( HKEY root, AsciiString path, AsciiString key, AsciiString val)
-{
-	return RegistryIni::WriteString(getRegistryIniRoot(root), path.str(), key.str(), val.str()) ? TRUE : FALSE;
-}
-
-Bool setUnsignedIntInRegistry( HKEY root, AsciiString path, AsciiString key, UnsignedInt val)
-{
-	return RegistryIni::WriteUnsignedInt(getRegistryIniRoot(root), path.str(), key.str(), val) ? TRUE : FALSE;
-}
-
-// GeneralsX @feature felipebraz 25/02/2026 Environment variable registry for Linux
-// Maps registry key lookups to environment variables so Linux users can
-// configure install paths without a Windows registry.
-// Pattern: CNC_GENERALS_<UPPERCASED_KEY> for base Generals,
-//          CNC_ZH_<UPPERCASED_KEY> for Zero Hour.
-// Example: export CNC_GENERALS_INSTALLPATH=/path/to/generals/
-static Bool getEnvVar(const char *prefix, AsciiString key, AsciiString& val)
-{
-	char envName[256] = { 0 };
-	const char* keyStr = key.str();
-	int prefixLen = strlen(prefix);
-
-	if (prefixLen + strlen(keyStr) + 1 > sizeof(envName))
-		return FALSE;
-
-	strcpy(envName, prefix);
-	for (int i = 0; keyStr[i] != '\0'; ++i)
-		envName[prefixLen + i] = toupper((unsigned char)keyStr[i]);
-	envName[prefixLen + strlen(keyStr)] = '\0';
-
-	const char* envValue = getenv(envName);
-	if (envValue && envValue[0] != '\0')
-	{
-		val = envValue;
-		return TRUE;
-	}
-
-	return FALSE;
-}
-
-Bool GetStringFromGeneralsRegistry(AsciiString path, AsciiString key, AsciiString& val)
-{
-	// Try environment variable first: CNC_GENERALS_INSTALLPATH, etc.
-	if (getEnvVar("CNC_GENERALS_", key, val))
-		return TRUE;
-
-	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Generals";
-	fullPath.concat(path);
-	if (getStringFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	if (getStringFromRegistry(HKEY_LOCAL_MACHINE, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	// Fallback: auto-detect base Generals path for InstallPath key
+	if (find("Generals", "CNC_GENERALS_", path, key, value)) return TRUE;
 	if (key == "InstallPath")
-	{
-		if (tryRelativeGeneralsPath(val))
-			return TRUE;
-	}
-
-	if (key == "Language")
-	{
-		if (tryAutoDetectLanguage(val))
-			return TRUE;
-	}
-
+		for (const char *folder : {"ZH_Generals/", "../Generals/"}) // of Steam, and side by side
+			if (isFolder(folder)) { value = folder; return TRUE; }
 	return FALSE;
 }
 
-Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString& val)
-{
-	// Try environment variable: CNC_ZH_INSTALLPATH, CNC_ZH_LANGUAGE, etc.
-	if (getEnvVar("CNC_ZH_", key, val))
-		return TRUE;
-
-	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Command and Conquer Generals Zero Hour";
-	fullPath.concat(path);
-	if (getStringFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	if (getStringFromRegistry(HKEY_LOCAL_MACHINE, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	// Fallback: auto-detect language from available BIG files in CWD
-	if (key == "Language")
-	{
-		if (tryAutoDetectLanguage(val))
-			return TRUE;
-	}
-
-	return FALSE;
-}
-
-Bool GetUnsignedIntFromRegistry(AsciiString path, AsciiString key, UnsignedInt& val)
-{
-	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Command and Conquer Generals Zero Hour";
-	fullPath.concat(path);
-	if (getUnsignedIntFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	return getUnsignedIntFromRegistry(HKEY_LOCAL_MACHINE, fullPath.str(), key.str(), val);
-}
-
-#else // Windows implementation
-
-#include "PlatformWin32Registry.h"
-
-Bool  getStringFromRegistry(HKEY root, AsciiString path, AsciiString key, AsciiString& val)
-{
-	char buffer[256];
-	if (Platform::ReadWin32RegistryString(root, path.str(), key.str(), buffer, sizeof(buffer)))
-	{
-		val = buffer;
-		return TRUE;
-	}
-
-	return FALSE;
-}
-
-Bool getUnsignedIntFromRegistry(HKEY root, AsciiString path, AsciiString key, UnsignedInt& val)
-{
-	uint32_t raw = 0;
-	if (Platform::ReadWin32RegistryUInt32(root, path.str(), key.str(), raw))
-	{
-		val = static_cast<UnsignedInt>(raw);
-		return TRUE;
-	}
-
-	return FALSE;
-}
-
-Bool setStringInRegistry( HKEY root, AsciiString path, AsciiString key, AsciiString val)
-{
-	HKEY handle;
-	unsigned long type;
-	unsigned long returnValue;
-	int size;
-	char lpClass[] = "REG_NONE";
-
-	if ((returnValue = RegCreateKeyEx( root, path.str(), 0, lpClass, REG_OPTION_NON_VOLATILE, KEY_WRITE, nullptr, &handle, nullptr )) == ERROR_SUCCESS)
-	{
-		type = REG_SZ;
-		size = val.getLength()+1;
-		returnValue = RegSetValueEx(handle, key.str(), 0, type, (unsigned char *)val.str(), size);
-		RegCloseKey( handle );
-	}
-
-	return (returnValue == ERROR_SUCCESS);
-}
-
-Bool setUnsignedIntInRegistry( HKEY root, AsciiString path, AsciiString key, UnsignedInt val)
-{
-	HKEY handle;
-	unsigned long type;
-	unsigned long returnValue;
-	int size;
-	char lpClass[] = "REG_NONE";
-
-	if ((returnValue = RegCreateKeyEx( root, path.str(), 0, lpClass, REG_OPTION_NON_VOLATILE, KEY_WRITE, nullptr, &handle, nullptr )) == ERROR_SUCCESS)
-	{
-		type = REG_DWORD;
-		size = 4;
-		returnValue = RegSetValueEx(handle, key.str(), 0, type, (unsigned char *)&val, size);
-		RegCloseKey( handle );
-	}
-
-	return (returnValue == ERROR_SUCCESS);
-}
-
-Bool GetStringFromGeneralsRegistry(AsciiString path, AsciiString key, AsciiString& val)
-{
-	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Generals";
-
-	fullPath.concat(path);
-	if (getStringFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	if (getStringFromRegistry(HKEY_LOCAL_MACHINE, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	// Fallback: auto-detect base Generals path for InstallPath key
-	if (key == "InstallPath")
-	{
-		if (tryRelativeGeneralsPath(val))
-			return TRUE;
-	}
-
-	// GeneralsX @feature felipebraz 20/08/2026 Auto-detect language from BIG files on Windows when registry key is absent
-	if (key == "Language")
-	{
-		if (tryAutoDetectLanguage(val))
-			return TRUE;
-	}
-
-	return FALSE;
-}
-
-Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString& val)
-{
-	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Command and Conquer Generals Zero Hour";
-
-	fullPath.concat(path);
-	if (getStringFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	if (getStringFromRegistry(HKEY_LOCAL_MACHINE, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	// GeneralsX @feature felipebraz 20/08/2026 Auto-detect language from BIG files on Windows when registry key is absent
-	if (key == "Language")
-	{
-		if (tryAutoDetectLanguage(val))
-			return TRUE;
-	}
-
-	return FALSE;
-}
-
-Bool GetUnsignedIntFromRegistry(AsciiString path, AsciiString key, UnsignedInt& val)
-{
-	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Command and Conquer Generals Zero Hour";
-
-	fullPath.concat(path);
-	if (getUnsignedIntFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
-	{
-		return TRUE;
-	}
-
-	return getUnsignedIntFromRegistry(HKEY_LOCAL_MACHINE, fullPath.str(), key.str(), val);
-}
-
-#endif // _UNIX
-
-// GeneralsX @feature felipebraz 20/08/2026 Cross-platform language retrieval with BIG autodetect fallback
 AsciiString GetRegistryLanguage()
 {
-	static Bool cached = FALSE;
-	// NOTE: static causes a memory leak, but we have to keep it because the value is cached.
-	static AsciiString val = "english";
-	if (cached) {
-		return val;
-	} else {
-		cached = TRUE;
-	}
-
-	if (GetStringFromRegistry("", "Language", val))
-	{
-		return val;
-	}
-
-	if (tryAutoDetectLanguage(val))
-	{
-		return val;
-	}
-
-	return val;
+	static const AsciiString language = [] { AsciiString l = "english"; GetStringFromRegistry("", "Language", l); return l; }();
+	return language;
 }
-

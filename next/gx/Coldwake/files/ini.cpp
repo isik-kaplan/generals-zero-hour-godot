@@ -32,11 +32,12 @@
 
 class SpecialPowerTemplate;
 
-extern void parseReallyLowMHz(INI *ini);
 
 namespace
 {
 struct Block { const char *name; INIBlockParse read; };
+void skip(INI *) {} // speeds of computers from 2003, by which EA recommended a level of detail
+
 const Block blocks[] =
 {
 	{"AIData", INI::parseAIDataDefinition},
@@ -44,7 +45,7 @@ const Block blocks[] =
 	{"Armor", INI::parseArmorDefinition},
 	{"AudioEvent", INI::parseAudioEventDefinition},
 	{"AudioSettings", INI::parseAudioSettingsDefinition},
-	{"BenchProfile", INI::parseBenchProfile},
+	{"BenchProfile", skip},
 	{"Bridge", INI::parseTerrainBridgeDefinition},
 	{"Campaign", INI::parseCampaignDefinition},
 	{"ChallengeGenerals", INI::parseChallengeModeDefinition},
@@ -64,7 +65,7 @@ const Block blocks[] =
 	{"GameData", INI::parseGameDataDefinition},
 	{"HeaderTemplate", INI::parseHeaderTemplateDefinition},
 	{"InGameUI", INI::parseInGameUIDefinition},
-	{"LODPreset", INI::parseLODPreset},
+	{"LODPreset", skip},
 	{"Language", INI::parseLanguageDefinition},
 	{"Locomotor", INI::parseLocomotorTemplateDefinition},
 	{"MapCache", INI::parseMapCacheDefinition},
@@ -84,7 +85,7 @@ const Block blocks[] =
 	{"ParticleSystem", INI::parseParticleSystemDefinition},
 	{"PlayerTemplate", INI::parsePlayerTemplateDefinition},
 	{"Rank", INI::parseRankDefinition},
-	{"ReallyLowMHz", parseReallyLowMHz},
+	{"ReallyLowMHz", skip},
 	{"Road", INI::parseTerrainRoadDefinition},
 	{"Science", INI::parseScienceDefinition},
 	{"ScriptAction", ScriptEngine::parseScriptAction},

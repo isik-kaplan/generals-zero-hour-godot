@@ -1,76 +1,24 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: XferLoad.h ///////////////////////////////////////////////////////////////////////////////
-// Author: Colin Day, February 2002
-// Desc:   Xfer hard disk read implementation
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-
-// USER INCLUDES //////////////////////////////////////////////////////////////////////////////////
+#include <cstdio>
 #include "Common/Xfer.h"
 
-// FOWARD REFERNCES ///////////////////////////////////////////////////////////////////////////////
-class Snapshot;
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-class XferLoad : public Xfer
+class XferLoad : public Xfer ///< loads a saved game
 {
-
 public:
-
-	XferLoad();
-	virtual ~XferLoad() override;
-
-	virtual void open( AsciiString identifier ) override;				///< open file for writing
-	virtual void close() override;													///< close file
-	virtual Int beginBlock() override;														///< read placeholder block size
-	virtual void endBlock() override;											///< reading an end block is a no-op
-	virtual void skip( Int dataSize ) override;									///< skip forward dataSize bytes in file
-
-	virtual void xferSnapshot( Snapshot *snapshot ) override;		///< entry point for xfering a snapshot
-
-	// xfer methods
-	virtual void xferAsciiString( AsciiString *asciiStringData ) override;  ///< xfer ascii string (need our own)
-	virtual void xferUnicodeString( UnicodeString *unicodeStringData ) override;	///< xfer unicode string (need our own);
+	XferLoad() { m_xferMode = XFER_LOAD; }
+	~XferLoad() override { if (m_file) close(); }
+	void open(AsciiString path) override;
+	void close() override;
+	Int beginBlock() override;
+	void skip(Int dataSize) override;
+	void xferSnapshot(Snapshot *snapshot) override;
+	void xferAsciiString(AsciiString *s) override;
+	void xferUnicodeString(UnicodeString *s) override;
 
 protected:
+	void xferImplementation(void *data, Int dataSize) override;
 
-	virtual void xferImplementation( void *data, Int dataSize ) override;		///< the xfer implementation
-
-	// GeneralsX @bugfix fbraz3 26/11/2026 Track detected unicode string encoding per file
-	// so pre-1.0.9 POSIX 4-byte wchar_t saves remain readable alongside 2-byte UTF-16 saves.
-	enum UnicodeEncoding
-	{
-		UNICODE_ENCODING_UNKNOWN,
-		UNICODE_ENCODING_UTF16,
-		UNICODE_ENCODING_UTF32
-	};
-
-	FILE * m_fileFP;																					///< pointer to file
-	UnicodeEncoding m_unicodeEncoding;												///< detected on-disk unicode width
-
+	FILE *m_file = nullptr;
+	Int m_unitsPerCharacter = 0; ///< 2: from GeneralsX before 1.0.9 on Linux or Mac, which wrote 32 bits for each character. 0: not known yet
 };

@@ -249,8 +249,6 @@ public:
 	static void parseStaticGameLODDefinition( INI *ini);
 	static void parseDynamicGameLODDefinition( INI *ini);
 	static void parseStaticGameLODLevel( INI* ini, void * , void *store, const void*);
-	static void parseLODPreset( INI* ini);
-	static void parseBenchProfile( INI* ini);
 	static void parseEvaEvent( INI* ini );
 	static void parseCredits( INI* ini );
 	static void parseWindowTransitions( INI* ini );

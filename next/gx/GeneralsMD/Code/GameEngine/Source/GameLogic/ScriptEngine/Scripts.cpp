@@ -529,7 +529,6 @@ void ScriptList::deleteGroup(ScriptGroup *pGrp)
 /**
 * ScriptList::ParseScriptsDataChunk - read a Scripts chunk.
 * Format is the newer CHUNKY format.
-*	See ScriptList::ScriptList for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -576,46 +575,8 @@ Int ScriptList::getReadScripts(ScriptList *scriptLists[MAX_PLAYER_COUNT])
 }
 
 /**
-* ScriptList::WriteScriptsDataChunk - Writes a Scripts chunk.
-* Format is the newer CHUNKY format.
-*	See ScriptEngine::ParseScriptsDataChunk for the reader.
-*	Input: DataChunkInput
-*
-*/
-void ScriptList::WriteScriptsDataChunk(DataChunkOutput &chunkWriter, ScriptList *scriptLists[], Int numLists )
-{
-	/**********SCRIPTS DATA ***********************/
-	chunkWriter.openDataChunk("PlayerScriptsList", K_SCRIPTS_DATA_VERSION_1);
-		Int i;
-		for (i=0; i<numLists; i++) {
-			chunkWriter.openDataChunk("ScriptList", K_SCRIPT_LIST_DATA_VERSION_1);
-			if (scriptLists[i]) scriptLists[i]->WriteScriptListDataChunk(chunkWriter);
-			chunkWriter.closeDataChunk();
-		}
-	chunkWriter.closeDataChunk();
-
-}
-
-
-
-/**
-* ScriptList::WriteScriptListDataChunk - Writes a Scripts chunk.
-* Format is the newer CHUNKY format.
-*	Input: DataChunkInput
-*
-*/
-void ScriptList::WriteScriptListDataChunk(DataChunkOutput &chunkWriter)
-{
-	/**********SCRIPTS DATA ***********************/
-		if (m_firstScript) m_firstScript->WriteScriptDataChunk(chunkWriter, m_firstScript);
-		if (m_firstGroup) m_firstGroup->WriteGroupDataChunk(chunkWriter, m_firstGroup);
-}
-
-
-/**
 * ScriptList::ParseScriptListDataChunk - read a Scripts chunk.
 * Format is the newer CHUNKY format.
-*	See ScriptList::WriteScriptListDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -857,31 +818,8 @@ void ScriptGroup::addScript(Script *pScr, Int ndx)
 }
 
 /**
-* ScriptGroup::WriteGroupDataChunk - Writes a Scripts chunk.
-* Format is the newer CHUNKY format.
-*	Input: DataChunkInput
-*
-*/
-void ScriptGroup::WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptGroup *pGroup)
-{
-
-	/**********SCRIPT GROUP DATA ***********************/
-	while (pGroup) {
-		chunkWriter.openDataChunk("ScriptGroup", K_SCRIPT_GROUP_DATA_VERSION_2);
-			chunkWriter.writeAsciiString(pGroup->m_groupName);
-			chunkWriter.writeByte(pGroup->m_isGroupActive);
-			chunkWriter.writeByte(pGroup->m_isGroupSubroutine);
-			if (pGroup->m_firstScript) Script::WriteScriptDataChunk(chunkWriter, pGroup->m_firstScript);
-		chunkWriter.closeDataChunk();
-		pGroup = pGroup->getNext();
-	}
-
-}
-
-/**
 * ScriptGroup::ParseGroupDataChunk - read a Group chunk.
 * Format is the newer CHUNKY format.
-*	See ScriptList::WriteScriptListDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -1212,39 +1150,8 @@ AsciiString Script::getUiText()
 }
 
 /**
-* Script::WriteScriptDataChunk - Writes a Scripts chunk.
-* Format is the newer CHUNKY format.
-*	Input: DataChunkInput
-*
-*/
-void Script::WriteScriptDataChunk(DataChunkOutput &chunkWriter, Script *pScript)
-{
-	/**********SCRIPT  DATA ***********************/
-	while (pScript) {
-		chunkWriter.openDataChunk("Script", K_SCRIPT_DATA_VERSION_2);
-			chunkWriter.writeAsciiString(pScript->m_scriptName);
-			chunkWriter.writeAsciiString(pScript->m_comment);
-			chunkWriter.writeAsciiString(pScript->m_conditionComment);
-			chunkWriter.writeAsciiString(pScript->m_actionComment);
-
-			chunkWriter.writeByte(pScript->m_isActive);
-			chunkWriter.writeByte(pScript->m_isOneShot);
-			chunkWriter.writeByte(pScript->m_easy);
-			chunkWriter.writeByte(pScript->m_normal);
-			chunkWriter.writeByte(pScript->m_hard);
-			chunkWriter.writeByte(pScript->m_isSubroutine);
-			chunkWriter.writeInt(pScript->m_delayEvaluationSeconds);
-			if (pScript->m_condition) OrCondition::WriteOrConditionDataChunk(chunkWriter, pScript->m_condition);
-			if (pScript->m_action) ScriptAction::WriteActionDataChunk(chunkWriter, pScript->m_action);
-			if (pScript->m_actionFalse) ScriptAction::WriteActionFalseDataChunk(chunkWriter, pScript->m_actionFalse);
-		chunkWriter.closeDataChunk();
-		pScript = pScript->getNext();
-	}
-}
-/**
 * Script::ParseScript - read a script chunk.
 * Format is the newer CHUNKY format.
-*	See ScriptList::WriteScriptDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -1280,7 +1187,6 @@ Script *Script::ParseScript(DataChunkInput &file, unsigned short version)
 /**
 * Script::ParseScriptFromListDataChunk - read a script chunk in a script list.
 * Format is the newer CHUNKY format.
-*	See ScriptList::WriteScriptListDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -1296,7 +1202,6 @@ Bool Script::ParseScriptFromListDataChunk(DataChunkInput &file, DataChunkInfo *i
 /**
 * Script::ParseScriptFromGroupDataChunk - read a script chunk in a script group.
 * Format is the newer CHUNKY format.
-*	See ScriptList::WriteScriptListDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -1425,27 +1330,8 @@ void OrCondition::deleteCondition(Condition *pCond)
 
 
 /**
-* OrCondition::WriteOrConditionDataChunk - Writes a Or condition chunk.
-* Format is the newer CHUNKY format.
-*	Input: DataChunkInput
-*
-*/
-void OrCondition::WriteOrConditionDataChunk(DataChunkOutput &chunkWriter, OrCondition	*pOrCondition)
-{
-	/**********OR CONDITION DATA ***********************/
-	while (pOrCondition) {
-		chunkWriter.openDataChunk("OrCondition", K_SCRIPT_OR_CONDITION_DATA_VERSION_1);
-		if (pOrCondition->m_firstAnd) Condition::WriteConditionDataChunk(chunkWriter, pOrCondition->m_firstAnd);
-		chunkWriter.closeDataChunk();
-		pOrCondition = pOrCondition->getNextOrCondition();
-	}
-
-}
-
-/**
 * OrCondition::ParseOrConditionDataChunk - read a Or condition chunk.
 * Format is the newer CHUNKY format.
-*	See OrCondition::WriteOrConditionDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -1470,7 +1356,6 @@ Bool OrCondition::ParseOrConditionDataChunk(DataChunkInput &file, DataChunkInfo 
 /**
 * OrCondition::findPreviousCondition - find the condition that immediately proceeds curCond.
 * Format is the newer CHUNKY format.
-*	See OrCondition::WriteOrConditionDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -1636,37 +1521,8 @@ AsciiString Condition::getUiText()
 
 
 /**
-* Condition::WriteConditionDataChunk - Writes a condition chunk.
-* Format is the newer CHUNKY format.
-*	Input: DataChunkInput
-*
-*/
-void Condition::WriteConditionDataChunk(DataChunkOutput &chunkWriter, Condition	*pCondition)
-{
-	/**********Condition  DATA ***********************/
-	while (pCondition) {
-		chunkWriter.openDataChunk("Condition", K_SCRIPT_CONDITION_VERSION_4);
-			chunkWriter.writeInt(pCondition->m_conditionType);
-			const ConditionTemplate* ct = TheScriptEngine->getConditionTemplate(pCondition->m_conditionType);
-			if (ct) {
-				chunkWriter.writeNameKey(ct->m_internalNameKey);
-			}	else {
-				DEBUG_CRASH(("Invalid condition."));
-				chunkWriter.writeNameKey(NAMEKEY("Bogus"));
-			}
-			chunkWriter.writeInt(pCondition->m_numParms);
-			Int i;
-			for (i=0; i<pCondition->m_numParms; i++) {
-				pCondition->m_parms[i]->WriteParameter(chunkWriter);
-			}
-		chunkWriter.closeDataChunk();
-		pCondition = pCondition->getNext();
-	}
-}
-/**
 * Condition::ParseConditionDataChunk - read a condition.
 * Format is the newer CHUNKY format.
-*	See Condition::WriteActionDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -2098,35 +1954,8 @@ AsciiString Parameter::getUiText() const
 }
 
 /**
-* Parameter::WriteParameter - Writes an Parameter.
-* Format is the newer CHUNKY format.
-*	Input: DataChunkInput
-*
-*/
-void Parameter::WriteParameter(DataChunkOutput &chunkWriter)
-{
-
-	/**********Parameter  DATA ***********************/
-	chunkWriter.writeInt(m_paramType);
-	if (m_paramType == KIND_OF_PARAM) {
-		// To get the proper kindof string stored.
-		m_string = KindOfMaskType::getNameFromSingleBit(m_int);
-	}
-	if (m_paramType == COORD3D) {
-		chunkWriter.writeReal(m_coord.x);
-		chunkWriter.writeReal(m_coord.y);
-		chunkWriter.writeReal(m_coord.z);
-	} else {
-		chunkWriter.writeInt(m_int);
-		chunkWriter.writeReal(m_real);
-		chunkWriter.writeAsciiString(m_string);
-	}
-}
-
-/**
 * Parameter::ReadParameter - read a parameter.
 * Format is the newer CHUNKY format.
-*	See Parameter::WriteParameter for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -2400,38 +2229,8 @@ AsciiString ScriptAction::getUiText()
 }
 
 /**
-* ScriptAction::WriteActionDataChunk - Writes an Action chunk.
-* Format is the newer CHUNKY format.
-*	Input: DataChunkInput
-*
-*/
-void ScriptAction::WriteActionDataChunk(DataChunkOutput &chunkWriter, ScriptAction	*pScriptAction)
-{
-	/**********ACTION  DATA ***********************/
-	while (pScriptAction) {
-		chunkWriter.openDataChunk("ScriptAction", K_SCRIPT_ACTION_VERSION_2);
-			chunkWriter.writeInt(pScriptAction->m_actionType);
-			const ActionTemplate* at = TheScriptEngine->getActionTemplate(pScriptAction->m_actionType);
-			if (at) {
-				chunkWriter.writeNameKey(at->m_internalNameKey);
-			}	else {
-				DEBUG_CRASH(("Invalid action."));
-				chunkWriter.writeNameKey(NAMEKEY("Bogus"));
-			}
-			chunkWriter.writeInt(pScriptAction->m_numParms);
-			Int i;
-			for (i=0; i<pScriptAction->m_numParms; i++) {
-				pScriptAction->m_parms[i]->WriteParameter(chunkWriter);
-			}
-		chunkWriter.closeDataChunk();
-		pScriptAction = pScriptAction->getNext();
-	}
-}
-
-/**
 * ScriptAction::ParseAction - read an action chunk in a script list.
 * Format is the newer CHUNKY format.
-*	See ScriptAction::WriteActionDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -2609,7 +2408,6 @@ ScriptAction *ScriptAction::ParseAction(DataChunkInput &file, DataChunkInfo *inf
 /**
 * ScriptAction::ParseActionDataChunk - read an action chunk in a script list.
 * Format is the newer CHUNKY format.
-*	See ScriptAction::WriteActionDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */
@@ -2639,38 +2437,8 @@ Bool ScriptAction::ParseActionDataChunk(DataChunkInput &file, DataChunkInfo *inf
 
 
 /**
-* ScriptAction::WriteActionFalseDataChunk - Writes a false Action chunk.
-* Format is the newer CHUNKY format.
-*	Input: DataChunkInput
-*
-*/
-void ScriptAction::WriteActionFalseDataChunk(DataChunkOutput &chunkWriter, ScriptAction	*pScriptAction)
-{
-	/**********ACTION  DATA ***********************/
-	while (pScriptAction) {
-		chunkWriter.openDataChunk("ScriptActionFalse", K_SCRIPT_ACTION_VERSION_2);
-			chunkWriter.writeInt(pScriptAction->m_actionType);
-			const ActionTemplate* at = TheScriptEngine->getActionTemplate(pScriptAction->m_actionType);
-			if (at) {
-				chunkWriter.writeNameKey(at->m_internalNameKey);
-			}	else {
-				DEBUG_CRASH(("Invalid action."));
-				chunkWriter.writeNameKey(NAMEKEY("Bogus"));
-			}
-			chunkWriter.writeInt(pScriptAction->m_numParms);
-			Int i;
-			for (i=0; i<pScriptAction->m_numParms; i++) {
-				pScriptAction->m_parms[i]->WriteParameter(chunkWriter);
-			}
-		chunkWriter.closeDataChunk();
-		pScriptAction = pScriptAction->getNext();
-	}
-}
-
-/**
 * ScriptAction::ParseActionFalseDataChunk - read a false action chunk in a script list.
 * Format is the newer CHUNKY format.
-*	See ScriptAction::WriteActionDataChunk for the writer.
 *	Input: DataChunkInput
 *
 */

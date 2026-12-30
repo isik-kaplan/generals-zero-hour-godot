@@ -38,7 +38,6 @@
 
 class DataChunkInput;
 struct DataChunkInfo;
-class DataChunkOutput;
 class BuildListInfo;
 class RenderObjClass;
 class ScriptList;
@@ -144,8 +143,6 @@ public:
 
 	/// Reads sides (including build list info && player dicts.)
 	static Bool ParseSidesDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
-	/// Writes sides (including build list info.)
-	static void WriteSidesDataChunk(DataChunkOutput &chunkWriter);
 
 	Int getNumSides() { return m_numSides; }
 	void emptySides();

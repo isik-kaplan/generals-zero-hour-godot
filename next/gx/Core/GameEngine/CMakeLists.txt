@@ -614,9 +614,6 @@ set(GAMEENGINE_SRC
     Source/Common/System/SubsystemInterface.cpp
 #    Source/Common/System/Upgrade.cpp
     Source/Common/System/Xfer.cpp
-    Source/Common/System/XferCRC.cpp
-    Source/Common/System/XferLoad.cpp
-    Source/Common/System/XferSave.cpp
     Source/Common/TerrainTypes.cpp
 #    Source/Common/Thing/DrawModule.cpp
 #    Source/Common/Thing/Module.cpp

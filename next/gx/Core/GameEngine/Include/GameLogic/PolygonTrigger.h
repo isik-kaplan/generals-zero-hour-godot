@@ -38,7 +38,6 @@
 #include "Common/STLTypedefs.h"
 
 class DataChunkInput;
-class DataChunkOutput;
 struct DataChunkInfo;
 class PolygonTrigger;
 class Xfer;
@@ -105,8 +104,6 @@ public:
 	static PolygonTrigger *getFirstPolygonTrigger() {return ThePolygonTriggerListPtr;}
 	static PolygonTrigger *getPolygonTriggerByID(Int triggerID);
 	static Bool ParsePolygonTriggersDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
-	/// Writes Triggers Info
-	static void WritePolygonTriggersDataChunk(DataChunkOutput &chunkWriter);
 	static void deleteTriggers();
 
 public:

@@ -28,6 +28,9 @@
 
 #pragma once
 
+#include <memory>
+#include "Common/AsciiString.h"
+
 #define K_HEIGHT_MAP_VERSION_1	1	// Height map cell = 5.0
 #define K_HEIGHT_MAP_VERSION_2	2	// Height map cell = 10.0
 #define K_HEIGHT_MAP_VERSION_3	3	// Added m_borderSize
@@ -60,12 +63,6 @@
 #define MAX_MAP_DIMENSION 8192 // The shroud texture spans the map and shoreline tiles pack each coordinate into 16 bits
 #define MAX_MAP_AREA (4096*4096) // Terrain, pathfinding and partition arrays allocate per cell in a 32 bit process
 
-/** Virtual helper class, so that we can write map data using FILE* or CFile. */
-class OutputStream {
-public:
-	virtual Int write(const void *pData, Int numBytes) = 0;
-};
-
 /** Virtual helper class, so that we can read in tile and map data from a
 variety of sources, such as FILE* or CFile. */
 class InputStream {
@@ -73,52 +70,22 @@ public:
 	virtual Int read(void *pData, Int numBytes) = 0;
 };
 
-/** Virtual helper class, so that we can read in tile and map data from a
-variety of sources, such as FILE* or CFile. */
-class ChunkInputStream : public InputStream{
-public:
-	virtual Int read(void *pData, Int numBytes) override = 0;
-	virtual UnsignedInt tell() = 0;
-	virtual Bool absoluteSeek(UnsignedInt pos) = 0;
-	virtual Bool eof() = 0;
-};
-
-/** An instance of InputStream that uses a FILE* to read data. */
-class CachedFileInputStream : public ChunkInputStream
+/// A file in memory, unpacked if it was packed.
+class ChunkInputStream
 {
-protected:
-	int m_size;
-	char* m_buffer;
-	int m_pos;
 public:
-	CachedFileInputStream();
-	~CachedFileInputStream();
-	Bool open(AsciiString path);	///< Returns true if open succeeded.
-	void close();  ///< Explict close.  Destructor closes if file is left open.
-	virtual Int read(void *pData, Int numBytes) override;
-	virtual UnsignedInt tell() override;
-	virtual Bool absoluteSeek(UnsignedInt pos) override;
-	virtual Bool eof() override;
-};
+	Bool open(AsciiString path); ///< false when there is no such file, or an empty one
+	void close() { m_data.reset(); m_size = m_pos = 0; }
+	Int read(void *to, Int bytes); ///< how many there were
+	UnsignedInt tell() const { return m_pos; }
+	void absoluteSeek(UnsignedInt pos) { m_pos = pos < (UnsignedInt)m_size ? (Int)pos : m_size; } ///< not further than the end
+	Bool eof() const { return m_pos == m_size; }
 
-/** An instance of InputStream that uses a FILE* to read data. */
-/* Always using Cached version, as that lets us do compression, etc easily
-class FileInputStream : public ChunkInputStream
-{
-protected:
-	File *m_file;
-public:
-	FileInputStream();
-	~FileInputStream();
-	Bool open(AsciiString path);	///< Returns true if open succeeded.
-	void close();  ///< Explict close.  Destructor closes if file is left open.
-	virtual Int read(void *pData, Int numBytes);
-	virtual UnsignedInt tell();
-	virtual Bool absoluteSeek(UnsignedInt pos);
-	virtual Bool eof();
-	void rewind();
+private:
+	std::unique_ptr<char[]> m_data;
+	Int m_size = 0, m_pos = 0;
 };
-*/
+typedef ChunkInputStream CachedFileInputStream;
 
 /*
 	rev K_HEIGHT_MAP_VERSION_4

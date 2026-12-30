@@ -40,8 +40,6 @@ set(WWLIB_SRC
 )
 
 list(APPEND WWLIB_SRC
-    registryini.cpp
-    registryini.h
 )
 
 add_library(core_wwlib STATIC)

@@ -74,7 +74,6 @@ class OrCondition;
 class Condition;
 class DataChunkInput;
 struct DataChunkInfo;
-class DataChunkOutput;
 
 #define NO_MORE_COMPLEX_SKIRMISH_SCRIPTS
 #ifndef NO_MORE_COMPLEX_SKIRMISH_SCRIPTS
@@ -145,7 +144,6 @@ public:
 	void addScript(Script *pScr, Int ndx);
 	void deleteScript(Script *pScr);
 
-	static void WriteGroupDataChunk(DataChunkOutput &chunkWriter, ScriptGroup *pGroup);
 	static Bool ParseGroupDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 };
 
@@ -177,7 +175,6 @@ public:
 
 	Condition *removeCondition(Condition *pCond);
 	void deleteCondition(Condition *pCond);
-	static void WriteOrConditionDataChunk(DataChunkOutput &chunkWriter, OrCondition *pCondition);
 	static Bool ParseOrConditionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 
 	// Utility for moving scripts upwards
@@ -583,9 +580,7 @@ public:
 	Int getNumParameters() {return m_numParms;}
 	Int getUiStrings(AsciiString strings[MAX_PARMS]);
 
-	static void WriteActionDataChunk(DataChunkOutput &chunkWriter, ScriptAction *pAct);
 	static Bool ParseActionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
-	static void WriteActionFalseDataChunk(DataChunkOutput &chunkWriter, ScriptAction *pAct);
 	static Bool ParseActionFalseDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 
 protected:
@@ -681,7 +676,6 @@ public:
 	void deleteAction(ScriptAction *pAct);
 	void deleteFalseAction(ScriptAction *pAct);
 
-	static void WriteScriptDataChunk(DataChunkOutput &chunkWriter, Script *pScript);
 	static Script *ParseScript(DataChunkInput &file, unsigned short version);
 	static Bool ParseScriptFromListDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 	static Bool ParseScriptFromGroupDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
@@ -826,7 +820,6 @@ public:
 	const AsciiString& getString() const {return m_string;}
 	AsciiString getUiText() const;
 
-	void WriteParameter(DataChunkOutput &chunkWriter);
 	static Parameter *ReadParameter(DataChunkInput &file);
 
 };
@@ -1013,7 +1006,6 @@ public:
 	Int getCustomFrame() const {return m_customFrame;}
 	void setCustomFrame(Int val) { m_customFrame = val;}
 
-	static void WriteConditionDataChunk(DataChunkOutput &chunkWriter, Condition *pCond);
 	static Bool ParseConditionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 
 };
@@ -1104,7 +1096,6 @@ public:
 public:
 	ScriptGroup *getScriptGroup() {return m_firstGroup;};
 	Script *getScript() {return m_firstScript;};
-	void WriteScriptListDataChunk(DataChunkOutput &chunkWriter);
 	static Bool ParseScriptListDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 
 	void addGroup(ScriptGroup *pGrp, Int ndx);
@@ -1119,8 +1110,6 @@ public:
 			const AsciiString& playerTemplateName, const AsciiString& newPlayerName ) const;
 	/// Reads a set of scripts into m_readScripts.  Use getReadScripts to access.
 	static Bool ParseScriptsDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
-	/// Writes sides (including build list info.)
-	static void WriteScriptsDataChunk(DataChunkOutput &chunkWriter, ScriptList *scriptLists[], Int numLists);
 
 	/// Returns array of script list pointers.  This can only be called once after scripts
 	/// are read, and the caller is responsible for deleting the scripts.

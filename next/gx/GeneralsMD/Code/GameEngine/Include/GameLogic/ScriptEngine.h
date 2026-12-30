@@ -39,7 +39,6 @@
 
 class DataChunkInput;
 struct DataChunkInfo;
-class DataChunkOutput;
 class Team;
 class Object;
 class ThingTemplate;

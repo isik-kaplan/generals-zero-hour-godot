@@ -1,70 +1,19 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: XferCRC.h ////////////////////////////////////////////////////////////////////////////////
-// Author: Colin Day, February 2002
-// Desc:   Xfer hard disk read implementation
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-
-// USER INCLUDES //////////////////////////////////////////////////////////////////////////////////
 #include "Common/Xfer.h"
 
-// FORWARD REFERENCES /////////////////////////////////////////////////////////////////////////////
-class Snapshot;
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-class XferCRC : public Xfer
+class XferCRC : public Xfer ///< adds up the checksum that players compare
 {
-
 public:
-
-	XferCRC();
-	virtual ~XferCRC() override;
-
-	// Xfer methods
-	virtual void open( AsciiString identifier ) override;		///< start a CRC session with this xfer instance
-	virtual void close() override;											///< stop CRC session
-	virtual Int beginBlock() override;									///< start block event
-	virtual void endBlock() override;									///< end block event
-	virtual void skip( Int dataSize ) override;							///< skip xfer event
-
-	virtual void xferSnapshot( Snapshot *snapshot ) override;		///< entry point for xfering a snapshot
-	// GeneralsX @bugfix khiziresmars 20/12/2026 CRC every NaN with one bit pattern so platforms that agree a value is NaN also agree on its CRC.
-	virtual void xferReal( Real *realData ) override;
-
-	// Xfer CRC methods
-	virtual UnsignedInt getCRC();										///< get computed CRC, in network byte order for retail compatible CRC
+	XferCRC() { m_xferMode = XFER_CRC; }
+	void open(AsciiString identifier) override { Xfer::open(identifier); m_crc = 0; }
+	void close() override {}
+	void xferSnapshot(Snapshot *snapshot) override;
+	void xferReal(Real *v) override; ///< all kinds of NaN count as one, so different computers agree
+	UnsignedInt getCRC() const { return m_crc; }
 
 protected:
+	void xferImplementation(void *data, Int dataSize) override;
 
-	virtual void xferImplementation( void *data, Int dataSize ) override;
-
-	inline void addCRC( UnsignedInt val );								///< CRC a 4-byte block
-
-	UnsignedInt m_crc;
-
+	UnsignedInt m_crc = 0;
 };
