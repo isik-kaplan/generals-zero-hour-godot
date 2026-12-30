@@ -659,7 +659,6 @@ set(GAMEENGINE_SRC
     Source/GameClient/GUI/GUICallbacks/Menus/KeyboardOptionsMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/LanGameOptionsMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/LanLobbyMenu.cpp
-    Source/GameClient/GUI/GUICallbacks/Menus/MainMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/NetworkDirectConnect.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/OptionsMenu.cpp
     Source/GameClient/GUI/GUICallbacks/Menus/PopupPlayerInfo.cpp
@@ -842,6 +841,7 @@ set(GAMEENGINE_SRC
     Source/GameLogic/Object/ObjectCreationList.cpp
     Source/GameLogic/Object/ObjectTypes.cpp
     Source/GameLogic/Object/PartitionManager.cpp
+    ${CMAKE_SOURCE_DIR}/Coldwake/menus/MainMenu.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/menus/MapSelect.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/menus/menus.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/near/near.cpp
