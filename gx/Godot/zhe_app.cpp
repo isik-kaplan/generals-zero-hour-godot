@@ -156,6 +156,13 @@ void showBar(const std::string &text, int side)
 	TheShell->top()->hide(general != nullptr);
 }
 
+bool inMainMenu()
+{
+	if (!TheShell || TheNetwork || TheGameLogic->isLoadingMap() || (TheGameLogic->isInGame() && !TheGameLogic->isInShellGame())) return false;
+	WindowLayout *top = TheShell->top();
+	return top && !top->isHidden() && top->getFilename().endsWithNoCase("MainMenu.wnd");
+}
+
 void takeInput()
 {
 	std::string text; int side = -1; bool changed;
@@ -178,6 +185,10 @@ void takeInput()
 				break;
 			case ZHE_SPEED: s_fps = std::max(s_wantedFps, in.code); TheFramePacer->setLogicTimeScaleFps(in.code); TheFramePacer->enableLogicTimeScale(TRUE); break;
 			case ZHE_QUIT: TheGameEngine->setQuitting(TRUE); break;
+			case ZHE_LOBBY:
+				if (GameWindow *button = inMainMenu() ? TheWindowManager->winGetWindowFromId(nullptr, NAMEKEY("MainMenu.wnd:ButtonOnline")) : nullptr)
+					TheWindowManager->winSendSystemMsg(TheWindowManager->winGetWindowFromId(nullptr, NAMEKEY("MainMenu.wnd:MainMenuParent")), GBM_SELECTED, (WindowMsgData)button, button->winGetWindowId());
+				break;
 		}
 	}
 }
@@ -354,6 +365,7 @@ void frameDrawn()
 	}
 	s_frame.phase = TheFramePacer->getLogicFramePhase();
 	s_frame.typing = textField() != nullptr;
+	s_frame.menu = inMainMenu();
 	s_frame.barPage = TheHostApp.barPage; TheHostApp.barPage = false;
 	s_frame.sunShadows = TheGlobalData->m_useShadowVolumes;
 	s_frame.brightness = std::clamp(TheGlobalData->m_displayGamma, 0.6f, 6.0f);

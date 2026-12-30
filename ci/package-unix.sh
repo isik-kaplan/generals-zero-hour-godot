@@ -25,7 +25,11 @@ if [ "$(uname)" = Darwin ]; then
   find "$D" -type f \( -name '*.dylib' -o -name 'libzhe_godot*' \) -exec codesign --force -s - {} \;
   codesign --force --deep -s - $A; codesign --verify --deep $A
   if otool -L "$D"/* 2>/dev/null | grep -E '/opt/homebrew|/usr/local|/Users/'; then echo "a library still points outside the app"; exit 1; fi
-  ditto -c -k --keepParent $A dist/Coldwake-macos.zip
+  ditto -c -k --keepParent $A dist/Coldwake-macos.zip # updates use this one
+  # The disk image for people: the app beside a link to the Applications folder.
+  mkdir -p dist/image; ditto $A dist/image/Coldwake.app; ln -s /Applications dist/image/Applications
+  for i in 1 2 3; do hdiutil create -volname Coldwake -srcfolder dist/image -format UDZO -ov dist/Coldwake-macos.dmg && break; [ $i != 3 ] || exit 1; sleep 10; done # sometimes "busy" on GitHub's computers
+  rm -r dist/image
 else
   O=dist/Coldwake; mkdir -p $O; cp gx/build/linux64-deploy/Godot/libzhe_godot.so godot/bin/
   # Godot crashes the first time it runs on a computer, after it has made its settings; the second time it works.
@@ -35,6 +39,8 @@ else
   ldd $O/libzhe_godot.so; for s in $(ldd $O/libzhe_godot.so | awk '/=> .*gx\/build/ {print $3}'); do cp -L "$s" $O/; done
   for f in $O/*.so*; do strip --strip-unneeded "$f"; patchelf --set-rpath '$ORIGIN' "$f"; done
   if ldd $O/libzhe_godot.so | grep 'not found'; then exit 1; fi
-  cp gx/LICENSE.md godot/NOTICE.txt godot/Coldwake.bar $O/; tar -C dist -czf dist/Coldwake-linux.tar.gz Coldwake
+  cp gx/LICENSE.md godot/NOTICE.txt godot/Coldwake.bar $O/; cp ci/linux-install.sh $O/install.sh
+  (cd $O; { ls; echo files.txt; } > ../files.txt; mv ../files.txt .) # updates replace the folder only when nothing else is in it (godot/updater.gd)
+  tar -C dist -czf dist/Coldwake-linux.tar.gz Coldwake
 fi
 du -sh dist/*

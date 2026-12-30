@@ -16,7 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: The tag is the version that the game shows
-        run: grep -q "define COLDWAKE_VERSION \"${GITHUB_REF_NAME#v}\"" gx/Core/GameEngine/Source/Common/version.cpp
+        run: |
+          grep -q "define COLDWAKE_VERSION \"${GITHUB_REF_NAME#v}\"" gx/Core/GameEngine/Source/Common/version.cpp
+          grep -q "^config/version=\"${GITHUB_REF_NAME#v}\"" godot/project.godot
       - name: Publish
         run: |
           run=$(gh run list --workflow build.yml --branch master --commit "$GITHUB_SHA" --limit 1 --json databaseId,status -q '.[]|select(.status=="completed").databaseId')
@@ -24,5 +26,5 @@ jobs:
           # Mac and Linux may be missing; without Windows or with failed network tests nothing is published.
           for job in network windows; do gh run view "$run" --json jobs -q '.jobs[]|select(.conclusion=="success").name' | grep -qx $job || { echo "$job failed"; exit 1; }; done
           mkdir out; gh run download "$run" --dir out
-          notes="Needs your own installation of Zero Hour. Unzip anywhere outside the game's folder and start Coldwake. Everybody in a match needs the same version."
+          notes="Needs your own installation of Zero Hour. Windows: Coldwake-setup.exe installs it, the zip runs from any folder of its own outside the game's. Mac: open the dmg and drag Coldwake to Applications. Linux: unpack, then ./install.sh, or start it where it is. Everybody in a match needs the same version."
           gh release create "$GITHUB_REF_NAME" $(find out -type f -name 'Coldwake-*.*') --latest --title "Coldwake ${GITHUB_REF_NAME#v}" --notes "$notes" --generate-notes

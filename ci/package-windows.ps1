@@ -1,4 +1,4 @@
-# Puts the library beside the Godot project and exports the game to dist\Coldwake. usage: package-windows.ps1 -Godot <path of godot.exe>
+# Puts the library beside the Godot project, exports the game to dist\Coldwake, and packs it as a zip and as an installer. usage: package-windows.ps1 -Godot <path of godot.exe>
 param([string]$Godot)
 $ErrorActionPreference='Stop'; $root=(Get-Location).Path; $bin="$root\godot\bin"; $out="$root\dist\Coldwake"
 New-Item -ItemType Directory -Force $bin,$out | Out-Null
@@ -18,5 +18,13 @@ Run '--headless','--path',"`"$root\godot`"",'--export-release','Windows',"`"$out
 if(!(Test-Path "$out\Coldwake.exe")){ throw 'nothing was exported' }
 Copy-Item "$bin\*.dll" $out -Force
 Copy-Item "$root\gx\LICENSE.md","$root\godot\NOTICE.txt","$root\godot\Coldwake.bar" $out
-Compress-Archive -Path $out -DestinationPath "$root\dist\Coldwake-windows.zip" -Force
+(@((Get-ChildItem $out).Name)+'files.txt') | Set-Content "$out\files.txt" # updates replace the folder only when nothing else is in it (godot/updater.gd)
+& "$env:windir\System32\tar.exe" -a -cf "$root\dist\Coldwake-windows.zip" -C "$root\dist" Coldwake; if($LASTEXITCODE){ throw 'no zip' } # not Compress-Archive: some versions write names with \, which the updater refuses
+# The installer, with Inno Setup in a fixed version.
+$inno="$root\tools\innosetup.exe"; New-Item -ItemType Directory -Force "$root\tools" | Out-Null
+Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe -OutFile $inno
+if((Get-FileHash $inno).Hash -ne 'A549929319F9120716677C685535CA4671E4B937B5FDC87E2585F32D8EB30E8C'){ throw 'Inno Setup is not the file we know' }
+Start-Process $inno -Wait -ArgumentList '/VERYSILENT','/CURRENTUSER','/PORTABLE=1','/NORESTART',"/DIR=`"$root\tools\inno`""
+$version=[regex]::Match((Get-Content "$root\godot\project.godot" -Raw),'config/version="([0-9.]+)"').Groups[1].Value
+& "$root\tools\inno\ISCC.exe" /Qp "/DVersion=$version" "/DFiles=$out" "/O$root\dist" "$root\ci\windows.iss"; if($LASTEXITCODE){ throw 'no installer' }
 Get-ChildItem $out | ForEach-Object { "$($_.Name) $([int]($_.Length/1KB)) KB" }

@@ -22,7 +22,7 @@ bool zheGoOnline(bool online); // the public server for everybody, or back to th
 bool zheStartAgreedMatch(const std::string &map, int seat, int people, int computers, int seed, int loss);
 
 // Input may be given from any thread. Positions are in the pixels of the size above.
-enum ZheInputKind { ZHE_MOUSE_MOVE, ZHE_MOUSE_BUTTON, ZHE_MOUSE_WHEEL, ZHE_KEY, ZHE_TEXT, ZHE_FOCUS, ZHE_QUIT, ZHE_SPEED }; // speed: steps per second, for testing
+enum ZheInputKind { ZHE_MOUSE_MOVE, ZHE_MOUSE_BUTTON, ZHE_MOUSE_WHEEL, ZHE_KEY, ZHE_TEXT, ZHE_FOCUS, ZHE_QUIT, ZHE_SPEED, ZHE_LOBBY }; // speed: steps per second, for testing; lobby: in the main menu, as a click on ONLINE
 // Button: 1 left, 2 right, 3 middle. Key: scan code of a PC keyboard, extended keys plus 128. Text: a character. Wheel: notches, up is positive.
 struct ZheInput { int kind; int x = 0, y = 0, code = 0; bool down = false, twice = false; };
 void zheInput(const ZheInput &input);
@@ -56,6 +56,7 @@ struct ZheAppFrame
 	bool sunShadows = true;         // the shadows of things in the sun, a choice in the options
 	bool typing = false;            // a text field wants characters
 	bool barPage = false;           // the player wants to change the control bar
+	bool menu = false;              // the main menu is open, and no match runs
 };
 // Runs until the player quits. onFrame is called on this thread after every drawn frame.
 bool zheRunApp(const ZheAppOptions &options, const std::function<void(ZheAppFrame &)> &onFrame, std::string &error);

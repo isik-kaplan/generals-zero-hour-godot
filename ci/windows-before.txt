@@ -1,0 +1,5 @@
+Coldwake needs your own installation of Command & Conquer: Generals - Zero Hour. It only reads it and changes nothing there. If it does not find the game at the first start, it asks for the folder.
+
+Everybody in an online match needs the same version of Coldwake.
+
+Coldwake is not made or supported by Electronic Arts.

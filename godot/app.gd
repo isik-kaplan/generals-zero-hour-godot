@@ -37,6 +37,9 @@ var taken := 0
 var maps := 0
 var user_folder := ""
 var leaving := false
+var box := preload("res://box.gd").new()
+var link := preload("res://link.gd").new()
+var updater := preload("res://updater.gd").new()
 var shaders := {} # by their text
 var warm: RefCounted = preload("res://warm.gd").new()
 var ready_to_show := false
@@ -51,6 +54,13 @@ var bar_page: CanvasLayer # while the player changes the control bar
 var last := {} # numbers of the newest picture, for the tests
 
 func _ready() -> void:
+	link.app = self
+	updater.app = self
+	updater.box = box
+	if link.handed_over(): # this start only brought a link
+		set_process(false)
+		get_tree().quit()
+		return
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		options[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -81,6 +91,8 @@ func _ready() -> void:
 	print("APP window after %d ms" % opened)
 	await warm.run(self)
 	ready_to_show = true
+	for part: Node in [box, link, updater]:
+		add_child(part)
 
 # Our control bar: next to the program, inside the Mac's app, or in the project.
 func own_bar() -> String:
@@ -284,6 +296,7 @@ func _process(_delta: float) -> void:
 			snow.fall(f.snow_time, camera.position)
 		camera.set_frustum((v.w - v.z) * near, Vector2(v.x + v.y, v.z + v.w) * near / 2, near, 12000)
 	typing = f.typing
+	box.in_menu = f.menu
 	bright.visible = absf(f.brightness - 1.0) > 0.001
 	bright.material.set_shader_parameter("power", 1.0 / f.brightness)
 	if sun.shadow_enabled != f.sun_shadows:
@@ -841,6 +854,7 @@ func leave(code := 0) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 		while app.still_hosting():
 			await get_tree().create_timer(1.0).timeout
+	updater.replace() # nothing may be loaded from our files after this
 	app.quit()
 	get_tree().quit(code)
 
@@ -851,7 +865,7 @@ func _notification(what: int) -> void:
 		app.input(5, 0, 0, 0, what == NOTIFICATION_APPLICATION_FOCUS_IN, false)
 
 func _input(event: InputEvent) -> void:
-	if bar_page: # the page has the mouse and the keys
+	if bar_page or box.takes(event): # the page has the mouse and the keys
 		return
 	if event is InputEventMouse:
 		var at := Vector2i(event.position / ui_root.scale)

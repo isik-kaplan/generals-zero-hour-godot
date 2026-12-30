@@ -23,7 +23,7 @@ func _ready() -> void:
 				app.app.input(0, at.x, at.y, 0, false, false)
 			"click", "rclick":
 				var button := 1 if name == "click" else 2
-				if app.bar_page: # our own page takes its clicks from Godot, not from the engine
+				if app.bar_page or app.box.over(at): # our own pages take their clicks from Godot, not from the engine
 					for down: bool in [true, false]:
 						var press := InputEventMouseButton.new()
 						press.position = at
