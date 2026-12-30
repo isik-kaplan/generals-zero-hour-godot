@@ -63,6 +63,7 @@
 #include "GameClient/Image.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetPushButton.h"
+#include "GameClient/GadgetStaticText.h"
 #include "GameClient/DisplayString.h"
 #include "GameClient/DisplayStringManager.h"
 #include "GameClient/HotKey.h"
@@ -515,8 +516,11 @@ static GameFont *s_moneyFont = nullptr; // from the window's file, while a small
 
 static GameWindow *moneyWindow() { return TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:MoneyDisplay" ) ); }
 
+static Bool s_watched = FALSE; // the money stands in the strip of drawWatchedPlayer
+
 static void takeBackBarChanges()
 {
+	s_watched = FALSE;
 	if (GameWindow *money = s_moneyFont ? moneyWindow() : nullptr) money->winSetFont( s_moneyFont );
 	s_moneyFont = nullptr;
 	s_changed = FALSE;
@@ -796,6 +800,73 @@ static void placeInClearBar( const char *name, Int x0, Int y0, Int x1, Int y1, C
 	if (win->winGetParent()) win->winGetParent()->winGetScreenPosition( &parX, &parY );
 	win->winSetPosition( x0 * multi.x + originX - parX, y0 * multi.y - parY );
 	win->winSetSize( (x1 - x0) * multi.x, (y1 - y0) * multi.y );
+}
+
+// Who watches a player sees the upper strip of that player's bar at the bottom of the screen: money, stars, rank and name.
+// The panel that opens with a click on the player's flag has its own place for the money, then there is no strip.
+static void drawWatchedPlayer( const ControlBarScheme *watcher, const ControlBarScheme *his, const Player *player, Coord2D multi, ICoord2D offset )
+{
+	GameWindow *money = moneyWindow();
+	const ControlBarSchemeImage *bar = nullptr;
+	if (his)
+		for (const auto &layer : his->m_layer)
+			for (const ControlBarSchemeImage *part : layer) if (isOwnBar( part )) bar = part;
+	if (!money || !money->winGetFont()) return;
+	const Int originX = TheDisplay->getUILayoutOriginX();
+	if (!bar)
+	{
+		if (!s_watched) return;
+		s_watched = FALSE;
+		if (s_moneyFont) money->winSetFont( s_moneyFont );
+		s_moneyFont = nullptr;
+		placeInClearBar( "ControlBar.wnd:MoneyDisplay", watcher->m_moneyUL.x, watcher->m_moneyUL.y, watcher->m_moneyLR.x, watcher->m_moneyLR.y, multi, originX );
+		return;
+	}
+	const Int down = 1080 - 906; // the strip ends at the line 906 of the bar
+	const BarGroup middle = BarGroup::at( 959 );
+	auto X = [&]( Int x ) { return (Int)(middle.x( x ) * multi.x) + offset.x; };
+	auto Y = [&]( Int y ) { return (Int)(middle.y( y + down ) * multi.y) + offset.y; };
+
+	static Image *piece = newInstance( Image );
+	piece->setFilename( bar->m_image->getFilename() );
+	piece->setStatus( bar->m_image->getStatus() );
+	const Region2D *uv = bar->m_image->getUV();
+	const Real u = (uv->hi.x - uv->lo.x) / bar->m_size.x, v = (uv->hi.y - uv->lo.y) / bar->m_size.y;
+	struct Part { Short x0, y0, x1, y1, from; }; // from: left edge in the picture
+	auto show = [&]( const Part &p )
+	{
+		Region2D r;
+		r.lo.x = uv->lo.x + (p.from - bar->m_position.x) * u; r.hi.x = r.lo.x + (p.x1 - p.x0) * u;
+		r.lo.y = uv->lo.y + (p.y0 - bar->m_position.y) * v; r.hi.y = uv->lo.y + (p.y1 - bar->m_position.y) * v;
+		piece->setUV( &r );
+		TheDisplay->drawImage( piece, X( p.x0 ), Y( p.y0 ), X( p.x1 ), Y( p.y1 ), GameMakeColor( 255, 255, 255, 255 * TheHostApp.bar.opacity / 100 ) );
+	};
+	if (TheHostApp.bar.beside == BarSettings::GENERAL)
+		show( { 760, 870, 1158, 906, 760 } );
+	else // the general's name is in the picture: the empty field of the money instead
+		for (const Part &p : { Part{ 760, 870, 1031, 906, 760 }, Part{ 1031, 870, 1127, 881, 1031 }, Part{ 1031, 881, 1127, 901, 794 }, Part{ 1031, 901, 1127, 906, 1031 }, Part{ 1127, 870, 1158, 906, 1127 } }) show( p );
+	const Image *stars = player->getSciencePurchasePoints() > 0 ? his->m_generalButtonHightlited : his->m_generalButtonEnable;
+	if (stars) TheDisplay->drawImage( stars, X( 899 ), Y( 873 ), X( 990 ), Y( 904 ) );
+
+	placeInClearBar( "ControlBar.wnd:MoneyDisplay", middle.x( 792 ), middle.y( 879 + down ), middle.x( 891 ), middle.y( 904 + down ), multi, originX );
+	Int x, y, width, height;
+	money->winGetPosition( &x, &y );
+	money->winGetSize( &width, &height );
+	money->winSetPosition( x - 5, y ); // a text window keeps 10 pixels free
+	money->winSetSize( width + 10, height );
+	static Int shownLength = 0, shownWidth = 0;
+	UnicodeString text = GadgetStaticTextGetText( money ); // with the income it is longer
+	if (text.getLength() < 9) text = L"$ 1000000";
+	if (!s_watched || shownLength != text.getLength() || shownWidth != width)
+	{
+		if (!s_moneyFont) s_moneyFont = money->winGetFont();
+		money->winSetFont( barFont( s_moneyFont->nameString, s_moneyFont->pointSize * TheHostApp.bar.bar / 100, s_moneyFont->bold, text.str(), width ) );
+		shownLength = text.getLength();
+		shownWidth = width;
+		s_watched = TRUE;
+	}
+	if (TheHostApp.bar.beside == BarSettings::PLAYER) drawPlayerName( X( 1031 ), Y( 879 ), X( 1127 ), Y( 904 ) );
+	drawLevel( X( 992 ), Y( 879 ), X( 1026 ), Y( 904 ) );
 }
 
 void ControlBarScheme::init()
@@ -1514,6 +1585,14 @@ void ControlBarSchemeManager::drawBackground( ICoord2D offset )
 
 	if(m_currentScheme)
 		m_currentScheme->drawBackground( m_multiplier, offset );
+	if (!m_currentScheme || !TheControlBar->isObserverControlBarOn()) return;
+	const Player *player = TheControlBar->getObserverLookAtPlayer();
+	GameWindow *panel = TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ObserverPlayerInfoWindow" ) );
+	const ControlBarScheme *his = nullptr;
+	if (player && (!panel || panel->winIsHidden()))
+		for (const ControlBarScheme *scheme : m_schemeList)
+			if (scheme && scheme->m_side.compareNoCase( player->getSide() ) == 0 && (!his || his->m_ScreenCreationRes.x < scheme->m_ScreenCreationRes.x)) his = scheme;
+	drawWatchedPlayer( m_currentScheme, his, player, m_multiplier, offset );
 }
 
 //-----------------------------------------------------------------------------
