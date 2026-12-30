@@ -896,9 +896,9 @@ void copyReplay()
 	else
 	{
 		if (TheHostApp.replayCopied) TheHostApp.replayCopied(filename.str(), newFilename.str());
-		UnicodeString where;
-		where.translate(newFilename);
-		MessageBoxOk(TheGameText->fetch("GUI:CopyReplay"), where, nullptr);
+		UnicodeString name;
+		name.translate(getFileName(newFilename.str())); // the whole path would be cut off, lines only break at spaces
+		MessageBoxOk(TheGameText->fetch("GUI:CopyReplay"), TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:ReplayCopied", L"The copy is on your desktop: %ls", name.str()), nullptr);
 	}
 
 }
