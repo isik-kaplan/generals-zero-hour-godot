@@ -41,6 +41,7 @@
 #include "Common/FramePacer.h"
 #include "Common/GameEngine.h"
 #include "Common/GameState.h"
+#include "Common/ReplaceFile.h"
 #include "Common/SimulationFileProfile.h"
 #include "Common/OptionPreferences.h"
 #include "Common/SkirmishPreferences.h"
@@ -655,13 +656,8 @@ SaveResult GameState::saveGame( AsciiString filename, UnicodeString desc,
 
 	}
 
-	std::error_code problem;
-	std::filesystem::rename( unfinished.str(), filepath.str(), problem );
-	if( problem )
-	{
-		remove( unfinished.str() );
+	if( !replaceFile( unfinished.str(), filepath.str() ) )
 		return SaveResult( SC_UNABLE_TO_OPEN_FILE, filename );
-	}
 
 	return SaveResult( SC_OK, filename );
 

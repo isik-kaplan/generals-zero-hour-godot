@@ -38,6 +38,7 @@
 //-----------------------------------------------------------------------------
 #include "Common/GameSpyMiscPreferences.h"
 #include "Common/UserPreferences.h"
+#include "Common/ReplaceFile.h"
 #include "Common/FileSystem.h"
 #include "Common/LadderPreferences.h"
 #include "Common/Player.h"
@@ -219,16 +220,11 @@ Bool UserPreferences::write()
 	if (fclose(fp) != 0)
 		ok = false;
 
-	std::error_code renameError;
 	if (ok)
-		std::filesystem::rename(std::filesystem::path(tempFilename.str()), filePath, renameError);
-	if (!ok || renameError)
-	{
-		std::error_code removeError;
-		std::filesystem::remove(std::filesystem::path(tempFilename.str()), removeError);
-		return false;
-	}
-	return true;
+		return replaceFile(tempFilename.str(), m_filename.str());
+	std::error_code removeError;
+	std::filesystem::remove(std::filesystem::path(tempFilename.str()), removeError);
+	return false;
 #else
 	FILE *fp = fopen(m_filename.str(), "w");
 	if (fp)

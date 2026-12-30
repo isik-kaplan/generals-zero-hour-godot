@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "zhe_replay.h"
+#include "../Core/GameEngine/Include/Common/ReplaceFile.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -101,10 +102,9 @@ bool zheWriteFile(const std::string &name, const ZheBytes &data)
 	if (!f) return false;
 	bool good = fwrite(data.data(), 1, data.size(), f) == data.size();
 	good = fclose(f) == 0 && good;
-	std::error_code e;
-	if (good) std::filesystem::rename(other, name, e); // replaces the old file
-	if (!good || e) { std::filesystem::remove(other, e); return false; }
-	return true;
+	if (good) return replaceFile(other, name);
+	remove(other.c_str());
+	return false;
 }
 
 bool zheIsReplay2(const uint8_t *data, size_t size) { return size >= 8 && !memcmp(data, MAGIC, 8); }

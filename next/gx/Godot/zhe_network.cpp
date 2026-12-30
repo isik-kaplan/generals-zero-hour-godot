@@ -17,6 +17,7 @@
 #include "Common/GameEngine.h"
 #include "Common/GameAudio.h"
 #include "Common/GameState.h"
+#include "Common/ReplaceFile.h"
 #include "Common/HostApp.h"
 #include "Common/LocalFileSystem.h"
 #include "Common/MapObject.h"
@@ -140,11 +141,7 @@ struct Seat
 		fprintf(f, "\n%s\n", options.str());
 		if (!who.people.empty()) fprintf(f, "%s", hexOf(who.key, 16).c_str());
 		for (const auto &p : who.people) fprintf(f, " %s%s", hexOf(p.id, 16).c_str(), p.name.c_str());
-		const bool ok = fclose(f) == 0;
-#ifdef _WIN32
-		if (ok) remove(path().str());
-#endif
-		if (ok) rename(part.str(), path().str());
+		if (fclose(f) == 0) replaceFile(part.str(), path().str());
 	}
 	bool read()
 	{

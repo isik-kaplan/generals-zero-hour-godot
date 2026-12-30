@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PreRTS.h"
 #include "Common/UserPreferences.h"
+#include "Common/ReplaceFile.h"
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -32,16 +33,15 @@ Bool UserPreferences::load(AsciiString fname)
 Bool UserPreferences::write() // beside it first: a crash or a full disk must not leave half a file, which would forget all settings
 {
 	if (m_filename.isEmpty()) return FALSE;
-	const std::filesystem::path path(m_filename.str()), fresh(std::string(m_filename.str()) + ".tmp");
+	const std::filesystem::path path(m_filename.str());
+	const std::string fresh = std::string(m_filename.str()) + ".tmp";
 	std::error_code e;
 	if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path(), e);
 	std::ofstream file(fresh);
 	if (!file) return FALSE;
 	for (const auto &p : *this) file << p.first.str() << " = " << p.second.str() << '\n';
 	file.close();
-	const bool written = !file.fail();
-	if (written) std::filesystem::rename(fresh, path, e);
-	if (written && !e) return TRUE;
+	if (!file.fail()) return replaceFile(fresh, m_filename.str());
 	std::filesystem::remove(fresh, e);
 	return FALSE;
 }
