@@ -41,6 +41,7 @@
 
 float				WW3D::LogicFrameTimeMs = 1000.0f / WWSyncPerSecond; // initialized to something to avoid division by zero on first use
 float				WW3D::FractionalSyncMs = 0.0f;
+int						WW3D::SyncSteps = 0;
 unsigned int	WW3D::SyncTime = 0;
 unsigned int	WW3D::PreviousSyncTime = 0;
 
@@ -54,11 +55,12 @@ void WW3D::Update_Logic_Frame_Time(float milliseconds)
 
 
 // Time synchronization.
-void WW3D::Sync(bool step)
+void WW3D::Sync(int steps)
 {
+	SyncSteps = steps;
 	PreviousSyncTime = SyncTime;
 
-	if (step)
+	if (steps)
 	{
 		unsigned int integralSyncMs = (unsigned int)FractionalSyncMs;
 		FractionalSyncMs -= integralSyncMs;

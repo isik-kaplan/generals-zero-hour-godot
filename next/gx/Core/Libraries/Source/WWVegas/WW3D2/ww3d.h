@@ -62,7 +62,8 @@ public:
 	** By calling the Sync function, the application can move the ww3d library time forward.  This
 	** will control things like animated uv-offset mappers and render object animations.
 	*/
-	static void						Sync(bool step);
+	static void						Sync(int steps); // Coldwake: how many game steps have passed since the last picture
+	static int						Get_Sync_Steps() { return SyncSteps; }
 
 	// Total sync time in milliseconds. Advances in full logic time steps only.
 	static unsigned int		Get_Sync_Time() { return SyncTime; }
@@ -94,6 +95,7 @@ private:
 	// The absolute synchronized frame time (in milliseconds) supplied by the
 	// application at the start of every frame. Note that wraparound cases
 	// etc. need to be considered.
+	static int SyncSteps;
 	static unsigned int SyncTime;
 
 	// The previously set absolute sync time - this is used to get the interval between

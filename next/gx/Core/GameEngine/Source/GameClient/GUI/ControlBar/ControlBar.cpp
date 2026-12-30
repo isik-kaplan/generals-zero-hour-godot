@@ -87,6 +87,7 @@
 #include "GameNetwork/GameInfo.h"
 
 #include <Utility/algorithm_adapter.h>
+#include "WW3D2/ww3d.h"
 
 // PUBLIC /////////////////////////////////////////////////////////////////////////////////////////
 ControlBar *TheControlBar = nullptr;
@@ -2830,7 +2831,7 @@ void ControlBar::triggerRadarAttackGlow()
 	if(!m_radarAttackGlowWindow)
 		return;
 	m_radarAttackGlowOn = TRUE;
-	m_remainingRadarAttackGlowFrames = RADAR_ATTACK_GLOW_FRAMES;
+	m_remainingRadarAttackGlowFrames = logicFramesFromBaseFrames(RADAR_ATTACK_GLOW_FRAMES);
 	if(BitIsSet(m_radarAttackGlowWindow->winGetStatus(),WIN_STATUS_ENABLED) == TRUE)
 		m_radarAttackGlowWindow->winEnable(FALSE);
 }
@@ -2839,7 +2840,8 @@ void ControlBar::updateRadarAttackGlow ()
 {
 	if(!m_radarAttackGlowOn || !m_radarAttackGlowWindow)
 		return;
-	m_remainingRadarAttackGlowFrames--;
+	const Int every = logicFramesFromBaseFrames(RADAR_ATTACK_GLOW_NUM_TIMES), before = (m_remainingRadarAttackGlowFrames - 1) / every;
+	m_remainingRadarAttackGlowFrames -= WW3D::Get_Sync_Steps();
 	if(m_remainingRadarAttackGlowFrames <= 0)
 	{
 		m_radarAttackGlowOn = FALSE;
@@ -2847,7 +2849,7 @@ void ControlBar::updateRadarAttackGlow ()
 		return;
 	}
 
-	if(m_remainingRadarAttackGlowFrames % RADAR_ATTACK_GLOW_NUM_TIMES == 0)
+	if((m_remainingRadarAttackGlowFrames - 1) / every != before)
 	{
 		m_radarAttackGlowWindow->winEnable(!BitIsSet(m_radarAttackGlowWindow->winGetStatus(),WIN_STATUS_ENABLED));
 	}

@@ -308,6 +308,7 @@ void W3DTankDraw::doDrawModule(const Matrix3D* transformMtx)
 		return;
 
 	const Real DEBRIS_THRESHOLD = 0.00001f;
+	const Real perPicture = 1.0f / logicRateFromBaseRate(1.0f); // speeds below are meant for 30 steps a second
 
 	if (getRenderObject()==nullptr) return;
 	if (getRenderObject() != m_prevRenderObj) {
@@ -333,7 +334,7 @@ void W3DTankDraw::doDrawModule(const Matrix3D* transformMtx)
 
 	// kick debris higher the faster we move
 	Coord3D velMult;
-	velMag = (Real)sqrt( velMag );
+	velMag = (Real)sqrt( velMag ) * perPicture;
 
 	velMult.x = 0.5f * velMag + 0.1f;
 	if (velMult.x > 1.0f)
@@ -368,7 +369,7 @@ void W3DTankDraw::doDrawModule(const Matrix3D* transformMtx)
 	{
 		PhysicsTurningType turn=physics->getTurning();
 		Real offset_u;
-		Real treadScrollSpeed=getW3DTankDrawModuleData()->m_treadAnimationRate;
+		Real treadScrollSpeed=WW3D::Get_Sync_Steps()*getW3DTankDrawModuleData()->m_treadAnimationRate;
 		TreadObjectInfo *pTread=m_treads;
 		Real maxSpeed=obj->getAIUpdateInterface()->getCurLocomotorSpeed();
 

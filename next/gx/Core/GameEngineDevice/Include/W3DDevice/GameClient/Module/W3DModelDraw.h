@@ -265,6 +265,7 @@ private:
 		RecoilState			m_state;											///< what state this gun is in
 		Real						m_shift;											///< how far the gun barrel has recoiled
 		Real						m_recoilRate;									///< how fast the gun barrel is recoiling
+		Int							m_waited;											///< Coldwake: game steps since it moved last, which it does 30 times a second; -1: it has just fired
 
 		WeaponRecoilInfo()
 		{
@@ -276,6 +277,15 @@ private:
 			m_state = IDLE;
 			m_shift = 0.0f;
 			m_recoilRate = 0.0f;
+			m_waited = 0;
+		}
+
+		Int moves(Int steps) ///< how often it moves in this picture
+		{
+			if (m_waited < 0) { m_waited = 0; return 1; }
+			const Int each = logicFramesFromBaseFrames(1), all = m_waited + steps;
+			m_waited = all % each;
+			return all / each;
 		}
 	};
 

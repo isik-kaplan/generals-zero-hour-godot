@@ -37,6 +37,7 @@
 #include "W3DDevice/GameClient/W3DTerrainTracks.h"
 #include "models/clip.h"
 #include "models/figure.h"
+#include "WW3D2/ww3d.h"
 #include <unordered_map>
 
 static const UnsignedInt NO_DURATION = 0xffffffff;
@@ -389,9 +390,11 @@ void W3DModelDraw::handleClientRecoil()
 		{
 			const ModelConditionInfo::WeaponBarrelInfo &barrel = barrels[i];
 			WeaponRecoilInfo &now = m_weaponRecoilInfoVec[slot][i];
-			if (barrel.m_muzzleFlashBone && barrel.setMuzzleFlashHidden(m_renderObject, now.m_state != WeaponRecoilInfo::RECOIL_START)) forgetClips(); // the flash is seen in one picture
-			if (!barrel.m_recoilBone) { now.m_state = WeaponRecoilInfo::IDLE; continue; }
-			if (now.m_state == WeaponRecoilInfo::RECOIL_START || now.m_state == WeaponRecoilInfo::RECOIL)
+			const bool fired = now.m_state == WeaponRecoilInfo::RECOIL_START, idle = now.m_state == WeaponRecoilInfo::IDLE;
+			int moves = idle ? 0 : now.moves(WW3D::Get_Sync_Steps());
+			if ((moves || idle) && barrel.m_muzzleFlashBone && barrel.setMuzzleFlashHidden(m_renderObject, !fired)) forgetClips(); // the flash is seen until the barrel is back
+			if (!barrel.m_recoilBone) { if (moves) now.m_state = fired ? WeaponRecoilInfo::RECOIL : WeaponRecoilInfo::IDLE; continue; }
+			for (; moves > 0; --moves) if (now.m_state == WeaponRecoilInfo::RECOIL_START || now.m_state == WeaponRecoilInfo::RECOIL)
 			{
 				now.m_shift += now.m_recoilRate;
 				now.m_recoilRate *= data->m_recoilDamping;
@@ -400,7 +403,7 @@ void W3DModelDraw::handleClientRecoil()
 			}
 			else if (now.m_state == WeaponRecoilInfo::SETTLE)
 			{
-				now.m_shift -= data->m_recoilSettle;
+				now.m_shift -= data->m_recoilSettle.atRate(BaseFps);
 				if (now.m_shift <= 0.0f) { now.m_shift = 0.0f; now.m_state = WeaponRecoilInfo::IDLE; }
 			}
 			if (!m_renderObject) continue;
@@ -686,7 +689,8 @@ Bool W3DModelDraw::handleWeaponFireFX(WeaponSlotType wslot, Int specificBarrelTo
 		for (int slot = 0; slot < WEAPONSLOT_COUNT; ++slot) if (m_weaponRecoilInfoVec[slot].size() < m_curState->m_weaponBarrelInfoVec[slot].size()) m_weaponRecoilInfoVec[slot].resize(m_curState->m_weaponBarrelInfoVec[slot].size());
 		WeaponRecoilInfo &now = m_weaponRecoilInfoVec[wslot][specificBarrelToUse];
 		now.m_state = WeaponRecoilInfo::RECOIL_START;
-		now.m_recoilRate = getW3DModelDrawModuleData()->m_initialRecoil;
+		now.m_recoilRate = getW3DModelDrawModuleData()->m_initialRecoil.atRate(BaseFps);
+		now.m_waited = -1;
 		if (barrel.m_muzzleFlashBone && barrel.setMuzzleFlashHidden(m_renderObject, FALSE)) forgetClips();
 	}
 	return handled;
