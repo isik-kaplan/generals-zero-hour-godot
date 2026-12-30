@@ -80,7 +80,6 @@ void BitFlags<NUMBITS, TAG>::parse(INI* ini, AsciiString* str)
 		{
 			if (foundNormal || foundAddOrSub)
 			{
-				DEBUG_CRASH(("you may not mix normal and +- ops in bitstring lists"));
 				throw INI_INVALID_NAME_LIST;
 			}
 			clear();
@@ -91,7 +90,6 @@ void BitFlags<NUMBITS, TAG>::parse(INI* ini, AsciiString* str)
 		{
 			if (foundNormal)
 			{
-				DEBUG_CRASH(("you may not mix normal and +- ops in bitstring lists"));
 				throw INI_INVALID_NAME_LIST;
 			}
 			Int bitIndex = INI::scanIndexList(token+1, s_bitNameList);	// this throws if the token is not found
@@ -102,7 +100,6 @@ void BitFlags<NUMBITS, TAG>::parse(INI* ini, AsciiString* str)
 		{
 			if (foundNormal)
 			{
-				DEBUG_CRASH(("you may not mix normal and +- ops in bitstring lists"));
 				throw INI_INVALID_NAME_LIST;
 			}
 			Int bitIndex = INI::scanIndexList(token+1, s_bitNameList);	// this throws if the token is not found
@@ -113,7 +110,6 @@ void BitFlags<NUMBITS, TAG>::parse(INI* ini, AsciiString* str)
 		{
 			if (foundAddOrSub)
 			{
-				DEBUG_CRASH(("you may not mix normal and +- ops in bitstring lists"));
 				throw INI_INVALID_NAME_LIST;
 			}
 
@@ -203,7 +199,6 @@ void BitFlags<NUMBITS, TAG>::xfer(Xfer* xfer)
 			Bool valid = setBitByName( string.str() );
 			if (!valid)
 			{
-				DEBUG_CRASH(("invalid bit name %s",string.str()));
 				throw XFER_READ_ERROR;
 			}
 
@@ -220,7 +215,6 @@ void BitFlags<NUMBITS, TAG>::xfer(Xfer* xfer)
 	else
 	{
 
-		DEBUG_CRASH(( "BitFlagsXfer - Unknown xfer mode '%d'", xfer->getXferMode() ));
 		throw XFER_MODE_UNKNOWN;
 
 	}

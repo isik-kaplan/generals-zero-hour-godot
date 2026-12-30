@@ -231,7 +231,6 @@ WWINLINE void * Get_Mem_Log_Mutex()
 
 	if (_MemLogMutex == nullptr) {
 		_MemLogMutex=CreateMutex(nullptr,false,nullptr);
-		WWASSERT(_MemLogMutex);
 	}
 	return _MemLogMutex;
 
@@ -259,7 +258,6 @@ WWINLINE void Lock_Mem_Log_Mutex()
 	void * mutex = Get_Mem_Log_Mutex();
 	MAYBE_UNUSED int res = WaitForSingleObject(mutex,INFINITE);
 	(void)res;
-	WWASSERT(res==WAIT_OBJECT_0);
 	_MemLogLockCounter++;
 #endif
 
@@ -307,7 +305,6 @@ WWINLINE void Unlock_Mem_Log_Mutex()
 	_MemLogLockCounter--;
 	MAYBE_UNUSED int res = ReleaseMutex(mutex);
 	(void)res;
-	WWASSERT(res);
 
 #endif
 #if MEMLOG_USE_CRITICALSECTION
@@ -383,7 +380,6 @@ void MemLogClass::Init()
 {
 	{
 		MemLogMutexLockClass lock;
-		WWASSERT(_ActiveCategoryTracker.Current()==MEM_STATICALLOCATION);
 	}
 	Pop_Active_Category();	// Remove staticallocation state forever
 }

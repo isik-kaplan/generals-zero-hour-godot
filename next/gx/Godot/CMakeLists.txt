@@ -42,6 +42,10 @@ add_executable(match_test match_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe
 zhe_link_engine(match_test)
 add_executable(app_test app_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp zhe_stats.cpp zhe_viewgame.cpp $<TARGET_OBJECTS:zhe_net>)
 zhe_link_engine(app_test)
+# The files without a game. Only on request: cmake --build <folder> --target files_test, then files_test <empty folder>
+add_executable(files_test EXCLUDE_FROM_ALL ${CMAKE_SOURCE_DIR}/Coldwake/files/files_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp zhe_stats.cpp zhe_viewgame.cpp $<TARGET_OBJECTS:zhe_net>)
+zhe_link_engine(files_test)
+target_include_directories(files_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/Coldwake)
 
 # The extension. Only its entry point is exported, so nothing in here can clash with Godot.
 set(GODOTCPP_DIR "${CMAKE_SOURCE_DIR}/../godot-cpp" CACHE PATH "godot-cpp, already built in its build folder")

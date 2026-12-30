@@ -54,16 +54,13 @@ Bool WorkingDirectory::setWorkingDirectory(const char *path)
 {
 	if (path == nullptr || path[0] == '\0')
 	{
-		DEBUG_LOG(("Cannot set an empty working directory"));
 		return FALSE;
 	}
 
 	if (::SetCurrentDirectory(path) == 0)
 	{
 #ifdef _WIN32
-		DEBUG_LOG(("Failed to set working directory to '%s' (error %d)", path, GetLastError()));
 #else
-		DEBUG_LOG(("Failed to set working directory to '%s'", path));
 #endif
 		return FALSE;
 	}
@@ -76,7 +73,6 @@ Bool WorkingDirectory::setStartupWorkingDirectory()
 {
 	if (!saveStartupWorkingDirectory())
 	{
-		DEBUG_LOG(("Startup working directory is unavailable"));
 		return FALSE;
 	}
 	return setWorkingDirectory(s_startupWorkingDirectory);
@@ -91,18 +87,15 @@ Bool WorkingDirectory::setExecutableWorkingDirectory()
 	const DWORD len = GetModuleFileName(nullptr, buffer, ARRAY_SIZE(buffer));
 	if (len == 0)
 	{
-		DEBUG_LOG(("Failed to get executable path for working directory (error %d)", GetLastError()));
 		return FALSE;
 	}
 	if (len >= ARRAY_SIZE(buffer))
 	{
-		DEBUG_LOG(("Executable path exceeds the working directory path buffer"));
 		return FALSE;
 	}
 #else
 	if (!GetModuleFileName(nullptr, buffer, ARRAY_SIZE(buffer)))
 	{
-		DEBUG_LOG(("Failed to get executable path for working directory"));
 		return FALSE;
 	}
 #endif
@@ -110,7 +103,6 @@ Bool WorkingDirectory::setExecutableWorkingDirectory()
 	Char *pEnd = getLastPathSeparator(buffer);
 	if (pEnd == nullptr)
 	{
-		DEBUG_LOG(("Executable path has no directory: '%s'", buffer));
 		return FALSE;
 	}
 	// TheSuperHackers @bugfix For "C:\game.exe", retain "C:\" as the directory.

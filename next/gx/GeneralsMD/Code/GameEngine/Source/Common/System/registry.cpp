@@ -107,7 +107,6 @@ static Bool tryRelativeGeneralsPath(AsciiString& val)
 	if (stat(steamPath, &st) == 0 && S_ISDIR(st.st_mode))
 	{
 		val = steamPath;
-		DEBUG_LOG(("tryRelativeGeneralsPath - found base Generals at %s (Steam standalone)", steamPath));
 		return TRUE;
 	}
 
@@ -116,7 +115,6 @@ static Bool tryRelativeGeneralsPath(AsciiString& val)
 	if (stat(devPath, &st) == 0 && S_ISDIR(st.st_mode))
 	{
 		val = devPath;
-		DEBUG_LOG(("tryRelativeGeneralsPath - found base Generals at %s (dev layout)", devPath));
 		return TRUE;
 	}
 
@@ -157,10 +155,6 @@ static Bool tryAutoDetectLanguage(AsciiString& val)
 		for (int rootIndex = 0; rootIndex < static_cast<int>(ARRAY_SIZE(searchRoots)); ++rootIndex) {
 			if (doesLanguageBigExist(searchRoots[rootIndex], candidates[i].bigFile)) {
 				val = candidates[i].language;
-				DEBUG_LOG(("tryAutoDetectLanguage - detected language '%s' from %s (root=%s)",
-						candidates[i].language,
-						candidates[i].bigFile,
-						searchRoots[rootIndex] != nullptr ? searchRoots[rootIndex] : "<cwd>"));
 				return TRUE;
 			}
 		}
@@ -241,7 +235,6 @@ static Bool getEnvVar(const char *prefix, AsciiString key, AsciiString& val)
 	if (envValue && envValue[0] != '\0')
 	{
 		val = envValue;
-		DEBUG_LOG(("getEnvVar - found %s = %s", envName, envValue));
 		return TRUE;
 	}
 
@@ -393,7 +386,6 @@ Bool GetStringFromGeneralsRegistry(AsciiString path, AsciiString key, AsciiStrin
 	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Generals";
 
 	fullPath.concat(path);
-	DEBUG_LOG(("GetStringFromRegistry - looking in %s for key %s", fullPath.str(), key.str()));
 	if (getStringFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
 	{
 		return TRUE;
@@ -426,7 +418,6 @@ Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString& val)
 	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Command and Conquer Generals Zero Hour";
 
 	fullPath.concat(path);
-	DEBUG_LOG(("GetStringFromRegistry - looking in %s for key %s", fullPath.str(), key.str()));
 	if (getStringFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
 	{
 		return TRUE;
@@ -452,7 +443,6 @@ Bool GetUnsignedIntFromRegistry(AsciiString path, AsciiString key, UnsignedInt& 
 	AsciiString fullPath = "SOFTWARE\\Electronic Arts\\EA Games\\Command and Conquer Generals Zero Hour";
 
 	fullPath.concat(path);
-	DEBUG_LOG(("GetUnsignedIntFromRegistry - looking in %s for key %s", fullPath.str(), key.str()));
 	if (getUnsignedIntFromRegistry(HKEY_CURRENT_USER, fullPath.str(), key.str(), val))
 	{
 		return TRUE;

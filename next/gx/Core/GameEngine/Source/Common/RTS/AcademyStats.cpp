@@ -62,7 +62,6 @@
 
 #include "GameLogic/Module/ContainModule.h"
 
-
 const char *const TheAcademyClassificationTypeNames[] =
 {
 	"ACT_NONE",
@@ -74,7 +73,6 @@ static_assert(ARRAY_SIZE(TheAcademyClassificationTypeNames) == ACT_COUNT + 1, "I
 
 // GeneralsX @feature Codex 22/11/2026 Sample academy statistics once per game second.
 #define FRAMES_BETWEEN_UPDATES LOGICFRAMES_PER_SECOND
-
 
 //------------------------------------------------------------------------------------------------
 AcademyStats::AcademyStats()
@@ -1066,7 +1064,6 @@ Bool AcademyStats::calculateAcademyAdvice( AcademyAdviceInfo *info )
 	//Sanity
 	if( !info )
 	{
-		DEBUG_CRASH( ("AcademyStats::calculateAcademyAdvice() was passed in null AcademyAdviceInfo.") );
 		return FALSE;
 	}
 

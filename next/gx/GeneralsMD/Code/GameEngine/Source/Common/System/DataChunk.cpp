@@ -398,7 +398,6 @@ void DataChunkOutput::writeDict( const Dict& d )
 				writeUnicodeString(d.getNthUnicodeString(i));
 				break;
 			default:
-				DEBUG_CRASH(("impossible"));
 				break;
 		}
 	}
@@ -448,7 +447,6 @@ UnsignedInt DataChunkTableOfContents::getID( const AsciiString& name )
 	if (m)
 		return m->id;
 
-	DEBUG_CRASH(("name not found in DataChunkTableOfContents::getName for name %s",name.str()));
 	return 0;
 }
 
@@ -461,7 +459,6 @@ AsciiString DataChunkTableOfContents::getName( UnsignedInt id )
 		if (m->id == id)
 			return m->name;
 
-	DEBUG_CRASH(("name not found in DataChunkTableOfContents::getName for id %d",id));
 	return AsciiString::TheEmptyString;
 }
 
@@ -640,7 +637,6 @@ Bool DataChunkInput::parse( void *userData )
 		if (m_chunkStack) {
 			// If we are parsing chunks in a chunk, check current length.
 			if (m_chunkStack->dataLeft < CHUNK_HEADER_BYTES) {
-				DEBUG_ASSERTCRASH( m_chunkStack->dataLeft==0, ("Unexpected extra data in chunk."));
 				break;
 			}
 		}
@@ -781,7 +777,6 @@ DataChunkVersionType DataChunkInput::getChunkVersion()
 	if (m_chunkStack == nullptr)
 	{
 		// TODO: Throw exception
-		DEBUG_CRASH(("Bad."));
 		return 0;
 	}
 
@@ -794,7 +789,6 @@ UnsignedInt DataChunkInput::getChunkDataSize()
 	if (m_chunkStack == nullptr)
 	{
 		// TODO: Throw exception
-		DEBUG_CRASH(("Bad."));
 		return 0;
 	}
 
@@ -807,7 +801,6 @@ UnsignedInt DataChunkInput::getChunkDataSizeLeft()
 	if (m_chunkStack == nullptr)
 	{
 		// TODO: Throw exception
-		DEBUG_CRASH(("Bad."));
 		return 0;
 	}
 

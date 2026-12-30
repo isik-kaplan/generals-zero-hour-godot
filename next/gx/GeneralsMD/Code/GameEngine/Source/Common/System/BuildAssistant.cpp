@@ -309,7 +309,6 @@ void BuildAssistant::xferTheSellList( Xfer *xfer )
 			xfer->xferUnsignedInt(&sellInfo->m_sellFrame);
 			count--;
 		}
-		DEBUG_ASSERTCRASH(count==0, ("Inconsistent list size counts."));
 	}
 
 }
@@ -331,8 +330,6 @@ Object *BuildAssistant::buildObjectNow( Object *constructorObject, const ThingTe
 	// sanity
 	if( constructorObject )
 	{
-		DEBUG_ASSERTCRASH( constructorObject->getControllingPlayer() == owningPlayer,
-											 ("buildObjectNow: Constructor object player is not the same as the controlling player passed in\n") );
 
 	}
 
@@ -582,8 +579,6 @@ void BuildAssistant::iterateFootprint( const ThingTemplate *build,
 	else
 	{
 
-		DEBUG_CRASH( ("iterateFootprint: Undefined geometry '%d' for '%s'",
-											     build->getTemplateGeometryInfo().getGeomType(), build->getName().str()) );
 		return;
 
 	}
@@ -931,7 +926,6 @@ LegalBuildCode BuildAssistant::isLocationLegalToBuild( const Coord3D *worldPos,
 			Int playerIndex = -1;
 			if (builderObject && builderObject->getControllingPlayer())
 				playerIndex = builderObject->getControllingPlayer()->getPlayerIndex();
-			DEBUG_ASSERTCRASH(playerIndex >= 0, ("isLocationLegalToBuild() needs a builderObject with a team to check for shroud"));
 			if( ThePartitionManager->getShroudStatusForPlayer(playerIndex, x, y) != CELLSHROUD_CLEAR )
 			{
 				return LBC_SHROUD;
@@ -1115,7 +1109,6 @@ BuildAssistant::TileBuildInfo *BuildAssistant::buildTiledLocations( const ThingT
 		// lets try to at least keep sanity here so that we don't have a completely unbounded
 		// allocation spot in the code here
 		//
-		DEBUG_ASSERTCRASH( m_buildPositionSize < 200, ("Do you really need to tile this many objects!!!") );
 
 	}
 	Coord3D *positions = m_buildPositions;
@@ -1227,10 +1220,6 @@ Bool BuildAssistant::isPossibleToMakeUnit( Object *builder, const ThingTemplate 
 	if( commandSet == nullptr )
 	{
 
-		DEBUG_ASSERTLOG( 0, ("Can't build a '%s' from the builder '%s' because '%s' doesn't have any command set defined",
-													whatToBuild->getName().str(),
-													builder->getTemplate()->getName().str(),
-													builder->getTemplate()->getName().str()) );
 		return FALSE;
 
 	}
@@ -1331,7 +1320,6 @@ Bool BuildAssistant::isRemovableForConstruction( Object *obj )
 
 	if (obj->isKindOf(KINDOF_INERT))
 	{
-		DEBUG_CRASH(("should not have gotten here."));
 		return FALSE;
 	}
 

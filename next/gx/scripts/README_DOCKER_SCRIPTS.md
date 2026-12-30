@@ -5,9 +5,6 @@
 For all Docker build documentation, quick start guides, troubleshooting, and usage examples, see:
 - **[scripts/README.md](README.md)** - Complete and current documentation
 
-For detailed Docker workflow insights, see:
-- **[docs/WORKDIR/support/DOCKER_WORKFLOW.md](../docs/WORKDIR/support/DOCKER_WORKFLOW.md)**
-
 ---
 
 ## Quick Navigation (Legacy Content Below)
@@ -228,4 +225,3 @@ rm -rf build/linux64-deploy
 **Status**: 70% complete (code written, NOT yet compiled)
 **Next**: First Docker build test
 
-See: `docs/WORKDIR/phases/PHASE01_IMPLEMENTATION_PLAN.md`

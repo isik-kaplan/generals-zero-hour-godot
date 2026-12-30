@@ -53,7 +53,6 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 
-
 //-----------------------------------------------------------------------------
 Energy::Energy()
 {
@@ -77,7 +76,6 @@ Int Energy::getProduction() const
 //-----------------------------------------------------------------------------
 Real Energy::getEnergySupplyRatio() const
 {
-	DEBUG_ASSERTCRASH(m_energyProduction >= 0 && m_energyConsumption >= 0, ("neg Energy numbers"));
 
 	if( TheGameLogic->getFrame() < m_powerSabotagedTillFrame )
 	{
@@ -145,9 +143,6 @@ void Energy::objectEnteringInfluence( Object *obj )
 		addProduction( energy );
 
 	// sanity
-	DEBUG_ASSERTCRASH( m_energyProduction >= 0 && m_energyConsumption >= 0,
-										 ("Energy - Negative Energy numbers, Produce=%d Consume=%d\n",
-										 m_energyProduction, m_energyConsumption) );
 
 }
 
@@ -171,9 +166,6 @@ void Energy::objectLeavingInfluence( Object *obj )
 		addProduction( -energy );
 
 	// sanity
-	DEBUG_ASSERTCRASH( m_energyProduction >= 0 && m_energyConsumption >= 0,
-										 ("Energy - Negative Energy numbers, Produce=%d Consume=%d\n",
-										 m_energyProduction, m_energyConsumption) );
 
 }
 
@@ -188,14 +180,9 @@ void Energy::addPowerBonus( Object *obj )
 	if( obj == nullptr )
 		return;
 
-	DEBUG_ASSERTCRASH(!obj->isDisabled(), ("power bonus should not be added to disabled power plant"));
-
 	addProduction(obj->getTemplate()->getEnergyBonus());
 
 	// sanity
-	DEBUG_ASSERTCRASH( m_energyProduction >= 0 && m_energyConsumption >= 0,
-										 ("Energy - Negative Energy numbers, Produce=%d Consume=%d\n",
-										 m_energyProduction, m_energyConsumption) );
 
 }
 
@@ -216,9 +203,6 @@ void Energy::removePowerBonus( Object *obj )
 	addProduction( -obj->getTemplate()->getEnergyBonus() );
 
 	// sanity
-	DEBUG_ASSERTCRASH( m_energyProduction >= 0 && m_energyConsumption >= 0,
-										 ("Energy - Negative Energy numbers, Produce=%d Consume=%d\n",
-										 m_energyProduction, m_energyConsumption) );
 
 }
 

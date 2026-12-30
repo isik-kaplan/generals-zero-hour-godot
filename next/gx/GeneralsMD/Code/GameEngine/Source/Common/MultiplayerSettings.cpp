@@ -177,7 +177,6 @@ void MultiplayerSettings::addStartingMoneyChoice( const Money & money, Bool isDe
   m_startingMoneyList.push_back( money );
   if ( isDefault )
   {
-    DEBUG_ASSERTCRASH( !m_gotDefaultStartingMoney, ("Cannot have more than one default MultiplayerStartingMoneyChoice") );
     m_defaultStartingMoney = money;
     m_gotDefaultStartingMoney = true;
   }

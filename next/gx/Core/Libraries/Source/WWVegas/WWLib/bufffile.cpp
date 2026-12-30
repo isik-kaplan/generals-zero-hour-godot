@@ -131,7 +131,6 @@ int BufferedFileClass::Read(void * buffer, int size)
 int BufferedFileClass::Write(void const * buffer, int size)
 {
 	if ( BufferSize != 0 ) {
-		WWASSERT( 0 );
 	}
 
 	return BASECLASS::Write( buffer, size );

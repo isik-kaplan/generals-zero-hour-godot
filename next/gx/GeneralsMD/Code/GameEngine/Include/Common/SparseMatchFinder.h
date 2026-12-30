@@ -177,7 +177,6 @@ public:
 
 		const MATCHABLE* info = findBestInfoSlow(v, bits);
 
-		DEBUG_ASSERTCRASH(info != nullptr, ("no suitable match for criteria was found!"));
 		if (info != nullptr) {
 			m_bestMatches[bits] = info;
 		}

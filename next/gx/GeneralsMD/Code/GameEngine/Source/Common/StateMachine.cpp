@@ -37,7 +37,6 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 
-
 //------------------------------------------------------------------------------ Performance Timers
 //#include "Common/PerfMetrics.h"
 //#include "Common/PerfTimer.h"
@@ -64,7 +63,6 @@ void State::friend_onCondition( StateTransFuncPtr test, StateID toStateID, void*
 {
 	m_transitions.push_back(TransitionInfo(test, toStateID, userData, description));
 }
-
 
 //-----------------------------------------------------------------------------
 class StIncrementer
@@ -93,11 +91,8 @@ StateReturnType State::friend_checkForTransitions( StateReturnType status )
 	StIncrementer inc(checkfortransitionsnum);
 	if (checkfortransitionsnum >= 20)
 	{
-		DEBUG_CRASH(("checkfortransitionsnum is > 20"));
 		return STATE_FAILURE;
 	}
-
-	DEBUG_ASSERTCRASH(!IS_STATE_SLEEP(status), ("Please handle sleep states prior to this"));
 
 	// handle transitions
 	switch( status )
@@ -145,7 +140,6 @@ StateReturnType State::friend_checkForTransitions( StateReturnType status )
 					{
 						// test returned true, change to associated state
 
-
 						// check if machine should exit
 						if (it->toStateID == EXIT_MACHINE_WITH_SUCCESS)
 						{
@@ -179,11 +173,8 @@ StateReturnType State::friend_checkForSleepTransitions( StateReturnType status )
 	StIncrementer inc(checkfortransitionsnum);
 	if (checkfortransitionsnum >= 20)
 	{
-		DEBUG_CRASH(("checkforsleeptransitionsnum is > 20"));
 		return STATE_FAILURE;
 	}
-
-	DEBUG_ASSERTCRASH(IS_STATE_SLEEP(status), ("Please only pass sleep states here"));
 
 	// check transition condition list
 	if (m_transitions.empty())
@@ -195,7 +186,6 @@ StateReturnType State::friend_checkForSleepTransitions( StateReturnType status )
 			continue;
 
 		// test returned true, change to associated state
-
 
 		// check if machine should exit
 		if (it->toStateID == EXIT_MACHINE_WITH_SUCCESS)
@@ -303,7 +293,6 @@ StateReturnType StateMachine::resetToDefaultState()
 
 	if (!m_defaultStateInited)
 	{
-		DEBUG_CRASH(("you may not call resetToDefaultState before initDefaultState"));
 		return STATE_FAILURE;
 	}
 
@@ -321,8 +310,6 @@ StateReturnType StateMachine::resetToDefaultState()
 
 	// change to the default state
 	StateReturnType status = internalSetState( m_defaultStateID );
-
-	DEBUG_ASSERTCRASH( status != STATE_FAILURE, ( "StateMachine::resetToDefaultState() Error setting default state" ) );
 
 	return status;
 
@@ -391,7 +378,6 @@ StateReturnType StateMachine::updateStateMachine()
 	}
 	else
 	{
-		DEBUG_CRASH(("State machine has no current state -- did you remember to call initDefaultState?"));
 		return STATE_FAILURE;
 	}
 }
@@ -437,15 +423,10 @@ State *StateMachine::internalGetState( StateID id )
 
 	if (i == m_stateMap.end())
 	{
-		DEBUG_CRASH( ("StateMachine::internalGetState(): Invalid state for object %s using state %d", m_owner->getTemplate()->getName().str(), id) );
-		DEBUG_LOG(("Transitioning to state %d", (Int)id));
-		DEBUG_LOG(("Attempting to recover - locating default state..."));
 		i = m_stateMap.find(m_defaultStateID);
 		if (i == m_stateMap.end()) {
-			DEBUG_LOG(("Failed to located default state.  Aborting..."));
 			throw ERROR_BAD_ARG;
 		} else {
-			DEBUG_LOG(("Located default state to recover."));
 		}
 	}
 
@@ -492,7 +473,6 @@ StateReturnType StateMachine::internalSetState( StateID newStateID )
 			newStateID = m_defaultStateID;
 			if (newStateID == INVALID_STATE_ID)
 			{
-				DEBUG_CRASH(("you may NEVER set the current state to an invalid state id."));
 				return STATE_FAILURE;
 			}
 		}
@@ -559,10 +539,8 @@ StateReturnType StateMachine::internalSetState( StateID newStateID )
  */
 StateReturnType StateMachine::initDefaultState()
 {
-	DEBUG_ASSERTCRASH(!m_locked, ("Machine is locked here, but probably should not be"));
 	if (m_defaultStateInited)
 	{
-		DEBUG_CRASH(("you may not call initDefaultState twice for the same StateMachine"));
 		return STATE_FAILURE;
 	}
 	else
@@ -683,7 +661,6 @@ void StateMachine::xfer( Xfer *xfer )
 		Int saveCount = count;
 		xfer->xferInt(&saveCount);
 		if (saveCount!=count) {
-			DEBUG_CRASH(("State count mismatch - %d expected, %d read", count, saveCount));
 			throw SC_INVALID_DATA;
 		}
 		for( i = m_stateMap.begin(); i != m_stateMap.end(); ++i ) {
@@ -693,13 +670,11 @@ void StateMachine::xfer( Xfer *xfer )
 				StateID id = state->getID();
 				xfer->xferUnsignedInt(&id);
 				if (id!=state->getID()) {
-					DEBUG_CRASH(("State ID mismatch - %d expected, %d read", state->getID(), id));
 					throw SC_INVALID_DATA;
 				}
 			}
 			else
 			{
-				DEBUG_CRASH(("state was null on xfer, trying to heal..."));
 				// Hmm... too late to find out why we are getting nullptr in our state, but if we let it go, we will Throw in xferSnapshot.
 				state = internalGetState(m_defaultStateID);
 				StateID id = state->getID();
@@ -712,20 +687,17 @@ void StateMachine::xfer( Xfer *xfer )
 	}	else {
 		if( m_currentState == nullptr )
 		{
-			DEBUG_ASSERTCRASH(m_currentState != nullptr, ("currentState was null on xfer, trying to heal..."));
 			// Hmm... too late to find out why we are getting nullptr in our state, but if we let it go, we will Throw in xferSnapshot.
 			m_currentState = internalGetState(m_defaultStateID);
 		}
 		xfer->xferSnapshot(m_currentState);
 	}
 
-
 	xfer->xferObjectID(&m_goalObjectID);
 	xfer->xferCoord3D(&m_goalPosition);
 	xfer->xferBool(&m_locked);
 	xfer->xferBool(&m_defaultStateInited);
 }
-
 
 // ------------------------------------------------------------------------------------------------
 /** Load post process */

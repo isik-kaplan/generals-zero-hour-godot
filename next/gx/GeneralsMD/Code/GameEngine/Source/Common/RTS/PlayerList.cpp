@@ -140,8 +140,6 @@ void PlayerList::newGame()
 {
 	Int i;
 
-	DEBUG_ASSERTCRASH(this != nullptr, ("null this"));
-
 	reset();
 
 	// ok, now create the rest of players we need.
@@ -161,7 +159,6 @@ void PlayerList::newGame()
 		Bool exists;	// throwaway, since we don't care if it exists
 		if (d->getBool(TheKey_multiplayerIsLocal, &exists))
 		{
-			DEBUG_LOG(("Player %s is multiplayer local", pname.str()));
 			setLocalPlayer(p);
 			setLocal = true;
 		}
@@ -180,7 +177,6 @@ void PlayerList::newGame()
 
 	if (!setLocal)
 	{
-		DEBUG_ASSERTCRASH(TheNetwork, ("*** Map has no human player... picking first nonneutral player for control"));
 		for( i = 0; i < TheSidesList->getNumSides(); i++)
 		{
 			Player* p = getNthPlayer(i);
@@ -214,7 +210,6 @@ void PlayerList::newGame()
 			}
 			else
 			{
-				DEBUG_LOG(("unknown enemy %s",tok.str()));
 			}
 		}
 
@@ -228,7 +223,6 @@ void PlayerList::newGame()
 			}
 			else
 			{
-				DEBUG_LOG(("unknown ally %s",tok.str()));
 			}
 		}
 
@@ -312,7 +306,6 @@ Team *PlayerList::validateTeam( AsciiString owner )
 	Team *t = TheTeamFactory->findTeam(owner);
 	if (!t)
 	{
-		DEBUG_CRASH(("no team or player named %s could be found!", owner.str()));
 		t = getNeutralPlayer()->getDefaultTeam();
 	}
 	return t;
@@ -324,7 +317,6 @@ void PlayerList::setLocalPlayer(Player *player)
 	// can't set local player to null -- if you try, you get neutral.
 	if (player == nullptr)
 	{
-		DEBUG_CRASH(("local player may not be null"));
 		player = getNeutralPlayer();
 	}
 
@@ -336,7 +328,6 @@ void PlayerList::setLocalPlayer(Player *player)
 		m_local = player;
 		player->becomingLocalPlayer(true);
 	}
-
 
 }
 
@@ -355,7 +346,6 @@ Player *PlayerList::getPlayerFromMask( PlayerMaskType mask )
 
 	}
 
-	DEBUG_CRASH( ("Player does not exist for mask") );
 	return nullptr; // mask not found
 
 }
@@ -377,7 +367,6 @@ Player *PlayerList::getEachPlayerFromMask( PlayerMaskType& maskToAdjust )
 		}
 	}
 
-	DEBUG_CRASH( ("No players found that contain any matching masks.") );
 	maskToAdjust = 0;
 	return nullptr; // mask not found
 }
@@ -461,7 +450,6 @@ void PlayerList::xfer( Xfer *xfer )
 	if( playerCount != m_playerCount )
 	{
 
-		DEBUG_CRASH(( "Invalid player count '%d', should be '%d'", playerCount, m_playerCount ));
 		throw SC_INVALID_DATA;
 
 	}

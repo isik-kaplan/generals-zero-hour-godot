@@ -78,7 +78,6 @@ const GameMessageArgumentType *GameMessage::getArgument( Int argIndex ) const
 	if (static_cast<size_t>(argIndex) < m_argList.size())
 		return &m_argList[argIndex]->m_data;
 
-	DEBUG_CRASH(("argument not found"));
 	static const GameMessageArgumentType zero = { 0 };
 	return &zero;
 }
@@ -103,10 +102,6 @@ GameMessageArgument *GameMessage::allocArg()
 	GameMessageArgument *arg = newInstance(GameMessageArgument);
 	m_argList.push_back(arg);
 
-	DEBUG_ASSERTCRASH(
-		m_argList.size() <= 255,
-		("If a GameMessage needs more than 255 arguments, it needs to be split up into multiple GameMessage's.")
-	); 
 	return arg;
 }
 

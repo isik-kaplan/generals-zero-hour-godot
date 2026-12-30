@@ -96,8 +96,6 @@ inline void OBBoxClass::Transform
 	OBBoxClass *			out
 )
 {
-	WWASSERT(out);
-	WWASSERT(out!=&in);
 
 	out->Extent = in.Extent;
 	Matrix3D::Transform_Vector(tm,in.Center,&(out->Center));

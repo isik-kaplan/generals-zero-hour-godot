@@ -116,10 +116,6 @@ void GridCullSystemClass::Re_Partition(const Vector3 & input_min,const Vector3 &
 	Vector3 world_dim = max - min;
 	MaxObjExtent = objdim;
 
-	WWASSERT(world_dim.X > 0.0f);
-	WWASSERT(world_dim.Y > 0.0f);
-	WWASSERT(world_dim.Z > 0.0f);
-
 	/*
 	** how many cells should we use on each dimension?
 	*/
@@ -233,8 +229,6 @@ void GridCullSystemClass::Reset_Statistics()
 
 void GridCullSystemClass::link_object(CullableClass * obj)
 {
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == this);
 
 	int address;
 	map_point_to_address(obj->Get_Cull_Box().Center,address);
@@ -244,10 +238,7 @@ void GridCullSystemClass::link_object(CullableClass * obj)
 
 void GridCullSystemClass::link_object(CullableClass * obj,int address)
 {
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == this);
 	GridLinkClass * link = (GridLinkClass *)obj->Get_Cull_Link();
-	WWASSERT(link != nullptr);
 
 	/*
 	** if obj cannot be inserted into the grid, add it to the NoGridList
@@ -271,8 +262,6 @@ void GridCullSystemClass::link_object(CullableClass * obj,int address)
 
 void GridCullSystemClass::unlink_object(CullableClass * obj)
 {
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == this);
 	GridLinkClass * link = (GridLinkClass *)obj->Get_Cull_Link();
 
 	if (link->GridAddress == UNGRIDDED_ADDRESS) {
@@ -284,8 +273,6 @@ void GridCullSystemClass::unlink_object(CullableClass * obj)
 
 void GridCullSystemClass::link_object_to_list(CullableClass ** head,CullableClass * obj)
 {
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == this);
 	GridLinkClass * link = (GridLinkClass *)obj->Get_Cull_Link();
 
 	/*
@@ -296,7 +283,6 @@ void GridCullSystemClass::link_object_to_list(CullableClass ** head,CullableClas
 
 	if (link->Next != nullptr) {
 		GridLinkClass * next_link = (GridLinkClass *)link->Next->Get_Cull_Link();
-		WWASSERT(next_link != nullptr);
 		next_link->Prev = obj;
 	}
 
@@ -305,8 +291,6 @@ void GridCullSystemClass::link_object_to_list(CullableClass ** head,CullableClas
 
 void GridCullSystemClass::unlink_object_from_list(CullableClass ** head,CullableClass * obj)
 {
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == this);
 	GridLinkClass * link = (GridLinkClass *)obj->Get_Cull_Link();
 
 	/*

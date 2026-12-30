@@ -39,7 +39,6 @@ ScienceStore* TheScienceStore = nullptr;
 //-----------------------------------------------------------------------------
 void ScienceStore::init()
 {
-	DEBUG_ASSERTCRASH(m_sciences.empty(), ("Hmm"));
 	m_sciences.clear();
 }
 
@@ -214,7 +213,6 @@ const ScienceInfo* ScienceStore::findScienceInfo(ScienceType st) const
 		{
 			if (info != nullptr)
 			{
-				DEBUG_CRASH(("duplicate science %s!",c));
 				throw INI_INVALID_DATA;
 			}
 			info = newInstance(ScienceInfo);
@@ -323,7 +321,6 @@ ScienceType ScienceStore::friend_lookupScience(const char* scienceName) const
 	ScienceType st = (ScienceType)nkt;
 	if (!isValidScience(st))
 	{
-		DEBUG_CRASH(("Science name %s not known! (Did you define it in Science.ini?)",scienceName));
 		throw INI_INVALID_DATA;
 	}
 	return st;

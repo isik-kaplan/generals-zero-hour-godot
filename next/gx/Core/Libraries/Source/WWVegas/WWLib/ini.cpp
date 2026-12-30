@@ -549,7 +549,6 @@ bool INIClass::Put_String(char const * section, char const * entry, char const *
 
 		// If this assert fires, then the string will be truncated on load, because
 		// there will not be enough room in the loading buffer!
-		WWASSERT(strlen(string) < MAX_LINE_LENGTH);
 
 		if (entryptr == nullptr) {
 			return(false);

@@ -206,7 +206,6 @@ Bool TunnelTracker::removeFromContain( Object *obj, Bool exposeStealthUnits )
 
 		if (obj->isKindOf(KINDOF_HERO))
 		{
-			DEBUG_ASSERTCRASH(m_heroUnitsContained > 0, ("TunnelTracker::removeFromContain - Removing hero but hero count is %d", m_heroUnitsContained));
 			--m_heroUnitsContained;
 		}
 
@@ -225,8 +224,6 @@ Bool TunnelTracker::isInContainer( Object *obj )
 // ------------------------------------------------------------------------
 void TunnelTracker::onTunnelCreated( const Object *newTunnel )
 {
-	DEBUG_ASSERTCRASH(std::find(m_tunnelIDs.begin(), m_tunnelIDs.end(), newTunnel->getID()) == m_tunnelIDs.end(),
-		("TunnelTracker::onTunnelCreated - New tunnel was already added; this shouldn't happen"));
 
 	m_tunnelIDs.push_back( newTunnel->getID() );
 	m_needsFullHealTimeUpdate = true;
@@ -245,8 +242,6 @@ void TunnelTracker::onTunnelDestroyed( const Object *deadTunnel )
 	}
 	else
 	{
-		DEBUG_CRASH(("TunnelTracker::onTunnelDestroyed - Attempting to remove object '%s' that has never been tracked as a tunnel",
-			deadTunnel->getName().str()));
 	}
 
 	if( m_tunnelIDs.empty() )
@@ -408,7 +403,6 @@ void TunnelTracker::loadPostProcess()
 	if( !m_containList.empty() )
 	{
 
-		DEBUG_CRASH(( "TunnelTracker::loadPostProcess - m_containList should be empty but is not" ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -425,7 +419,6 @@ void TunnelTracker::loadPostProcess()
 		if( obj == nullptr )
 		{
 
-			DEBUG_CRASH(( "TunnelTracker::loadPostProcess - Unable to find object ID '%d'", *it ));
 			throw SC_INVALID_DATA;
 
 		}

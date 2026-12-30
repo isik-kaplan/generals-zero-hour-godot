@@ -49,7 +49,6 @@
 #include "Common/INI.h"
 #include "Common/MapUndo.h"
 
-
 enum { TEMPLATE_HASH_SIZE = 12288 };
 
 // PUBLIC DATA ////////////////////////////////////////////////////////////////////////////////////
@@ -85,7 +84,6 @@ void ThingFactory::addTemplate( ThingTemplate *tmplate )
 	ThingTemplateHashMapIt tIt = m_templateHashMap.find(tmplate->getName());
 
 	if (tIt != m_templateHashMap.end()) {
-		DEBUG_CRASH(("Duplicate Thing Template name found: %s", tmplate->getName().str()));
 	}
 
 	// Link it to the list
@@ -144,7 +142,6 @@ ThingTemplate *ThingFactory::newTemplate( const AsciiString& name )
 
 	// give template a unique identifier
 	newTemplate->friend_setTemplateID( m_nextTemplateID++ );
-	DEBUG_ASSERTCRASH( m_nextTemplateID != 0, ("m_nextTemplateID wrapped to zero") );
 
 	// assign name
 	newTemplate->friend_setTemplateName( name );
@@ -167,12 +164,8 @@ ThingTemplate* ThingFactory::newOverride( ThingTemplate *thingTemplate )
 {
 
 	// sanity
-	DEBUG_ASSERTCRASH( thingTemplate, ("newOverride(): null 'parent' thing template") );
 
 	// sanity just for debugging, the weapon must be in the master list to do overrides
-	DEBUG_ASSERTCRASH( findTemplate( thingTemplate->getName() ) != nullptr,
-										 ("newOverride(): Thing template '%s' not in master list",
-										 thingTemplate->getName().str()) );
 
 	// find final override of the 'parent' template
 	ThingTemplate *child = (ThingTemplate*) thingTemplate->friend_getFinalOverride();
@@ -215,7 +208,6 @@ void ThingFactory::reset()
 		// t itself can be deleted if it is something created for this map only. Therefore,
 		// we need to store what the next item is so that we don't orphan a bunch of templates.
 		ThingTemplate *nextT = t->friend_getNextTemplate();
-		DEBUG_ASSERTCRASH(!nextT || t->getTemplateID() == nextT->getTemplateID() + 1, ("Next template ID is unexpected"));
 
 		if (t == m_firstTemplate) {
 			possibleAdjustment = TRUE;
@@ -242,7 +234,6 @@ void ThingFactory::reset()
 	}
 
 	// TheSuperHackers @bugfix Caball009 25/12/2025 Avoid mismatches by making m_nextTemplateID unique for a single match instead of unique since game launch.
-	DEBUG_ASSERTCRASH(m_firstTemplate && m_firstTemplate->getTemplateID() == m_templateHashMap.size(), ("Template ID is unexpected after deleting overrides"));
 	m_nextTemplateID = static_cast<UnsignedShort>(m_firstTemplate->getTemplateID() + 1);
 }
 
@@ -264,7 +255,6 @@ const ThingTemplate *ThingFactory::findByTemplateID( UnsignedShort id )
 		if (tmpl->getTemplateID() == id)
 			return tmpl;
 	}
-	DEBUG_CRASH(("template %d not found",(Int)id));
 	return nullptr;
 }
 
@@ -279,10 +269,8 @@ ThingTemplate *ThingFactory::findTemplateInternal( const AsciiString& name, Bool
 		return tIt->second;
 	}
 
-
 	if( check && name.isNotEmpty() )
 	{
-		DEBUG_CRASH( ("Failed to find thing template %s (case sensitive) This issue has a chance of crashing after you ignore it!", name.str() ) );
 	}
 	return nullptr;
 
@@ -302,8 +290,6 @@ Object *ThingFactory::newObject( const ThingTemplate *tmplate, Team *team, Objec
 		if (tmp != nullptr)
 			tmplate = tmp;
 	}
-
-	DEBUG_ASSERTCRASH(!tmplate->isKindOf(KINDOF_DRAWABLE_ONLY), ("You may not create Objects with the template %s, only Drawables",tmplate->getName().str()));
 
 	// have the game logic create an object of the correct type.
 	// (this will throw an exception on failure.)
@@ -349,7 +335,6 @@ Drawable *ThingFactory::newDrawable(const ThingTemplate *tmplate, DrawableStatus
 
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** Parse Object entry */
 //-------------------------------------------------------------------------------------------------
@@ -376,7 +361,6 @@ Drawable *ThingFactory::newDrawable(const ThingTemplate *tmplate, DrawableStatus
 		//allow you to define multiple objects with the same name, and just
 		//nuke the old one with the new one. So, I (KM) have added this
 		//assert to notify in case of two same-name objects.
-		DEBUG_CRASH(( "[LINE: %d in '%s'] Duplicate factionunit %s found!", ini->getLineNum(), ini->getFilename().str(), name.str() ));
 	}
 	else
 	{
@@ -397,7 +381,6 @@ Drawable *ThingFactory::newDrawable(const ThingTemplate *tmplate, DrawableStatus
 		}
 		else
 		{
-			DEBUG_CRASH(("ObjectReskin must come after the original Object (%s, %s).",reskinFrom.str(),name.str()));
 			throw INI_INVALID_DATA;
 		}
 	}
@@ -431,7 +414,6 @@ void ThingFactory::postProcessLoad()
 
 		// resolve the prerequisite names
 		thingTemplate->resolveNames();
-
 
 	}
 

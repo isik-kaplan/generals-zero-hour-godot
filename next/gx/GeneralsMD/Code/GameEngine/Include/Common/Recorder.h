@@ -62,7 +62,6 @@ public:
 
 	virtual Int getLocalSlotNum() const override
 	{
-		DEBUG_ASSERTCRASH(isInGame(), ("Looking for local game slot while not in game"));
 		if (!isInGame())
 		{
 			return -1;

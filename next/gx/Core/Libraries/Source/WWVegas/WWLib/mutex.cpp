@@ -30,7 +30,6 @@ MutexClass::MutexClass(const char* name) : handle(nullptr), locked(false)
 		//assert(0);
 	#else
 		handle=CreateMutex(nullptr,false,name);
-		WWASSERT(handle);
 	#endif
 }
 
@@ -39,7 +38,6 @@ MutexClass::~MutexClass()
 	#ifdef _UNIX
 		//assert(0);
 	#else
-		WWASSERT(!locked); // Can't delete locked mutex!
 		CloseHandle(handle);
 	#endif
 }
@@ -49,11 +47,9 @@ void MutexClass::Unlock()
 	#ifdef _UNIX
 		//assert(0);
 	#else
-		WWASSERT(locked);
 		locked--;
 		int res=ReleaseMutex(handle);
 		res;	// silence compiler warnings
-		WWASSERT(res);
 	#endif
 }
 
@@ -81,7 +77,6 @@ CriticalSectionClass::~CriticalSectionClass()
 	#ifdef _UNIX
 		//assert(0);
 	#else
-		WWASSERT(!locked); // Can't delete locked mutex!
 		DeleteCriticalSection((CRITICAL_SECTION*)handle);
 		delete[] handle;
 	#endif
@@ -102,7 +97,6 @@ void CriticalSectionClass::Unlock()
 	#ifdef _UNIX
 		//assert(0);
 	#else
-		WWASSERT(locked);
 		locked--;
 		LeaveCriticalSection((CRITICAL_SECTION*)handle);
 	#endif

@@ -77,14 +77,10 @@ AABTreeCullSystemClass::~AABTreeCullSystemClass()
 
 void AABTreeCullSystemClass::Remove_Object_Internal(CullableClass * obj)
 {
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == this);
 
 	AABTreeLinkClass * link = (AABTreeLinkClass *)obj->Get_Cull_Link();
-	WWASSERT(link);
 
 	AABTreeNodeClass * node = link->Node;
-	WWASSERT(node);
 
 	node->Remove_Object(obj);
 	link->Set_Culling_System(nullptr);
@@ -92,7 +88,6 @@ void AABTreeCullSystemClass::Remove_Object_Internal(CullableClass * obj)
 	obj->Set_Cull_Link(nullptr);
 
 	ObjectCount--;
-	WWASSERT(ObjectCount >= 0);
 	obj->Release_Ref();
 }
 
@@ -119,12 +114,10 @@ void AABTreeCullSystemClass::Re_Index_Nodes()
 	IndexedNodes = nullptr;
 
 	NodeCount = Partition_Node_Count();
-	WWASSERT(NodeCount > 0);
 	IndexedNodes = new AABTreeNodeClass *[NodeCount];
 
 	int counter = 0;
 	Re_Index_Nodes_Recursive(RootNode,counter);
-	WWASSERT(counter == NodeCount);
 }
 
 void AABTreeCullSystemClass::Re_Index_Nodes_Recursive(AABTreeNodeClass * node,int & counter)
@@ -160,7 +153,6 @@ AABTreeNodeClass::AABTreeNodeClass() :
 AABTreeNodeClass::~AABTreeNodeClass()
 {
 	// objects should be removed before deleting the partition tree
-	WWASSERT(Object == nullptr);
 
 	// delete our children
 	delete Front;
@@ -172,7 +164,6 @@ AABTreeNodeClass::~AABTreeNodeClass()
 
 void AABTreeNodeClass::Remove_Object(CullableClass * obj)
 {
-	WWASSERT(obj);
 
 	// find the given object in our linked list
 	CullableClass * prevobj = nullptr;

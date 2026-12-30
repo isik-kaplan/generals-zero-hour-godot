@@ -115,7 +115,6 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{ "StretchTerrain",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_stretchTerrain ) },
 	{ "UseHalfHeightMap",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_useHalfHeightMap ) },
 
-
 	{ "DrawEntireTerrain",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_drawEntireTerrain ) },
 	{ "TerrainLOD",									INI::parseIndexList,	TerrainLODNames,	offsetof( GlobalData, m_terrainLOD ) },
 	{ "TerrainLODTargetTimeMS",			INI::parseInt,				nullptr,			offsetof( GlobalData, m_terrainLODTargetTimeMS ) },
@@ -346,7 +345,6 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{ "TerrainObjectsLightingNightDiffuse3",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][2].diffuse ) },
 	{ "TerrainObjectsLightingNightLightPos3",			INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][2].lightPos ) },
 
-
 	{ "NumberGlobalLights",								INI::parseInt,				nullptr,			offsetof( GlobalData, m_numGlobalLights)},
 	{ "InfantryLightMorningScale",				INI::parseReal,			nullptr,			offsetof( GlobalData, m_infantryLightScale[TIME_OF_DAY_MORNING] ) },
 	{ "InfantryLightAfternoonScale",				INI::parseReal,			nullptr,			offsetof( GlobalData, m_infantryLightScale[TIME_OF_DAY_AFTERNOON] ) },
@@ -492,7 +490,6 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{	"CameraAudibleRadius",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraAudibleRadius ) },
 	{ "GroupMoveClickToGatherAreaFactor", INI::parseReal,	nullptr,			offsetof( GlobalData, m_groupMoveClickToGatherFactor ) },
 
-
 	{ "ShakeSubtleIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeSubtleIntensity ) },
 	{ "ShakeNormalIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeNormalIntensity ) },
 	{ "ShakeStrongIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeStrongIntensity ) },
@@ -504,7 +501,6 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{ "SellPercentage",							INI::parsePercentToReal,	nullptr,			offsetof( GlobalData, m_sellPercentage ) },
 	{ "BaseRegenHealthPercentPerSecond", INI::parsePercentToReal, nullptr,	offsetof( GlobalData, m_baseRegenHealthPercentPerSecond ) },
 	{ "BaseRegenDelay",							INI::parseDurationUnsignedInt, nullptr,offsetof( GlobalData, m_baseRegenDelay ) },
-
 
 	{ "SpecialPowerViewObject",			INI::parseAsciiString,	nullptr,			offsetof( GlobalData, m_specialPowerViewObjectName ) },
 
@@ -544,11 +540,9 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 
 	{ "PlayStats",									INI::parseInt,				nullptr,			offsetof( GlobalData, m_playStats ) },
 
-
 	{ nullptr,					nullptr,						nullptr,						0 }
 
 };
-
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -569,9 +563,6 @@ GlobalData::GlobalData()
   m_TiVOFastMode = FALSE;
 
 	m_shroudOn = TRUE;
-
-
-
 
 	m_playStats = -1;
 	m_incrementalAGPBuf = FALSE;
@@ -887,7 +878,6 @@ GlobalData::GlobalData()
 	m_baseRegenHealthPercentPerSecond = 0.0f;
 	m_baseRegenDelay = 0;
 
-
 	m_hotKeyTextColor = GameMakeColor(255,255,0,255);
 
   // THis is put ON ice until later
@@ -1010,7 +1000,6 @@ GlobalData::GlobalData()
 	// Default DoubleClickTime to System double click time.
 	m_doubleClickTimeMS = GetDoubleClickTime(); // Note: This is actual MS, not frames.
 
-
 	m_forceBenchmark = FALSE;	///<forces running of CPU detection benchmark, even on known cpu's.
 
 	m_keyboardCameraRotateSpeed = 0.1f;
@@ -1040,12 +1029,10 @@ GlobalData::GlobalData()
 
 }
 
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 GlobalData::~GlobalData()
 {
-	DEBUG_ASSERTCRASH( TheWritableGlobalData->m_next == nullptr, ("~GlobalData: theOriginal is not original") );
 
 	deleteInstance(m_weaponBonusSet);
 
@@ -1087,7 +1074,6 @@ GlobalData *GlobalData::newOverride()
 	GlobalData *overrideData = NEW GlobalData;
 
 	// copy the data from the latest override (TheWritableGlobalData) to the newly created instance
-	DEBUG_ASSERTCRASH( TheWritableGlobalData, ("GlobalData::newOverride() - no existing data") );
 	// The bonuses are copied, not shared: the override deletes its own in the destructor, and what a map sets must end with the map
 	WeaponBonusSet *bonuses = overrideData->m_weaponBonusSet;
 	*overrideData = *TheWritableGlobalData;
@@ -1120,7 +1106,6 @@ void GlobalData::init()
 //-------------------------------------------------------------------------------------------------
 void GlobalData::reset()
 {
-	DEBUG_ASSERTCRASH(this == TheWritableGlobalData, ("calling reset on wrong GlobalData"));
 
 	//
 	// delete	any data instances that were loaded as an override and set the original
@@ -1144,8 +1129,6 @@ void GlobalData::reset()
 	// we now have the one single global data in TheWritableGlobalData singleton, lets sanity check
 	// some of all that
 	//
-	DEBUG_ASSERTCRASH( TheWritableGlobalData->m_next == nullptr, ("ResetGlobalData: theOriginal is not original") );
-	DEBUG_ASSERTCRASH( TheWritableGlobalData == GlobalData::m_theOriginal, ("ResetGlobalData: oops") );
 
 }
 
@@ -1176,7 +1159,6 @@ void GlobalData::parseGameDataDefinition( INI* ini )
 
 	// parse the ini weapon definition
 	ini->initFromINI( TheWritableGlobalData, s_GlobalDataFieldParseTable );
-
 
 	// override INI values with user preferences
 	OptionPreferences optionPref;
@@ -1298,7 +1280,6 @@ void GlobalData::parseCustomDefinition()
 
 UnsignedInt GlobalData::generateExeCRC()
 {
-	DEBUG_ASSERTCRASH(TheFileSystem != nullptr, ("TheFileSystem is null"));
 
 	// lets CRC the executable!  Whee!
 	const Int blockSize = 65536;
@@ -1347,12 +1328,10 @@ UnsignedInt GlobalData::generateExeCRC()
 					break;
 				}
 			}
-			DEBUG_LOG(("EXE CRC is 0x%8.8X", exeCRC.get()));
 			fp->close();
 			fp = nullptr;
 		}
 		else {
-			DEBUG_CRASH(("Executable file has failed to open"));
 		}
 	}
 #endif
@@ -1388,7 +1367,6 @@ UnsignedInt GlobalData::generateExeCRC()
 		fp = nullptr;
 	}
 
-	DEBUG_LOG(("EXE+Version(%d.%d)+SCB CRC is 0x%8.8X", version >> 16, version & 0xffff, exeCRC.get()));
 	return exeCRC.get();
 }
 

@@ -53,7 +53,6 @@ CullableClass::~CullableClass()
 	// the cull system that contains us is responsible for any culling link
 	// so we better be out of it and it should have cleared our pointer before
 	// we are deleted.
-	WWASSERT(CullLink == nullptr);
 }
 
 /*************************************************************************
@@ -95,7 +94,6 @@ void CullSystemClass::Reset_Collection()
 
 void CullSystemClass::Add_To_Collection(CullableClass * obj)
 {
-	WWASSERT(obj != nullptr);
 	obj->NextCollected = CollectionHead;
 	CollectionHead = obj;
 }

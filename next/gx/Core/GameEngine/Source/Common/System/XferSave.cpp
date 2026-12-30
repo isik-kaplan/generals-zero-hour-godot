@@ -70,7 +70,6 @@ XferSave::~XferSave()
 	if( m_fileFP != nullptr )
 	{
 
-		DEBUG_CRASH(( "Warning: Xfer file '%s' was left open", m_identifier.str() ));
 		close();
 
 	}
@@ -83,7 +82,6 @@ XferSave::~XferSave()
 	{
 
 		// tell the user there is an error
-		DEBUG_CRASH(( "Warning: XferSave::~XferSave - m_blockStack was not null!" ));
 
 		// delete the block stack
 		XferBlockData *next;
@@ -110,8 +108,6 @@ void XferSave::open( AsciiString identifier )
 	if( m_fileFP != nullptr )
 	{
 
-		DEBUG_CRASH(( "Cannot open file '%s' cause we've already got '%s' open",
-									identifier.str(), m_identifier.str() ));
 		throw XFER_FILE_ALREADY_OPEN;
 
 	}
@@ -124,7 +120,6 @@ void XferSave::open( AsciiString identifier )
 	if( m_fileFP == nullptr )
 	{
 
-		DEBUG_CRASH(( "File '%s' not found", identifier.str() ));
 		throw XFER_FILE_NOT_FOUND;
 
 	}
@@ -141,7 +136,6 @@ void XferSave::close()
 	if( m_fileFP == nullptr )
 	{
 
-		DEBUG_CRASH(( "Xfer close called, but no file was open" ));
 		throw XFER_FILE_NOT_OPEN;
 
 	}
@@ -170,8 +164,6 @@ Int XferSave::beginBlock()
 {
 
 	// sanity
-	DEBUG_ASSERTCRASH( m_fileFP != nullptr, ("Xfer begin block - file pointer for '%s' is null",
-										 m_identifier.str()) );
 
 	// get the current file position so we can back up here for the next end block call
 	XferFilePos filePos = ftell( m_fileFP );
@@ -181,8 +173,6 @@ Int XferSave::beginBlock()
 	if( fwrite( &blockSize, sizeof( XferBlockSize ), 1, m_fileFP ) != 1 )
 	{
 
-		DEBUG_CRASH(( "XferSave::beginBlock - Error writing block size in '%s'",
-									m_identifier.str() ));
 		return XFER_WRITE_ERROR;
 
 	}
@@ -215,14 +205,11 @@ void XferSave::endBlock()
 {
 
 	// sanity
-	DEBUG_ASSERTCRASH( m_fileFP != nullptr, ("Xfer end block - file pointer for '%s' is null",
-										 m_identifier.str()) );
 
 	// sanity, make sure we have a block started
 	if( m_blockStack == nullptr )
 	{
 
-		DEBUG_CRASH(( "Xfer end block called, but no matching begin block was found" ));
 		throw XFER_BEGIN_END_MISMATCH;
 
 	}
@@ -242,7 +229,6 @@ void XferSave::endBlock()
 	if( fwrite( &blockSize, sizeof( XferBlockSize ), 1, m_fileFP ) != 1 )
 	{
 
-		DEBUG_CRASH(( "Error writing block size to file '%s'", m_identifier.str() ));
 		throw XFER_WRITE_ERROR;
 
 	}
@@ -262,9 +248,6 @@ void XferSave::skip( Int dataSize )
 {
 
 	// sanity
-	DEBUG_ASSERTCRASH( m_fileFP != nullptr, ("XferSave - file pointer for '%s' is null",
-										 m_identifier.str()) );
-
 
 	// skip forward dataSize bytes
 	fseek( m_fileFP, dataSize, SEEK_CUR );
@@ -280,7 +263,6 @@ void XferSave::xferSnapshot( Snapshot *snapshot )
 	if( snapshot == nullptr )
 	{
 
-		DEBUG_CRASH(( "XferSave::xferSnapshot - Invalid parameters" ));
 		throw XFER_INVALID_PARAMETERS;
 
 	}
@@ -300,7 +282,6 @@ void XferSave::xferAsciiString( AsciiString *asciiStringData )
 	if( asciiStringData->getLength() > 255 )
 	{
 
-		DEBUG_CRASH(( "XferSave cannot save this unicode string because it's too long.  Change the size of the length header (but be sure to preserve save file compatability" ));
 		throw XFER_STRING_ERROR;
 
 	}
@@ -364,7 +345,6 @@ void XferSave::xferUnicodeString( UnicodeString *unicodeStringData )
 	if( tooLong )
 	{
 
-		DEBUG_CRASH(( "XferSave cannot save this unicode string because it's too long.  Change the size of the length header (but be sure to preserve save file compatability" ));
 		throw XFER_STRING_ERROR;
 
 	}
@@ -386,14 +366,11 @@ void XferSave::xferImplementation( void *data, Int dataSize )
 {
 
 	// sanity
-	DEBUG_ASSERTCRASH( m_fileFP != nullptr, ("XferSave - file pointer for '%s' is null",
-										 m_identifier.str()) );
 
 	// write data to file
 	if( fwrite( data, dataSize, 1, m_fileFP ) != 1 )
 	{
 
-		DEBUG_CRASH(( "XferSave - Error writing to file '%s'", m_identifier.str() ));
 		throw XFER_WRITE_ERROR;
 
 	}

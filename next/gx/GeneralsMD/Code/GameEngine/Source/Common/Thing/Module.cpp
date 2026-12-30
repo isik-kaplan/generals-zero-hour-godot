@@ -47,7 +47,6 @@
 #include "GameLogic/Module/UpdateModule.h"
 #include "GameLogic/Module/UpgradeModule.h"
 
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -108,13 +107,10 @@ ObjectModule::ObjectModule( Thing *thing, const ModuleData* moduleData ) : Modul
 {
 	if (!moduleData)
 	{
-		DEBUG_CRASH(("module data may not be null"));
 		throw INI_INVALID_DATA;
 	}
 
-	DEBUG_ASSERTCRASH( thing, ("Thing passed to ObjectModule is null!") );
 	m_object = AsObject(thing);
-	DEBUG_ASSERTCRASH( m_object, ("Thing passed to ObjectModule is not an Object!") );
 
 }
 
@@ -171,13 +167,10 @@ DrawableModule::DrawableModule( Thing *thing, const ModuleData* moduleData ) : M
 {
 	if (!moduleData)
 	{
-		DEBUG_CRASH(("module data may not be null"));
 		throw INI_INVALID_DATA;
 	}
 
-	DEBUG_ASSERTCRASH( thing, ("Thing passed to DrawableModule is null!") );
 	m_drawable = AsDrawable(thing);
-	DEBUG_ASSERTCRASH( m_drawable, ("Thing passed to DrawableModule is not a Drawable!") );
 
 }
 
@@ -254,7 +247,6 @@ void UpgradeMuxData::muxDataProcessUpgradeRemoval(Object* obj) const
 			const UpgradeTemplate* theTemplate = TheUpgradeCenter->findUpgrade( *it );
 			if( !theTemplate )
 			{
-				DEBUG_CRASH(("An upgrade module references '%s', which is not an Upgrade", it->str()));
 				throw INI_INVALID_DATA;
 			}
 
@@ -296,7 +288,6 @@ void UpgradeMuxData::getUpgradeActivationMasks(UpgradeMaskType& activation, Upgr
 			const UpgradeTemplate* theTemplate = TheUpgradeCenter->findUpgrade( *it );
 			if( !theTemplate )
 			{
-				DEBUG_CRASH(("An upgrade module references '%s', which is not an Upgrade", it->str()));
 				throw INI_INVALID_DATA;
 			}
 
@@ -310,7 +301,6 @@ void UpgradeMuxData::getUpgradeActivationMasks(UpgradeMaskType& activation, Upgr
 			const UpgradeTemplate* theTemplate = TheUpgradeCenter->findUpgrade( *it );
 			if( !theTemplate )
 			{
-				DEBUG_CRASH(("An upgrade module references '%s', which is not an Upgrade", it->str()));
 				throw INI_INVALID_DATA;
 			}
 

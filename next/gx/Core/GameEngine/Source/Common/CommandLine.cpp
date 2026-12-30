@@ -64,7 +64,6 @@ static void ConvertShortMapPathToLongMapPath(AsciiString &mapName)
 
 	if (getFirstPathSeparator(path.str()) == nullptr)
 	{
-		DEBUG_CRASH(("Invalid map name %s", mapName.str()));
 		return;
 	}
 	path.nextToken(&token, "\\/");
@@ -77,7 +76,6 @@ static void ConvertShortMapPathToLongMapPath(AsciiString &mapName)
 
 	if (!token.endsWithNoCase(".map"))
 	{
-		DEBUG_CRASH(("Invalid map name %s", mapName.str()));
 		return;
 	}
 	// remove the .map from the end.
@@ -418,25 +416,21 @@ Int parseMod(char *args[], Int num)
 		{
 			modPath.format("%s%s", TheGlobalData->getPath_UserData().str(), args[1]);
 		}
-		DEBUG_LOG(("Looking for mod '%s'", modPath.str()));
 
 		// now check for dir-ness
 		struct _stat statBuf;
 		if (_stat(modPath.str(), &statBuf) != 0)
 		{
-			DEBUG_LOG(("Could not _stat() mod."));
 			return 2; // could not stat the file/dir.
 		}
 
 		if (statBuf.st_mode & _S_IFDIR)
 		{
 			FileSystem::ensureTrailingPathSeparatorInPath(modPath);
-			DEBUG_LOG(("Mod dir is '%s'.", modPath.str()));
 			TheWritableGlobalData->m_modDirs.push_back(modPath);
 		}
 		else
 		{
-			DEBUG_LOG(("Mod file is '%s'.", modPath.str()));
 		}
 
 		TheWritableGlobalData->m_modPaths.push_back(modPath);
@@ -640,11 +634,6 @@ void CommandLine::parseCommandLineForModInit()
 {
 	createGlobalData();
 
-	DEBUG_ASSERTCRASH(TheGlobalData->m_commandLineData.m_hasParsedCommandLineForStartup,
-		("parseCommandLineForStartup is expected to be called before parseCommandLineForModInit\n"));
-	DEBUG_ASSERTCRASH(!TheGlobalData->m_commandLineData.m_hasParsedCommandLineForEngineInit,
-		("parseCommandLineForModInit is expected to be called before parseCommandLineForEngineInit\n"));
-
 	parseCommandLine(paramsForModInit, ARRAY_SIZE(paramsForModInit),
 		TheWritableGlobalData->m_commandLineData.m_parsedArguments);
 }
@@ -653,10 +642,6 @@ void CommandLine::parseCommandLineForEngineInit()
 {
 	createGlobalData();
 
-	DEBUG_ASSERTCRASH(TheGlobalData->m_commandLineData.m_hasParsedCommandLineForStartup,
-		("parseCommandLineForStartup is expected to be called before parseCommandLineForEngineInit\n"));
-	DEBUG_ASSERTCRASH(!TheGlobalData->m_commandLineData.m_hasParsedCommandLineForEngineInit,
-		("parseCommandLineForEngineInit is expected to be called once only\n"));
 	TheWritableGlobalData->m_commandLineData.m_hasParsedCommandLineForEngineInit = true;
 
 	parseCommandLine(paramsForEngineInit, ARRAY_SIZE(paramsForEngineInit),

@@ -196,7 +196,6 @@ void StatsCollector::writeFileEnd()
 	FILE *f = fopen(m_statsFileName.str(), "a");
 	if(!f)
 	{
-		DEBUG_ASSERTCRASH(f, ("Unable to open file %s to write", m_statsFileName.str()));
 		return;
 	}
 
@@ -290,7 +289,6 @@ void StatsCollector::writeInitialFileInfo()
 	FILE *f = fopen(m_statsFileName.str(), "w");
 	if(!f)
 	{
-		DEBUG_ASSERTCRASH(f, ("Unable to open file %s to write", m_statsFileName.str()));
 		return;
 	}
 
@@ -328,7 +326,6 @@ void StatsCollector::writeStatInfo()
 	FILE *f = fopen(m_statsFileName.str(), "a");
 	if(!f)
 	{
-		DEBUG_ASSERTCRASH(f, ("Unable to open file %s to write", m_statsFileName.str()));
 		return;
 	}
 	Money *m = ThePlayerList->getLocalPlayer()->getMoney();

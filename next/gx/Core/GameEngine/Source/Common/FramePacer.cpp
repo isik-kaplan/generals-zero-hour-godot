@@ -121,8 +121,6 @@ void FramePacer::reset()
 void FramePacer::setFramesPerSecondLimit( Int fps )
 {
 	// GeneralsX @bugfix Captain97r 12/12/2026 The standalone pacing tests run before global data is initialized.
-	DEBUG_LOG(("FramePacer::setFramesPerSecondLimit() - setting max fps to %d (TheGlobalData->m_useFpsLimit == %d)",
-		fps, TheGlobalData && TheGlobalData->m_useFpsLimit));
 	m_maxFPS = fps;
 }
 

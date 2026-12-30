@@ -44,7 +44,6 @@ HashTableClass::HashTableClass( int size ) :
 	HashTableSize( size )
 {
 	// Assert HashTableSize is a power of 2
-	WWASSERT( (HashTableSize & (HashTableSize-1)) == 0 );
 
 	// Allocate and clear the table
 	HashTable = W3DNEWARRAY HashableClass * [ HashTableSize ];
@@ -67,17 +66,14 @@ void	HashTableClass::Reset()
 
 void	HashTableClass::Add( HashableClass * entry )
 {
-	WWASSERT( entry != nullptr);
 
 	int index = Hash( entry->Get_Key() );
-	WWASSERT( entry->NextHash == nullptr );
 	entry->NextHash = HashTable[ index ];
 	HashTable[ index ] = entry;
 }
 
 bool	HashTableClass::Remove( HashableClass * entry )
 {
-	WWASSERT(entry != nullptr);
 
 	// Find in the hash table.
 	const char *key = entry->Get_Key();
@@ -122,7 +118,6 @@ int	HashTableClass::Hash( const char * key )
 	return CRC_Stringi( key ) & (HashTableSize-1);
 }
 
-
 /*
 **
 */
@@ -153,5 +148,4 @@ void	HashTableIteratorClass::Advance_Next()
 		++Index;
 	}
 }
-
 

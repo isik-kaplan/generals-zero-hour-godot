@@ -46,7 +46,6 @@
 // GLOBALS ////////////////////////////////////////////////////////////////////////////////////////
 GameStateMap *TheGameStateMap = nullptr;
 
-
 // METHODS ////////////////////////////////////////////////////////////////////////////////////////
 
 // ------------------------------------------------------------------------------------------------
@@ -60,7 +59,6 @@ static void embedPristineMap( AsciiString map, Xfer *xfer )
 	if( file == nullptr )
 	{
 
-		DEBUG_CRASH(( "embedPristineMap - Error opening source file '%s'", map.str() ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -76,7 +74,6 @@ static void embedPristineMap( AsciiString map, Xfer *xfer )
 	if( buffer == nullptr )
 	{
 
-		DEBUG_CRASH(( "embedPristineMap - Unable to allocate buffer for file '%s'", map.str() ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -87,7 +84,6 @@ static void embedPristineMap( AsciiString map, Xfer *xfer )
 
 		delete[] buffer;
 
-		DEBUG_CRASH(( "embedPristineMap - Error reading from file '%s'", map.str() ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -96,7 +92,6 @@ static void embedPristineMap( AsciiString map, Xfer *xfer )
 	file->close();
 
 	// write the contents to the save file
-	DEBUG_ASSERTCRASH( xfer->getXferMode() == XFER_SAVE, ("embedPristineMap - Unsupported xfer mode") );
 	xfer->beginBlock();
 	xfer->xferUser( buffer, fileSize );
 	xfer->endBlock();
@@ -118,7 +113,6 @@ static void embedInUseMap( AsciiString map, Xfer *xfer )
 	if( fp == nullptr )
 	{
 
-		DEBUG_CRASH(( "embedInUseMap - Unable to open file '%s'", map.str() ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -135,7 +129,6 @@ static void embedInUseMap( AsciiString map, Xfer *xfer )
 	if( buffer == nullptr )
 	{
 
-		DEBUG_CRASH(( "embedInUseMap - Unable to allocate buffer for file '%s'", map.str() ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -146,7 +139,6 @@ static void embedInUseMap( AsciiString map, Xfer *xfer )
 
 		delete[] buffer;
 
-		DEBUG_CRASH(( "embedInUseMap - Error reading from file '%s'", map.str() ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -301,8 +293,6 @@ void GameStateMap::xfer( Xfer *xfer )
 
 		if (!TheGameState->isInSaveDirectory(saveGameInfo->saveGameMapName))
 		{
-			DEBUG_CRASH(("GameState::xfer - The map filename read from the file '%s' is not in the SAVE directory, but should be",
-												 saveGameInfo->saveGameMapName.str()) );
 			throw SC_INVALID_DATA;
 		}
 

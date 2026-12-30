@@ -357,7 +357,6 @@ void GeometryInfo::makeRandomOffsetOnPerimeter(Coord3D& pt) const
 		case GEOMETRY_SPHERE:
 		case GEOMETRY_CYLINDER:
 		{
-			DEBUG_CRASH( ("GeometryInfo::makeRandomOffsetOnPerimeter() not implemented for SPHERE or CYLINDER extents. Using position.") );
 
 			//Kris: Did not have time nor need to support non-box extents. I added this feature for script placement
 			//      of boobytraps.
@@ -413,7 +412,6 @@ Real GeometryInfo::getFootprintArea() const
 		}
 	};
 
-	DEBUG_CRASH(("should never get here"));
 	return 0.0f;
 }
 

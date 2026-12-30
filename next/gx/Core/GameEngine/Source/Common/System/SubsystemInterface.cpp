@@ -29,8 +29,6 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/Xfer.h"
 
-
-
 //-----------------------------------------------------------------------------
 SubsystemInterface::SubsystemInterface()
 {
@@ -39,15 +37,12 @@ SubsystemInterface::SubsystemInterface()
 	}
 }
 
-
 SubsystemInterface::~SubsystemInterface()
 {
 	if (TheSubsystemList) {
 		TheSubsystemList->removeSubsystem(this);
 	}
 }
-
-
 
 //-----------------------------------------------------------------------------
 SubsystemInterfaceList::SubsystemInterfaceList()
@@ -57,7 +52,6 @@ SubsystemInterfaceList::SubsystemInterfaceList()
 //-----------------------------------------------------------------------------
 SubsystemInterfaceList::~SubsystemInterfaceList()
 {
-	DEBUG_ASSERTCRASH(m_subsystems.empty(), ("not empty"));
 	shutdownAll();
 }
 

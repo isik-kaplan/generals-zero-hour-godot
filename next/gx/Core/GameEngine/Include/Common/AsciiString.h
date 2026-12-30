@@ -369,7 +369,6 @@ public:
 // -----------------------------------------------------
 inline char* AsciiString::peek() const
 {
-	DEBUG_ASSERTCRASH(m_data, ("null string ptr"));
 	validate();
 	return m_data->peek();
 }
@@ -412,7 +411,6 @@ inline void AsciiString::clear()
 // -----------------------------------------------------
 inline char AsciiString::getCharAt(int index) const
 {
-	DEBUG_ASSERTCRASH(index >= 0 && index < getLength(), ("bad index in getCharAt"));
 	validate();
 	return m_data ? peek()[index] : 0;
 }

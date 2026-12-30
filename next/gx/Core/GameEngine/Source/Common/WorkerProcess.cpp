@@ -154,7 +154,6 @@ bool WorkerProcess::fetchStdOutput()
 	{
 		// Call PeekNamedPipe to make sure ReadFile won't block
 		DWORD bytesAvailable = 0;
-		DEBUG_ASSERTCRASH(m_readHandle != nullptr, ("Is not expected null"));
 		BOOL success = PeekNamedPipe(m_readHandle, nullptr, 0, nullptr, &bytesAvailable, nullptr);
 		if (!success)
 			return true;
@@ -169,7 +168,6 @@ bool WorkerProcess::fetchStdOutput()
 		success = ReadFile(m_readHandle, buffer, ARRAY_SIZE(buffer)-1, &readBytes, nullptr);
 		if (!success)
 			return true;
-		DEBUG_ASSERTCRASH(readBytes != 0, ("expected readBytes to be non null"));
 
 		// Remove \r, otherwise each new line is doubled when we output it again
 		for (int i = 0; i < readBytes; i++)

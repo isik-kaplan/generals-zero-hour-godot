@@ -56,7 +56,6 @@ NameKeyGenerator::~NameKeyGenerator()
 //-------------------------------------------------------------------------------------------------
 void NameKeyGenerator::init()
 {
-	DEBUG_ASSERTCRASH(m_nextID == (UnsignedInt)NAMEKEY_INVALID, ("NameKeyGen already inited"));
 
 	// start keys at the beginning again
 	freeSockets();
@@ -206,7 +205,6 @@ NameKeyType NameKeyGenerator::createNameKey(UnsignedInt hash, const AsciiString&
 
 	NameKeyType result = b->m_key;
 
-
 	return result;
 }
 
@@ -218,13 +216,11 @@ void NameKeyGenerator::parseStringAsNameKeyType( INI *ini, void *instance, void 
   *(NameKeyType *)store = TheNameKeyGenerator->nameToKey( ini->getNextToken() );
 }
 
-
 //-------------------------------------------------------------------------------------------------
 NameKeyType StaticNameKey::key() const
 {
 	if (m_key == NAMEKEY_INVALID)
 	{
-		DEBUG_ASSERTCRASH(TheNameKeyGenerator, ("no TheNameKeyGenerator yet"));
 		if (TheNameKeyGenerator)
 			m_key = TheNameKeyGenerator->nameToKey(m_name);
 	}

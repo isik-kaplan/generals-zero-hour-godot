@@ -54,8 +54,6 @@ void INI::parseTerrainRoadDefinition( INI* ini )
 	{
 
 		// sanity
-		DEBUG_ASSERTCRASH( road->isBridge() == FALSE, ("Redefining bridge '%s' as a road!",
-											 road->getName().str()) );
 		throw INI_INVALID_DATA;
 
 	}
@@ -68,13 +66,8 @@ void INI::parseTerrainRoadDefinition( INI* ini )
 			MapUndo::add( [] { TheTerrainRoads->removeNewestRoad(); } );
 	}
 
-	DEBUG_ASSERTCRASH( road, ("Unable to allocate road '%s'", name.str()) );
-
 	// parse the ini definition
 	ini->initFromINI( road, road->getRoadFieldParse() );
 
 }
-
-
-
 

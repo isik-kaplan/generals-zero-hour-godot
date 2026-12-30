@@ -196,7 +196,6 @@ Tasks available in VS Code (Cmd+Shift+P → "Tasks: Run Task"):
 
 ## References
 
-- Documentation: `docs/WORKDIR/support/DOCKER_WORKFLOW.md`
 - Build scripts: `scripts/docker-*.sh`
 - Tasks: `.vscode/tasks.json`
 

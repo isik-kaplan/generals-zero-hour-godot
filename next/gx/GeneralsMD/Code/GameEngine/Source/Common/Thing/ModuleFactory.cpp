@@ -271,7 +271,6 @@ ModuleFactory *TheModuleFactory = nullptr;  ///< the module factory singleton
 
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////////////////////////
 
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 ModuleFactory::ModuleFactory()
@@ -585,7 +584,6 @@ const ModuleFactory::ModuleTemplate* ModuleFactory::findModuleTemplate(const Asc
   ModuleTemplateMap::const_iterator it = m_moduleTemplateMap.find(namekey);
   if (it == m_moduleTemplateMap.end())
 	{
-		DEBUG_CRASH(( "Module name '%s' not found", name.str() ));
 		return nullptr;
 	}
 	else
@@ -602,14 +600,12 @@ Module *ModuleFactory::newModule( Thing *thing, const AsciiString& name, const M
 	// sanity
 	if( name.isEmpty() )
 	{
-		DEBUG_CRASH(("attempting to create module with empty name"));
 		return nullptr;
 	}
 	const ModuleTemplate* mt = findModuleTemplate(name, type);
 	if (mt)
 	{
 		Module* mod = (*mt->m_createProc)( thing, moduleData );
-
 
 		return mod;
 	}

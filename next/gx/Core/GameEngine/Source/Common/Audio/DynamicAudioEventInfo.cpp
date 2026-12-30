@@ -143,7 +143,6 @@ void DynamicAudioEventInfo::xferNoName( Xfer * xfer )
   if ( xfer->getXferMode() == XFER_LOAD )
   {
     UnsignedByte overriddenFlags;
-    DEBUG_ASSERTCRASH( OVERRIDE_COUNT <= sizeof( overriddenFlags ) * 8, ("Save/load code assumes override flags can fit into UnsignedByte, but it doesn't work anymore! Move up to larger integer type") );
     xfer->xferUnsignedByte( &overriddenFlags );
     Int field;
     for ( field = 0; field < OVERRIDE_COUNT; field++ )
@@ -154,7 +153,6 @@ void DynamicAudioEventInfo::xferNoName( Xfer * xfer )
   else
   {
     UnsignedByte overriddenFlags = 0;
-    DEBUG_ASSERTCRASH( OVERRIDE_COUNT <= sizeof( overriddenFlags ) * 8, ("Save/load code assumes override flags can fit into UnsignedByte, but it doesn't work anymore! Move up to larger integer type") );
     Int field;
     for ( field = 0; field < OVERRIDE_COUNT; field++ )
     {

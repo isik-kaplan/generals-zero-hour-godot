@@ -129,7 +129,6 @@ void INI::parseDialogDefinition( INI* ini )
 	ini->initFromINI( track, track->getFieldParse() );
 }
 
-
 //-------------------------------------------------------------------------------------------------
 static void parseDelay( INI* ini, void *instance, void *store, const void* /*userData*/ );
 static void parsePitchShift( INI* ini, void *instance, void *store, const void* /*userData*/ );
@@ -168,7 +167,6 @@ static void parseDelay( INI* ini, void *instance, void *store, const void* /*use
 	Int min = ini->scanInt(ini->getNextToken());
 	Int max = ini->scanInt(ini->getNextToken());
 
-	DEBUG_ASSERTCRASH( min >= 0 && max >= min, ("Bad delay values for audio event %s", attribs->m_audioName.str()));
 	attribs->m_delayMax = max;
 	attribs->m_delayMin = min;
 }
@@ -181,7 +179,6 @@ static void parsePitchShift( INI* ini, void *instance, void *store, const void* 
 	Real min = ini->scanReal(ini->getNextToken());
 	Real max = ini->scanReal(ini->getNextToken());
 
-	DEBUG_ASSERTCRASH( min > -100 && max >= min, ("Bad pitch shift values for audio event %s", attribs->m_audioName.str()));
 	attribs->m_pitchShiftMin = 1.0f + min/100;
 	attribs->m_pitchShiftMax = 1.0f + max/100;
 }

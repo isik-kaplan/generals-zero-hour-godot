@@ -46,7 +46,6 @@ void WriteStackLine(void*address, void (*callback)(const char*));
 //*****************************************************************************
 void StackDumpDefaultHandler(const char*line)
 {
-	DEBUG_LOG(("%s", line));
 }
 
 //*****************************************************************************

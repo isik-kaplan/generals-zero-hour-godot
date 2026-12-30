@@ -233,7 +233,6 @@ void TeamFactory::initFromSides(SidesList *sides)
 // ------------------------------------------------------------------------
 void TeamFactory::initTeam(const AsciiString& name, const AsciiString& owner, Bool isSingleton, Dict *d)
 {
-	DEBUG_ASSERTCRASH(findTeamPrototype(name)==nullptr,("team already exists"));
 	Player *pOwner = ThePlayerList->findPlayerWithNameKey(NAMEKEY(owner));
 	if (!pOwner && !owner.isEmpty())
 	{
@@ -244,7 +243,6 @@ void TeamFactory::initTeam(const AsciiString& name, const AsciiString& owner, Bo
 		// comparing m_playerName directly.
 		pOwner = ThePlayerList->findPlayerWithName(owner);
 	}
-	DEBUG_ASSERTCRASH(pOwner, ("no owner found for team %s (%s)",name.str(),owner.str()));
 	if (!pOwner)
 		pOwner = ThePlayerList->getNeutralPlayer();
 	/*TeamPrototype *tp =*/ newInstance(TeamPrototype)(this, name, pOwner, isSingleton, d, ++m_uniqueTeamPrototypeID);
@@ -261,7 +259,6 @@ void TeamFactory::addTeamPrototypeToList(TeamPrototype* team)
 	TeamPrototypeMap::iterator it = m_prototypes.find(nk);
 	if (it != m_prototypes.end())
 	{
-		DEBUG_ASSERTCRASH((*it).second==team, ("TeamFactory::addTeamPrototypeToList: Team %s already exists... skipping.", team->getName().str()));
 		return;	// already present
 	}
 
@@ -339,7 +336,6 @@ Team *TeamFactory::createInactiveTeam(const AsciiString& name)
 {
 	TeamPrototype *tp = findTeamPrototype(name);
 	if (!tp) {
-		DEBUG_CRASH(( "Team prototype '%s' does not exist", name.str() ));
 		return nullptr;
 	}
 
@@ -459,8 +455,6 @@ void TeamFactory::xfer( Xfer *xfer )
 	if( prototypeCount != m_prototypes.size() )
 	{
 
-		DEBUG_CRASH(( "TeamFactory::xfer - Prototype count mismatch '%d should be '%d'",
-									prototypeCount, m_prototypes.size() ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -507,7 +501,6 @@ void TeamFactory::xfer( Xfer *xfer )
 			if( teamPrototype == nullptr )
 			{
 
-				DEBUG_CRASH(( "TeamFactory::xfer - Unable to find team prototype by id" ));
 				throw SC_INVALID_DATA;
 
 			}
@@ -821,7 +814,6 @@ TeamPrototype::TeamPrototype( TeamFactory *tf,
 	m_productionConditionAlwaysFalse(false),
 	m_productionConditionScript(nullptr)
 {
-	DEBUG_ASSERTCRASH(!(m_owningPlayer == nullptr), ("bad args to TeamPrototype ctor"));
 	if (m_factory)
 		m_factory->addTeamPrototypeToList(this);
 
@@ -885,7 +877,6 @@ Team *TeamPrototype::findTeamByID( TeamID teamID )
 // ------------------------------------------------------------------------
 void TeamPrototype::setControllingPlayer(Player *newController)
 {
-	DEBUG_ASSERTCRASH(newController, ("Attempted to set null player as team-owner, illegal."));
 	if (!newController) {
 		return;
 	}
@@ -932,7 +923,6 @@ Script *TeamPrototype::getGenericScript(Int scriptToRetrieve)
 				if (tmpScript) {
 					scriptToSave = tmpScript->duplicate();
 				} else {
-					DEBUG_CRASH(("We attempted to find a generic script, but couldn't. ('%s')", m_teamTemplate.m_teamGenericScripts[i].str()));
 				}
 			}
 
@@ -1355,7 +1345,6 @@ Team::~Team()
 //this test is valid, but will generate a 'false positive' during game teardown
 //DEBUG_ASSERTCRASH(!(getControllingPlayer() && getControllingPlayer()->getDefaultTeam()==this),("I am still someones default team -- sure you want to delete me?"));
 
-	DEBUG_ASSERTCRASH(m_proto, ("proto should not be null"));
 	if (m_proto && m_proto->isInList_TeamInstanceList(this))
 		m_proto->removeFrom_TeamInstanceList(this);
 	++TheMemberChanges;
@@ -2494,8 +2483,6 @@ void Team::xfer( Xfer *xfer )
 	if( teamID != m_id )
 	{
 
-		DEBUG_CRASH(( "Team::xfer - TeamID mismatch.  Xfered '%d' but should be '%d'",
-									teamID, m_id ));
 		throw SC_INVALID_DATA;
 
 	}
@@ -2585,7 +2572,6 @@ void Team::xfer( Xfer *xfer )
 	xfer->xferUnsignedShort( &shouldAttemptGenericScriptCount );
 	if ( shouldAttemptGenericScriptCount != MAX_GENERIC_SCRIPTS )
 	{
-		DEBUG_CRASH(("Team::xfer - The number of allowable Generic scripts has changed, and this chunk needs to be versioned."));
 		throw SC_INVALID_DATA;
 	}
 
@@ -2629,7 +2615,6 @@ void Team::loadPostProcess()
 		if( obj == nullptr )
 		{
 
-			DEBUG_CRASH(( "Team::loadPostProcess - Unable to post process object to member list, object ID = '%d'", *it ));
 			throw SC_INVALID_DATA;
 
 		}
@@ -2643,8 +2628,6 @@ void Team::loadPostProcess()
 		if( isInList_TeamMemberList( obj ) == FALSE )
 		{
 
-			DEBUG_CRASH(( "Team::loadPostProcess - Object '%s'(%d) should be in team list but is not",
-										obj->getTemplate()->getName().str(), obj->getID() ));
 			throw SC_INVALID_DATA;
 
 		}

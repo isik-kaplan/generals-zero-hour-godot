@@ -65,16 +65,12 @@ void INI::parseAnim2DDefinition( INI* ini )
 
 		// item not found, create a new one
 		animTemplate = TheAnim2DCollection->newTemplate( name );
-		DEBUG_ASSERTCRASH( animTemplate, ("INI::parseAnim2DDefinition -  unable to allocate animation template for '%s'",
-											 name.str()) );
 
 	}
 	else
 	{
 
 		// we're loading over an existing animation template ... something is probably wrong
-		DEBUG_CRASH(( "INI::parseAnim2DDefinition - Animation template '%s' already exists",
-									animTemplate->getName().str() ));
 		return;
 
 	}
@@ -83,6 +79,4 @@ void INI::parseAnim2DDefinition( INI* ini )
 	ini->initFromINI( animTemplate, animTemplate->getFieldParse() );
 
 }
-
-
 

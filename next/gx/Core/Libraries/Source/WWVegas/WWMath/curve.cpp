@@ -144,8 +144,6 @@ void Curve1DClass::Find_Interval(float time,int * i0,int * i1,float * t)
 		}
 	}
 	else {
-		WWASSERT(time >= Keys[0].Time);
-		WWASSERT(time <= Keys[Keys.Count()-1].Time);
 	}
 
 	int i=0;

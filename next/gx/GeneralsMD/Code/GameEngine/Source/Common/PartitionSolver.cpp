@@ -118,7 +118,6 @@ void PartitionSolver::solve()
 			}
 		}
 	} else {
-		DEBUG_CRASH(("PREFER_CORRECT_SOLUTION @todo impl"));
 	}
 }
 

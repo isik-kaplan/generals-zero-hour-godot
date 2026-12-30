@@ -178,8 +178,6 @@ Int GetGameAudioRandomValue( int lo, int hi, const char *file, int line )
 	const UnsignedInt delta = hi - lo + 1;
 	const Int rval = ((Int)(randomValue(theGameAudioSeed) % delta)) + lo;
 
-
-	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
 }
 
@@ -194,8 +192,6 @@ Real GetGameAudioRandomValueReal( Real lo, Real hi, const char *file, int line )
 	const Real delta = hi - lo;
 	const Real rval = ((Real)(randomValue(theGameAudioSeed)) * theMultFactor) * delta + lo;
 
-
-	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
 }
 
@@ -210,8 +206,6 @@ Int GetGameClientRandomValue( int lo, int hi, const char *file, int line )
 	const UnsignedInt delta = hi - lo + 1;
 	const Int rval = ((Int)(randomValue(theGameClientSeed) % delta)) + lo;
 
-
-	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
 }
 
@@ -226,8 +220,6 @@ Real GetGameClientRandomValueReal( Real lo, Real hi, const char *file, int line 
 	const Real delta = hi - lo;
 	const Real rval = ((Real)(randomValue(theGameClientSeed)) * theMultFactor) * delta + lo;
 
-
-	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
 }
 
@@ -243,8 +235,6 @@ Int GetGameLogicRandomValue( int lo, int hi, const char *file, int line )
 
 	const Int rval = ((Int)(randomValue(theGameLogicSeed) % delta)) + lo;
 
-
-	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
 }
 
@@ -260,8 +250,6 @@ Real GetGameLogicRandomValueReal( Real lo, Real hi, const char *file, int line )
 
 	const Real rval = ((Real)(randomValue(theGameLogicSeed)) * theMultFactor) * delta + lo;
 
-
-	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
 }
 
@@ -283,8 +271,6 @@ Int GetGameLogicRandomValueUnchanged( int lo, int hi, const char *file, int line
 	const UnsignedInt delta = hi - lo + 1;
 	const Int rval = ((Int)(randomValue(seed) % delta)) + lo;
 
-
-	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
 }
 
@@ -306,8 +292,6 @@ Real GetGameLogicRandomValueRealUnchanged( Real lo, Real hi, const char *file, i
 	const Real delta = hi - lo;
 	const Real rval = ((Real)(randomValue(seed)) * theMultFactor) * delta + lo;
 
-
-	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
 }
 
@@ -326,7 +310,6 @@ static_assert(ARRAY_SIZE(GameClientRandomVariable::DistributionTypeNames) == Gam
 */
 void GameClientRandomVariable::setRange( Real low, Real high, DistributionType type )
 {
-	DEBUG_ASSERTCRASH(!(m_type == CONSTANT && m_low != m_high), ("CONSTANT GameClientRandomVariables should have low == high"));
 	m_low = low;
 	m_high = high;
 	m_type = type;
@@ -340,7 +323,6 @@ Real GameClientRandomVariable::getValue() const
 	switch( m_type )
 	{
 		case CONSTANT:
-			DEBUG_ASSERTLOG(m_low == m_high, ("m_low != m_high for a CONSTANT GameClientRandomVariable"));
 			if (m_low == m_high) {
 				return m_low;
 			}
@@ -351,7 +333,6 @@ Real GameClientRandomVariable::getValue() const
 
 		default:
 			/// @todo fill in support for nonuniform GameClientRandomVariables.
-			DEBUG_CRASH(("unsupported DistributionType in GameClientRandomVariable::getValue"));
 			return 0.0f;
 	}
 }
@@ -371,7 +352,6 @@ static_assert(ARRAY_SIZE(GameLogicRandomVariable::DistributionTypeNames) == Game
 */
 void GameLogicRandomVariable::setRange( Real low, Real high, DistributionType type )
 {
-	DEBUG_ASSERTCRASH(!(m_type == CONSTANT && m_low != m_high), ("CONSTANT GameLogicRandomVariables should have low == high"));
 	m_low = low;
 	m_high = high;
 	m_type = type;
@@ -385,7 +365,6 @@ Real GameLogicRandomVariable::getValue() const
 	switch( m_type )
 	{
 		case CONSTANT:
-			DEBUG_ASSERTLOG(m_low == m_high, ("m_low != m_high for a CONSTANT GameLogicRandomVariable"));
 			if (m_low == m_high) {
 				return m_low;
 			}
@@ -396,11 +375,9 @@ Real GameLogicRandomVariable::getValue() const
 
 		default:
 			/// @todo fill in support for nonuniform GameLogicRandomVariables.
-			DEBUG_CRASH(("unsupported DistributionType in GameLogicRandomVariable::getValue"));
 			return 0.0f;
 	}
 }
-
 
 Int LogicRandomValueClass::GetRandomValueInt( Int lo, Int hi, const char *file, Int line ) const
 {

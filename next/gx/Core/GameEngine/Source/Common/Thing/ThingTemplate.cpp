@@ -309,7 +309,6 @@ Bool ModuleInfo::clearModuleDataWithTag(const AsciiString& tagToClear, AsciiStri
 	{
 		if (it->m_moduleTag == tagToClear)
 		{
-			DEBUG_ASSERTCRASH(!cleared, ("Hmm, multiple clears in ModuleInfo::clearModuleDataWithTag, should this be possible?"));
 			clearedModuleNameOut = it->first;
 			it = m_info.erase(it);
 			cleared = true;
@@ -437,9 +436,6 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 	catch( ... )
 	{
 
-		DEBUG_CRASH(( "[LINE: %d - FILE: '%s'] Module tag not found for module '%s' on thing template '%s'.  Module tags are required and must be unique for all modules within an object definition",
-									ini->getLineNum(), ini->getFilename().str(),
-									tokenStr.str(), self->getName().str() ));
 		throw;
 
 	}
@@ -454,7 +450,6 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 		interfaceMask = TheModuleFactory->findModuleInterfaceMask(tokenStr, type);
 		if ((interfaceMask & (MODULEINTERFACE_BODY)) == 0)
 		{
-			DEBUG_CRASH(("Only Body allowed here"));
 			throw INI_INVALID_DATA;
 		}
 	}
@@ -463,7 +458,6 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 		interfaceMask = TheModuleFactory->findModuleInterfaceMask(tokenStr, type);
 		if ((interfaceMask & (MODULEINTERFACE_BODY)) != 0)
 		{
-			DEBUG_CRASH(("No Body allowed here"));
 			throw INI_INVALID_DATA;
 		}
 	}
@@ -477,8 +471,6 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 		}
 		else
 		{
-			DEBUG_CRASH(("[LINE: %d - FILE: '%s'] You must use AddModule to add modules in override INI files.",
-				ini->getLineNum(), ini->getFilename().str(), self->getName().str()));
 			throw INI_INVALID_DATA;
 		}
 	}
@@ -497,8 +489,6 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 			self->m_moduleBeingReplacedName.isNotEmpty() &&
 			self->m_moduleBeingReplacedName != tokenStr)
 	{
-		DEBUG_CRASH(("[LINE: %d - FILE: '%s'] ReplaceModule must replace modules with another module of the same type, but you are attempting to replace a %s with a %s for Object %s.",
-			ini->getLineNum(), ini->getFilename().str(), self->m_moduleBeingReplacedName.str(), tokenStr.str(), self->getName().str()));
 		throw INI_INVALID_DATA;
 	}
 
@@ -506,8 +496,6 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 			self->m_moduleBeingReplacedTag.isNotEmpty() &&
 			self->m_moduleBeingReplacedTag == moduleTagStr)
 	{
-		DEBUG_CRASH(("[LINE: %d - FILE: '%s'] ReplaceModule must specify a new, unique tag for the replaced module, but you are not doing so for %s (%s) for Object %s.",
-			ini->getLineNum(), ini->getFilename().str(), moduleTagStr.str(), self->m_moduleBeingReplacedName.str(), self->getName().str()));
 		throw INI_INVALID_DATA;
 	}
 
@@ -598,7 +586,6 @@ static void parseArbitraryFXIntoMap( INI* ini, void *instance, void* /* store */
 	const char* name = (const char*)userData;
 	const char* token = ini->getNextToken();
 	const FXList* fxl = TheFXListStore->findFXList(token);	// could be null!
-	DEBUG_ASSERTCRASH(fxl != nullptr || stricmp(token, "None") == 0, ("FXList %s not found!",token));
 	mapFX->insert(std::make_pair(AsciiString(name), fxl));
 }
 
@@ -686,7 +673,6 @@ void ThingTemplate::parseRemoveModule(INI *ini, void *instance, void *store, con
 	Bool removed = self->removeModuleInfo(modToRemove, removedModuleName);
 	if (!removed)
 	{
-		DEBUG_ASSERTCRASH(removed, ("RemoveModule %s was not found for %s. The game will crash now!",modToRemove, self->getName().str()));
 		throw INI_INVALID_DATA;
 	}
 
@@ -711,8 +697,6 @@ void ThingTemplate::parseReplaceModule(INI *ini, void *instance, void *store, co
 	Bool removed = self->removeModuleInfo(modToRemove, removedModuleName);
 	if (!removed)
 	{
-		DEBUG_CRASH(("[LINE: %d - FILE: '%s'] ReplaceModule %s was not found for %s; cannot continue.",
-															ini->getLineNum(), ini->getFilename().str(), modToRemove, self->getName().str()));
 		throw INI_INVALID_DATA;
 	}
 
@@ -774,17 +758,14 @@ Bool ThingTemplate::removeModuleInfo(const AsciiString& moduleToRemove, AsciiStr
 
 	if (m_behaviorModuleInfo.clearModuleDataWithTag(moduleToRemove, clearedModuleNameOut))
 	{
-		DEBUG_ASSERTCRASH(!removed, ("Hmm, multiple removed in ThingTemplate::removeModuleInfo, should this be possible?"));
 		removed = true;
 	}
 	if (m_drawModuleInfo.clearModuleDataWithTag(moduleToRemove, clearedModuleNameOut))
 	{
-		DEBUG_ASSERTCRASH(!removed, ("Hmm, multiple removed in ThingTemplate::removeModuleInfo, should this be possible?"));
 		removed = true;
 	}
 	if (m_clientUpdateModuleInfo.clearModuleDataWithTag(moduleToRemove, clearedModuleNameOut))
 	{
-		DEBUG_ASSERTCRASH(!removed, ("Hmm, multiple removed in ThingTemplate::removeModuleInfo, should this be possible?"));
 		removed = true;
 	}
 
@@ -847,7 +828,6 @@ void ThingTemplate::parseMaxSimultaneous(INI *ini, void *instance, void *store, 
   const char DETERMINED_BY_SUPERWEAPON_KEYWORD[] = "DeterminedBySuperweaponRestriction";
 
   ThingTemplate *myTemplate = (ThingTemplate *)instance;
-  DEBUG_ASSERTCRASH ( &myTemplate->m_maxSimultaneousOfType == store, ("Bad store passed to parseMaxSimultaneous" ) );
 
   const char * token = ini->getNextToken();
   if ( stricmp( token, DETERMINED_BY_SUPERWEAPON_KEYWORD ) == 0 )
@@ -861,7 +841,6 @@ void ThingTemplate::parseMaxSimultaneous(INI *ini, void *instance, void *store, 
     Int value = INI::scanInt(token);
     if (value < 0 || value > 65535)
     {
-      DEBUG_CRASH(("Bad value parseMaxSimultaneous"));
       throw ERROR_BUG;
     }
     *(UnsignedShort *)store = (UnsignedShort)value;
@@ -1065,13 +1044,11 @@ void ThingTemplate::resolveNames()
 		if( m_selectedPortraitImageName.isNotEmpty() )
 		{
 			m_selectedPortraitImage = TheMappedImageCollection->findImageByName( m_selectedPortraitImageName );
-			DEBUG_ASSERTCRASH( m_selectedPortraitImage, ("%s is looking for Portrait %s but can't find it. Skipping...", getName().str(), m_buttonImageName.str() ) );
 			m_selectedPortraitImageName.clear();	// we're done with this, so nuke it
 		}
 		if( m_buttonImageName.isNotEmpty() )
 		{
 			m_buttonImage = TheMappedImageCollection->findImageByName( m_buttonImageName );
-			DEBUG_ASSERTCRASH( m_buttonImage, ("%s is looking for ButtonImage %s but can't find it. Skipping...", getName().str(), m_buttonImageName.str() ) );
 			m_buttonImageName.clear();	// we're done with this, so nuke it
 		}
 	}
@@ -1152,7 +1129,6 @@ const FXList *ThingTemplate::getPerUnitFX(const AsciiString& fxName) const
 	PerUnitFXMap::const_iterator it = m_perUnitFX.find(fxName);
 	if (it == m_perUnitFX.end())
 	{
-		DEBUG_CRASH(("Unknown FX name (%s) asked for in ThingTemplate (%s)", fxName.str(), m_nameString.str()));
 		return nullptr;
 	}
 
@@ -1170,7 +1146,6 @@ const AudioEventRTS *ThingTemplate::getPerUnitSound(const AsciiString& soundName
 	PerUnitSoundMap::const_iterator it = m_perUnitSounds.find(soundName);
 	if (it == m_perUnitSounds.end())
 	{
-    DEBUG_LOG(("Unknown Audio name (%s) asked for in ThingTemplate (%s).", soundName.str(), m_nameString.str()));
     return &s_audioEventNoSound;
 	}
 

@@ -62,12 +62,9 @@ void INI::parseTerrainDefinition( INI* ini )
 	}
 
 	// sanity
-	DEBUG_ASSERTCRASH( terrainType, ("Unable to allocate terrain type '%s'", name.str()) );
 
 	// parse the ini definition
 	ini->initFromINI( terrainType, terrainType->getFieldParse() );
 
 }
-
-
 

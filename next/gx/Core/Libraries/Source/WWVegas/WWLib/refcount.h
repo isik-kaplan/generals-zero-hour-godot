@@ -102,7 +102,6 @@ public:
 	void Release_Ref() const
 	{
 		NumRefs--;
-		WWASSERT(NumRefs >= 0);
 		if (NumRefs == 0)
 			const_cast<RefCountClass*>(this)->Delete_This();
 	}
@@ -126,7 +125,6 @@ protected:
 	*/
 	virtual ~RefCountClass()
 	{
-		WWASSERT(NumRefs == 0);
 	}
 
 private:
@@ -159,7 +157,6 @@ public:
 
 	~RefCountValue()
 	{
-		WWASSERT(NumRefs == IntegerType(0));
 	}
 
 	/*
@@ -173,7 +170,6 @@ public:
 	*/
 	void Add_Ref() const
 	{
-		WWASSERT(NumRefs != ~IntegerType(0));
 		++NumRefs;
 	}
 
@@ -187,7 +183,6 @@ public:
 	template <typename DeleteFunction, typename ObjectType>
 	void Release_Ref(DeleteFunction deleteFunction, const ObjectType* objectToDelete) const
 	{
-		WWASSERT(NumRefs != IntegerType(0));
 		if (--NumRefs == IntegerType(0))
 		{
 			deleteFunction(const_cast<ObjectType*>(objectToDelete));

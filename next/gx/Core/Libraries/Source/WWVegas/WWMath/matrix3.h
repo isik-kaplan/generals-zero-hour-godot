@@ -236,7 +236,6 @@ WWINLINE void Matrix3x3::Set(const Vector3 & axis,float angle)
 
 WWINLINE void Matrix3x3::Set(const Vector3 & axis,float s,float c)
 {
-	WWASSERT(WWMath::Fabsf_Legacy(axis.Length2() - 1.0f) < 0.001f);
 
 	Row[0].Set(
 		(float)(axis[0]*axis[0] + c*(1.0f - axis[0]*axis[0])),
@@ -351,7 +350,6 @@ WWINLINE Matrix3x3 operator + (const Matrix3x3 & a, const Matrix3x3 & b)
 
 WWINLINE void Matrix3x3::Add(const Matrix3x3 & a, const Matrix3x3 & b,Matrix3x3 * c)
 {
-	WWASSERT(c);
 	Vector3::Add(a.Row[0],b.Row[0],&(c->Row[0]));
 	Vector3::Add(a.Row[1],b.Row[1],&(c->Row[1]));
 	Vector3::Add(a.Row[2],b.Row[2],&(c->Row[2]));

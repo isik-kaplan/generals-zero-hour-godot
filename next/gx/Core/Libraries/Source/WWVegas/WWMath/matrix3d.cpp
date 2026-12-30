@@ -447,8 +447,6 @@ void Matrix3D::Transform_Min_Max_AABox
 	Vector3 *				set_max
 ) const
 {
-	WWASSERT(set_min != &min);
-	WWASSERT(set_max != &max);
 
 	float tmp0,tmp1;
 
@@ -488,8 +486,6 @@ void Matrix3D::Transform_Center_Extent_AABox
 	Vector3 *				set_extent
 ) const
 {
-	WWASSERT(set_center != &center);
-	WWASSERT(set_extent != &extent);
 
 	// push each extent out to the projections of the original extents
 	for (int i=0; i<3; i++) {

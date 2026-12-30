@@ -57,33 +57,21 @@
 
 #include <Utility/algorithm_adapter.h>
 
-
-
-DECLARE_PERF_TIMER(FileSystem)
-
 //----------------------------------------------------------------------------
 //         Externals
 //----------------------------------------------------------------------------
-
-
 
 //----------------------------------------------------------------------------
 //         Defines
 //----------------------------------------------------------------------------
 
-
-
 //----------------------------------------------------------------------------
 //         Private Types
 //----------------------------------------------------------------------------
 
-
-
 //----------------------------------------------------------------------------
 //         Private Data
 //----------------------------------------------------------------------------
-
-
 
 //----------------------------------------------------------------------------
 //         Public Data
@@ -138,12 +126,9 @@ static const Char* getPathKeyPairEnd(const Char* path)
 	return path;
 }
 
-
-
 //----------------------------------------------------------------------------
 //         Public Functions
 //----------------------------------------------------------------------------
-
 
 //============================================================================
 // FileSystem::FileSystem
@@ -179,7 +164,6 @@ void		FileSystem::init()
 
 void		FileSystem::update()
 {
-	USE_PERF_TIMER(FileSystem)
 	TheLocalFileSystem->update();
 	TheArchiveFileSystem->update();
 }
@@ -190,7 +174,6 @@ void		FileSystem::update()
 
 void		FileSystem::reset()
 {
-	USE_PERF_TIMER(FileSystem)
 	TheLocalFileSystem->reset();
 	TheArchiveFileSystem->reset();
 }
@@ -200,7 +183,6 @@ void		FileSystem::reset()
 //============================================================================
 Bool FileSystem::createDirectory(AsciiString directory)
 {
-	USE_PERF_TIMER(FileSystem)
 	if (TheLocalFileSystem != nullptr) {
 		return TheLocalFileSystem->createDirectory(directory);
 	}
@@ -225,12 +207,10 @@ Bool FileSystem::isPathInDirectory(const AsciiString& testPath, const AsciiStrin
 
 	if (basePathNormalized.isEmpty())
 	{
-		DEBUG_CRASH(("Unable to normalize base directory path '%s'.", basePath.str()));
 		return false;
 	}
 	else if (testPathNormalized.isEmpty())
 	{
-		DEBUG_CRASH(("Unable to normalize file path '%s'.", testPath.str()));
 		return false;
 	}
 
@@ -313,7 +293,6 @@ void FileSystem::ensureTrailingPathSeparatorInPath(AsciiString& path)
 //============================================================================
 Bool FileSystem::makePathKey(Char* key, size_t keySize, const Char* path)
 {
-	DEBUG_ASSERTCRASH(keySize > 0, ("FileSystem::makePathKey - key buffer is empty"));
 
 	Char* const keyBegin = key;
 	const Char* const keyEnd = key + keySize - 1;

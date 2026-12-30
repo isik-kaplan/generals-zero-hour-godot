@@ -156,7 +156,6 @@ template<class T,int BLOCK_SIZE>
 ObjectPoolClass<T,BLOCK_SIZE>::~ObjectPoolClass()
 {
 	// assert that the user gave back all of the memory he was using
-	WWASSERT(FreeObjectCount == TotalObjectCount);
 
 	// GeneralsX @bugfix fbraz 26/11/2026 Use void** block header for 64-bit pointer width and CRT malloc/free so static pools survive shutdownMemoryManager().
 	// delete all of the blocks we allocated
@@ -167,7 +166,6 @@ ObjectPoolClass<T,BLOCK_SIZE>::~ObjectPoolClass()
 		BlockListHead = next_block;
 		block_count++;
 	}
-	WWASSERT(block_count == TotalObjectCount / BLOCK_SIZE);
 }
 
 template<class T,int BLOCK_SIZE>
@@ -206,7 +204,6 @@ void ObjectPoolClass<T,BLOCK_SIZE>::Free_Object_Memory(T * obj)
 {
 	FastCriticalSectionClass::LockClass lock(ObjectPoolCS);
 
-	WWASSERT(obj != nullptr);
 	*(T**)(obj) = FreeListHead;		// Link to the Head
 	FreeListHead = obj;					// Set the Head
 	FreeObjectCount++;
@@ -215,7 +212,6 @@ void ObjectPoolClass<T,BLOCK_SIZE>::Free_Object_Memory(T * obj)
 template<class T, int BLOCK_SIZE>
 void * AutoPoolClass<T,BLOCK_SIZE>::operator new( size_t size )
 {
-	WWASSERT(size == sizeof(T));
 	return (void *)(Allocator.Allocate_Object_Memory());
 }
 

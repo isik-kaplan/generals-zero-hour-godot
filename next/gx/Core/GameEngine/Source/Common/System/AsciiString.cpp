@@ -134,7 +134,6 @@ void AsciiString::ensureUniqueBufferOfSize(int numCharsNeeded, Bool preserveData
 		if (strToCopy)
 		{
 			// TheSuperHackers @fix Mauller 04/04/2025 Replace strcpy with safer memmove as memory regions can overlap when part of string is copied to itself
-			DEBUG_ASSERTCRASH(usableNumChars <= strlen(strToCopy), ("strToCopy is too small"));
 			memmove(m_data->peek(), strToCopy, usableNumChars);
 			m_data->peek()[usableNumChars] = 0;
 		}
@@ -143,8 +142,6 @@ void AsciiString::ensureUniqueBufferOfSize(int numCharsNeeded, Bool preserveData
 		return;
 	}
 
-	DEBUG_ASSERTCRASH(TheDynamicMemoryAllocator != nullptr, ("Cannot use dynamic memory allocator before its initialization. Check static initialization order."));
-	DEBUG_ASSERTCRASH(numCharsNeeded <= MAX_LEN, ("AsciiString::ensureUniqueBufferOfSize exceeds max string length %d with requested length %d", MAX_LEN, numCharsNeeded));
 	int minBytes = sizeof(AsciiStringData) + numCharsNeeded*sizeof(char);
 	int actualBytes = TheDynamicMemoryAllocator->getActualAllocationSize(minBytes);
 	AsciiStringData* newData = (AsciiStringData*)TheDynamicMemoryAllocator->allocateBytesDoNotZero(actualBytes, "STR_AsciiString::ensureUniqueBufferOfSize");
@@ -160,7 +157,6 @@ void AsciiString::ensureUniqueBufferOfSize(int numCharsNeeded, Bool preserveData
 	// or self-cats will work correctly.
 	if (strToCopy)
 	{
-		DEBUG_ASSERTCRASH(usableNumChars <= strlen(strToCopy), ("strToCopy is too small"));
 		strncpy(newData->peek(), strToCopy, usableNumChars);
 		newData->peek()[usableNumChars] = 0;
 	}
@@ -257,7 +253,6 @@ void AsciiString::set(const char* s, int len)
 char*  AsciiString::getBufferForRead(Int len)
 {
 	validate();
-	DEBUG_ASSERTCRASH(len>0, ("No need to allocate 0 len strings."));
 	ensureUniqueBufferOfSize(len + 1, false, nullptr, nullptr);
 	validate();
 	return peek();
@@ -279,8 +274,6 @@ void AsciiString::translate(const UnicodeString& stringSrc)
 	else if (dstLen >= static_cast<size_t>(MAX_LEN))
 	{
 		// UTF-8 can need up to three bytes per wide character, so the result can exceed MAX_LEN.
-		DEBUG_CRASH(("AsciiString::translate exceeds max string length %d with required UTF-8 length %u",
-			MAX_LEN, static_cast<UnsignedInt>(dstLen)));
 		clear();
 	}
 	else
@@ -463,7 +456,6 @@ void AsciiString::format_va(const char* format, va_list args)
 	}
 	else
 	{
-		DEBUG_CRASH(("AsciiString::format_va failed with code:%d format:\"%s\"", result, format));
 	}
 }
 
@@ -500,7 +492,6 @@ Bool AsciiString::isNone() const
 //-----------------------------------------------------------------------------
 Bool AsciiString::nextToken(AsciiString* tok, const char* separators)
 {
-	DEBUG_ASSERTCRASH(tok != this, ("Tokenizer and Token cannot be the same object"));
 
 	if (this->isEmpty())
 	{

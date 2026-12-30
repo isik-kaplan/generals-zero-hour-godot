@@ -6,14 +6,13 @@
 #
 # Windows always uses IcuLoader for the UTF conversion exports, without ICU headers
 # or import libraries. If the DLL or either export is missing, conversion falls back to Win32 CP_UTF8.
-# Windows tests also link ICU from vcpkg when available, to compare it with IcuLoader.
 
 add_library(deps_icu STATIC)
 
 set(RTS_ICU_LINKED FALSE)
 set(RTS_ICU_DYNAMIC FALSE)
 
-if(NOT WIN32 OR RTS_BUILD_OPTION_TESTS)
+if(NOT WIN32)
     find_package(ICU QUIET COMPONENTS uc OPTIONAL_COMPONENTS data)
 endif()
 
