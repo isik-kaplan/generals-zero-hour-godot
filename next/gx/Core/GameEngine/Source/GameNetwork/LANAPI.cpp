@@ -1132,7 +1132,9 @@ void LANAPI::RequestHasMap()
 			willTransfer = WouldMapTransfer(m_currentGame->getMap());
 		}
 		if (!CanSendMap(m_currentGame))
-			text = MapRulesDifferText(UnicodeString::TheEmptyString, mapDisplayName);
+			text = MapRulesDifferText(UnicodeString::TheEmptyString, mapDisplayName, m_currentGame);
+		else if (willTransfer && (m_currentGame->getMapContentsMask() & (4 | 16)))
+			text = TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:LocalPlayerNoMapRulesWillTransfer", L"You do not have the map \"%ls\". It brings rules of its own (map.ini) that change units or weapons in this match. If you accept, the host sends it to you.", mapDisplayName.str());
 		else if (willTransfer)
 			text.format(TheGameText->fetch("GUI:LocalPlayerNoMapWillTransfer"), mapDisplayName.str());
 		else

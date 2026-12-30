@@ -24,9 +24,9 @@
 
 namespace lobby
 {
-Int filesBeside(const AsciiString &map); // 1 the map, 2 its picture, 4 map.ini, 8 map.str, 16 solo.ini, 32 assetusage.txt, 64 readme.txt
+Int filesBeside(const AsciiString &map); // 1 the map, 2 its picture, 4 map.ini, 8 map.str, 16 solo.ini, 128 rules that cannot be sent
 
-// Where a file that the host announces is written: only the files of the map that is about to be played, never its rules or picture, only in the folder
+// Where a file that the host announces is written: only the files of the map that is about to be played, only in the folder
 // of the player's own maps. Everything else gives an empty name.
 AsciiString placeForFile(const AsciiString &portable);
 }

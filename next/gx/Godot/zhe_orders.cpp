@@ -178,13 +178,14 @@ std::vector<std::vector<uint8_t>> zheEncodeMessage(const GameMessage &msg)
 
 	const size_t most = 200; // objects in one order
 	if (args.size() <= most) { out.push_back(zheEncode(msg.getType(), args)); return out; }
-	if (msg.getType() >= GameMessage::MSG_CREATE_TEAM0 && msg.getType() <= GameMessage::MSG_CREATE_TEAM9) { args.resize(most); out.push_back(zheEncode(msg.getType(), args)); return out; } // a second part would replace the first
+	const bool team = msg.getType() >= GameMessage::MSG_CREATE_TEAM0 && msg.getType() <= GameMessage::MSG_CREATE_TEAM9;
 	const bool group = kinds[0] == 'b';
 	if (!group && kinds[0] != 'o') return out; // a very long beacon text
 	for (size_t i = group ? 1 : 0; i < args.size(); i += most)
 	{
 		std::vector<ZheArg> part;
 		if (group) part.push_back(ZheArg::boolean(args[0].i != 0 && i == 1)); // the rest is added to the first part
+		else if (team && i > 0) part.push_back(ZheArg::object(INVALID_ID)); // the same for a team, see Player::processCreateTeamGameMessage
 		part.insert(part.end(), args.begin() + i, args.begin() + std::min(i + most, args.size()));
 		out.push_back(zheEncode(msg.getType(), part));
 	}

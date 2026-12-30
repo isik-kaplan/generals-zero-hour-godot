@@ -499,6 +499,10 @@ public:
 	const GameMessageArgumentType *getArgument( Int argIndex ) const;
 	GameMessageArgumentDataType getArgumentDataType( Int argIndex ) const;
 
+	/// A message counts up to 255 arguments. Takes the objects that are too many out of a longer one and returns them as the message
+	/// that has to follow it; nullptr if there are none.
+	GameMessage *takeObjectsTooMany();
+
 	void friend_setNext(GameMessage* m) { m_next = m; }
 	void friend_setPrev(GameMessage* m) { m_prev = m; }
 	void friend_setList(GameMessageList* m) { m_list = m; }

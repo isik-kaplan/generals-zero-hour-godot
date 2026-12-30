@@ -238,8 +238,10 @@ UnicodeString lobby::missingMap(const AsciiString &map, const UnicodeString *who
 	else
 		name.translate(TheGameState->getMapLeafName(map));
 	if (TheLAN && TheLAN->GetMyGame() && TheLAN->GetMyGame()->getMap() == map && !CanSendMap(TheLAN->GetMyGame()))
-		return MapRulesDifferText(who ? *who : UnicodeString::TheEmptyString, name);
+		return MapRulesDifferText(who ? *who : UnicodeString::TheEmptyString, name, TheLAN->GetMyGame());
 	const Bool comes = known ? !known->m_isOfficial : WouldMapTransfer(map);
+	if (!who && comes && TheLAN && TheLAN->GetMyGame() && TheLAN->GetMyGame()->getMap() == map && (TheLAN->GetMyGame()->getMapContentsMask() & (4 | 16)))
+		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:LocalPlayerNoMapRulesWillTransfer", L"You do not have the map \"%ls\". It brings rules of its own (map.ini) that change units or weapons in this match. If you accept, the host sends it to you.", name.str());
 	if (who)
 		text.format(TheGameText->fetch(comes ? "GUI:PlayerNoMapWillTransfer" : "GUI:PlayerNoMap"), who->str(), name.str());
 	else

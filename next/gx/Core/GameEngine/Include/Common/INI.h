@@ -258,6 +258,7 @@ public:
 
 	AsciiString getFilename() const { return m_filename; }
 	INILoadType getLoadType() const { return m_loadType; }
+	void setFromOtherPlayer(Bool yes) { m_fromOtherPlayer = yes; } ///< refuses modules that would work without a special power
 	UnsignedInt getLineNum() const { return m_lineNum; }
 	static const char *getSeps()        { return " \n\r\t="; }   ///< default delimiters for strtok parsing
 	static const char *getSepsPercent() { return " \n\r\t=%%"; } ///< default delimiters & percent delimiter
@@ -402,6 +403,7 @@ private:
 
 	AsciiString m_filename;
 	INILoadType m_loadType = INI_LOAD_INVALID;
+	Bool m_fromOtherPlayer = FALSE;
 	UnsignedInt m_lineNum = 0;
 	Bool m_endOfFile = FALSE;
 	char *m_text = nullptr;	///< the whole file

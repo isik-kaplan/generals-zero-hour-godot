@@ -22,13 +22,18 @@
 #include "lobby/MapFiles.h"
 #include "lobby/SettingsText.h"
 
+#include "Common/file.h"
 #include "Common/FileSystem.h"
 #include "Common/GameState.h"
+#include "Common/GlobalData.h"
+#include "Common/HostApp.h"
 #include "GameClient/GameText.h"
 #include "GameClient/LoadScreen.h"
 #include "GameClient/MapUtil.h"
+#include "GameClient/MessageBox.h"
 #include "GameClient/Shell.h"
 #include "GameNetwork/GameInfo.h"
+#include "GameNetwork/MapRulesCheck.h"
 #include "GameNetwork/networkutil.h"
 #include "Lib/PathUtil.h"
 #include "WWLib/TARGA.h"
@@ -67,21 +72,46 @@ AsciiString GetPreviewFromMap(AsciiString path)
 AsciiString GetINIFromMap(const AsciiString &path) { return besideMap(path, "map.ini"); }
 AsciiString GetStrFileFromMap(const AsciiString &path) { return besideMap(path, "map.str"); }
 AsciiString GetSoloINIFromMap(const AsciiString &path) { return besideMap(path, "solo.ini"); }
-AsciiString GetAssetUsageFromMap(const AsciiString &path) { return besideMap(path, "assetusage.txt"); }
-AsciiString GetReadmeFromMap(const AsciiString &path) { return besideMap(path, "readme.txt"); }
 
-// Rules (map.ini, solo.ini) and pictures of a stranger's map are never fetched, because their readers are not proven against damaged files.
-// Without its rules such a map would play differently, so whoever lacks it has to get it elsewhere.
-enum { RULES = 4 | 16 }; // of filesBeside()
-static Bool isSent(Int number) { return number != 0 && number != 1 && number != 3; }
+// Rules (map.ini, solo.ini) of a stranger's map have to pass MapRulesFit. Without its rules such a map would play differently, so if they do not,
+// whoever lacks it has to get it elsewhere.
+enum { RULES = 4 | 16, RULES_STAY = 128 }; // of filesBeside()
 
-Bool CanSendMap(const GameInfo *game) { return !(game->getMapContentsMask() & RULES); }
+Bool CanSendMap(const GameInfo *game) { return !(game->getMapContentsMask() & RULES_STAY); }
 
-UnicodeString MapRulesDifferText(const UnicodeString &player, const UnicodeString &map)
+AsciiString WhyMapRulesDoNotFit(const AsciiString &map)
 {
+	for (const AsciiString &path : { GetINIFromMap(map), GetSoloINIFromMap(map) })
+	{
+		File *file = TheFileSystem->doesFileExist(path.str()) ? TheFileSystem->openFile(path.str(), File::READ | File::BINARY) : nullptr;
+		if (!file)
+			continue;
+		const Int size = file->size();
+		char *text = file->readEntireAndClose();
+		std::string why;
+		const Bool fits = MapRulesFit(text, size, why);
+		delete[] text;
+		if (!fits)
+			return AsciiString((std::string(getFileName(path.str())) + ", " + why).c_str());
+	}
+	return AsciiString::TheEmptyString;
+}
+
+void ShowMapRulesUnusable(const AsciiString &why)
+{
+	fprintf(stderr, "ZHE the rules of the received map cannot be used: %s\n", why.str());
+	if (!interfaceIsOff(TheGlobalData->m_headless))
+		MessageBoxOk(TheGameText->FETCH_OR_SUBSTITUTE("GUI:MapRulesUnusableTitle", L"MATCH ENDED"),
+			TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:MapRulesUnusable", L"The rules (map.ini) that came with this map cannot be used: %hs.", why.str()), nullptr);
+}
+
+UnicodeString MapRulesDifferText(const UnicodeString &player, const UnicodeString &map, const GameInfo *game)
+{
+	if (game->amIHost()) // only the host has the file and can say what it is
+		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:HostMapRulesDiffer", L"%ls does not have your version of the map \"%ls\". It has rules of its own that cannot be sent: %hs", player.str(), map.str(), WhyMapRulesDoNotFit(game->getMap()).str());
 	if (player.isEmpty())
-		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:LocalPlayerMapRulesDiffer", L"You need the same version of the map \"%ls\" as the host. It has rules of its own (map.ini) and cannot be sent.", map.str());
-	return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:PlayerMapRulesDiffer", L"%ls does not have your version of the map \"%ls\". It has rules of its own (map.ini) and cannot be sent.", player.str(), map.str());
+		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:LocalPlayerMapRulesDiffer", L"You need the same version of the map \"%ls\" as the host. It has rules of its own (map.ini) that cannot be sent.", map.str());
+	return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:PlayerMapRulesDiffer", L"%ls does not have the host's version of the map \"%ls\". It has rules of its own (map.ini) that cannot be sent.", player.str(), map.str());
 }
 
 // In the order in which they are sent. The map comes last: who has it has everything.
@@ -93,12 +123,10 @@ static AsciiString mapFile(const AsciiString &map, Int number)
 	case 1: return GetINIFromMap(map);
 	case 2: return GetStrFileFromMap(map);
 	case 3: return GetSoloINIFromMap(map);
-	case 4: return GetAssetUsageFromMap(map);
-	case 5: return GetReadmeFromMap(map);
 	default: return map;
 	}
 }
-static const Int kFiles = 7;
+static const Int kFiles = 5;
 
 Int lobby::filesBeside(const AsciiString &map)
 {
@@ -106,6 +134,18 @@ Int lobby::filesBeside(const AsciiString &map)
 	for (Int i = 0; i < kFiles - 1; ++i)
 		if (TheFileSystem->doesFileExist(mapFile(map, i).str()))
 			found |= 2 << i;
+	if (found & 2)
+	{
+		const AsciiString picture = GetPreviewFromMap(map);
+		File *file = TheFileSystem->openFile(picture.str(), File::READ | File::BINARY);
+		const Int size = file ? file->size() : 0;
+		char *data = file ? file->readEntireAndClose() : nullptr;
+		if (!data || !hasValidTransferFileContent(picture, reinterpret_cast<const UnsignedByte *>(data), size))
+			found &= ~2;
+		delete[] data;
+	}
+	if ((found & RULES) && !WhyMapRulesDoNotFit(map).isEmpty())
+		found |= RULES_STAY;
 	return found;
 }
 
@@ -117,8 +157,6 @@ AsciiString lobby::placeForFile(const AsciiString &portable)
 		return AsciiString::TheEmptyString;
 	for (Int i = 0; i < kFiles; ++i)
 	{
-		if (!isSent(i))
-			continue;
 		const AsciiString path = mapFile(TheGameInfo->getMap(), i);
 		if (TheGameState->realMapPathToPortableMapPath(path).compareNoCase(portable) == 0) // which file it is comes from the host, never the place
 			return path.startsWithNoCase(getReceivedMapDir().str()) ? path : AsciiString::TheEmptyString;
@@ -155,14 +193,21 @@ Bool hasValidTransferFileContent(const AsciiString &filePath, const UnsignedByte
 	if (!kind || dataSize > kind->most)
 		return false;
 	if (stricmp(kind->ending, ".ini") == 0)
-		return !memchr(data, 0, dataSize); // text, not a program
+	{
+		std::string why;
+		return MapRulesFit(reinterpret_cast<const char *>(data), dataSize, why);
+	}
 	if (stricmp(kind->ending, ".tga") == 0)
 	{
 		TGA2Footer end;
 		if (dataSize < sizeof(TGAHeader) + sizeof(end))
 			return false;
 		memcpy(&end, data + dataSize - sizeof(end), sizeof(end));
-		return memcmp(end.Signature, TGA2_SIGNATURE, sizeof(end.Signature)) == 0 && end.RsvdChar == '.' && end.BZST == 0;
+		// Only the plain form that nearly all maps have: no comment, no palette, not packed, 24 or 32 bits, all points there.
+		const UnsignedInt width = data[12] | data[13] << 8, height = data[14] | data[15] << 8, bits = data[16];
+		return memcmp(end.Signature, TGA2_SIGNATURE, sizeof(end.Signature)) == 0 && end.RsvdChar == '.' && end.BZST == 0
+			&& data[0] == 0 && data[1] == 0 && data[2] == 2 && (bits == 24 || bits == 32) && width && height && width <= 512 && height <= 512
+			&& dataSize >= sizeof(TGAHeader) + width * height * (bits / 8) + sizeof(end);
 	}
 	return true;
 }
@@ -229,7 +274,7 @@ Bool DoAnyMapTransfers(GameInfo *game)
 	screen->init(game);
 	Bool ok = true;
 	for (Int i = 0; ok && i < kFiles; ++i)
-		if (i == kFiles - 1 || (isSent(i) && game->getMapContentsMask() >> (i + 1) & 1))
+		if (i == kFiles - 1 || game->getMapContentsMask() >> (i + 1) & 1)
 			ok = handOut(mapFile(game->getMap(), i), *screen, to);
 	delete screen;
 	if (!ok)

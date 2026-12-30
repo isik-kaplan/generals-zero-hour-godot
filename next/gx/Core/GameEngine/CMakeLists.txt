@@ -492,6 +492,7 @@ set(GAMEENGINE_SRC
 #    Include/GameLogic/WeaponSetType.h
 #    Include/GameLogic/WeaponStatus.h
     Include/GameNetwork/FileTransfer.h
+    Include/GameNetwork/MapRulesCheck.h
     Include/GameNetwork/FirewallHelper.h
     Include/GameNetwork/GameInfo.h
     Include/GameNetwork/GameMessageParser.h
@@ -1046,6 +1047,7 @@ set(GAMEENGINE_SRC
     Source/GameLogic/System/RankInfo.cpp
 #    Source/GameNetwork/FileTransfer.cpp
     Source/GameNetwork/GameInfo.cpp
+    Source/GameNetwork/MapRulesCheck.cpp
     Source/GameNetwork/GameMessageParser.cpp
 #    Source/GameNetwork/GUIUtil.cpp
     Source/GameNetwork/IPEnumeration.cpp

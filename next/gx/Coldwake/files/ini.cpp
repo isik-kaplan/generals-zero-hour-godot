@@ -30,6 +30,8 @@
 #include "GameLogic/FPUControl.h"
 #include "GameLogic/ScriptEngine.h"
 
+class SpecialPowerTemplate;
+
 extern void parseReallyLowMHz(INI *ini);
 
 namespace
@@ -311,6 +313,12 @@ void INI::initFromINIMultiProc(void *what, BuildMultiIniFieldProc addTables)
 	MultiIniFieldParse tables;
 	addTables(tables);
 	initFromINIMulti(what, tables);
+
+	// A module that works a special power needs one. It is not looked for again when an object with it is made.
+	for (Int i = 0; m_fromOtherPlayer && i < tables.getCount(); ++i)
+		for (const FieldParse *f = tables.getNthFieldParse(i); f->token; ++f)
+			if (f->parse == INI::parseSpecialPowerTemplate && !*(const SpecialPowerTemplate **)((char *)what + f->offset + tables.getNthExtraOffset(i)))
+				throw INI_INVALID_DATA;
 }
 
 // Reads the fields of a block up to its End. A field that is in no table is left out.
