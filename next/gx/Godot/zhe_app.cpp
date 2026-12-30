@@ -44,9 +44,8 @@
 #include "W3DDevice/GameClient/BaseHeightMap.h"
 #include "W3DDevice/GameClient/W3DView.h"
 #include "WW3D2/camera.h"
-#include "WW3D2/formconv.h"
-#include "WW3D2/hostrender.h"
-#include "WW3D2/texture.h"
+#include "flat/shapes.h"
+#include "flat/texture.h"
 #include "WW3D2/ww3d.h"
 
 #include <deque>
@@ -197,63 +196,50 @@ void takeInput()
 	}
 }
 
-void toRgba(const HostPixels &p, std::vector<uint8_t> &out)
+std::vector<uint8_t> rgba(const TextureClass &t)
 {
-	out.resize((size_t)p.width * p.height * 4);
-	uint8_t *o = out.data();
-	for (unsigned y = 0; y < p.height; ++y)
+	std::vector<uint8_t> all((size_t)t.width() * t.height() * 4);
+	const uint8_t *in = t.pixels();
+	const bool ink = t.format() == TextureClass::INK;
+	const uint8_t solid = t.format() == TextureClass::XRGB ? 255 : 0;
+	for (size_t i = 0; i < all.size(); i += 4)
 	{
-		const uint8_t *row = &p.data[(size_t)y * p.pitch];
-		for (unsigned x = 0; x < p.width; ++x, o += 4)
-		{
-			uint16_t w = 0;
-			switch (p.format)
-			{
-				case D3DFMT_A8R8G8B8: o[0] = row[x * 4 + 2]; o[1] = row[x * 4 + 1]; o[2] = row[x * 4]; o[3] = row[x * 4 + 3]; break;
-				case D3DFMT_X8R8G8B8: o[0] = row[x * 4 + 2]; o[1] = row[x * 4 + 1]; o[2] = row[x * 4]; o[3] = 255; break;
-				case D3DFMT_R8G8B8: o[0] = row[x * 3 + 2]; o[1] = row[x * 3 + 1]; o[2] = row[x * 3]; o[3] = 255; break;
-				case D3DFMT_A4R4G4B4: memcpy(&w, row + x * 2, 2); o[0] = (w >> 8 & 15) * 17; o[1] = (w >> 4 & 15) * 17; o[2] = (w & 15) * 17; o[3] = (w >> 12) * 17; break;
-				case D3DFMT_R5G6B5: memcpy(&w, row + x * 2, 2); o[0] = (w >> 11) * 255 / 31; o[1] = (w >> 5 & 63) * 255 / 63; o[2] = (w & 31) * 255 / 31; o[3] = 255; break;
-				default: o[0] = o[1] = o[2] = o[3] = 255; break;
-			}
-		}
+		uint8_t *o = &all[i];
+		if (ink) { o[0] = o[1] = o[2] = (*in & 15) * 17; o[3] = (*in >> 4) * 17; ++in; }
+		else { o[0] = in[2]; o[1] = in[1]; o[2] = in[0]; o[3] = in[3] | solid; in += 4; }
 	}
+	return all;
 }
 
-void draw2D(const HostDraw2D &d)
+void draw2D(const flat::Paint &paint, const flat::Point *points, int count, const int *corners, int cornerCount)
 {
-	std::string file; uint32_t pixels = 0;
-	if (d.texture)
+	const char *file = ""; uint32_t pixels = 0;
+	if (const TextureClass *t = paint.texture)
 	{
-		if (const HostPixels *p = Host_Get_Pixels(d.texture))
+		file = t->Get_Texture_Name().str();
+		if ((pixels = t->id()) != 0)
 		{
-			pixels = p->id;
-			const auto added = s_images.emplace(p->id, SentImage{0, 0});
+			const auto added = s_images.emplace(pixels, SentImage{0, 0});
 			SentImage &sent = added.first->second;
 			sent.lastUsed = s_frames;
-			if (added.second || sent.version != p->version)
+			if (added.second || sent.version != t->version())
 			{
-				sent.version = p->version;
-				ZheUiImage image{p->id, (int)p->width, (int)p->height, {}};
-				toRgba(*p, image.rgba);
-				s_frame.images.push_back(std::move(image));
+				sent.version = t->version();
+				s_frame.images.push_back({pixels, t->width(), t->height(), rgba(*t)});
 			}
 		}
-		else file = d.texture->Get_Texture_Name().str();
 	}
-	const int blend = d.blend == HostDraw2D::ADD ? ZHE_UI_ADD : d.blend == HostDraw2D::SOLID ? ZHE_UI_SOLID : ZHE_UI_ALPHA;
+	const int blend = paint.solid ? ZHE_UI_SOLID : ZHE_UI_ALPHA;
 	std::vector<ZheUiBatch> &all = s_frame.ui;
-	if (all.empty() || all.back().texture != file || all.back().pixels != pixels || all.back().blend != blend || all.back().gray != d.grayscale)
+	if (all.empty() || all.back().texture != file || all.back().pixels != pixels || all.back().blend != blend || all.back().gray != paint.gray)
 	{
 		all.emplace_back();
-		all.back().texture = file; all.back().pixels = pixels; all.back().blend = blend; all.back().gray = d.grayscale;
+		all.back().texture = file; all.back().pixels = pixels; all.back().blend = blend; all.back().gray = paint.gray;
 	}
 	ZheUiBatch &b = all.back();
 	const int32_t first = (int32_t)b.vertices.size();
-	const float w = TheDisplay->getWidth() * 0.5f, h = TheDisplay->getHeight() * 0.5f;
-	for (int i = 0; i < d.vertexCount; ++i)
-		b.vertices.push_back({(d.positions[i].X + 1) * w, (1 - d.positions[i].Y) * h, d.uvs[i].X, d.uvs[i].Y, (uint32_t)d.colors[i]});
-	for (int i = 0; i < d.indexCount; ++i) b.indices.push_back(first + d.indices[i]);
+	for (int i = 0; i < count; ++i) b.vertices.push_back({points[i].x, points[i].y, points[i].u, points[i].v, (uint32_t)points[i].color});
+	for (int i = 0; i < cornerCount; ++i) b.indices.push_back(first + corners[i]);
 }
 
 void readCamera()
@@ -539,7 +525,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	TheHostApp.viewStarts = zheViewStarts;
 	TheHostApp.frameDrawn = frameDrawn; if (getenv("ZHE_LOOK") || getenv("ZHE_SPAWN") || getenv("ZHE_LAB") || getenv("ZHE_WATCH")) TheHostApp.stepStarts = stepStarts;
 	TheHostApp.sound = o.sound == 2 ? HostApp::AUDIBLE : o.sound == 1 ? HostApp::SILENT : HostApp::NO_SOUND;
-	TheHostRenderer.active = true; TheHostRenderer.width = o.width; TheHostRenderer.height = o.height;
+	flat::screenWidth = o.width; flat::screenHeight = o.height;
 	if (FILE *f = fopen((o.userDir + "mods.cfg").c_str(), "r")) // one archive name in each line that is not to be used
 	{
 		TheHostApp.skippedArchives = "\n";
@@ -550,7 +536,6 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	if (!o.oldOptions.empty()) borrowOptions(o.oldOptions);
 	TheHostApp.ownBar = o.ownBar;
 	TheHostApp.bar = BarSettings::read(wholeFile(o.userDir + "bar.cfg"));
-	Init_D3D_To_WW3_Conversion(); // normally done when a graphics device starts
 #ifndef _WIN32
 	{
 		// The font library is built in and knows no computer but the one it was built on.
@@ -564,7 +549,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 		}
 	}
 #endif
-	TheHostRenderer.draw2D = draw2D;
+	flat::draw = draw2D;
 	std::vector<std::string> args = {"-headless", "-xres", std::to_string(o.width), "-yres", std::to_string(o.height)};
 	args.insert(args.end(), o.args.begin(), o.args.end());
 	if (!zheStartEngine(o.gameDir, o.baseDir, o.userDir, args, error)) return false;

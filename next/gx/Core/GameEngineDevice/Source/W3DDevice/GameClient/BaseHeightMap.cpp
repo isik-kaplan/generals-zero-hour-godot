@@ -48,7 +48,7 @@
 
 #include <stdlib.h>
 #include "models/store.h"
-#include <WW3D2/texture.h>
+#include "flat/texture.h"
 #include <WWMath/tri.h>
 #include <WWMath/colmath.h>
 #include <WW3D2/coltest.h>

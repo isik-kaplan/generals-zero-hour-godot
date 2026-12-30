@@ -18,7 +18,7 @@
 
 // Coldwake: lines in the world. Derived from EA's line3d.cpp and segline.cpp.
 #include "models/line.h"
-#include "WW3D2/texture.h"
+#include "flat/texture.h"
 
 namespace models
 {

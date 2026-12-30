@@ -28,7 +28,7 @@
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "WW3D2/camera.h"
 #include "models/line.h"
-#include "WW3D2/texture.h"
+#include "flat/texture.h"
 #include "WW3D2/ww3d.h"
 
 #include "zhe_api.h"

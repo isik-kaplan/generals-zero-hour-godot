@@ -1,29 +1,17 @@
 set(WW3D2_SRC
     coltest.h
     coltype.h
-    formconv.cpp
-    formconv.h
     light.cpp
     light.h
     mesh.h
-    hostrender.cpp
-    hostrender.h
-    render2dsentence.cpp
-    render2dsentence.h
     rendobj.cpp
     rendobj.h
     robjlist.h
-    surfaceclass.cpp
-    surfaceclass.h
-    texture.cpp
-    texture.h
     texturefilter.cpp
     texturefilter.h
     w3d_file.h
     ww3d.cpp
     ww3d.h
-    ww3dformat.cpp
-    ww3dformat.h
 )
 
 add_library(corei_ww3d2 INTERFACE)
@@ -32,7 +20,6 @@ target_sources(corei_ww3d2 INTERFACE ${WW3D2_SRC})
 
 # GeneralsX @build fbraz 11/02/2026 BenderAI - Enable FreeType text rendering on Linux/macOS
 target_compile_definitions(corei_ww3d2 INTERFACE
-    $<$<PLATFORM_ID:Linux,Darwin,Emscripten>:SAGE_USE_FREETYPE>
     $<$<PLATFORM_ID:Linux,Darwin>:SAGE_USE_FONTCONFIG>
 )
 
@@ -51,7 +38,7 @@ if(UNIX)
     find_package(Freetype REQUIRED)
 endif()
 if(UNIX AND NOT EMSCRIPTEN)
-    # GeneralsX @build felipebraz 20/06/2025 fontconfig needed on macOS too (render2dsentence.cpp uses Locate_Font_FontConfig)
+    # GeneralsX @build felipebraz 20/06/2025 fontconfig needed on macOS too (Coldwake/flat/font.cpp)
     find_package(Fontconfig REQUIRED)
 endif()
 if(APPLE)

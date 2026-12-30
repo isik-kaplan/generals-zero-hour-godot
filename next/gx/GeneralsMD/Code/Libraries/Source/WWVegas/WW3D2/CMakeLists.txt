@@ -1,13 +1,11 @@
 set(WW3D2_SRC
     camera.cpp
     camera.h
-    render2d.cpp
-    render2d.h
     scene.cpp
     scene.h
 )
 
-# Coldwake: 3D models
+# Coldwake: 3D models, then pictures and text
 list(APPEND WW3D2_SRC
     ${CMAKE_SOURCE_DIR}/Coldwake/models/mesh.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/models/line.cpp
@@ -18,6 +16,10 @@ list(APPEND WW3D2_SRC
     ${CMAKE_SOURCE_DIR}/Coldwake/models/skeleton.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/models/box.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/models/store.cpp
+    ${CMAKE_SOURCE_DIR}/Coldwake/flat/font.cpp
+    ${CMAKE_SOURCE_DIR}/Coldwake/flat/shapes.cpp
+    ${CMAKE_SOURCE_DIR}/Coldwake/flat/text.cpp
+    ${CMAKE_SOURCE_DIR}/Coldwake/flat/texture.cpp
 )
 
 add_library(z_ww3d2 STATIC)

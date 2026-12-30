@@ -52,7 +52,6 @@
 //----------------------------------------------------------------------------
 
 class TextureClass;
-class SurfaceClass;
 
 //----------------------------------------------------------------------------
 //           Type Defines
@@ -72,7 +71,6 @@ class W3DVideoBuffer : public VideoBuffer
 	protected:
 
 		TextureClass	*m_texture;
-		SurfaceClass	*m_surface;
 
 	public:
 
@@ -86,8 +84,6 @@ class W3DVideoBuffer : public VideoBuffer
 		virtual Bool		valid() override;				///< Is the buffer valid to use
 
 		TextureClass		*texture();			///< Returns texture object
-
-		static WW3DFormat TypeToW3DFormat( VideoBuffer::Type format );
 };
 
 

@@ -52,7 +52,7 @@
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "Common/GameMemory.h"
 #include "GameClient/DisplayString.h"
-#include "WW3D2/render2dsentence.h"
+#include "flat/text.h"
 
 // FORWARD REFERENCES /////////////////////////////////////////////////////////
 class W3DDisplayStringManager;
@@ -87,37 +87,20 @@ public:
 
 protected:
 
-  /**< called when we need to update our
-																				 render sentence and update extents */
-	void usingResources( UnsignedInt frame );  /**< call this whenever display
-																						 resources are in use */
 	void computeExtents();  ///< compupte text width and height
+	void freeResources() { m_text.clear(); m_key.clear(); m_built = FALSE; m_lastResourceFrame = 0; } ///< the next draw paints it again
 
-	Render2DSentenceClass m_textRenderer;  ///< for drawing text
-	Render2DSentenceClass m_textRendererHotKey;  ///< for drawing text
-	Bool m_textChanged;  ///< when contents of string change this is TRUE
-	Bool m_fontChanged;  ///< when font has changed this is TRUE
-	Bool m_clipChanged;  ///< when clip region has changed this is TRUE
-	UnicodeString m_hotkey;		///< holds the current hotkey marker.
+	flat::Text m_text;
+	flat::Text m_key;               ///< the letter of the hot key, bold
+	Bool m_built;                   ///< both are painted
 	Bool m_useHotKey;
 	ICoord2D m_hotKeyPos;
 	Color m_hotKeyColor;
-	ICoord2D m_textPos;  ///< current text pos set in text renderer
-	Color m_currTextColor,  ///< current color used in text renderer
-				m_currDropColor;  ///< current color used for shadow in text
-	// GeneralsX @performance Mr. Meeseeks 26/12/2026 Track drop offset and built state for position-only Move() fast path
-	Int m_currDropX;
-	Int m_currDropY;
-	Bool m_hasBuiltPolys;
-	ICoord2D m_size;				///< (width,height) size of rendered text
-	IRegion2D m_clipRegion; ///< the clipping region for text
-	UnsignedInt m_lastResourceFrame;  ///< last frame resources were used on
+	ICoord2D m_size;                ///< (width,height) size of rendered text
+	IRegion2D m_clipRegion;         ///< the clipping region for text
+	Bool m_clipped;
+	UnsignedInt m_lastResourceFrame;  ///< last frame resources were used on, or 0
 
 };
-
-///////////////////////////////////////////////////////////////////////////////
-// INLINING ///////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
-inline void W3DDisplayString::usingResources( UnsignedInt frame ) { m_lastResourceFrame = frame; }
 
 // EXTERNALS //////////////////////////////////////////////////////////////////

@@ -46,7 +46,7 @@
 //----------------------------------------------------------------------------
 
 #include "Common/GameMemory.h"
-#include "WW3D2/texture.h"
+#include "flat/texture.h"
 #include "W3DDevice/GameClient/W3DVideoBuffer.h"
 
 //----------------------------------------------------------------------------
@@ -95,8 +95,7 @@
 
 W3DVideoBuffer::W3DVideoBuffer( VideoBuffer::Type format )
 : VideoBuffer(format),
-	m_texture(nullptr),
-	m_surface(nullptr)
+	m_texture(nullptr)
 {
 
 }
@@ -115,29 +114,11 @@ Bool W3DVideoBuffer::allocate( UnsignedInt width, UnsignedInt height )
 	m_textureWidth = width;
 	m_textureHeight = height;
 
-	WW3DFormat w3dFormat = TypeToW3DFormat(  m_format );
-
-	if ( w3dFormat == WW3D_FORMAT_UNKNOWN )
-	{
+	if ( m_format != TYPE_X8R8G8B8 )
 		return FALSE;
-	}
 
-	m_texture  = MSGNEW("TextureClass") TextureClass ( m_textureWidth, m_textureHeight, w3dFormat, MIP_LEVELS_1 );
-
-	if ( m_texture == nullptr )
-	{
-		return FALSE;
-	}
-
-	if ( lock() == nullptr )
-	{
-		free();
-		return FALSE;
-	}
-
-	unlock();
-
-
+	m_texture = NEW_REF(TextureClass, (width, height, TextureClass::XRGB));
+	m_pitch = m_texture->pitch();
 	return TRUE;
 }
 
@@ -156,21 +137,7 @@ W3DVideoBuffer::~W3DVideoBuffer()
 
 void*		W3DVideoBuffer::lock()
 {
-	void *mem = nullptr;
-
-	if ( m_surface != nullptr )
-	{
-		unlock();
-	}
-
-	m_surface = m_texture->Get_Surface_Level();
-
-	if ( m_surface )
-	{
-		mem = m_surface->Lock( (Int*) &m_pitch );
-	}
-
-	return mem;
+	return m_texture ? m_texture->pixels() : nullptr;
 }
 
 //============================================================================
@@ -179,12 +146,8 @@ void*		W3DVideoBuffer::lock()
 
 void		W3DVideoBuffer::unlock()
 {
-	if ( m_surface != nullptr )
-	{
-		m_surface->Unlock();
-		m_surface->Release_Ref();
-		m_surface = nullptr;
-	}
+	if ( m_texture )
+		m_texture->changed();
 }
 
 //============================================================================
@@ -202,50 +165,6 @@ Bool		W3DVideoBuffer::valid()
 
 void	W3DVideoBuffer::free()
 {
-	unlock();
-
-	if ( m_texture )
-	{
-		unlock();
-		m_texture->Release_Ref();
-		m_texture = nullptr;
-	}
-	m_surface = nullptr;
-
+	REF_PTR_RELEASE(m_texture);
 	VideoBuffer::free();
 }
-
-
-//============================================================================
-// W3DVideoBuffer::TypeToW3DFormat
-//============================================================================
-
-WW3DFormat W3DVideoBuffer::TypeToW3DFormat( VideoBuffer::Type format )
-{
-	WW3DFormat w3dFormat = WW3D_FORMAT_UNKNOWN;
-	switch ( format )
-	{
-		case TYPE_X8R8G8B8:
-			w3dFormat = WW3D_FORMAT_X8R8G8B8;
-			break;
-
- 		case TYPE_R8G8B8:
-			w3dFormat = WW3D_FORMAT_R8G8B8;
-			break;
-
- 		case TYPE_R5G6B5:
-			w3dFormat = WW3D_FORMAT_R5G6B5;
-			break;
-
- 		case TYPE_X1R5G5B5:
-			w3dFormat = WW3D_FORMAT_X1R5G5B5;
-			break;
-	}
-
-	return w3dFormat;
-}
-
-//============================================================================
-// W3DFormatToType
-//============================================================================
-

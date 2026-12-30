@@ -37,7 +37,7 @@
 
 
 #include "camera.h"
-#include "hostrender.h"
+#include "flat/shapes.h"
 #include "ww3d.h"
 #include "WWMath/matrix4.h"
 
@@ -293,8 +293,8 @@ void CameraClass::Update_Frustum() const
 
 void CameraClass::Device_To_View_Space(const Vector2 & device_coord,Vector3 * set_view)
 {
-	const int res_width = TheHostRenderer.width;
-	const int res_height = TheHostRenderer.height;
+	const int res_width = flat::screenWidth;
+	const int res_height = flat::screenHeight;
 
 	// convert the device coordinates into normalized device coordinates:
 	Vector2 ndev;

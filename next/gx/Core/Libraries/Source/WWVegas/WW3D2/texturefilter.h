@@ -37,49 +37,10 @@
 
 #pragma once
 
-#ifndef DX8_WRAPPER_H
-//#include "dx8wrapper.h"
-#endif
-
-enum MipCountType
-{
-	MIP_LEVELS_ALL=0,		// generate all mipmap levels down to 1x1 size
-	MIP_LEVELS_1,			// no mipmapping at all (just one mip level)
-	MIP_LEVELS_2,
-	MIP_LEVELS_3,
-	MIP_LEVELS_4,
-	MIP_LEVELS_5,
-	MIP_LEVELS_6,
-	MIP_LEVELS_7,
-	MIP_LEVELS_8,
-	MIP_LEVELS_10,
-	MIP_LEVELS_11,
-	MIP_LEVELS_12,
-	MIP_LEVELS_MAX			// This isn't to be used (use MIP_LEVELS_ALL instead), it is just an enum for creating static tables etc.
-};
-
-
-// NOTE: Since "texture wrapping" (NOT TEXTURE WRAP MODE - THIS IS
-// SOMETHING ELSE) is a global state that affects all texture stages,
-// and this class only affects its own stage, we will not worry about
-// it for now. Later (probably when we implement world-oriented
-// environment maps) we will consider where to put it.
-
-// This is legacy and should be phased out into wwshade shader states
-// keeping as an abstracted class for now to support this transition later
+// Coldwake: only the names that the options menu shows and saves.
 class TextureFilterClass
 {
 public:
-
-	enum FilterType
-	{
-		FILTER_TYPE_NONE,
-		FILTER_TYPE_FAST,
-		FILTER_TYPE_BEST,
-		FILTER_TYPE_DEFAULT,
-		FILTER_TYPE_COUNT
-	};
-
 	enum TextureFilterMode
 	{
 		TEXTURE_FILTER_NONE,
@@ -91,7 +52,6 @@ public:
 	};
 
 	static const char* const TextureFilterModeString[];
-
 	static TextureFilterMode getTextureFilterMode(const char* str);
 
 	enum AnisotropicFilterMode
@@ -101,29 +61,4 @@ public:
 		TEXTURE_FILTER_ANISOTROPIC_8X = 8,
 		TEXTURE_FILTER_ANISOTROPIC_16X = 16
 	};
-
-	enum TxtAddrMode
-	{
-		TEXTURE_ADDRESS_REPEAT=0,
-		TEXTURE_ADDRESS_CLAMP
-	};
-
-	TextureFilterClass(MipCountType mip_level_count=MIP_LEVELS_1);
-
-
-	void Set_Min_Filter(FilterType filter) { TextureMinFilter=filter; }
-	void Set_Mag_Filter(FilterType filter) { TextureMagFilter=filter; }
-	void Set_Mip_Mapping(FilterType mipmap);
-
-	void Set_U_Addr_Mode(TxtAddrMode mode) { UAddressMode=mode; }
-	void Set_V_Addr_Mode(TxtAddrMode mode) { VAddressMode=mode; }
-
-
-private:
-	// State not contained in the Direct3D texture object:
-	FilterType TextureMinFilter;
-	FilterType TextureMagFilter;
-	FilterType MipMapFilter;
-	TxtAddrMode UAddressMode;
-	TxtAddrMode VAddressMode;
 };

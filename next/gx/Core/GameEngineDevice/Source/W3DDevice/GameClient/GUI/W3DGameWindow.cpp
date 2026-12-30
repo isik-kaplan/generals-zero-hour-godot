@@ -253,10 +253,6 @@ W3DGameWindow::W3DGameWindow()
 	// override the default draw with our own default draw function for W3D
 	winSetDrawFunc( TheWindowManager->getDefaultDraw() );
 
-	m_textPos.x = m_textPos.y = 0;
-	m_currTextColor = WIN_COLOR_UNDEFINED;
-	m_needPolyDraw = FALSE;
-	m_newTextPos = FALSE;
 }
 
 // W3DGameWindow::~W3DGameWindow ==============================================
@@ -488,33 +484,8 @@ void W3DGameWindow::winDrawBorder()
 //=============================================================================
 void W3DGameWindow::winSetFont( GameFont *font )
 {
-	if (font == nullptr)
-		return;
-
-	// extending functionality
-	GameWindow::winSetFont( font );
-
-	// assign font to text renderer
-	m_textRenderer.Set_Font( static_cast<FontCharsClass *>(font->fontData) );
-
-	// this is a visual change
-	m_needPolyDraw = TRUE;
+	if (font)
+		GameWindow::winSetFont( font );
 }
 
-// W3DGameWindow::winSetText ==================================================
-/** Set the text for window */
-//=============================================================================
-Int W3DGameWindow::winSetText( UnicodeString newText )
-{
-	// extending functionality
-	GameWindow::winSetText( newText );
-
-	// rebuild the sentence in our text renderer
-	m_textRenderer.Build_Sentence( m_instData.getText().str(),nullptr, nullptr );
-
-	// this is a visual change
-	m_needPolyDraw = TRUE;
-
-	return WIN_ERR_OK;
-}
 

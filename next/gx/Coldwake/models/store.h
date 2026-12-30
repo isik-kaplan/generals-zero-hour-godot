@@ -20,14 +20,14 @@
 #pragma once
 
 #include "models/skeleton.h"
-#include "WW3D2/texture.h"
+#include "flat/texture.h"
 #include <map>
 #include <memory>
 #include <set>
 #include <string>
 #include <vector>
 
-class FontCharsClass;
+namespace flat { class Font; }
 namespace models { class Clip; }
 typedef models::Clip HAnimClass;
 class RenderObjClass;
@@ -59,8 +59,8 @@ public:
 	RenderObjClass *Create_Render_Obj(const char *name);
 	RenderObjClass *Create_Render_Obj(const char *name, float scale, int color); // for a player: a mesh that changes gets a copy for each color
 	HAnimClass *Get_HAnim(const char *name); // "skeleton.animation"
-	TextureClass *Get_Texture(const char *name, MipCountType levels = MIP_LEVELS_ALL, WW3DFormat format = WW3D_FORMAT_UNKNOWN);
-	FontCharsClass *Get_FontChars(const char *name, int size, bool bold = false);
+	TextureClass *Get_Texture(const char *name);
+	flat::Font *Get_FontChars(const char *name, int size, bool bold = false);
 	const HTreeClass *Get_HTree(const char *name); // stays ours
 
 	bool Load_3D_Assets(const char *file); // yes also when it was read before
@@ -81,6 +81,6 @@ private:
 	models::ByName<models::Clip *> m_clips;
 	models::ByName<TextureClass *> m_textures;
 	std::set<std::string, models::NoCase> m_missingClips; // no file has them
-	std::vector<FontCharsClass *> m_fonts;
+	std::vector<flat::Font *> m_fonts;
 	static WW3DAssetManager *s_only;
 };

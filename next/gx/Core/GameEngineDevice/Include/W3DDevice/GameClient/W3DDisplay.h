@@ -39,7 +39,6 @@ class VideoBuffer;
 class DisplayString;
 class WW3DAssetManager;
 class LightClass;
-class Render2DClass;
 class RTS3DScene;
 class RTS2DScene;
 class RTS3DInterfaceScene;
@@ -79,8 +78,6 @@ public:
 	virtual void init() override;  ///< initialize or re-initialize the system
  	virtual void reset() override;																///< Reset system
 
-	virtual void setWidth( UnsignedInt width ) override;
-	virtual void setHeight( UnsignedInt height ) override;
 	virtual Bool getViewportRect( Int& x, Int& y, Int& width, Int& height ) const override;
 	virtual Bool setDisplayMode( UnsignedInt xres, UnsignedInt yres, UnsignedInt bitdepth, Bool windowed ) override;
 	virtual Int getDisplayModeCount() override;	///<return number of display modes/resolutions supported by video card.
@@ -173,13 +170,8 @@ protected:
 	void initAssets();									///< init assets for WW3D
 	void renderLetterBox(UnsignedInt time);							///< draw letter box border
 	Real calculateLow1PercentFPS(Real timeWindowSeconds); ///< calculate 1% low FPS over a time window.
-	void setup2DRenderState(TextureClass *tex, DrawImageMode mode, Bool grayscale);
-	virtual void onBeginBatch() override;
-	virtual void onEndBatch() override;
-	virtual void onFlush() override;
 
 	Byte m_initialized;												///< TRUE when system is initialized
-	Render2DClass *m_2DRender;								///< interface for common 2D functions
 	IRegion2D m_clipRegion;									///< the clipping region for images
 	Bool m_isClippedEnabled;	///<used by 2D drawing operations to define clip re
 	Real m_averageFPS;		///< average fps over the last 1.0s.
@@ -192,21 +184,6 @@ protected:
 	Int  m_historyCount;
 	Int64 m_lastUpdateTime64;
 	UnsignedInt m_lastLow1PercentUpdateMs;
-
-	TextureClass *m_batchTexture;
-	DrawImageMode m_batchMode;
-	Bool m_batchGrayscale;
-	Bool m_batchNeedsInit;
-	// GeneralsX @performance Mr. Meeseeks 26/12/2026 Cache UI texture lookups within a single 2D batch
-	enum { MAX_BATCH_TEXTURE_CACHE = 16 };
-	struct BatchTextureCacheEntry
-	{
-		AsciiString filename;
-		TextureClass *texture;
-	};
-	BatchTextureCacheEntry m_batchTexCache[MAX_BATCH_TEXTURE_CACHE];
-	Int m_batchTexCacheCount;
-	void clearBatchTextureCache();
 
 #if defined(RTS_DEBUG)
 	Int64 m_timerAtCumuFPSStart;

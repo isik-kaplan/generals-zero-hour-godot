@@ -52,7 +52,7 @@
 #include "GameClient/Water.h"
 #include "W3DDevice/Common/W3DRadar.h"
 #include "W3DDevice/GameClient/HeightMap.h"
-#include "WW3D2/texture.h"
+#include "flat/texture.h"
 #include "WWMath/vector2i.h"
 
 
@@ -74,18 +74,6 @@ inline Bool legalRadarPoint( Int px, Int py )
 
 //-------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-/** Find the texture format we're going to use for the radar.  The texture format must
-	* be supported by the hardware.  The "more preferred" formats appear at the top of
-	* the format tables in order from most preferred to least preferred */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::initializeTextureFormats()
-{
-	m_terrainTextureFormat = WW3D_FORMAT_X8R8G8B8;
-	m_overlayTextureFormat = WW3D_FORMAT_A8R8G8B8;
-	m_shroudTextureFormat = WW3D_FORMAT_A8R8G8B8;
-}
-
 //-------------------------------------------------------------------------------------------------
 /** Delete resources used specifically in this W3D radar implementation */
 //-------------------------------------------------------------------------------------------------
@@ -122,8 +110,6 @@ void W3DRadar::deleteResources()
 	deleteInstance(m_shroudImage);
 	m_shroudImage = nullptr;
 
-	DEBUG_ASSERTCRASH(m_shroudSurface == nullptr, ("W3DRadar::deleteResources: m_shroudSurface is expected null"));
-	DEBUG_ASSERTCRASH(m_shroudSurfaceBits == nullptr, ("W3DRadar::deleteResources: m_shroudSurfaceBits is expected null"));
 
 }
 
@@ -573,10 +559,7 @@ void W3DRadar::drawIcons( Int pixelX, Int pixelY, Int width, Int height )
 //-------------------------------------------------------------------------------------------------
 void W3DRadar::updateObjectTexture(TextureClass *texture)
 {
-	// reset the overlay texture
-	SurfaceClass *surface = texture->Get_Surface_Level();
-	surface->Clear();
-	REF_PTR_RELEASE(surface);
+	texture->clear();
 
 	// rebuild the object overlay
 	renderObjectList( m_objectList, texture );
@@ -641,19 +624,10 @@ void W3DRadar::renderObjectList( const RadarObject *listHead, TextureClass *text
 	if( listHead == nullptr || texture == nullptr )
 		return;
 
-	// get surface for texture to render into
-	SurfaceClass *surface = texture->Get_Surface_Level();
-
 	// loop through all objects and draw
 	ICoord2D radarPoint;
 
 	Player *player = rts::getObservedOrLocalPlayer();
-
-	SurfaceClass::SurfaceDescription surfaceDesc;
-	surface->Get_Description(surfaceDesc);
-	int pitch;
-	void *pBits = surface->Lock(&pitch);
-	const unsigned int bytesPerPixel = Get_Bytes_Per_Pixel(surfaceDesc.Format);
 
 	for( const RadarObject *rObj = listHead; rObj; rObj = rObj->friend_getNext() )
 	{
@@ -692,29 +666,12 @@ void W3DRadar::renderObjectList( const RadarObject *listHead, TextureClass *text
 
 		}
 
-		const unsigned int pixelColor = ARGB_Color_To_WW3D_Color(surfaceDesc.Format, argbColor);
-
-		// draw the blip, but make sure the points are legal
-		if( legalRadarPoint( radarPoint.x, radarPoint.y ) )
-			surface->Draw_Pixel( radarPoint.x, radarPoint.y, pixelColor, bytesPerPixel, pBits, pitch );
-
-		radarPoint.y++;
-		if( legalRadarPoint( radarPoint.x, radarPoint.y ) )
-			surface->Draw_Pixel( radarPoint.x, radarPoint.y, pixelColor, bytesPerPixel, pBits, pitch );
-
-		radarPoint.x++;
-		if( legalRadarPoint( radarPoint.x, radarPoint.y ) )
-			surface->Draw_Pixel( radarPoint.x, radarPoint.y, pixelColor, bytesPerPixel, pBits, pitch );
-
-		radarPoint.y--;
-		if( legalRadarPoint( radarPoint.x, radarPoint.y ) )
-			surface->Draw_Pixel( radarPoint.x, radarPoint.y, pixelColor, bytesPerPixel, pBits, pitch );
-
+		// draw the blip
+		for( Int y = 0; y < 2; ++y )
+			for( Int x = 0; x < 2; ++x )
+				texture->set( radarPoint.x + x, radarPoint.y + y, argbColor );
 	}
-
-	surface->Unlock();
-	REF_PTR_RELEASE(surface);
-
+	texture->changed();
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -799,22 +756,15 @@ void W3DRadar::interpolateColorForHeight( RGBColor *color,
 W3DRadar::W3DRadar()
 {
 
-	m_terrainTextureFormat = WW3D_FORMAT_UNKNOWN;
 	m_terrainImage = nullptr;
 	m_terrainTexture = nullptr;
 
-	m_overlayTextureFormat = WW3D_FORMAT_UNKNOWN;
 	m_overlayImage = nullptr;
 	m_overlayTexture = nullptr;
 
-	m_shroudTextureFormat = WW3D_FORMAT_UNKNOWN;
 	m_shroudImage = nullptr;
 	m_shroudTexture = nullptr;
-	m_shroudSurface = nullptr;
-	m_shroudSurfaceBits = nullptr;
-	m_shroudSurfacePitch = 0;
-	m_shroudSurfaceFormat = WW3D_FORMAT_UNKNOWN;
-	m_shroudSurfacePixelSize = 0;
+	m_manyCells = FALSE;
 
 	m_textureWidth = RADAR_CELL_WIDTH;
 	m_textureHeight = RADAR_CELL_HEIGHT;
@@ -857,30 +807,9 @@ void W3DRadar::init()
 	// extending functionality
 	Radar::init();
 
-	// gather specific texture format information
-	initializeTextureFormats();
-
-	// allocate our terrain texture
-	// poolify
-	m_terrainTexture = MSGNEW("TextureClass") TextureClass( m_textureWidth, m_textureHeight,
-																			 m_terrainTextureFormat, MIP_LEVELS_1 );
-	DEBUG_ASSERTCRASH( m_terrainTexture, ("W3DRadar: Unable to allocate terrain texture") );
-
-	// allocate our overlay texture
-	m_overlayTexture = MSGNEW("TextureClass") TextureClass( m_textureWidth, m_textureHeight,
-																			 m_overlayTextureFormat, MIP_LEVELS_1 );
-	DEBUG_ASSERTCRASH( m_overlayTexture, ("W3DRadar: Unable to allocate overlay texture") );
-
-	// set filter type for the overlay texture, try it and see if you like it, I don't ;)
-//	m_overlayTexture->Set_Min_Filter( TextureFilterClass::FILTER_TYPE_NONE );
-//	m_overlayTexture->Set_Mag_Filter( TextureFilterClass::FILTER_TYPE_NONE );
-
-	// allocate our shroud texture
-	m_shroudTexture = MSGNEW("TextureClass") TextureClass( m_textureWidth, m_textureHeight,
-																			 m_shroudTextureFormat, MIP_LEVELS_1 );
-	DEBUG_ASSERTCRASH( m_shroudTexture, ("W3DRadar: Unable to allocate shroud texture") );
-	m_shroudTexture->Get_Filter().Set_Min_Filter( TextureFilterClass::FILTER_TYPE_DEFAULT );
-	m_shroudTexture->Get_Filter().Set_Mag_Filter( TextureFilterClass::FILTER_TYPE_DEFAULT );
+	m_terrainTexture = NEW_REF(TextureClass, (m_textureWidth, m_textureHeight, TextureClass::XRGB));
+	m_overlayTexture = NEW_REF(TextureClass, (m_textureWidth, m_textureHeight, TextureClass::ARGB));
+	m_shroudTexture = NEW_REF(TextureClass, (m_textureWidth, m_textureHeight, TextureClass::ARGB));
 
 	//
 	// create images used for rendering and set them up with the textures
@@ -947,21 +876,8 @@ void W3DRadar::reset()
 	Radar::reset();
 
 	// clear our texture data, but do not delete the resources
-	SurfaceClass *surface;
-
-	surface = m_terrainTexture->Get_Surface_Level();
-	if( surface )
-	{
-		surface->Clear();
-		REF_PTR_RELEASE(surface);
-	}
-
-	surface = m_overlayTexture->Get_Surface_Level();
-	if( surface )
-	{
-		surface->Clear();
-		REF_PTR_RELEASE(surface);
-	}
+	m_terrainTexture->clear();
+	m_overlayTexture->clear();
 
 	// don't call Clear(); that wips to transparent. do this instead.
 	//gs Dude, it's called CLEARshroud.  It needs to clear the shroud.
@@ -1019,7 +935,6 @@ void W3DRadar::newMap( TerrainLogic *terrain )
 // ------------------------------------------------------------------------------------------------
 void W3DRadar::buildTerrainTexture( TerrainLogic *terrain )
 {
-	SurfaceClass *surface;
 	RGBColor waterColor;
 
 	// we will want to reconstruct our new view box now
@@ -1030,21 +945,6 @@ void W3DRadar::buildTerrainTexture( TerrainLogic *terrain )
 	waterColor.green = TheWaterTransparency->m_radarColor.green;
 	waterColor.blue = TheWaterTransparency->m_radarColor.blue;
 
-	// get the terrain surface to draw in
-	surface = m_terrainTexture->Get_Surface_Level();
-	DEBUG_ASSERTCRASH( surface, ("W3DRadar: Can't get surface for terrain texture") );
-	// GeneralsX @bugfix BenderAI 24/02/2026 W3DRadar: Guard against null surface level — can occur
-	// when terrain texture creation silently fails (e.g. DXVK format fallback still not supported).
-	// Without this guard the code dereferences a null pointer and crashes at surfaceDesc offset 0x18.
-	if( !surface )
-	{
-#if !defined(_WIN32)
-		fprintf(stderr, "W3DRadar: buildTerrainTexture: null surface level — terrain texture unavailable, skipping terrain build\n");
-		fflush(stderr);
-#endif
-		return;
-	}
-
 	// build the terrain
 	RGBColor sampleColor;
 	RGBColor color;
@@ -1053,12 +953,6 @@ void W3DRadar::buildTerrainTexture( TerrainLogic *terrain )
 	ICoord2D radarPoint;
 	Coord3D worldPoint;
 	Bridge *bridge;
-
-	SurfaceClass::SurfaceDescription surfaceDesc;
-	surface->Get_Description(surfaceDesc);
-	int pitch;
-	void *pBits = surface->Lock(&pitch);
-	const unsigned int bytesPerPixel = Get_Bytes_Per_Pixel(surfaceDesc.Format);
 
 	for( y = 0; y < m_textureHeight; y++ )
 	{
@@ -1247,17 +1141,13 @@ void W3DRadar::buildTerrainTexture( TerrainLogic *terrain )
 
 			// draw the pixel for the terrain at this point, note that because of the orientation
 			// of our world we draw it with positive y in the "up" direction
-			const Color argbColor = GameMakeColor( color.red * 255, color.green * 255, color.blue * 255, 255 );
-			const unsigned int pixelColor = ARGB_Color_To_WW3D_Color(surfaceDesc.Format, argbColor);
-			surface->Draw_Pixel( x, y, pixelColor, bytesPerPixel, pBits, pitch );
+			m_terrainTexture->set( x, y, GameMakeColor( color.red * 255, color.green * 255, color.blue * 255, 255 ) );
 
 		}
 
 	}
 
-	// all done with the surface
-	surface->Unlock();
-	REF_PTR_RELEASE(surface);
+	m_terrainTexture->changed();
 
 }
 
@@ -1270,30 +1160,8 @@ void W3DRadar::clearShroud()
 		return;
 #endif
 
-	// GeneralsX @bugfix felipebraz 10/06/2025 Defensive null check: on macOS/DXVK the underlying
-	// D3D texture creation may fail silently (DX8_ErrorCode is a no-op in non-debug builds), leaving
-	// Get_Surface_Level() returning nullptr. reset() already does this for the other textures.
-	if (!m_shroudTexture)
-		return;
-
-	SurfaceClass *surface = m_shroudTexture->Get_Surface_Level();
-	if (!surface)
-		return;
-
-	// fill to clear, shroud will make black.  Don't want to make something black that logic can't clear
-
-	int pitch;
-	void *pBits = surface->Lock(&pitch);
-	const unsigned int bytesPerPixel = surface->Get_Bytes_Per_Pixel();
-	const Color color = GameMakeColor( 0, 0, 0, 0 );
-
-	for( Int y = 0; y < m_textureHeight; y++ )
-	{
-		surface->Draw_H_Line(y, 0, m_textureWidth-1, color, bytesPerPixel, pBits, pitch);
-	}
-
-	surface->Unlock();
-	REF_PTR_RELEASE(surface);
+	if (m_shroudTexture)
+		m_shroudTexture->clear(); // nothing is dark, as the rules may never clear it
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1316,43 +1184,23 @@ void W3DRadar::setShroudLevel(Int shroudX, Int shroudY, CellShroudStatus setting
 	world.set( (shroudX + 1) * cell, (shroudY + 1) * cell, 0 );
 	worldToRadar( &world, &hi );
 
-	const Bool single = m_shroudSurface == nullptr; // one cell, not the whole map
-	if (single)
-		beginSetShroudLevel();
 	const Color color = GameMakeColor( 0, 0, 0, setting == CELLSHROUD_SHROUDED ? 255 : setting == CELLSHROUD_FOGGED ? 127 : 0 );
-	const unsigned int pixel = ARGB_Color_To_WW3D_Color( m_shroudSurfaceFormat, color );
 	for (Int y = lo.y; y <= hi.y; ++y)
 		for (Int x = lo.x; x <= hi.x; ++x)
-			m_shroudSurface->Draw_Pixel( x, y, pixel, m_shroudSurfacePixelSize, m_shroudSurfaceBits, m_shroudSurfacePitch );
-	if (single)
-		endSetShroudLevel();
+			m_shroudTexture->set( x, y, color );
+	if (!m_manyCells)
+		m_shroudTexture->changed();
 }
 
 void W3DRadar::beginSetShroudLevel()
 {
-	DEBUG_ASSERTCRASH( m_shroudSurface == nullptr, ("W3DRadar::beginSetShroudLevel: m_shroudSurface is expected null") );
-	m_shroudSurface = m_shroudTexture->Get_Surface_Level();
-	DEBUG_ASSERTCRASH( m_shroudSurface != nullptr, ("W3DRadar::beginSetShroudLevel: Can't get surface for Shroud texture") );
-
-	SurfaceClass::SurfaceDescription surfaceDesc;
-	m_shroudSurface->Get_Description(surfaceDesc);
-	m_shroudSurfaceBits = m_shroudSurface->Lock(&m_shroudSurfacePitch);
-	m_shroudSurfaceFormat = surfaceDesc.Format;
-	m_shroudSurfacePixelSize = Get_Bytes_Per_Pixel(surfaceDesc.Format);
+	m_manyCells = TRUE;
 }
 
 void W3DRadar::endSetShroudLevel()
 {
-	DEBUG_ASSERTCRASH( m_shroudSurface != nullptr, ("W3DRadar::endSetShroudLevel: m_shroudSurface is not expected null") );
-	if (m_shroudSurfaceBits != nullptr)
-	{
-		m_shroudSurface->Unlock();
-		m_shroudSurfaceBits = nullptr;
-		m_shroudSurfacePitch = 0;
-		m_shroudSurfaceFormat = WW3D_FORMAT_UNKNOWN;
-		m_shroudSurfacePixelSize = 0;
-	}
-	REF_PTR_RELEASE(m_shroudSurface);
+	m_manyCells = FALSE;
+	m_shroudTexture->changed();
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1478,138 +1326,3 @@ void W3DRadar::notifyViewChanged()
 {
 	m_reconstructViewBox = TRUE;
 }
-
-
-///The following is an "archive" of an attempt to foil the mapshroud hack... saved for later, since it is too close to release to try it
-
-
-/*
- *
-	void W3DRadar::renderObjectList( const RadarObject *listHead, TextureClass *texture )
-{
-
-	// sanity
-	if( listHead == nullptr || texture == nullptr )
-		return;
-
-	// get surface for texture to render into
-	SurfaceClass *surface = texture->Get_Surface_Level();
-
-	// loop through all objects and draw
-	ICoord2D radarPoint;
-
-	Player *player = rts::getObservedOrLocalPlayer();
-	const Int playerIndex = player->getPlayerIndex();
-
-	UnsignedByte minAlpha = 8;
-
-	int pitch;
-	void *pBits = surface->Lock(&pitch);
-	const unsigned int bytesPerPixel = surface->Get_Bytes_Per_Pixel();
-
-	for( const RadarObject *rObj = listHead; rObj; rObj = rObj->friend_getNext() )
-	{
-    UnsignedByte h = (UnsignedByte)(rObj->isTemporarilyHidden());
-    if ( h )
-			continue;
-
-    UnsignedByte a = 0;
-
-		// get object
-		const Object *obj = rObj->friend_getObject();
-		UnsignedByte r = 1;   // all decoys
-
-		// get the color we're going to draw in
-		UnsignedInt c = 0xfe000000;// this is a decoy
-    c |= (UnsignedInt)( obj->testStatus( OBJECT_STATUS_STEALTHED ) );//so is this
-
-		// check for shrouded status
-		UnsignedByte k =  (UnsignedByte)(obj->getShroudedStatus(playerIndex) > OBJECTSHROUD_PARTIAL_CLEAR);
-    if ( k || a)
-			continue;	//object is fogged or shrouded, don't render it.
-
- 		//
- 		// objects with a local only unit priority will only appear on the radar if they
- 		// are controlled by the local player, or if the local player is an observer (cause
-		// they are godlike and can see everything)
- 		//
- 		if( obj->getRadarPriority() == RADAR_PRIORITY_LOCAL_UNIT_ONLY &&
-				obj->getControllingPlayer() != player &&
-				player->isPlayerActive() )
- 			continue;
-
-    UnsignedByte g = c|a;
-    UnsignedByte b = h|a;
-		// get object position
-		const Coord3D *pos = obj->getPosition();
-
-		// compute object position as a radar blip
-		radarPoint.x = pos->x / (m_mapExtent.width() / RADAR_CELL_WIDTH);
-		radarPoint.y = pos->y / (m_mapExtent.height() / RADAR_CELL_HEIGHT);
-
-
-		const UnsignedInt framesForTransition = LOGICFRAMES_PER_SECOND;
-
-
-		// adjust the alpha for stealth units so they "fade/blink" on the radar for the controller
-		// if( obj->getRadarPriority() == RADAR_PRIORITY_LOCAL_UNIT_ONLY )
-		// ML-- What the heck is this? local-only and neutral-observier-viewed units are stealthy?? Since when?
-		// Now it twinkles for any stealthed object, whether locally controlled or neutral-observier-viewed
-    c = rObj->getColor();
-
-		if( g & r )
-		{
-		  Real alphaScale = INT_TO_REAL(TheGameLogic->getFrame() % framesForTransition) / (framesForTransition * 0.5f);
-      minAlpha <<= 2; // decoy
-
- 			if ( ( obj->isLocallyControlled() == (Bool)a ) && // another decoy, comparing the return of this non-inline with a local
-        !obj->testStatus( OBJECT_STATUS_DISGUISED ) &&
-        !obj->testStatus( OBJECT_STATUS_DETECTED ) &&
-        ++a != 0 && // The trick is that this increment does not occur unless all three above conditions are true
-        minAlpha == 32 &&  // tricksy hobbit decoy
-        c != 0 )        // ditto
-      {
-        g = (UnsignedByte)(rObj->getColor());
-        continue;
-      }
-
-      a |= k | b;
-			GameGetColorComponentsWithCheatSpy( c, &r, &g, &b, &a );//this function does not touch the low order bit in 'a'
-
-
-			if( alphaScale > 0.0f )
-				a = REAL_TO_UNSIGNEDBYTE( ((alphaScale - 1.0f) * (255.0f - minAlpha)) + minAlpha );
-			else
-				a = REAL_TO_UNSIGNEDBYTE( (alphaScale * (255.0f - minAlpha)) + minAlpha );
-			c = GameMakeColor( r, g, b, a );
-
-		}
-
-
-		// draw the blip, but make sure the points are legal
-		if( legalRadarPoint( radarPoint.x, radarPoint.y ) )
-			surface->Draw_Pixel( radarPoint.x, radarPoint.y, c, bytesPerPixel, pBits, pitch );
-
-		radarPoint.x++;
-		if( legalRadarPoint( radarPoint.x, radarPoint.y ) )
-			surface->Draw_Pixel( radarPoint.x, radarPoint.y, c, bytesPerPixel, pBits, pitch );
-
-		radarPoint.y++;
-		if( legalRadarPoint( radarPoint.x, radarPoint.y ) )
-			surface->Draw_Pixel( radarPoint.x, radarPoint.y, c, bytesPerPixel, pBits, pitch );
-
-		radarPoint.x--;
-		if( legalRadarPoint( radarPoint.x, radarPoint.y ) )
-			surface->Draw_Pixel( radarPoint.x, radarPoint.y, c, bytesPerPixel, pBits, pitch );
-
-
-	}
-
-	surface->Unlock();
-	REF_PTR_RELEASE(surface);
-
-}
-
-
- *
- */

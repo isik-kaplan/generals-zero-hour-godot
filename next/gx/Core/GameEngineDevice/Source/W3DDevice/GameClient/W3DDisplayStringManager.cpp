@@ -162,22 +162,7 @@ void W3DDisplayStringManager::update()
 		if( string->m_lastResourceFrame != 0 &&
 				currFrame - string->m_lastResourceFrame > w3dCleanupTime )
 		{
-
-			// free the resources
-			string->m_textRenderer.Reset();
-			string->m_textRendererHotKey.Reset();
-			//
-			// mark data in the string as changed so that if it needs to
-			// be drawn again it will know to reconstruct the render data
-			//
-			string->m_textChanged = TRUE;
-
-			//
-			// set the last resource frame to zero, this allows us to ignore it
-			// in future cleanup passes of this update routine
-			//
-			string->m_lastResourceFrame = 0;
-
+			string->freeResources();
 		}
 
 		// move to next string

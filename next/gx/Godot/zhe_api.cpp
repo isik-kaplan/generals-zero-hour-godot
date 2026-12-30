@@ -55,7 +55,7 @@
 #include "WW3D2/mesh.h"
 #include "models/material.h"
 #include "models/mesh_model.h"
-#include "WW3D2/texture.h"
+#include "flat/texture.h"
 #include "WW3D2/ww3d.h"
 
 #include "zhe_api.h"

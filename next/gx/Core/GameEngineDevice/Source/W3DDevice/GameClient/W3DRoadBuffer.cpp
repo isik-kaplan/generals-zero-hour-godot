@@ -49,7 +49,7 @@
 #include "W3DDevice/GameClient/W3DRoadBuffer.h"
 
 #include "models/store.h"
-#include <WW3D2/texture.h>
+#include "flat/texture.h"
 #include "Common/HostApp.h"
 #include "Common/GlobalData.h"
 #include "Common/RandomValue.h"
@@ -128,11 +128,7 @@ void RoadType::loadTestTexture()
 {
 	if (m_isAutoLoaded && m_uniqueID>0 && !m_texturePath.isEmpty()) {
 		/// @todo - delay loading textures and only load textures referenced by map.
-		m_roadTexture = NEW_REF(TextureClass, (m_texturePath.str(), m_texturePath.str(), MIP_LEVELS_3));
-		m_roadTexture->Get_Filter().Set_Mip_Mapping( TextureFilterClass::FILTER_TYPE_BEST );
-
-		m_roadTexture->Get_Filter().Set_U_Addr_Mode(TextureFilterClass::TEXTURE_ADDRESS_REPEAT);
-		m_roadTexture->Get_Filter().Set_V_Addr_Mode(TextureFilterClass::TEXTURE_ADDRESS_REPEAT);
+		m_roadTexture = NEW_REF(TextureClass, (m_texturePath.str()));
 	}
 }
 #endif

@@ -52,6 +52,7 @@
 #include "GameClient/Display.h"
 #include "GameClient/GameClient.h"
 #include "W3DDevice/GameClient/W3DDisplayString.h"
+#include "flat/font.h"
 #include "GameClient/HotKey.h"
 #include "GameClient/GameFont.h"
 #include "GameClient/GlobalLanguage.h"
@@ -77,29 +78,15 @@
 //=============================================================================
 W3DDisplayString::W3DDisplayString()
 {
-
-	m_textChanged = FALSE;
-	m_textPos.x = 0;
-	m_textPos.y = 0;
-	m_currTextColor = 0;
-	m_currDropColor = 0;
-	m_currDropX = 1;
-	m_currDropY = 1;
-	m_hasBuiltPolys = FALSE;
-	m_size.x = 0;
-	m_size.y = 0;
-	m_fontChanged = FALSE;
-	m_clipChanged = FALSE;
-	m_clipRegion.lo.x = 0;
-	m_clipRegion.lo.y = 0;
-	m_clipRegion.hi.x = 0;
-	m_clipRegion.hi.y = 0;
-	m_lastResourceFrame = 0;
+	m_built = FALSE;
 	m_useHotKey = FALSE;
-	m_hotKeyPos.x = 0;
-	m_hotKeyPos.y = 0;
+	m_hotKeyPos.zero();
 	m_hotKeyColor = GameMakeColor(255,255,255,255);
-
+	m_size.zero();
+	m_clipRegion.lo.zero();
+	m_clipRegion.hi.zero();
+	m_clipped = FALSE;
+	m_lastResourceFrame = 0;
 }
 
 // W3DDisplayString::~W3DDisplayString ========================================
@@ -121,33 +108,13 @@ void W3DDisplayString::notifyTextChanged()
 	// extend functionality
 	DisplayString::notifyTextChanged();
 	if(TheGlobalLanguageData)
-	{
-		if(TheGlobalLanguageData->m_useHardWrap == TRUE)
-		{
-			m_textRenderer.Set_Use_Hard_Word_Wrap(true);
-			m_textRendererHotKey.Set_Use_Hard_Word_Wrap(true);
-		}
-		else
-		{
-			m_textRenderer.Set_Use_Hard_Word_Wrap(false);
-			m_textRendererHotKey.Set_Use_Hard_Word_Wrap(false);
-		}
-	}
+		m_text.cutWords = m_key.cutWords = TheGlobalLanguageData->m_useHardWrap;
 
 	// get our new text extents
 	computeExtents();
-
-	//
-	// set a flag so that if it comes that we need to render this string
-	// we know we must first build the sentence
-	//
-	m_textChanged = TRUE;
-
-	// reset data for our text renderer
-	m_textRenderer.Reset();
-	m_textRendererHotKey.Reset();
-	m_hasBuiltPolys = FALSE;
-
+	m_text.clear();
+	m_key.clear();
+	m_built = FALSE;
 }
 
 // W3DDisplayString::Draw =====================================================
@@ -164,106 +131,30 @@ void W3DDisplayString::draw( Int x, Int y, Color color, Color dropColor )
 }
 void W3DDisplayString::draw( Int x, Int y, Color color, Color dropColor, Int xDrop, Int yDrop )
 {
-	Bool needNewPolys = FALSE;
-
-	// sanity
 	if( getTextLength() == 0 )
 		return;  // nothing to draw
 
-	// if our font or text has changed we need to build a new sentence
-	if( m_fontChanged || m_textChanged )
+	if( !m_built )
 	{
-		if(m_useHotKey)
+		m_text.build( getText().str(), &m_hotKeyPos );
+		if (m_useHotKey)
 		{
-			m_textRenderer.Build_Sentence( getText().str(), &m_hotKeyPos.x, &m_hotKeyPos.y );
-			m_hotkey.translate(TheHotKeyManager->searchHotKey(getText()));
-			if(!m_hotkey.isEmpty())
-				m_textRendererHotKey.Build_Sentence(m_hotkey.str(), nullptr, nullptr);
-			else
-				m_textRendererHotKey.Reset();
+			UnicodeString key;
+			key.translate(TheHotKeyManager->searchHotKey(getText()));
+			m_key.build( key.str() );
 		}
-		else
-		{
-			m_textRenderer.Build_Sentence( getText().str(), nullptr, nullptr );
-			m_textRendererHotKey.Reset();
-		}
-		m_fontChanged = FALSE;
-		m_textChanged = FALSE;
-		needNewPolys = TRUE;
-
+		m_built = TRUE;
 	}
 
-	//
-	// if our position has changed, or our colors have changed, or our
-	// text data has changed, we need to redo the texture quads
-	//
-	// TheSuperHackers @bugfix arcticdolphin 08/10/2026 Redo the quads when the clip region changes.
-	// GeneralsX @performance Mr. Meeseeks 26/12/2026 Translate existing quads in place for unclipped position-only moves
-	const Bool posChanged = (x != m_textPos.x || y != m_textPos.y);
-	const Bool isClipped = (m_textRenderer.Is_Clipping_Enabled() || m_textRendererHotKey.Is_Clipping_Enabled());
-	if( needNewPolys ||
-			!m_hasBuiltPolys ||
-			m_clipChanged ||
-			color != m_currTextColor ||
-			dropColor != m_currDropColor ||
-			xDrop != m_currDropX ||
-			yDrop != m_currDropY ||
-			(posChanged && isClipped) )
-	{
-
-		// save the new attributes of the text position and color
-		m_textPos.x = x;
-		m_textPos.y = y;
-		m_currTextColor = color;
-		m_currDropColor = dropColor;
-		m_currDropX = xDrop;
-		m_currDropY = yDrop;
-		m_clipChanged = FALSE;
-		m_hasBuiltPolys = TRUE;
-
-		// reset the quads
-		m_textRenderer.Reset_Polys();
-
-		// draw the shadow
-		m_textRenderer.Set_Location( Vector2( m_textPos.x + xDrop, m_textPos.y + yDrop) );
-		m_textRenderer.Draw_Sentence( m_currDropColor );
-
-		// draw the text
-		m_textRenderer.Set_Location( Vector2( m_textPos.x, m_textPos.y ) );
-		m_textRenderer.Draw_Sentence( m_currTextColor );
-
-		if (m_textRendererHotKey.Has_Sentence_Data())
-		{
-			m_textRendererHotKey.Reset_Polys();
-			m_textRendererHotKey.Set_Location( Vector2( m_textPos.x + m_hotKeyPos.x , m_textPos.y +m_hotKeyPos.y) );
-			m_textRendererHotKey.Draw_Sentence( m_hotKeyColor );
-		}
-
-	}
-	else if (posChanged)
-	{
-		const Vector2 delta(static_cast<float>(x - m_textPos.x), static_cast<float>(y - m_textPos.y));
-		m_textRenderer.Move(delta);
-		if (m_textRendererHotKey.Has_Sentence_Data())
-		{
-			m_textRendererHotKey.Move(delta);
-		}
-		m_textPos.x = x;
-		m_textPos.y = y;
-	}
-
-	TheDisplay->flush();
-
-	if (m_textRendererHotKey.Has_Sentence_Data())
-	{
-		m_textRendererHotKey.Render();
-	}
-
-	m_textRenderer.Render();
+	const RectClass region( m_clipRegion.lo.x, m_clipRegion.lo.y, m_clipRegion.hi.x, m_clipRegion.hi.y );
+	const RectClass *window = m_clipped ? &region : nullptr;
+	const flat::Text::Shadow shadow = { xDrop, yDrop, (uint32)dropColor };
+	m_key.draw( x + m_hotKeyPos.x, y + m_hotKeyPos.y, m_hotKeyColor, window );
+	m_text.draw( x, y, color, window, &shadow );
 
 	// we are for sure using display resources now
 	if( TheGameClient )
-		usingResources( TheGameClient->getFrame() );
+		m_lastResourceFrame = TheGameClient->getFrame();
 
 }
 
@@ -288,27 +179,16 @@ void W3DDisplayString::getSize( Int *width, Int *height )
 
 Int W3DDisplayString::getWidth( Int charPos )
 {
-	FontCharsClass *	font;
 	Int width = 0;
-	Int count = 0;
-
-	font = m_textRenderer.Peek_Font();
-
+	flat::Font *font = m_text.font();
 	if ( font )
 	{
-		const WideChar *text = m_textString.str();
-		WideChar ch;
-
-		while ( (ch = *text++ ) != 0 && ( charPos == -1 || count < charPos ) )
+		for ( const WideChar *text = m_textString.str(); *text && charPos != 0; ++text, --charPos )
 		{
-			if ( ch != (WideChar)'\n' )
-			{
-				width += font->Get_Char_Spacing( ch );
-			}
-			count++;
+			if ( *text != L'\n' )
+				width += font->advance( *text );
 		}
 	}
-
 	return width;
 }
 
@@ -329,20 +209,13 @@ void W3DDisplayString::setFont( GameFont *font )
 	// extending functionality
 	DisplayString::setFont( font );
 
-	// set the font in our renderer
-	m_textRenderer.Set_Font( static_cast<FontCharsClass *>(m_font->fontData) );
-
+	m_text.setFont( static_cast<flat::Font *>(m_font->fontData) );
 	if( GameFont *boldFont = TheFontLibrary->getFont( font->nameString, font->pointSize, TRUE ) )
-	{
-		m_textRendererHotKey.Set_Font( static_cast<FontCharsClass *>(boldFont->fontData) );
-	}
+		m_key.setFont( static_cast<flat::Font *>(boldFont->fontData) );
+
 	// recompute extents for text with new font
 	computeExtents();
-
-	// set flag telling us the font has changed since last render
-	m_fontChanged = TRUE;
-	m_hasBuiltPolys = FALSE;
-
+	m_built = FALSE;
 }
 
 // W3DDisplayString::setClipRegion ============================================
@@ -360,20 +233,8 @@ void W3DDisplayString::setClipRegion( IRegion2D *region )
 			region->hi.x != m_clipRegion.hi.x ||
 			region->hi.y != m_clipRegion.hi.y )
 	{
-
-		// assign new region
 		m_clipRegion = *region;
-		m_clipChanged = TRUE;
-
-		// set new region in renderer
-		m_textRenderer.Set_Clipping_Rect( RectClass( m_clipRegion.lo.x,
-																								 m_clipRegion.lo.y,
-																								 m_clipRegion.hi.x,
-																								 m_clipRegion.hi.y ) );
-		m_textRendererHotKey.Set_Clipping_Rect( RectClass( m_clipRegion.lo.x,
-																								 m_clipRegion.lo.y,
-																								 m_clipRegion.hi.x,
-																								 m_clipRegion.hi.y ) );
+		m_clipped = TRUE;
 	}
 
 }
@@ -395,11 +256,7 @@ void W3DDisplayString::computeExtents()
 	}
 	else
 	{
-
-		Vector2 extents = m_textRenderer.Get_Formatted_Text_Extents(getText().str()); //Get_Text_Extents( getText().str() );
-		m_size.x = extents.X;
-		m_size.y = extents.Y;
-
+		m_size = m_text.measure( getText().str() );
 	}
 
 }
@@ -409,9 +266,10 @@ void W3DDisplayString::computeExtents()
 //=============================================================================
 void W3DDisplayString::setWordWrap( Int wordWrap )
 {
-	// set the Word Wrap
-	if(m_textRenderer.Set_Wrapping_Width(wordWrap))
-		notifyTextChanged();
+	if (m_text.wrap == wordWrap)
+		return;
+	m_text.wrap = wordWrap;
+	notifyTextChanged();
 }
 
 void W3DDisplayString::setUseHotkey( Bool useHotkey, Color hotKeyColor )
@@ -422,7 +280,7 @@ void W3DDisplayString::setUseHotkey( Bool useHotkey, Color hotKeyColor )
 
 	m_useHotKey = useHotkey;
 	m_hotKeyColor = hotKeyColor;
-	m_textRenderer.Set_Hot_Key_Parse(useHotkey);
+	m_text.hotKeys = useHotkey;
 	notifyTextChanged();
 }
 
@@ -431,7 +289,8 @@ void W3DDisplayString::setUseHotkey( Bool useHotkey, Color hotKeyColor )
 //=============================================================================
 void W3DDisplayString::setWordWrapCentered( Bool isCentered )
 {
-	// set the Word Wrap
-	 if( m_textRenderer.Set_Word_Wrap_Centered(isCentered) )
-		notifyTextChanged();
+	if (m_text.centered == (isCentered != FALSE))
+		return;
+	m_text.centered = isCentered != FALSE;
+	notifyTextChanged();
 }

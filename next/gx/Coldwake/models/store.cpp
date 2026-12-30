@@ -23,7 +23,7 @@
 #include "models/mesh.h"
 #include "WWLib/ffactory.h"
 #include "WWLib/WWFILE.h"
-#include "WW3D2/render2dsentence.h"
+#include "flat/font.h"
 #include <algorithm>
 #include <cmath>
 
@@ -279,7 +279,7 @@ const HTreeClass *WW3DAssetManager::Get_HTree(const char *name)
 
 // ---- textures
 
-TextureClass *WW3DAssetManager::Get_Texture(const char *name, MipCountType levels, WW3DFormat format)
+TextureClass *WW3DAssetManager::Get_Texture(const char *name)
 {
 	if (!name || !*name) return nullptr;
 	TextureClass *&texture = m_textures[name];
@@ -287,7 +287,7 @@ TextureClass *WW3DAssetManager::Get_Texture(const char *name, MipCountType level
 	{
 		std::string lower(name);
 		for (char &c : lower) c = (char)tolower((unsigned char)c);
-		texture = NEW_REF(TextureClass, (lower.c_str(), nullptr, levels, format, true, _strnicmp(name, "ZHC", 3) != 0)); // those with player colors stay sharp
+		texture = NEW_REF(TextureClass, (lower.c_str()));
 	}
 	texture->Add_Ref();
 	return texture;
@@ -311,11 +311,11 @@ void WW3DAssetManager::Release_Unused_Assets()
 
 // ---- fonts
 
-FontCharsClass *WW3DAssetManager::Get_FontChars(const char *name, int size, bool bold)
+flat::Font *WW3DAssetManager::Get_FontChars(const char *name, int size, bool bold)
 {
-	for (FontCharsClass *font : m_fonts) if (font->Is_Font(name, size, bold)) { font->Add_Ref(); return font; }
-	FontCharsClass *font = NEW_REF(FontCharsClass, ());
-	if (!font->Initialize_GDI_Font(name, size, bold)) { font->Release_Ref(); return nullptr; }
+	for (flat::Font *font : m_fonts) if (font->is(name, size, bold)) { font->Add_Ref(); return font; }
+	flat::Font *font = NEW_REF(flat::Font, ());
+	if (!font->open(name, size, bold)) { font->Release_Ref(); return nullptr; }
 	font->Add_Ref();
 	m_fonts.push_back(font);
 	return font;
@@ -323,7 +323,7 @@ FontCharsClass *WW3DAssetManager::Get_FontChars(const char *name, int size, bool
 
 void WW3DAssetManager::Free_All_FontChars_Glyph_Caches()
 {
-	for (FontCharsClass *font : m_fonts) font->Free_Glyph_Cache();
+	for (flat::Font *font : m_fonts) font->forget();
 }
 
 // ---- letting go
@@ -336,7 +336,7 @@ void WW3DAssetManager::Free_Assets()
 	m_skeletons.clear();
 	MeshModelClass::forgetMaterials();
 	Release_All_Textures();
-	for (FontCharsClass *font : m_fonts) font->Release_Ref();
+	for (flat::Font *font : m_fonts) font->Release_Ref();
 	m_fonts.clear();
 }
 

@@ -49,7 +49,6 @@
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "GameClient/GameWindow.h"
-#include "WW3D2/render2dsentence.h"
 
 // FORWARD REFERENCES /////////////////////////////////////////////////////////
 
@@ -71,7 +70,6 @@ public:
 	/// draw borders for this window only, NO child windows or anything else
 	virtual void winDrawBorder() override;
 
-	virtual Int winSetText( UnicodeString newText ) override;  ///< set text string
 	virtual void winSetFont( GameFont *font ) override;  ///< set font for window
 
 
@@ -79,12 +77,6 @@ protected:
 
 	/// helper function to draw borders
 	void blitBorderRect( Int x, Int y, Int width, Int height );
-
-	Render2DSentenceClass m_textRenderer;  ///< for drawing text
-	ICoord2D m_textPos;  ///< current text pos set in text renderer
-	Color m_currTextColor;  ///< current color used in text renderer
-	Bool m_needPolyDraw;  ///< TRUE need to redo the text polys
-	Bool m_newTextPos;  ///< TRUE when our window has moved and we need a new text pos
 
 };
 

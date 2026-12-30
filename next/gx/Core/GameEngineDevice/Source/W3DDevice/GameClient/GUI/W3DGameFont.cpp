@@ -47,125 +47,36 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <algorithm>
+#include <initializer_list>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "Common/Debug.h"
 #include "W3DDevice/GameClient/W3DGameFont.h"
-#include "WW3D2/ww3d.h"
 #include "models/store.h"
-#include "WW3D2/render2dsentence.h"
+#include "flat/font.h"
 #include "GameClient/GlobalLanguage.h"
 
 namespace
 {
-// GeneralsX @bugfix GitHubCopilot 20/05/2026 Resolve a usable Unicode fallback font on macOS/Linux when localized font names are unavailable.
-// GeneralsX @bugfix GitHubCopilot 29/05/2026 Prevent circular Unicode fallback when the localized unicode family equals the base font family.
-FontCharsClass *LoadUnicodeFallbackFont(Int size, Bool bold, const char *base_name)
+// The first of these fonts that has the signs. Else the first that exists at all, if any will do.
+flat::Font *firstWith(std::initializer_list<const char *> names, const GameFont *font, std::initializer_list<unsigned> signs, bool any)
 {
-	const char *preferred_name = nullptr;
-
-	if (TheGlobalLanguageData && TheGlobalLanguageData->m_unicodeFontName.isNotEmpty()) {
-		preferred_name = TheGlobalLanguageData->m_unicodeFontName.str();
+	flat::Font *some = nullptr;
+	for (const char *name : names)
+	{
+		if (!*name || font->nameString == name) continue;
+		flat::Font *found = WW3DAssetManager::Get_Instance()->Get_FontChars(name, font->pointSize, font->bold);
+		if (!found) continue;
+		if (std::all_of(signs.begin(), signs.end(), [&](unsigned sign) { return found->has(sign); })) { REF_PTR_RELEASE(some); return found; }
+		if (any && !some) some = found; else found->Release_Ref();
 	}
-
-	// Build candidate list: the localized preferred name first (may be a limited-coverage font like "Arial"),
-	// then known-good Unicode fonts. We iterate all candidates and pick the first that loads AND has a
-	// different family from the base font. This avoids returning a font that lacks Cyrillic coverage
-	// (e.g., Arial on macOS) when a better universal font like "Arial Unicode MS" is available.
-	// GeneralsX @feature felipebraz 26/09/2026 Include Liberation Sans in Unicode fallback candidate list
-	static const char *kFallbackUnicodeFonts[] = {
-		"Arial Unicode MS",
-		"Arial Unicode",
-		"Liberation Sans",
-		"Liberation Serif",
-		"Arial",
-		"Helvetica Neue",
-		"Helvetica",
-		"Noto Sans",
-		"Noto Sans CJK SC",
-		"Noto Sans CJK JP",
-		"DejaVu Sans"
-	};
-
-	FontCharsClass *last_resort = nullptr;
-
-	// GeneralsX @bugfix felipebraz 13/11/2026 Do not skip preferred_name when it is in kFallbackUnicodeFonts (e.g. Arial Unicode MS)
-	// and verify geometric symbol coverage (U+25B2/U+25BC) so Fontconfig generic fallbacks (Verdana/Helvetica) do not mask Liberation Sans.
-	for (const char *font_name : kFallbackUnicodeFonts) {
-		if (base_name != nullptr && strcmp(font_name, base_name) == 0)
-			continue;
-
-		FontCharsClass *font = WW3DAssetManager::Get_Instance()->Get_FontChars(font_name, size, bold);
-		if (font != nullptr) {
-			if (font->Has_Glyph(0x25B2) && font->Has_Glyph(0x25BC)) {
-				if (last_resort != nullptr) {
-					last_resort->Release_Ref();
-				}
-				return font;
-			}
-			if (last_resort == nullptr) {
-				last_resort = font;
-			} else {
-				font->Release_Ref();
-			}
-		}
-	}
-
-	// Now try the localized preferred name as a last resort (it may load on some platforms)
-	if (preferred_name != nullptr && (base_name == nullptr || strcmp(preferred_name, base_name) != 0)) {
-		FontCharsClass *font = WW3DAssetManager::Get_Instance()->Get_FontChars(preferred_name, size, bold);
-		if (font != nullptr) {
-			if (font->Has_Glyph(0x25B2) && font->Has_Glyph(0x25BC)) {
-				if (last_resort != nullptr) {
-					last_resort->Release_Ref();
-				}
-				return font;
-			}
-			if (last_resort == nullptr) {
-				last_resort = font;
-			} else {
-				font->Release_Ref();
-			}
-		}
-	}
-
-	return last_resort;
+	return some;
 }
 
-// GeneralsX @feature felipebraz 26/09/2026 Load Font Awesome Brands as dedicated brand icon fallback font
-static inline bool IsBrandFontName(const char *name)
+bool isOneOf(const AsciiString &name, std::initializer_list<const char *> all)
 {
-	if (name == nullptr) return false;
-	return (strcmp(name, "fa-brands-400") == 0 ||
-	        strcmp(name, "Font Awesome 6 Brands Regular") == 0 ||
-	        strcmp(name, "Font Awesome 6 Brands") == 0 ||
-	        strcmp(name, "FontAwesome6Brands-Regular") == 0);
-}
-
-FontCharsClass *LoadBrandFallbackFont(Int size, Bool bold, const char *base_name)
-{
-	static const char *kBrandFonts[] = {
-		"Font Awesome 6 Brands Regular",
-		"Font Awesome 6 Brands",
-		"fa-brands-400",
-		nullptr
-	};
-
-	for (int i = 0; kBrandFonts[i]; ++i) {
-		if (base_name != nullptr && strcmp(kBrandFonts[i], base_name) == 0)
-			continue;
-
-		FontCharsClass *font = WW3DAssetManager::Get_Instance()->Get_FontChars(kBrandFonts[i], size, bold);
-		if (font != nullptr) {
-			// GeneralsX @bugfix felipebraz 27/09/2026 Ensure font has the required OS brand glyphs (Apple, Windows, Linux)
-			if (font->Has_Glyph(0xF179) && font->Has_Glyph(0xF17A) && font->Has_Glyph(0xF17C)) {
-				return font;
-			}
-			font->Release_Ref();
-		}
-	}
-
-	return nullptr;
+	return std::any_of(all.begin(), all.end(), [&](const char *one) { return name == one; });
 }
 }
 
@@ -192,56 +103,23 @@ Bool W3DFontLibrary::loadFontData( GameFont *font )
 	if( font == nullptr )
 		return FALSE;
 
-	const char* name = font->nameString.str();
-	const Int size = font->pointSize;
-	const Bool bold = font->bold;
-
-	// get the font data from the asset manager
-	FontCharsClass *fontChar = WW3DAssetManager::Get_Instance()->Get_FontChars( name, size, bold );
-
+	const AsciiString &name = font->nameString;
+	flat::Font *fontChar = WW3DAssetManager::Get_Instance()->Get_FontChars( name.str(), font->pointSize, font->bold );
 	if( fontChar == nullptr )
 	{
-		DEBUG_CRASH(( "Unable to find font '%s' in Asset Manager", name ));
+		DEBUG_CRASH(( "Unable to find font '%s'", name.str() ));
 		return FALSE;
 	}
-
-	// assign font data
 	font->fontData = fontChar;
-	font->height = fontChar->Get_Char_Height();
+	font->height = fontChar->height();
 
-	// load Unicode of same point size
-	// GeneralsX @bugfix fbraz 03/06/2026 Prevent circular AlternateUnicodeFont chain.
-	// Fonts in the fallback candidate list that DON'T need a fallback (full-coverage fonts)
-	// should not get an AlternateUnicodeFont set, otherwise Get_Char_Data enters infinite
-	// recursion: e.g. Arial → Arial Unicode MS → Arial → ...
-	{
-		// GeneralsX @bugfix felipebraz 29/09/2026 Brand font aliases must skip Unicode fallback to preserve native glyph lookup
-		bool skipFallback = IsBrandFontName(name);
-		// Skip fallback for fonts that already have full Unicode coverage themselves
-		static const char *kFullCoverageFonts[] = {
-			"Arial Unicode MS",
-			"Arial Unicode",
-			"DejaVu Sans",
-			nullptr
-		};
-		if (!skipFallback) {
-			for (int i = 0; kFullCoverageFonts[i]; i++) {
-				if (strcmp(name, kFullCoverageFonts[i]) == 0) {
-					skipFallback = true;
-					break;
-				}
-			}
-		}
-		if (!skipFallback) {
-			fontChar->AlternateUnicodeFont = LoadUnicodeFallbackFont(size, bold, name);
-		}
-
-		// GeneralsX @feature felipebraz 26/09/2026 Provide brand glyph fallback for UI fonts
-		bool isBrandFont = IsBrandFontName(name);
-		if (!isBrandFont) {
-			fontChar->AlternateBrandFont = LoadBrandFallbackFont(size, bold, name);
-		}
-	}
+	// Letters from 256 on and the signs of companies come from other fonts. The two signs are triangles that the menus use.
+	if (isOneOf(name, {"fa-brands-400", "Font Awesome 6 Brands Regular", "Font Awesome 6 Brands", "FontAwesome6Brands-Regular"}))
+		return TRUE;
+	fontChar->brands = firstWith({"Font Awesome 6 Brands Regular", "Font Awesome 6 Brands", "fa-brands-400"}, font, {0xF179, 0xF17A, 0xF17C}, false);
+	if (!isOneOf(name, {"Arial Unicode MS", "Arial Unicode", "DejaVu Sans"}))
+		fontChar->others = firstWith({"Arial Unicode MS", "Arial Unicode", "Liberation Sans", "Liberation Serif", "Arial", "Helvetica Neue", "Helvetica", "Noto Sans",
+			"Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans", TheGlobalLanguageData ? TheGlobalLanguageData->m_unicodeFontName.str() : ""}, font, {0x25B2, 0x25BC}, true);
 
 	return TRUE;
 }
@@ -251,20 +129,12 @@ Bool W3DFontLibrary::loadFontData( GameFont *font )
 //=============================================================================
 void W3DFontLibrary::releaseFontData( GameFont *font )
 {
-
-	// presently we don't need to do anything because fonts are handled in
-	// the W3D asset manager which is all taken for of us
-	if (font && font->fontData)
-	{
-		if(((FontCharsClass *)(font->fontData))->AlternateBrandFont)
-			((FontCharsClass *)(font->fontData))->AlternateBrandFont->Release_Ref();
-		if(((FontCharsClass *)(font->fontData))->AlternateUnicodeFont)
-			((FontCharsClass *)(font->fontData))->AlternateUnicodeFont->Release_Ref();
-		((FontCharsClass *)(font->fontData))->Release_Ref();
-
-		font->fontData = nullptr;
-	}
-
+	if (!font || !font->fontData) return;
+	flat::Font *data = (flat::Font *)font->fontData;
+	REF_PTR_RELEASE(data->brands);
+	REF_PTR_RELEASE(data->others);
+	data->Release_Ref();
+	font->fontData = nullptr;
 }
 
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////

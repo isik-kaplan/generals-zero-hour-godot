@@ -93,10 +93,9 @@
 #include "WWLib/Vector.h"
 #include "WWLib/wwstring.h"
 #include "WWLib/widestring.h"
-#include "WW3D2/hostrender.h"
+#include "flat/shapes.h"
+#include "flat/texture.h"
 #include "WW3D2/ww3d.h"
-#include "WW3D2/ww3dformat.h"
-#include "WW3D2/render2dsentence.h"
 #include "WW3D2/mesh.h"
 #include "models/figure.h"
 #include "Common/OptionPreferences.h"
@@ -156,7 +155,6 @@ W3DDisplay::W3DDisplay()
 #if defined(RTS_DEBUG)
 	m_timerAtCumuFPSStart = 0;
 #endif
-	m_2DRender = nullptr;
 	m_isClippedEnabled = FALSE;
 	m_clipRegion.lo.x = 0;
 	m_clipRegion.lo.y = 0;
@@ -169,14 +167,6 @@ W3DDisplay::W3DDisplay()
 	m_fpsOverlayString = nullptr;
 	m_lastFpsOverlayUpdateMs = 0;
 	m_cinematicDisplayString = nullptr;
-
-	m_batchTexture = nullptr;
-	m_batchMode = DRAW_IMAGE_ALPHA;
-	m_batchGrayscale = FALSE;
-	m_batchNeedsInit = FALSE;
-	m_batchTexCacheCount = 0;
-	for (i = 0; i < MAX_BATCH_TEXTURE_CACHE; ++i)
-		m_batchTexCache[i].texture = nullptr;
 
 	m_historyOffset = 0;
 	m_historyCount = 1;
@@ -207,17 +197,6 @@ W3DDisplay::~W3DDisplay()
 	}
 
 	TheDisplayStringManager->freeDisplayString(m_cinematicDisplayString);
-
-	// delete 2D renderer
-	clearBatchTextureCache();
-	if( m_2DRender )
-	{
-
-		m_2DRender->Reset();
-		delete m_2DRender;
-		m_2DRender = nullptr;
-
-	}
 
 	//
 	// delete all our views now since they are W3D views and we need to
@@ -259,7 +238,6 @@ Bool W3DDisplay::setDisplayMode( UnsignedInt xres, UnsignedInt yres, UnsignedInt
 	if (!TheHostApp.runsUi)
 		return FALSE; // no screen
 
-	Render2DClass::Set_Screen_Resolution(RectClass(0, 0, xres, yres));
 	Display::setDisplayMode(xres, yres, bitdepth, windowed);
 	WW3DAssetManager::Get_Instance()->Free_All_FontChars_Glyph_Caches();
 	return TRUE;
@@ -268,152 +246,6 @@ Bool W3DDisplay::setDisplayMode( UnsignedInt xres, UnsignedInt yres, UnsignedInt
 Bool W3DDisplay::getViewportRect( Int& x, Int& y, Int& width, Int& height ) const
 {
 	return FALSE;
-}
-
-/** Set width of display */
-//=============================================================================
-void W3DDisplay::setWidth( UnsignedInt width )
-{
-
-	// extending functionality
-	Display::setWidth( width );
-
-	// our 2D renderer will use mapping coords to make (0,0) the upper left
-	// of the screen with (width,height) at the lower right
-	m_2DRender->Set_Coordinate_Range( RectClass( 0, 0, getWidth(), getHeight() ) );
-
-}
-
-// W3DDisplay::setHeight ======================================================
-/** Set height of display */
-//=============================================================================
-void W3DDisplay::setHeight( UnsignedInt height )
-{
-
-	// extending functionality
-	Display::setHeight( height );
-
-	// our 2D renderer will use mapping coords to make (0,0) the upper left
-	// of the screen with (width,height) at the lower right
-	m_2DRender->Set_Coordinate_Range( RectClass( 0, 0, getWidth(), getHeight() ) );
-
-}
-
-void W3DDisplay::clearBatchTextureCache()
-{
-	for (Int i = 0; i < m_batchTexCacheCount; ++i)
-	{
-		if (m_batchTexCache[i].texture)
-		{
-			m_batchTexCache[i].texture->Release_Ref();
-			m_batchTexCache[i].texture = nullptr;
-		}
-		m_batchTexCache[i].filename.clear();
-	}
-	m_batchTexCacheCount = 0;
-}
-
-void W3DDisplay::onBeginBatch()
-{
-	m_batchTexture = nullptr;
-	m_batchMode = DRAW_IMAGE_ALPHA;
-	m_batchGrayscale = FALSE;
-	m_batchNeedsInit = TRUE;
-	clearBatchTextureCache();
-
-	if (m_2DRender)
-	{
-		m_2DRender->Reset();
-	}
-}
-
-void W3DDisplay::onEndBatch()
-{
-	REF_PTR_RELEASE(m_batchTexture);
-	clearBatchTextureCache();
-}
-
-void W3DDisplay::onFlush()
-{
-	if (m_2DRender && !m_batchNeedsInit)
-	{
-		m_2DRender->Render();
-		m_2DRender->Reset();
-		m_batchNeedsInit = TRUE;
-	}
-}
-
-void W3DDisplay::setup2DRenderState(TextureClass *tex, DrawImageMode mode, Bool grayscale)
-{
-	if (m_isBatching)
-	{
-		if (!m_batchNeedsInit && m_batchTexture == tex && m_batchMode == mode && m_batchGrayscale == grayscale)
-		{
-			return;
-		}
-
-		onFlush();
-
-		if (tex != m_batchTexture)
-		{
-			if (tex)
-			{
-				tex->Add_Ref();
-			}
-			if (m_batchTexture)
-			{
-				m_batchTexture->Release_Ref();
-			}
-
-			m_batchTexture = tex;
-		}
-
-		m_batchMode = mode;
-		m_batchGrayscale = grayscale;
-		m_batchNeedsInit = FALSE;
-	}
-	else if (m_2DRender)
-	{
-		m_2DRender->Reset();
-	}
-
-	if (m_2DRender)
-	{
-		if (tex)
-		{
-			m_2DRender->Enable_Texturing(TRUE);
-			m_2DRender->Set_Texture(tex);
-		}
-		else
-		{
-			m_2DRender->Enable_Texturing(FALSE);
-		}
-
-		switch (mode)
-		{
-			default:
-			case DRAW_IMAGE_ALPHA:
-				m_2DRender->Enable_Additive(FALSE);
-				m_2DRender->Enable_Alpha(TRUE);
-				m_2DRender->Enable_Grayscale(grayscale);
-				break;
-			case DRAW_IMAGE_GRAYSCALE:
-				m_2DRender->Enable_Additive(FALSE);
-				m_2DRender->Enable_Alpha(TRUE);
-				m_2DRender->Enable_Grayscale(TRUE);
-				break;
-			case DRAW_IMAGE_ADDITIVE:
-				m_2DRender->Enable_Additive(TRUE);
-				m_2DRender->Enable_Alpha(FALSE);
-				m_2DRender->Enable_Grayscale(grayscale);
-				break;
-			case DRAW_IMAGE_SOLID:
-				m_2DRender->Enable_Additive(FALSE);
-				m_2DRender->Enable_Alpha(FALSE);
-				m_2DRender->Enable_Grayscale(grayscale);
-				break;
-		}
-	}
 }
 
 // W3DDisplay::initAssets =====================================================
@@ -456,8 +288,6 @@ void W3DDisplay::init()
 		m_3DScene = NEW_REF( RTS3DScene, () ); // never rendered, the host reads what is in it
 		if (TheHostApp.runsUi)
 		{
-			Render2DClass::Set_Screen_Resolution( RectClass( 0, 0, TheGlobalData->m_xResolution, TheGlobalData->m_yResolution ) );
-			m_2DRender = NEW Render2DClass;
 			setWidth( TheGlobalData->m_xResolution );
 			setHeight( TheGlobalData->m_yResolution );
 			setBitDepth( DEFAULT_DISPLAY_BIT_DEPTH );
@@ -872,42 +702,15 @@ void W3DDisplay::setTimeOfDay( TimeOfDay tod )
 // W3DDisplay::drawLine =======================================================
 /** draw a line on the display in pixel coordinates with the specified color */
 //=============================================================================
-void W3DDisplay::drawLine( Int startX, Int startY,
-													 Int endX, Int endY,
-													 Real lineWidth,
-													 UnsignedInt lineColor )
+void W3DDisplay::drawLine( Int startX, Int startY, Int endX, Int endY, Real lineWidth, UnsignedInt lineColor )
 {
-	setup2DRenderState(nullptr, DRAW_IMAGE_ALPHA, FALSE);
-
-	m_2DRender->Add_Line( Vector2( startX, startY ), Vector2( endX, endY ),
-												lineWidth, lineColor );
-
-	if (!m_isBatching)
-	{
-		m_2DRender->Render();
-	}
+	flat::line( Vector2( startX, startY ), Vector2( endX, endY ), lineWidth, lineColor, lineColor );
 }
 
-// W3DDisplay::drawLine =======================================================
-/** draw a line on the display in pixel coordinates with the specified color */
-//=============================================================================
-void W3DDisplay::drawLine( Int startX, Int startY,
-													 Int endX, Int endY,
-													 Real lineWidth,
-													 UnsignedInt lineColor1,UnsignedInt lineColor2 )
+void W3DDisplay::drawLine( Int startX, Int startY, Int endX, Int endY, Real lineWidth, UnsignedInt lineColor1, UnsignedInt lineColor2 )
 {
-	setup2DRenderState(nullptr, DRAW_IMAGE_ALPHA, FALSE);
-
-	m_2DRender->Add_Line( Vector2( startX, startY ), Vector2( endX, endY ),
-												lineWidth, lineColor1, lineColor2 );
-
-	if (!m_isBatching)
-	{
-		m_2DRender->Render();
-	}
-
+	flat::line( Vector2( startX, startY ), Vector2( endX, endY ), lineWidth, lineColor1, lineColor2 );
 }
-
 
 // W3DDisplay::drawOpenRect ===================================================
 //=============================================================================
@@ -947,16 +750,7 @@ void W3DDisplay::drawOpenRect( Int startX, Int startY, Int width, Int height,
 	}
 	else
 	{
-		setup2DRenderState(nullptr, DRAW_IMAGE_ALPHA, FALSE);
-
-		m_2DRender->Add_Outline( RectClass( startX, startY,
-																				startX + width, startY + height ),
-														 lineWidth, lineColor );
-
-		if (!m_isBatching)
-		{
-			m_2DRender->Render();
-		}
+		flat::outline( RectClass( startX, startY, startX + width, startY + height ), lineWidth, lineColor );
 	}
 
 }
@@ -966,354 +760,39 @@ void W3DDisplay::drawOpenRect( Int startX, Int startY, Int width, Int height,
 void W3DDisplay::drawFillRect( Int startX, Int startY, Int width, Int height,
 															 UnsignedInt color )
 {
-	setup2DRenderState(nullptr, DRAW_IMAGE_ALPHA, FALSE);
+	flat::rectangle( RectClass( startX, startY, startX + width, startY + height ), color );
+}
 
-	m_2DRender->Add_Rect( RectClass( startX, startY,
-																	 startX + width, startY + height ),
-												0, 0, color );
-
-	if (!m_isBatching)
+// The part of a clock from one percent to another, clockwise from the top. Its hand reaches each corner so many percent after the quarter before.
+static void drawClock( Int x, Int y, Int width, Int height, Int from, Int to, Int corner, UnsignedInt color )
+{
+	const Vector2 middle( x + width/2, y + height/2 );
+	const Int left = x, top = y, right = x + width, bottom = y + height;
+	const Vector2 edge[] = { Vector2( middle.X, top ), Vector2( right, top ), Vector2( right, middle.Y ), Vector2( right, bottom ), Vector2( middle.X, bottom ),
+		Vector2( left, bottom ), Vector2( left, middle.Y ), Vector2( left, top ), Vector2( middle.X, top ) };
+	for( Int i = 0; i < 8; ++i )
 	{
-		m_2DRender->Render();
+		const Int quarter = i / 2 * 25, begin = i % 2 ? quarter + corner : quarter, end = i % 2 ? quarter + 25 : quarter + corner;
+		const Int a = std::max( from, begin ), b = std::min( to, end );
+		if( a >= b ) continue;
+		const Vector2 way = (edge[i + 1] - edge[i]) / (Real)(end - begin);
+		flat::triangle( middle, edge[i] + way * (Real)(a - begin), edge[i] + way * (Real)(b - begin), color );
 	}
 }
 
+/// Draw a percentage of a rectangle, much like a clock (0 to x%)
 void W3DDisplay::drawRectClock(Int startX, Int startY, Int width, Int height, Int percent, UnsignedInt color)
 {
-	// sanity
-	if(percent < 1 || percent > 100)
-		return;
-
-	setup2DRenderState(nullptr, DRAW_IMAGE_ALPHA, FALSE);
-
-// The rectangles are numberd as follows
-//(x,y)	|---------|
-//			| 4  | 1  |
-//			|----+----|
-//			| 3  | 2  |
-//			|---------| (x + width, y + width)
-//
-	// we're done, lets just draw one rectangle for it all.
-	if(percent == 100)
-	{
-		m_2DRender->Add_Rect(RectClass( startX, startY,
-																		startX + width, startY + height), 0,0, color);
-	}
-	else if( percent> 75)
-	{
-		//rectangle #1 & 2
-		m_2DRender->Add_Rect(RectClass( startX + width/2, startY,
-																		startX + width, startY + height), 0,0, color);
-		// rectangle #3
-		m_2DRender->Add_Rect(RectClass( startX, startY + height/2,
-																		startX + width/2, startY + height), 0,0, color);
-		// draw the part of rectangle 4
-		Real remain = percent - 75;
-		if(remain > 12)
-		{
-			//draw the full triangle
-			m_2DRender->Add_Tri(Vector2(startX, startY),
-													Vector2(startX, startY + height/2),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-
-			// draw the part of triangle
-			Real percentDraw = (Real)(remain - 12)/ 13;
-			m_2DRender->Add_Tri(Vector2(startX, startY),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(startX + (width/2 * percentDraw), startY),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-		}
-		else
-		{
-			// draw the part of triangle
-			Real percentDraw = (Real)(remain)/ 12;
-			m_2DRender->Add_Tri(Vector2(startX, startY + height/2 - (height/2 * percentDraw)),
-													Vector2(startX, startY + height/2),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-		}
-
-	}
-	else if( percent > 50)
-	{
-		//rectangle #1 & 2
-		m_2DRender->Add_Rect(RectClass( startX + width/2, startY,
-																		startX + width, startY + height), 0,0, color);
-		// draw the part of rectangle 3
-		Real remain = percent - 50;
-		if(remain > 12)
-		{
-			//draw the full triangle
-			m_2DRender->Add_Tri(Vector2(startX + width/2, startY + height/2),
-													Vector2(startX, startY + height),
-													Vector2(startX + width/2, startY + height),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-
-			// draw the part of triangle
-			Real percentDraw = (Real)(remain - 12)/ 13;
-			m_2DRender->Add_Tri(Vector2(startX, startY + height - (height/2 * percentDraw)),
-													Vector2(startX, startY + height),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-		}
-		else
-		{
-			// draw the part of triangle
-			Real percentDraw = (Real)(remain)/ 12;
-			m_2DRender->Add_Tri(Vector2(startX + width/2, startY + height),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(startX + width/2 - ( width/2 * percentDraw), startY + height),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-		}
-	}
-	else if(percent > 25)
-	{
-		// rectangle #1
-		m_2DRender->Add_Rect(RectClass( startX + width/2, startY,
-																		startX + width, startY + height/2), 0,0, color);
-		// draw the part of rectangle 2
-		Real remain = percent - 25;
-		if(remain > 12)
-		{
-			//draw the full triangle
-			m_2DRender->Add_Tri(Vector2(startX + width/2, startY + height/2),
-													Vector2(startX + width, startY + height),
-													Vector2(startX + width, startY + height/2),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-
-			// draw the part of triangle
-			Real percentDraw = (Real)(remain - 12)/ 13;
-			m_2DRender->Add_Tri(Vector2(startX + width/2, startY + height/2),
-													Vector2(startX + width - (width/2 * percentDraw), startY + height),
-													Vector2(startX + width, startY + height),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-		}
-		else
-		{
-			// draw the part of triangle
-			Real percentDraw = (Real)(remain)/ 12;
-			m_2DRender->Add_Tri(Vector2(startX + width, startY + height/2),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(startX + width, startY + height/2 + ( height/2 * percentDraw)),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-		}
-	}
-	else
-	{
-				// draw the part of rectangle 1
-
-		if(percent > 12)
-		{
-			//draw the full triangle
-			m_2DRender->Add_Tri(Vector2(startX + width/2, startY),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(startX + width, startY),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-
-			// draw the part of triangle
-			Real percentDraw = (Real)(percent - 12)/ 13;
-			m_2DRender->Add_Tri(Vector2(startX + width, startY),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(startX + width, startY + (height/2 * percentDraw)),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-		}
-		else
-		{
-			// draw the part of triangle
-			Real percentDraw = (Real)(percent)/ 12;
-			m_2DRender->Add_Tri(Vector2(startX + width/2, startY),
-													Vector2(startX + width/2, startY + height/2),
-													Vector2(startX + width/2 + (width/2 * percentDraw), startY ),
-													Vector2(0,0),Vector2(0,0),Vector2(0,0),color);
-		}
-	}
-
-	if (!m_isBatching)
-	{
-		m_2DRender->Render();
-	}
+	if( percent >= 1 && percent <= 100 )
+		drawClock( startX, startY, width, height, 0, percent, 12, color );
 }
 
-
-//--------------------------------------------------------------------------------------------------------------------
-// W3DDisplay::drawRemainingRectClock
-// Variation added by Kris -- October 2002
-// This version will overlay a clock progress from the specified percentage to 100%. Essentially, this function will
-// "reveal" an icon as it progresses towards completion.
-//--------------------------------------------------------------------------------------------------------------------
+/// Draw the rest (x% to 100), which "reveals" an icon as it goes towards completion
 void W3DDisplay::drawRemainingRectClock(Int startX, Int startY, Int width, Int height, Int percent, UnsignedInt color)
 {
-	// sanity
-	if( percent < 0 || percent > 99 )
-		return;
-
-	setup2DRenderState(nullptr, DRAW_IMAGE_ALPHA, FALSE);
-
-// The rectangles are numbered as follows
-//(x,y)	|---------|
-//			| 4  | 1  |
-//			|----+----|
-//			| 3  | 2  |
-//			|---------| (x + width, y + width)
-//
-
-	Int midX = startX + width/2;
-	Int midY = startY + height/2;
-	Int endX = startX + width;
-	Int endY = startY + height;
-	Int halfWidth = width/2;
-	Int halfHeight = height/2;
-
-	if( percent == 0 )
-	{
-		// We just started, so draw the entire remaining rectangle.
-		// #1, #2, #3, and #4
-		m_2DRender->Add_Rect( RectClass( startX, startY, endX, endY ), 0, 0, color );
-	}
-	else if( percent < 25 )
-	{
-		//1-25%
-		//-----
-
-		//Rectangle #3 & 4
-		m_2DRender->Add_Rect( RectClass( startX, startY, midX, endY ), 0, 0, color );
-
-		//Rectangle #2
-		m_2DRender->Add_Rect( RectClass( midX, midY, endX, endY ), 0, 0, color );
-
-		//Handle rectangle #1 than needs partial rendering.
-		if( percent < 13 )
-		{
-			//1-12%
-  		//-----
-
-			//Draw the 2nd half of rectangle #1
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( endX, midY ), Vector2( endX, startY ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-
-			//Draw the last part of the 1st portion of rectangle #1
-			Real percentDraw = (Real)( 13 - percent ) / 13;
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( endX, startY ), Vector2( endX - halfWidth * percentDraw, startY ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-		}
-		else
-		{
-			//13-24%
-			//------
-
-			//Draw the last part of the 2nd half of rectangle #1
-			Real percentDraw = (Real)( percent - 13 ) / 12;
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( endX, midY ), Vector2( endX, startY + halfHeight * percentDraw ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-		}
-	}
-	else if( percent < 50 )
-	{
-		//25-49%
-		//------
-
-		//rectangle #3 & 4
-		m_2DRender->Add_Rect( RectClass( startX, startY, midX, endY ), 0, 0, color );
-
-		//Handle rectangle #2 that needs partial rendering.
-		if( percent < 38 )
-		{
-			//25-37%
-  		//-----
-
-			//Draw the 2nd half of rectangle #2
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( midX, endY ), Vector2( endX, endY ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-
-			//Draw the last part of the 1st portion of rectangle #2
-			Real percentDraw = (Real)( percent - 25 ) / 13;
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( endX, endY ), Vector2( endX, midY + halfHeight * percentDraw ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-		}
-		else
-		{
-			//38-49%
-			//------
-
-			//Draw the last part of the 2nd half of rectangle #1
-			Real percentDraw = (Real)( percent - 38 ) / 12;
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( midX, endY ), Vector2( endX - halfWidth * percentDraw, endY ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-		}
-	}
-	else if( percent < 75 )
-	{
-		//50-74%
-		//------
-
-		//Rectangle #4
-		m_2DRender->Add_Rect( RectClass( startX, startY, midX, midY ), 0, 0, color );
-
-		//Handle rectangle #3 that needs partial rendering.
-		if( percent < 63 )
-		{
-			//50-62%
-  		//-----
-
-			//Draw the 2nd half of rectangle #3
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( startX, midY ), Vector2( startX, endY ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-
-			//Draw the last part of the 1st portion of rectangle #3
-			Real percentDraw = (Real)( percent - 50 ) / 13;
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( startX, endY ), Vector2( midX - halfWidth * percentDraw, endY ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-		}
-		else
-		{
-			//62-74%
-			//------
-
-			//Draw the last part of the 2nd half of rectangle #3
-			Real percentDraw = (Real)( percent - 62 ) / 12;
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( startX, midY ), Vector2( startX, endY - halfHeight * percentDraw ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-		}
-	}
-	else
-	{
-		//75-99%
-		//------
-
-		//Handle rectangle #4 that needs partial rendering.
-		if( percent < 87 )
-		{
-			//75-87%
-  		//-----
-
-			//Draw the 2nd half of rectangle #4
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( midX, startY ), Vector2( startX, startY ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-
-			//Draw the last part of the 1st portion of rectangle #4
-			Real percentDraw = (Real)( percent - 75 ) / 13;
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( startX, startY ), Vector2( startX, midY - halfHeight * percentDraw ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-		}
-		else
-		{
-			//88-99%
-			//------
-
-			//Draw the last part of the 2nd half of rectangle #4
-			Real percentDraw = (Real)( percent - 88 ) / 12;
-			m_2DRender->Add_Tri( Vector2( midX, midY ), Vector2( midX, startY ), Vector2( startX + halfWidth * percentDraw, startY ),
-													 Vector2( 0, 0 ), Vector2( 0, 0 ), Vector2( 0, 0 ), color );
-		}
-	}
-
-	if (!m_isBatching)
-	{
-		m_2DRender->Render();
-	}
+	if( percent >= 0 && percent <= 99 )
+		drawClock( startX, startY, width, height, percent, 100, 13, color );
 }
-
 
 // W3DDisplay::drawImage ======================================================
 /** Draws an images at the screen coordinates and keeps it within the end
@@ -1344,175 +823,23 @@ void W3DDisplay::drawImage( const Image *image, Int startX, Int startY,
 	// but it not derived on the W3DDisplay
 	// !!
 
+	const Bool own = BitIsSet( image->getStatus(), IMAGE_STATUS_RAW_TEXTURE );
+	TextureClass *texture = own ? (TextureClass *)image->getRawTextureData() : WW3DAssetManager::Get_Instance()->Get_Texture( image->getFilename().str() );
+
+	// Turned by 90 degrees the picture's own height goes from left to right and its width from the bottom to the top.
 	const Region2D *uv = image->getUV();
-
-	// GeneralsX @performance Mr. Meeseeks 26/12/2026 Cache UI texture lookups within a single 2D batch
-	TextureClass *tex = nullptr;
-	Bool releaseTexAfterDraw = FALSE;
-	if (BitIsSet(image->getStatus(), IMAGE_STATUS_RAW_TEXTURE))
-	{
-		tex = (TextureClass *)(image->getRawTextureData());
-	}
-	else if (m_isBatching)
-	{
-		const AsciiString texFilename = image->getFilename();
-		for (Int i = 0; i < m_batchTexCacheCount; ++i)
-		{
-			if (m_batchTexCache[i].filename == texFilename)
-			{
-				tex = m_batchTexCache[i].texture;
-				break;
-			}
-		}
-		if (!tex)
-		{
-			tex = WW3DAssetManager::Get_Instance()->Get_Texture(texFilename.str(), MIP_LEVELS_1);
-			if (tex)
-			{
-				if (m_batchTexCacheCount < MAX_BATCH_TEXTURE_CACHE)
-				{
-					m_batchTexCache[m_batchTexCacheCount].filename = texFilename;
-					m_batchTexCache[m_batchTexCacheCount].texture = tex;
-					++m_batchTexCacheCount;
-				}
-				else
-				{
-					releaseTexAfterDraw = TRUE;
-				}
-			}
-		}
-	}
-	else
-	{
-		tex = WW3DAssetManager::Get_Instance()->Get_Texture(image->getFilename().str(), MIP_LEVELS_1);
-		releaseTexAfterDraw = (tex != nullptr);
-	}
-
-	Bool grayscale = (mode == DRAW_IMAGE_GRAYSCALE);
-	setup2DRenderState(tex, mode, grayscale);
-
-	RectClass screen_rect(startX,startY,endX,endY);
-	RectClass uv_rect(uv->lo.x,uv->lo.y,uv->hi.x,uv->hi.y);
-
+	const Bool turned = BitIsSet( image->getStatus(), IMAGE_STATUS_ROTATED_90_CLOCKWISE );
+	RectClass from = turned ? RectClass( uv->lo.y, uv->hi.x, uv->hi.y, uv->lo.x ) : RectClass( uv->lo.x, uv->lo.y, uv->hi.x, uv->hi.y );
+	RectClass at( startX, startY, endX, endY );
 	if (m_isClippedEnabled)
-	{
-		//need to clip this quad to clip rectangle
-		if (screen_rect.Left < m_clipRegion.lo.x || screen_rect.Right > m_clipRegion.hi.x || screen_rect.Top < m_clipRegion.lo.y || screen_rect.Bottom > m_clipRegion.hi.y)
-		{
-			RectClass clipped_rect;
-			RectClass clipped_uv_rect;
+		at = flat::cut( at, RectClass( m_clipRegion.lo.x, m_clipRegion.lo.y, m_clipRegion.hi.x, m_clipRegion.hi.y ), from );
 
-			if( BitIsSet( image->getStatus(), IMAGE_STATUS_ROTATED_90_CLOCKWISE ) )
-			{
+	// EA's game means to add the light of a picture in one of the modes, but draws it as a solid one.
+	const flat::Paint paint = { texture, mode == DRAW_IMAGE_ADDITIVE || mode == DRAW_IMAGE_SOLID, mode == DRAW_IMAGE_GRAYSCALE };
+	flat::quad( paint, at, from, color, turned );
 
-
-				//
-				//	Clip the polygons to the specified area
-				//
-
-				clipped_rect.Left		= std::max<float> (m_clipRegion.lo.x, screen_rect.Left);
-				clipped_rect.Right	= std::min<float> (m_clipRegion.hi.x, screen_rect.Right);
-				clipped_rect.Top		= std::max<float> (m_clipRegion.lo.y, screen_rect.Top);
-				clipped_rect.Bottom	= std::min<float> (m_clipRegion.hi.y, screen_rect.Bottom);
-
-				//
-				//	Clip the texture to the specified area
-				//
-
-				float percent				= ((clipped_rect.Left - screen_rect.Left) / screen_rect.Width ());
-				clipped_uv_rect.Top		= uv_rect.Top + (uv_rect.Height () * percent);
-
-				percent						= ((clipped_rect.Right - screen_rect.Left) / screen_rect.Width ());
-				clipped_uv_rect.Bottom	= uv_rect.Top + (uv_rect.Height () * percent);
-
-				percent						= ((clipped_rect.Top - screen_rect.Top) / screen_rect.Height ());
-				clipped_uv_rect.Right	= uv_rect.Right - (uv_rect.Width () * percent);
-
-				percent						= ((clipped_rect.Bottom - screen_rect.Top) / screen_rect.Height ());
-				clipped_uv_rect.Left		= uv_rect.Right - (uv_rect.Width () * percent);
-			}
-			else
-
-			{
-
-				//
-				//	Clip the polygons to the specified area
-				//
-
-				clipped_rect.Left		= std::max<float> (m_clipRegion.lo.x, screen_rect.Left);
-				clipped_rect.Right	= std::min<float> (m_clipRegion.hi.x, screen_rect.Right);
-				clipped_rect.Top		= std::max<float> (m_clipRegion.lo.y, screen_rect.Top);
-				clipped_rect.Bottom	= std::min<float> (m_clipRegion.hi.y, screen_rect.Bottom);
-
-				//
-				//	Clip the texture to the specified area
-				//
-
-				float percent				= ((clipped_rect.Left - screen_rect.Left) / screen_rect.Width ());
-				clipped_uv_rect.Left		= uv_rect.Left + (uv_rect.Width () * percent);
-
-				percent						= ((clipped_rect.Right - screen_rect.Left) / screen_rect.Width ());
-				clipped_uv_rect.Right	= uv_rect.Left + (uv_rect.Width () * percent);
-
-				percent						= ((clipped_rect.Top - screen_rect.Top) / screen_rect.Height ());
-				clipped_uv_rect.Top		= uv_rect.Top + (uv_rect.Height () * percent);
-
-				percent						= ((clipped_rect.Bottom - screen_rect.Top) / screen_rect.Height ());
-				clipped_uv_rect.Bottom	= uv_rect.Top + (uv_rect.Height () * percent);
-			}
-
-			//
-			//	Use the clipped rectangles to render
-			//
-			screen_rect = clipped_rect;
-			uv_rect		= clipped_uv_rect;
-		}
-	}
-
-	// if rotated 90 degrees clockwise we have to adjust the uv coords
-	if( BitIsSet( image->getStatus(), IMAGE_STATUS_ROTATED_90_CLOCKWISE ) )
-	{
-
-		m_2DRender->Add_Tri( Vector2( screen_rect.Left, screen_rect.Top ),
-												 Vector2( screen_rect.Left, screen_rect.Bottom ),
-												 Vector2( screen_rect.Right, screen_rect.Top ),
-												 Vector2( uv_rect.Right, uv_rect.Top),
-												 Vector2( uv_rect.Left, uv_rect.Top),
-												 Vector2( uv_rect.Right, uv_rect.Bottom ),
-												 color );
-
-		m_2DRender->Add_Tri( Vector2( screen_rect.Right, screen_rect.Bottom ),
-												 Vector2( screen_rect.Right, screen_rect.Top ),
-												 Vector2( screen_rect.Left, screen_rect.Bottom ),
-												 Vector2( uv_rect.Left, uv_rect.Bottom ),
-												 Vector2( uv_rect.Right, uv_rect.Bottom ),
-												 Vector2( uv_rect.Left, uv_rect.Top ),
-												 color );
-
-	}
-	else
-	{
-
-		// just draw as normal
-		m_2DRender->Add_Quad( screen_rect, uv_rect, color );
-
-	}
-
-	if (!m_isBatching)
-	{
-		m_2DRender->Render();
-		m_2DRender->Enable_Grayscale(false);
-		if (mode == DRAW_IMAGE_ADDITIVE || mode == DRAW_IMAGE_SOLID)
-		{
-			m_2DRender->Enable_Alpha(true);
-		}
-	}
-
-	if (releaseTexAfterDraw && tex != nullptr)
-	{
-		tex->Release_Ref();
-	}
-
+	if (!own)
+		REF_PTR_RELEASE(texture);
 }
 
 //============================================================================
@@ -1570,16 +897,7 @@ void W3DDisplay::drawVideoBuffer( VideoBuffer *buffer, Int startX, Int startY, I
 {
 	W3DVideoBuffer *vbuffer = (W3DVideoBuffer*) buffer;
 
-	setup2DRenderState(vbuffer->texture(), DRAW_IMAGE_ALPHA, FALSE);
-
-	m_2DRender->Add_Quad( RectClass( startX, startY, endX, endY ),
-												vbuffer->Rect( 0, 0, 1, 1) );
-	
-	if (!m_isBatching)
-	{
-		m_2DRender->Render();
-	}
-
+	flat::quad( { vbuffer->texture() }, RectClass( startX, startY, endX, endY ), vbuffer->Rect( 0, 0, 1, 1 ), 0xFFFFFFFF );
 }
 
 // W3DDisplay::setClipRegion ============================================

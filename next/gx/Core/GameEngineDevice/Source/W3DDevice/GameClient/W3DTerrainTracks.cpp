@@ -48,7 +48,7 @@
 #include "Common/PerfTimer.h"
 #include "Common/GlobalData.h"
 #include "Common/Debug.h"
-#include "WW3D2/texture.h"
+#include "flat/texture.h"
 #include "WWMath/colmath.h"
 #include "WW3D2/coltest.h"
 #include "WW3D2/camera.h"

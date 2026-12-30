@@ -20,7 +20,7 @@
 #include "models/mesh_model.h"
 #include "models/mesh_reading.h"
 #include "models/store.h"
-#include "texture.h"
+#include "flat/texture.h"
 #include "w3d_file.h"
 #include "ww3d.h"
 #include "WW3D2/coltest.h"
@@ -74,29 +74,9 @@ Material *material(const Look &l, int number)
 TextureClass *textureOf(const Piece &file)
 {
 	char name[256] = "";
-	W3dTextureInfoStruct info;
-	bool known = false;
 	for (Pieces p = file.inside(); p.next();)
 		if (p.id == W3D_CHUNK_TEXTURE_NAME) { const uint32 n = std::min(p.size, (uint32)sizeof name - 1); memcpy(name, p.data, n); name[n] = 0; }
-		else if (p.id == W3D_CHUNK_TEXTURE_INFO) known = p.read(info);
-	WW3DAssetManager *all = WW3DAssetManager::Get_Instance();
-	if (!known) return all->Get_Texture(name);
-	MipCountType sizes = MIP_LEVELS_ALL;
-	const bool whole = (info.Attributes & W3DTEXTURE_NO_LOD) != 0; // no smaller versions of the picture
-	if (whole) sizes = MIP_LEVELS_1;
-	else switch (info.Attributes & W3DTEXTURE_MIP_LEVELS_MASK)
-	{
-		case W3DTEXTURE_MIP_LEVELS_2: sizes = MIP_LEVELS_2; break;
-		case W3DTEXTURE_MIP_LEVELS_3: sizes = MIP_LEVELS_3; break;
-		case W3DTEXTURE_MIP_LEVELS_4: sizes = MIP_LEVELS_4; break;
-		default: break;
-	}
-	TextureClass *t = all->Get_Texture(name, sizes);
-	if (!t) return nullptr;
-	if (whole) t->Get_Filter().Set_Mip_Mapping(TextureFilterClass::FILTER_TYPE_NONE);
-	t->Get_Filter().Set_U_Addr_Mode(info.Attributes & W3DTEXTURE_CLAMP_U ? TextureFilterClass::TEXTURE_ADDRESS_CLAMP : TextureFilterClass::TEXTURE_ADDRESS_REPEAT);
-	t->Get_Filter().Set_V_Addr_Mode(info.Attributes & W3DTEXTURE_CLAMP_V ? TextureFilterClass::TEXTURE_ADDRESS_CLAMP : TextureFilterClass::TEXTURE_ADDRESS_REPEAT);
-	return t;
+	return WW3DAssetManager::Get_Instance()->Get_Texture(name);
 }
 }
 
