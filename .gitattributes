@@ -1,0 +1,4 @@
+# The shaders are put together by replacing whole lines of these files: other line endings break them.
+*.gd text eol=lf
+*.gdshader text eol=lf
+*.gdshaderinc text eol=lf

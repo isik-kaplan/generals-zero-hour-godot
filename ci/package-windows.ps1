@@ -2,6 +2,7 @@
 param([string]$Godot)
 $ErrorActionPreference='Stop'; $root=(Get-Location).Path; $bin="$root\godot\bin"; $out="$root\dist\Coldwake"
 New-Item -ItemType Directory -Force $bin,$out | Out-Null
+foreach($f in Get-ChildItem "$root\godot\*" -Include *.gd,*.gdshader,*.gdshaderinc){ if([IO.File]::ReadAllText($f.FullName).Contains("`r")){ throw "$($f.Name) has Windows line endings, its shaders would not compile" } }
 $dll=Get-ChildItem "$root\gx\build\win64" -Recurse -Filter zhe_godot.dll | Select-Object -First 1; if(!$dll){ throw 'zhe_godot.dll was not built' }
 Copy-Item $dll.FullName $bin
 foreach($f in 'SDL3.dll','SDL3_image.dll','zlib1.dll'){ $p=Get-ChildItem "$root\gx\build\win64" -Recurse -Filter $f | Select-Object -First 1; if(!$p){ throw "$f is missing" }; Copy-Item $p.FullName $bin }
