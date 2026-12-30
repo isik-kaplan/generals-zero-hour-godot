@@ -1232,8 +1232,9 @@ Bool RecorderClass::replayMatchesGameVersion(const ReplayHeader& header)
 	return true;
 }
 
-static void showQueuedReplayLoadFailure()
+static void showQueuedReplayLoadFailure(const char *why = "file")
 {
+	if (TheHostApp.replayRefused) TheHostApp.replayRefused(why);
 	UnicodeString title = TheGameText->FETCH_OR_SUBSTITUTE("GUI:ReplayLoadFailedTitle", L"REPLAY CANNOT BE LOADED");
 	UnicodeString body = TheGameText->FETCH_OR_SUBSTITUTE("GUI:ReplayLoadFailed", L"The replay file could not be opened or is invalid.");
 
@@ -1242,6 +1243,7 @@ static void showQueuedReplayLoadFailure()
 
 static void showQueuedReplayMapNotFound()
 {
+	if (TheHostApp.replayRefused) TheHostApp.replayRefused("map");
 	UnicodeString title = TheGameText->FETCH_OR_SUBSTITUTE("GUI:ReplayMapNotFoundTitle", L"MAP NOT FOUND");
 	UnicodeString body = TheGameText->FETCH_OR_SUBSTITUTE("GUI:ReplayMapNotFound", L"This replay cannot be loaded because the map was not found on this device.");
 
@@ -1273,7 +1275,8 @@ void RecorderClass::loadQueuedReplay()
 		return;
 	}
 
-	if (TheMapCache == nullptr || TheMapCache->findMap(gameInfo.getMap()) == nullptr)
+	const MapMetaData *map = TheMapCache ? TheMapCache->findMap(gameInfo.getMap()) : nullptr;
+	if (map == nullptr || (TheHostApp.replayRefused && map->m_CRC != gameInfo.getMapCRC()))
 	{
 		DEBUG_LOG(("Replay '%s' requires unavailable map '%s'", filename.str(), gameInfo.getMap().str()));
 		showQueuedReplayMapNotFound();
@@ -1283,7 +1286,7 @@ void RecorderClass::loadQueuedReplay()
 	if (!playbackFile(filename))
 	{
 		DEBUG_LOG(("Failed to play replay '%s'", filename.str()));
-		showQueuedReplayLoadFailure();
+		showQueuedReplayLoadFailure(header.rulesDiffer() ? "rules" : "file");
 	}
 }
 

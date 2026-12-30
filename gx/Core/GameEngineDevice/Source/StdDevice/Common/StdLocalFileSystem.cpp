@@ -35,6 +35,8 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <string>
+#include <unordered_set>
 
 #ifndef _WIN32
 // GeneralsX @bugfix felipebraz 23/03/2026 Asset root fallback path for loose file lookups.
@@ -52,7 +54,7 @@ StdLocalFileSystem::~StdLocalFileSystem() {
 }
 
 //DECLARE_PERF_TIMER(StdLocalFileSystem_openFile)
-static std::filesystem::path fixFilenameFromWindowsPath(const Char *filename, Int access)
+static std::filesystem::path findFilenameFromWindowsPath(const Char *filename, Int access)
 {
 	std::string fixedFilename(filename);
 
@@ -195,6 +197,39 @@ static std::filesystem::path fixFilenameFromWindowsPath(const Char *filename, In
 	}
 #endif
 
+	return path;
+}
+
+#ifdef __EMSCRIPTEN__
+// In the browser only the engine itself makes files, so a file that is not there stays away until something is written. Nearly every model and texture
+// lies in an archive and is asked for here first, which took a tenth of a match's time.
+static std::unordered_set<std::string> s_notThere;
+#endif
+
+static std::filesystem::path fixFilenameFromWindowsPath(const Char *filename, Int access)
+{
+#ifdef __EMSCRIPTEN__
+	if (access & File::WRITE)
+		s_notThere.clear();
+	else
+	{
+		if (s_notThere.count(filename))
+			return std::filesystem::path();
+		// Without its folder there is no file, and the folders are few.
+		const std::string name(filename);
+		const size_t cut = name.find_last_of("\\/");
+		if (cut != std::string::npos && cut > 0 && fixFilenameFromWindowsPath(name.substr(0, cut).c_str(), access).empty())
+		{
+			s_notThere.insert(name);
+			return std::filesystem::path();
+		}
+	}
+#endif
+	std::filesystem::path path = findFilenameFromWindowsPath(filename, access);
+#ifdef __EMSCRIPTEN__
+	if (path.empty())
+		s_notThere.insert(filename);
+#endif
 	return path;
 }
 
@@ -410,6 +445,9 @@ Bool StdLocalFileSystem::getFileInfo(const AsciiString& filename, FileInfo *file
 
 Bool StdLocalFileSystem::createDirectory(AsciiString directory)
 {
+#ifdef __EMSCRIPTEN__
+	s_notThere.clear();
+#endif
 	bool result = FALSE;
 
 	std::string fixedDirectory(directory.str());
@@ -449,6 +487,9 @@ AsciiString StdLocalFileSystem::normalizePath(const AsciiString& filePath) const
 // (e.g. Data\Scripts\SkirmishScripts.scb) can be found even when cwd != asset root directory.
 void StdLocalFileSystem::setAssetRootPath(const AsciiString& path)
 {
+#ifdef __EMSCRIPTEN__
+	s_notThere.clear();
+#endif
 	std::string p(path.str());
 	std::replace(p.begin(), p.end(), '\\', '/');
 	s_assetFallbackPath = std::filesystem::path(std::move(p));

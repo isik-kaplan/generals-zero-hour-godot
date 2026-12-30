@@ -57,10 +57,12 @@ struct HostApp
 	void (*stepDone)() = nullptr;
 	void (*moneyEarned)(int player, unsigned amount) = nullptr;
 	void (*killed)(const Object *killer, const Object *victim) = nullptr;
+	void (*musicOff)(const char *track) = nullptr; // a piece of music does not start because music is off
 	void (*viewStarts)() = nullptr; // before a picture is drawn: the camera may still be moved
 	void (*recordingEnded)(const char *file) = nullptr; // the replay is closed
 	bool (*readReplay)(const char *file, std::vector<unsigned char> &orders, unsigned &rules) = nullptr; // of version 2; false: the file is damaged
 	void (*replayOpened)(const char *file) = nullptr; // it is going to be played
+	void (*replayRefused)(const char *why) = nullptr; // one given at the start of the program cannot be played: "map" (not here, or another one of that name), "rules" (of another version) or "file"
 	void (*replayCopied)(const char *from, const char *to) = nullptr; // to = null: it was deleted
 };
 extern HostApp TheHostApp;

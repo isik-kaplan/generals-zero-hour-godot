@@ -268,6 +268,7 @@ class AudioManager : public SubsystemInterface
 		virtual AudioRequest *allocateAudioRequest();
 		virtual void releaseAudioRequest( AudioRequest *requestToRelease );
 		virtual void appendAudioRequest( AudioRequest *request );
+		UnsignedInt skipAudioRequests(); // time was skipped: forget sounds that nobody was to hear; returns how many
 		virtual void processRequestList();
 
 		virtual AudioEventInfo *newAudioEventInfo( AsciiString newEventName );

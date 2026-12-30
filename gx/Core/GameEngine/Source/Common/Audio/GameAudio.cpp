@@ -55,12 +55,14 @@
 #include "Common/GameEngine.h"
 #include "Common/GameMusic.h"
 #include "Common/GameSounds.h"
+#include "Common/HostApp.h"
 #include "Common/MiscAudio.h"
 #include "Common/OSDisplay.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/OptionPreferences.h"
 
+#include <set>
 #include "GameClient/ControlBar.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/View.h"
@@ -410,7 +412,10 @@ AudioHandle AudioManager::addAudioEvent(const AudioEventRTS *eventToAdd)
 	{
 		case AT_Music:
 			if (!isOn(AudioAffect_Music))
+			{
+				if (TheHostApp.musicOff) TheHostApp.musicOff(eventToAdd->getEventName().str());
 				return AHSV_NoSound;
+			}
 			break;
 		case AT_SoundEffect:
 			if (!isOn(AudioAffect_Sound) || !isOn(AudioAffect_Sound3D))
@@ -834,6 +839,34 @@ void AudioManager::appendAudioRequest( AudioRequest *request )
 
 //-------------------------------------------------------------------------------------------------
 // Remove all pending audio requests
+UnsignedInt AudioManager::skipAudioRequests()
+{
+	// Sounds that go on until they are stopped, such as engines, still start afterwards, unless they were stopped again meanwhile.
+	std::set<AudioHandle> stopped;
+	UnsignedInt skipped = 0;
+	Bool music = FALSE; // of several pieces only the last one
+	for (auto it = m_audioRequests.rbegin(); it != m_audioRequests.rend(); )
+	{
+		AudioRequest *req = *it;
+		if (req->m_request == AR_Stop)
+			stopped.insert(req->m_handleToInteractOn);
+		const AudioEventInfo *info = req->m_request == AR_Play && req->m_pendingEvent ? req->m_pendingEvent->getAudioEventInfo() : nullptr;
+		const Bool newestMusic = info && info->m_soundType == AT_Music && !music;
+		music = music || newestMusic;
+		if (!info || newestMusic
+			|| info->m_soundType != AT_Music && info->isPermanentSound() && !stopped.count(req->m_pendingEvent->getPlayingHandle()))
+		{
+			++it;
+			continue;
+		}
+		releaseAudioRequest(req);
+		it = std::list<AudioRequest*>::reverse_iterator(m_audioRequests.erase(std::next(it).base()));
+		++skipped;
+	}
+	return skipped;
+}
+
+//-------------------------------------------------------------------------------------------------
 void AudioManager::removeAllAudioRequests()
 {
 	std::list<AudioRequest*>::iterator it;

@@ -1140,6 +1140,18 @@ add_library(z_gameengine STATIC)
 
 target_sources(z_gameengine PRIVATE ${GAMEENGINE_SRC})
 
+# In the browser every call that may throw goes through JavaScript when something is to be cleaned up after it. The files of the match
+# that neither throw nor catch themselves go without: an exception still passes them, only their cleanup is left out.
+if(EMSCRIPTEN)
+    file(GLOB_RECURSE quiet_src "${CMAKE_CURRENT_SOURCE_DIR}/Source/GameLogic/*.cpp" "${CMAKE_SOURCE_DIR}/Core/GameEngine/Source/GameLogic/*.cpp")
+    foreach(src IN LISTS quiet_src)
+        file(STRINGS "${src}" throws REGEX "(^|[^a-zA-Z_])(try|catch|throw)([^a-zA-Z_]|$)" LIMIT_COUNT 1)
+        if(NOT throws)
+            set_source_files_properties("${src}" PROPERTIES COMPILE_OPTIONS "-fignore-exceptions" SKIP_PRECOMPILE_HEADERS ON)
+        endif()
+    endforeach()
+endif()
+
 target_include_directories(z_gameengine PUBLIC
     Include
 )

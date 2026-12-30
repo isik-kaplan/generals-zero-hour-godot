@@ -1828,7 +1828,7 @@ void W3DModelDraw::setHidden(Bool hidden)
 	if (m_shadow)
 		m_shadow->enableShadowRender(!hidden);
 
-	m_shadowEnabled = hidden;
+	m_shadowEnabled = !hidden; // Coldwake: it was the wrong way round, marks and shadows made after a unit was shown again stayed invisible
 
 	if (m_terrainDecal)
 		m_terrainDecal->enableShadowRender(!hidden);

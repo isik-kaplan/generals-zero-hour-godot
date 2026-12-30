@@ -54,6 +54,7 @@
 static double s_speed = 1.0;
 static double s_owed = 0.0;		// steps beyond the normal speed that are still to run
 static double s_last = 0.0;
+static UnsignedInt s_skippedSounds = 0;
 static UnsignedInt s_target = 0;	// step to jump to, 0 when none
 
 static Bool ready() { return TheGameLogic && TheGameLogic->isInReplayGame() && !TheGameLogic->isLoadingMap() && TheRecorder->isPlaybackMode(); }
@@ -82,6 +83,9 @@ static UnsignedInt income(Int player)
 	return over ? (UnsignedInt)(sum * 60 / (over * SLICE)) : 0;
 }
 
+static std::string s_statistics, s_track;
+static UnsignedInt s_defeated[MAX_PLAYER_COUNT]; // step in which a player was defeated, 0 while it plays; going back restores it
+
 static bool readReplay(const char *file, std::vector<unsigned char> &orders, unsigned &rules)
 {
 	ZheBytes packed;
@@ -91,7 +95,46 @@ static bool readReplay(const char *file, std::vector<unsigned char> &orders, uns
 	if (!good)
 		fprintf(stderr, "REPLAY %s\n", error.c_str());
 	rules = info.rules;
+	s_statistics = good ? info.statistics : "";
 	return good;
+}
+
+/// What the recorder wrote down about the match (zhe_stats.h, zheStatistics), "" if nothing. It comes from the file, so from a stranger.
+extern "C" EMSCRIPTEN_KEEPALIVE const char *ViewerStatistics() { return s_statistics.c_str(); }
+
+static void stepDone()
+{
+	for (Int i = 0; ready() && i < ThePlayerList->getPlayerCount(); ++i)
+		if (!s_defeated[i] && ThePlayerList->getNthPlayer(i)->isPlayerDead())
+			s_defeated[i] = TheGameLogic->getFrame();
+}
+
+/// Music is off at the start: every piece is over 4 MB to load. The match asks for its pieces all the same, and the last one starts when music is switched on.
+extern "C" EMSCRIPTEN_KEEPALIVE void ViewerMusic(Int on)
+{
+	if (!ready() || (on != 0) == (TheAudio->isOn(AudioAffect_Music) != FALSE))
+		return;
+	TheAudio->setOn(on != 0, AudioAffect_Music);
+	if (!on)
+		TheAudio->stopAudio(AudioAffect_Music);
+	else
+	{
+		// The scripts of a match only ask for music when somebody plays it here; for a spectator it is a piece of the army that is watched, another one every five minutes.
+		std::string name = s_track;
+		const Player *player = TheControlBar->getObservedPlayer();
+		for (Int i = 0; !player && i < ThePlayerList->getPlayerCount(); ++i)
+			if (ThePlayerList->getSlotIndex(i) >= 0 && ThePlayerList->getNthPlayer(i)->isPlayableSide())
+				player = ThePlayerList->getNthPlayer(i);
+		if (name.empty() && player)
+		{
+			const AsciiString side = player->getPlayerTemplate()->getBaseSide();
+			char s[32];
+			snprintf(s, sizeof s, "Game_%s_%02u", side == "USA" ? "USA" : side == "China" ? "CHI" : "GLA", 1 + TheGameLogic->getFrame() / (300 * LOGICFRAMES_PER_SECOND) % 8);
+			name = s;
+		}
+		AudioEventRTS track(name.c_str());
+		TheAudio->addAudioEvent(&track);
+	}
 }
 
 /// One step of the match as GameEngine::update does it between two pictures.
@@ -124,8 +167,11 @@ Bool ReplayViewerFrame()
 		TheHostApp.readReplay = readReplay;
 		TheHostApp.replayOpened = [](const char *) { zheViewsForget(); };
 		TheHostApp.viewStarts = zheViewStarts;
+		TheHostApp.replayRefused = [](const char *why) { fprintf(stderr, "GENERALSX_REFUSED %s\n", why); };
 		TheHostApp.moneyEarned = moneyEarned;
-		TheAudio->setOn(FALSE, AudioAffect_Music); // every piece is over 4 MB to load
+		TheHostApp.stepDone = stepDone;
+		TheHostApp.musicOff = [](const char *track) { s_track = track; };
+		TheAudio->setOn(FALSE, AudioAffect_Music);
 		fprintf(stderr, "GENERALSX_LOAD waits\n");
 		ViewerWaitForFiles(-1);
 		TheHostApp.frameDrawn = zheViewPointer;
@@ -150,6 +196,7 @@ Bool ReplayViewerFrame()
 			TheGameLogic->setGamePaused(FALSE);
 		while (ready() && TheGameLogic->getFrame() < s_target && emscripten_get_now() - now < 100.0)
 			step();
+		s_skippedSounds += TheAudio->skipAudioRequests(); // or all sounds of the jump would start at its end
 		if (ready() && TheGameLogic->getFrame() < s_target)
 			return TRUE;
 	}
@@ -347,8 +394,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char *ViewerState()
 		return "{\"ready\":false}";
 	const Coord3D &look = TheTacticalView->getPosition();
 	const Player *observed = TheControlBar->getObservedPlayer();
-	snprintf(s, sizeof s, "{\"ready\":true,\"frame\":%u,\"frames\":%u,\"rate\":%d,\"paused\":%d,\"jump\":%u,\"mismatch\":%d,\"view\":%d,\"camera\":[%.0f,%.0f],\"players\":[",
-		TheGameLogic->getFrame(), TheRecorder->getPlaybackFrameCount(), (int)LOGICFRAMES_PER_SECOND, TheGameLogic->isGamePaused() ? 1 : 0, s_target,
+	snprintf(s, sizeof s, "{\"ready\":true,\"frame\":%u,\"frames\":%u,\"rate\":%d,\"paused\":%d,\"jump\":%u,\"skippedSounds\":%u,\"mismatch\":%d,\"view\":%d,\"camera\":[%.0f,%.0f],\"players\":[",
+		TheGameLogic->getFrame(), TheRecorder->getPlaybackFrameCount(), (int)LOGICFRAMES_PER_SECOND, TheGameLogic->isGamePaused() ? 1 : 0, s_target, s_skippedSounds,
 		TheRecorder->sawCRCMismatch() ? 1 : 0, observed ? observed->getPlayerIndex() : -1, look.x, look.y);
 	out = s;
 	Bool first = TRUE;
@@ -360,8 +407,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char *ViewerState()
 		if (!first)
 			out += ',';
 		first = FALSE;
-		snprintf(s, sizeof s, "{\"id\":%d,\"seat\":%d,\"color\":%u,\"dead\":%d,\"money\":%u,\"income\":%u,\"rank\":%d,\"power\":[%d,%d],\"name\":", i, ThePlayerList->getSlotIndex(i), (unsigned)p->getPlayerColor() & 0xffffff,
-			p->isPlayerDead() ? 1 : 0, p->getMoney()->countMoney(), income(i), p->getRankLevel(), p->getEnergy()->getProduction(), p->getEnergy()->getConsumption());
+		snprintf(s, sizeof s, "{\"id\":%d,\"seat\":%d,\"color\":%u,\"dead\":%d,\"defeated\":%u,\"money\":%u,\"income\":%u,\"rank\":%d,\"power\":[%d,%d],\"name\":", i, ThePlayerList->getSlotIndex(i), (unsigned)p->getPlayerColor() & 0xffffff,
+			p->isPlayerDead() ? 1 : 0, s_defeated[i], p->getMoney()->countMoney(), income(i), p->getRankLevel(), p->getEnergy()->getProduction(), p->getEnergy()->getConsumption());
 		out += s;
 		text(out, p->getPlayerDisplayName());
 		out += ",\"side\":";

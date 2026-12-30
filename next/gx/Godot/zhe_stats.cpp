@@ -33,6 +33,7 @@ struct Seat
 {
 	bool used = false;
 	Int rank = 0, points = 0;
+	int64_t defeated = -1; // step
 	std::vector<std::pair<uint32_t, Int>> promotions;
 	std::vector<std::pair<uint32_t, std::string>> powers;
 	std::set<ScienceType> known;
@@ -78,6 +79,7 @@ void stepDone()
 		Seat &seat = s_seats[i];
 		const Player *p = seat.used ? ThePlayerList->getPlayerFromSlotIndex(i) : nullptr;
 		if (!p) continue;
+		if (seat.defeated < 0 && p->isPlayerDead()) seat.defeated = step;
 		if (p->getRankLevel() > seat.rank) seat.promotions.push_back({step, p->getRankLevel()});
 		seat.rank = p->getRankLevel();
 		if (p->getSciencePurchasePoints() == seat.points) continue;
@@ -185,7 +187,8 @@ std::string zheStatistics(double minutes)
 			const size_t over = std::min(k + 1, window); // at the start only as much time as there was
 			earned += (k ? "," : "") + std::to_string(at(k)); income += (k ? "," : "") + std::to_string(sum * 60 / (over * SLICE));
 		}
-		s += "],\"earned\":[" + earned + "],\"income\":[" + income + "]}";
+		s += "],\"defeated\":" + (seat.defeated < 0 ? std::string("null") : std::to_string(turn((uint32_t)seat.defeated)));
+		s += ",\"earned\":[" + earned + "],\"income\":[" + income + "]}";
 	}
 	return s + "]}";
 }

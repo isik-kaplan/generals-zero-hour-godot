@@ -9,6 +9,7 @@ void zheInstallReplays(); // before the engine starts
 // All players as JSON; times are in turns of 1/30 second. minutes: over how many minutes the income is averaged, 0.1 to 60.
 //   {"turns":n,"seats":[{"seat":0,"promotions":[{"turn","rank"}],"powers":[{"turn","name"}],
 //    "kills":[{"turn","seat","thing","by","x","y"}],   builders of enemies killed by this player; seat: whose, x,y: where on the map
+//    "defeated":turn or null,
 //    "builders_killed":n,"earned":[money in each 10 seconds],"income":[money a minute, for each 10 seconds]}]}
 std::string zheStatistics(double minutes = 1);
 std::string zheReportStatistics(); // the shorter form for the match report: [{"seat","promotions","powers","builders_killed","income":[whole minutes]}]
