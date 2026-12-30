@@ -98,6 +98,12 @@ ParticleUplinkCannonUpdateModuleData::ParticleUplinkCannonUpdateModuleData()
 	m_swathOfDeathDistance					=	0.0f;
 }
 
+static void parseOuterNodeCount( INI* ini, void *instance, void *store, const void *userData )
+{
+	INI::parseUnsignedInt( ini, instance, store, userData );
+	*(UnsignedInt *)store = std::min<UnsignedInt>( *(UnsignedInt *)store, MAX_OUTER_NODES ); // the arrays end there
+}
+
 //-------------------------------------------------------------------------------------------------
 /*static*/ void ParticleUplinkCannonUpdateModuleData::buildFieldParse(MultiIniFieldParse& p)
 {
@@ -115,7 +121,7 @@ ParticleUplinkCannonUpdateModuleData::ParticleUplinkCannonUpdateModuleData()
 		{ "RevealRange",													INI::parseReal,									nullptr, offsetof( ParticleUplinkCannonUpdateModuleData, m_revealRange ) },
 
 		{ "OuterEffectBoneName",									INI::parseAsciiString,					nullptr, offsetof( ParticleUplinkCannonUpdateModuleData, m_outerEffectBaseBoneName ) },
-		{ "OuterEffectNumBones",									INI::parseUnsignedInt,					nullptr, offsetof( ParticleUplinkCannonUpdateModuleData, m_outerEffectNumBones ) },
+		{ "OuterEffectNumBones",									parseOuterNodeCount,					nullptr, offsetof( ParticleUplinkCannonUpdateModuleData, m_outerEffectNumBones ) },
 		{ "OuterNodesLightFlareParticleSystem",		INI::parseAsciiString,					nullptr, offsetof( ParticleUplinkCannonUpdateModuleData, m_outerNodesLightFlareParticleSystemName ) },
 		{ "OuterNodesMediumFlareParticleSystem",	INI::parseAsciiString,					nullptr, offsetof( ParticleUplinkCannonUpdateModuleData, m_outerNodesMediumFlareParticleSystemName ) },
 		{ "OuterNodesIntenseFlareParticleSystem",	INI::parseAsciiString,					nullptr, offsetof( ParticleUplinkCannonUpdateModuleData, m_outerNodesIntenseFlareParticleSystemName ) },
@@ -1131,7 +1137,7 @@ Bool ParticleUplinkCannonUpdate::calculateDefaultInformation()
 	//Get the local bone positions for each of the outer nodes.
 	Coord3D bonePositions[ MAX_OUTER_NODES ];
 	Matrix3D boneMatrices[ MAX_OUTER_NODES ];
-	int numBones = obj->getMultiLogicalBonePosition( data->m_outerEffectBaseBoneName.str(), std::min<UnsignedInt>( data->m_outerEffectNumBones, MAX_OUTER_NODES ), bonePositions, boneMatrices, FALSE );
+	int numBones = obj->getMultiLogicalBonePosition( data->m_outerEffectBaseBoneName.str(), data->m_outerEffectNumBones, bonePositions, boneMatrices, FALSE );
 
 	if( numBones != data->m_outerEffectNumBones )
 	{

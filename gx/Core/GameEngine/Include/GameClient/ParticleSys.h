@@ -586,6 +586,7 @@ public:
 	void validate();
 
 	const AsciiString& getName() const { return m_name; }
+	const ParticleSystemInfo &getInfo() const { return *this; }
 
 	// This function was made const because of update modules' module data being all const.
 	ParticleSystem *createSlaveSystem( Bool createSlaves = TRUE ) const ;					///< if returns non-null, it is a slave system for use

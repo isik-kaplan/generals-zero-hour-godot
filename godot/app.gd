@@ -24,6 +24,7 @@ var chunks := {}
 var units := {}
 var materials := {}
 var part_textures: Array[ImageTexture] = [null, null]
+var part_turn := 0
 var effects := preload("res://effects.gd").new()
 var camera := Camera3D.new()
 var sun := DirectionalLight3D.new()
@@ -224,7 +225,7 @@ void fragment() { COLOR = vec4(pow(texture(screen, SCREEN_UV).rgb, vec3(power)),
 	world.add_child(effects)
 
 func _process(_delta: float) -> void:
-	if not ready_to_show and Time.get_ticks_msec() < opened + 6000: # a slow computer goes on with it behind the menu
+	if not ready_to_show and Time.get_ticks_msec() < opened + 4500: # a slow computer goes on with it behind the menu
 		return
 	var f: Dictionary = app.take()
 	if f.is_empty():
@@ -383,6 +384,8 @@ func new_map(f: Dictionary) -> void:
 		land.add_child(node)
 var water_look := {}
 var mirrored := {} # cell -> copies beyond the edge of the map
+var beyond: Node3D # holds them; they know nothing of the fog, so they show only while a script lights the land there
+var beyond_lit := false
 var light_texture: ImageTexture
 var flash_texture: ImageTexture
 
@@ -494,6 +497,9 @@ void fragment() {
 
 # Wide screens see past the end of the map. It is black there, as in the original, but a script can light it: then the outermost land goes on as in a mirror.
 func mirror_edges() -> void:
+	beyond = Node3D.new()
+	beyond.visible = beyond_lit
+	land.add_child(beyond)
 	var all := AABB()
 	for cell: Vector2i in chunks:
 		var box: AABB = chunks[cell].mesh.get_aabb()
@@ -515,7 +521,7 @@ func mirror_edges() -> void:
 				copy.material_override = source.material_override
 				copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				copy.transform = Transform3D(Basis.from_scale(Vector3(-1 if x else 1, 1, -1 if z else 1)), Vector3(2 * edge.x if x else 0.0, 0, 2 * edge.z if z else 0.0))
-				land.add_child(copy)
+				beyond.add_child(copy)
 				if not mirrored.has(cell):
 					mirrored[cell] = []
 				mirrored[cell].append(copy)
@@ -736,11 +742,14 @@ func show_world(f: Dictionary) -> void:
 	for kind: int in f.ground:
 		effects.show_ground_kind(kind, f.ground[kind])
 	if f.has("fog"):
+		beyond_lit = f.fog.get_pixel(0, 0).r > 0.0
+		if is_instance_valid(beyond):
+			beyond.visible = beyond_lit
 		if fog and Vector2i(fog.get_size()) == f.fog.get_size():
 			fog.update(f.fog)
 		else:
 			fog = ImageTexture.create_from_image(f.fog)
-		RenderingServer.global_shader_parameter_set("fog", fog)
+			RenderingServer.global_shader_parameter_set("fog", fog)
 		RenderingServer.global_shader_parameter_set("fog_area", Vector4(1.0 / f.fog_size.x, 1.0 / f.fog_size.y, f.fog_border, 0))
 
 # Some missions show a sky. It stays around the camera and has no light or fog of its own.
@@ -782,13 +791,14 @@ func update_parts(data: PackedFloat32Array) -> void:
 		rows *= 2
 	data.resize(rows * BONE_WIDTH * 4)
 	var image := Image.create_from_data(BONE_WIDTH, rows, false, Image.FORMAT_RGBAF, data.to_byte_array())
-	part_textures.reverse()
-	if part_textures[0] and part_textures[0].get_height() == rows:
-		part_textures[0].update(image)
+	part_turn = 1 - part_turn
+	if part_textures[part_turn] and part_textures[part_turn].get_height() == rows:
+		part_textures[part_turn].update(image)
 	else:
-		part_textures[0] = ImageTexture.create_from_image(image)
-	RenderingServer.global_shader_parameter_set("parts_now", part_textures[0])
-	RenderingServer.global_shader_parameter_set("parts_before", part_textures[1] if part_textures[1] else part_textures[0])
+		part_textures[part_turn] = ImageTexture.create_from_image(image)
+		for i in 2: # another texture means work for every material, so only when it must be larger
+			RenderingServer.global_shader_parameter_set(["parts_first", "parts_second"][i], part_textures[i] if part_textures[i] else part_textures[part_turn])
+	RenderingServer.global_shader_parameter_set("parts_turn", part_turn)
 
 # Others may still play a match that runs through this computer: then the program stays as a small window until they are done.
 # Closing it once more ends it at once.

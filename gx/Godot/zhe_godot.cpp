@@ -231,6 +231,7 @@ public:
 		for (const ZheSprites &b : m_effects.sprites)
 		{
 			for (const auto &l : b.layers) if (m_layers.insert(l.first).second) layers[l.first] = layer_image(l.second);
+			if (b.data.empty()) continue;
 			PackedFloat32Array buffer; buffer.resize((int64_t)b.data.size());
 			float *o = buffer.ptrw();
 			for (size_t i = 0; i < b.data.size(); i += 16, o += 16)

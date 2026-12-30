@@ -121,6 +121,16 @@ void collectParticles(ZheEffects &out, Lines &lines)
 	const Vector3 eye = camera ? camera->Get_Position() : Vector3(0, 0, 1000);
 	const Vector3 ahead = camera ? -camera->Get_Transform().Get_Z_Vector() : Vector3(0, 0.6f, -0.8f);
 	ZheSprites sorted = {"", ZHE_SORTED, false, {}, {}};
+	static bool first = true;
+	if (first) // all of them once: reading one in the middle of a battle takes up to 10 ms
+		for (auto t = TheParticleSystemManager->beginParticleSystemTemplate(); t != TheParticleSystemManager->endParticleSystemTemplate(); ++t)
+		{
+			const ParticleSystemInfo &info = t->second->getInfo();
+			const int blend = blendOf(info.m_shaderType), layer = (info.m_particleType == ParticleSystemInfo::PARTICLE || info.m_particleType == ParticleSystemInfo::VOLUME_PARTICLE)
+				&& info.m_particleAlignment == ParticleSystemInfo::PARTICLE_ALIGNMENT_BILLBOARD && (blend == ZHE_ALPHA || blend == ZHE_ADD) ? layerOf(info.m_particleTypeName.str()) : ZHE_LAYERS;
+			if (layer < ZHE_LAYERS) sorted.layers[layer] = info.m_particleTypeName.str();
+		}
+	first = false;
 	std::vector<std::pair<float, size_t>> order; // how far, and where in loose
 	std::vector<float> loose;
 	std::map<std::tuple<std::string, int, bool>, size_t> batches;
@@ -183,7 +193,7 @@ void collectParticles(ZheEffects &out, Lines &lines)
 			d.insert(d.end(), {at.x, at.z, -at.y, size, before.x, before.z, -before.y, sizeBefore, p->getAngle(), 0, 0, 0, c->red, c->green, c->blue, p->getAlpha()});
 		}
 	}
-	if (order.empty()) return;
+	if (order.empty() && sorted.layers.empty()) return;
 	std::sort(order.begin(), order.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
 	sorted.data.reserve(loose.size());
 	for (const auto &o : order) sorted.data.insert(sorted.data.end(), loose.begin() + o.second, loose.begin() + o.second + 16);

@@ -52,11 +52,15 @@ pattern={
 "type": "sampler2D",
 "value": ""
 }
-parts_now={
+parts_first={
 "type": "sampler2D",
 "value": ""
 }
-parts_before={
+parts_second={
 "type": "sampler2D",
 "value": ""
+}
+parts_turn={
+"type": "int",
+"value": 0
 }

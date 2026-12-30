@@ -1198,7 +1198,11 @@ GlobalData *GlobalData::newOverride()
 
 	// copy the data from the latest override (TheWritableGlobalData) to the newly created instance
 	DEBUG_ASSERTCRASH( TheWritableGlobalData, ("GlobalData::newOverride() - no existing data") );
+	// The bonuses are copied, not shared: the override deletes its own in the destructor, and what a map sets must end with the map
+	WeaponBonusSet *bonuses = overrideData->m_weaponBonusSet;
 	*overrideData = *TheWritableGlobalData;
+	*bonuses = *overrideData->m_weaponBonusSet;
+	overrideData->m_weaponBonusSet = bonuses;
 
 	//
 	// link the override to the previously created one, the link order is important here
@@ -1236,7 +1240,7 @@ void GlobalData::reset()
 	{
 
 		// get next instance
-		GlobalData* next = m_next;
+		GlobalData* next = TheWritableGlobalData->m_next; // not our own: the original is asked to reset, and it has none, so this never ended
 
 		// delete the head of the global data list (the latest override)
 		delete TheWritableGlobalData;

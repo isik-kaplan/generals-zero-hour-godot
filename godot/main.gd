@@ -276,8 +276,8 @@ func update_parts(data: PackedFloat32Array) -> void:
 		part_textures[0].update(image)
 	else:
 		part_textures[0] = ImageTexture.create_from_image(image)
-	RenderingServer.global_shader_parameter_set("parts_now", part_textures[0])
-	RenderingServer.global_shader_parameter_set("parts_before", part_textures[1] if part_textures[1] else part_textures[0])
+	RenderingServer.global_shader_parameter_set("parts_first", part_textures[0])
+	RenderingServer.global_shader_parameter_set("parts_second", part_textures[1] if part_textures[1] else part_textures[0])
 
 # Middle of the buildings of the nth player.
 func base_position(n: int) -> Vector3:
