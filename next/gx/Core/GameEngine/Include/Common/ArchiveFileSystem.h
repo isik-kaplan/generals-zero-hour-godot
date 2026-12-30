@@ -43,8 +43,6 @@
 
 #pragma once
 
-#define MUSIC_BIG "Music.big"
-
 //----------------------------------------------------------------------------
 //           Includes
 //----------------------------------------------------------------------------
@@ -52,145 +50,20 @@
 #include "Common/SubsystemInterface.h"
 #include "Common/AsciiString.h"
 #include "Common/FileSystem.h" // for typedefs, etc.
-#include "Common/STLTypedefs.h"
 
 //----------------------------------------------------------------------------
 //           Forward References
 //----------------------------------------------------------------------------
 
 class File;
-class ArchiveFile;
 
-//----------------------------------------------------------------------------
-//           Type Defines
-//----------------------------------------------------------------------------
-
-
-//===============================
-// ArchiveFileSystem
-//===============================
-/**
-  *	Creates and manages ArchiveFile interfaces. ArchiveFiles can be accessed
-	* by calling the openArchiveFile() member. ArchiveFiles can be accessed by
-	* name or by File interface.
-	*
-	* openFile() member searches all Archive files for the specified sub file.
-	*/
-//===============================
-class ArchivedDirectoryInfo;
-class DetailedArchivedDirectoryInfo;
-class ArchivedFileInfo;
-
-typedef std::map<AsciiString, DetailedArchivedDirectoryInfo> DetailedArchivedDirectoryInfoMap; // Archived directory name to detailed archived directory info
-typedef std::map<AsciiString, ArchivedDirectoryInfo> ArchivedDirectoryInfoMap; // Archived directory name to archived directory info
-typedef std::map<AsciiString, ArchivedFileInfo> ArchivedFileInfoMap; // Archived file name to archived file info
-typedef std::map<AsciiString, ArchiveFile *> ArchiveFileMap; // Archive file name to archive data
-typedef std::multimap<AsciiString, ArchiveFile *> ArchivedFileLocationMap; // Archived file name to archive data
-
-class ArchivedDirectoryInfo
-{
-public:
-	AsciiString								m_path; // The full path to this directory
-	AsciiString								m_directoryName; // The current directory
-	ArchivedDirectoryInfoMap	m_directories; // Contained leaf directories
-	ArchivedFileLocationMap		m_files; // Contained files
-};
-
-class DetailedArchivedDirectoryInfo
-{
-public:
-	AsciiString												m_directoryName;
-	DetailedArchivedDirectoryInfoMap	m_directories;
-	ArchivedFileInfoMap								m_files;
-};
-
-class ArchivedFileInfo
-{
-public:
-	AsciiString m_filename;
-	AsciiString m_archiveFilename;
-	UnsignedInt m_offset;
-	UnsignedInt m_size;
-
-	ArchivedFileInfo()
-		: m_offset(0)
-		, m_size(0)
-	{
-	}
-};
-
-
+// The files inside the archives (.big). The one implementation is files::Archives, see Coldwake/files.
 class ArchiveFileSystem : public SubsystemInterface
 {
 public:
-	enum ArchiveFilter
-	{
-		ARCHIVE_FILTER_ALL = 0,
-		ARCHIVE_FILTER_MOD_ONLY,
-		ARCHIVE_FILTER_NON_MOD_ONLY
-	};
-
-	ArchiveFileSystem();
-	virtual ~ArchiveFileSystem() override;
-
-	virtual void postProcessLoad() override = 0;
-
-	// ArchiveFile operations
-	virtual ArchiveFile*	openArchiveFile( const Char *filename ) = 0;		///< Create new or return existing Archive file from file name
-	virtual void					closeArchiveFile( const Char *filename ) = 0;		///< Close the one specified big file.
-	virtual void					closeAllArchiveFiles() = 0;								///< Close all Archive files currently open
-
-	// File operations
-	virtual File*					openFile( const Char *filename, Int access = 0, FileInstance instance = 0);	///< Search Archive files for specified file name and open it if found
-	File*							openFile( const Char *filename, Int access, FileInstance instance, ArchiveFilter filter );
-	virtual void					closeAllFiles() = 0;									///< Close all files associated with Archive files
-	virtual Bool					doesFileExist(const Char *filename, FileInstance instance = 0) const;	///< return true if that file exists in an archive file somewhere.
-	Bool							doesFileExist(const Char *filename, FileInstance instance, ArchiveFilter filter) const;
-
-	void					getFileListInDirectory(const AsciiString& currentDirectory, const AsciiString& originalDirectory, const AsciiString& searchName, FilenameList &filenameList, Bool searchSubdirectories) const; ///< search the given directory for files matching the searchName (egs. *.ini, *.rep).  Possibly search subdirectories.  Scans each Archive file.
-	Bool					getFileInfo(const AsciiString& filename, FileInfo *fileInfo, FileInstance instance = 0) const; ///< see FileSystem.h
-	Bool					getFileInfo(const AsciiString& filename, FileInfo *fileInfo, FileInstance instance, ArchiveFilter filter) const;
-
-	virtual Bool	loadArchiveFilesFromDirectory(AsciiString dir, AsciiString fileMask, Bool overwrite = FALSE) = 0;
-
+	virtual File *openFile( const Char *filename, Int access = 0, FileInstance instance = 0 ) = 0;
+	virtual Bool doesFileExist( const Char *filename, FileInstance instance = 0 ) const = 0;
 	virtual void loadMods() = 0;
-
-	// GeneralsX @bugfix felipebraz 02/10/2026 Check if a file is provided by an overriding mod archive (!*.big or script files)
-	// GeneralsX @bugfix dogefly233/felipebraz 13/11/2026 Restrict mod archive overrides to stock loose scripts (#397)
-	static Bool				isStockLooseFile(const Char *filename);
-	Bool					hasModArchiveOverride(const Char *filename) const;
-	FileInstance			getFileCount(const Char *filename, ArchiveFilter filter = ARCHIVE_FILTER_ALL) const;
-	Bool					isModArchive(ArchiveFile *archive, const Char *filename) const;
-
-	ArchivedDirectoryInfo* friend_getArchivedDirectoryInfo(const Char* directory);
-	static File*			openOwnBarFile(const Char *filename, Int access); ///< a file of our control bar (HostApp::ownBar), or null
-
-	ArchiveFile*			friend_getArchiveFile(const AsciiString& filename) const { return getArchiveFile(filename); }
-
-protected:
-	struct ArchivedDirectoryInfoResult
-	{
-		ArchivedDirectoryInfoResult() : dirInfo(nullptr) {}
-		Bool valid() const { return dirInfo != nullptr; }
-
-		ArchivedDirectoryInfo* dirInfo;
-		AsciiString lastToken; ///< Synonymous for file name if the search directory was a file path
-	};
-
-	ArchiveFile* getArchiveFile(const AsciiString& filename, FileInstance instance = 0, ArchiveFilter filter = ARCHIVE_FILTER_ALL) const;
-	ArchivedDirectoryInfoResult getArchivedDirectoryInfo(const Char* directory);
-
-	virtual void loadIntoDirectoryTree(ArchiveFile *archiveFile, Bool overwrite = FALSE);	///< load the archive file's header information and apply it to the global archive directory tree.
-
-	void					loadOwnBar(const Char *path);
-
-	ArchiveFileMap m_archiveFileMap;
-	ArchivedDirectoryInfo m_rootDirectory;
 };
 
-
 extern ArchiveFileSystem *TheArchiveFileSystem;
-
-//----------------------------------------------------------------------------
-//           Inlining
-//----------------------------------------------------------------------------

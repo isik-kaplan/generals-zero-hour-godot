@@ -60,7 +60,6 @@ set(WWLIB_SRC
     realcrc.cpp
     realcrc.h
     ref_ptr.h
-    refcount.cpp
     refcount.h
     sharebuf.h
     simplevec.h

@@ -55,8 +55,7 @@ enum PortionToPlay CPP_11(: Int)
 
 enum AudioPriority CPP_11(: Int);
 
-// One sound that somebody wants to hear: what, for whom and from where. The rules behind it are in Coldwake/sound/sound_events.cpp;
-// the functions that begin with "old" are EA's (AudioEventRTS.cpp), used with ZHE_OLD=sound.
+// One sound that somebody wants to hear: what, for whom and from where. The rules behind it are in Coldwake/sound/sound_events.cpp.
 class AudioEventRTS
 {
 public:
@@ -128,16 +127,6 @@ public:
 
 private:
 	Bool mayBecome( OwnerType type ) const { return m_ownerType == type || m_ownerType == OT_INVALID; }
-
-	void oldGenerateFilename();
-	void oldGeneratePlayInfo();
-	void oldAdvanceNextPlayPortion();
-	Bool oldIsPositionalAudio() const;
-	const Coord3D *oldGetCurrentPosition();
-	Int oldGetPlayerIndex() const;
-	AsciiString generateFilenamePrefix( AudioType audioTypeToPlay, Bool localized );
-	AsciiString generateFilenameExtension( AudioType audioTypeToPlay );
-	void adjustForLocalization( AsciiString &strToAdjust );
 
 	AsciiString m_eventName;
 	AsciiString m_filenameToLoad, m_attackName, m_decayName;

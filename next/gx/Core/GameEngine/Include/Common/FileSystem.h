@@ -179,26 +179,6 @@ public:
 
 	/// Compares the key forms of two paths like strcmp, without building them.
 	static Int comparePath(const Char* a, const Char* b);
-
-private: // EA's code, for ZHE_OLD=files and ZHE_COMPARE=files, see Coldwake/files
-	File* oldOpenFile( const Char *filename, Int access, size_t bufferSize, FileInstance instance );
-	Bool oldDoesFileExist(const Char *filename, FileInstance instance) const;
-	void oldGetFileListInDirectory(const AsciiString& directory, const AsciiString& searchName, FilenameList &filenameList, Bool searchSubdirectories) const;
-	Bool oldGetFileInfo(const AsciiString& filename, FileInfo *fileInfo, FileInstance instance) const;
-	void oldForget();
-	struct FileExistData
-	{
-		FileExistData() : instanceExists(0), instanceDoesNotExist(~FileInstance(0)) {}
-		FileInstance instanceExists;
-		FileInstance instanceDoesNotExist;
-	};
-	typedef std::hash_map<
-		rts::string_key<AsciiString>, FileExistData,
-		rts::string_key_hash,
-		rts::string_key_equal> FileExistMap;
-
-	mutable FileExistMap m_fileExist;
-	mutable FastCriticalSectionClass m_fileExistMutex;
 };
 
 extern FileSystem*	TheFileSystem;

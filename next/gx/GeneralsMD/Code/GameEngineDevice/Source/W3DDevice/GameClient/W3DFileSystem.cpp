@@ -40,7 +40,6 @@
 // for now we maintain old legacy files
 // #define MAINTAIN_LEGACY_FILES
 
-#include "Common/ArchiveFile.h"
 #include "files/files.h"
 #include "Common/Debug.h"
 #include "Common/file.h"
@@ -524,76 +523,5 @@ void W3DFileSystem::Return_File( FileClass *file )
 //-------------------------------------------------------------------------------------------------
 void W3DFileSystem::reprioritizeTexturesBySize()
 {
-	ArchivedDirectoryInfo* dirInfo = TheOldArchiveFileSystem ? TheOldArchiveFileSystem->friend_getArchivedDirectoryInfo(TGA_DIR_PATH) : nullptr;
-	if (dirInfo != nullptr)
-	{
-		reprioritizeTexturesBySize(*dirInfo);
-	}
 	files::preferLargerTextures();
-}
-
-//-------------------------------------------------------------------------------------------------
-// TheSuperHackers @info This function moves the largest texture of its name to the front of the
-// directory info. The algorithm only prioritizes the first item in the multimap, because this is
-// what we currently need:
-// Before: A(256kb) B(128kb) C(512kb)
-// After:  C(512kb) B(128kb) A(256kb)
-// 
-// Catered to specific game archives only. This ensures that user created archives are not included
-// for the re-prioritization of textures.
-//-------------------------------------------------------------------------------------------------
-void W3DFileSystem::reprioritizeTexturesBySize(ArchivedDirectoryInfo& dirInfo)
-{
-	const char* const superiorArchive = "Textures.big";
-	const char* const inferiorArchive = "TexturesZH.big";
-
-	ArchivedFileLocationMap::iterator it0;
-	ArchivedFileLocationMap::iterator it1 = dirInfo.m_files.begin();
-	ArchivedFileLocationMap::iterator end = dirInfo.m_files.end();
-
-	if (it1 != end)
-	{
-		it0 = it1;
-		++it1;
-	}
-
-	for (; it1 != end; ++it1)
-	{
-		const AsciiString& file0 = it0->first;
-		const AsciiString& file1 = it1->first;
-
-		if (file0 == file1)
-		{
-			GameFileType type = getFileType(file0.str());
-			if (isImageFileType(type))
-			{
-				ArchiveFile* archive0 = it0->second;
-				ArchiveFile* archive1 = it1->second;
-				FileInfo info0;
-				FileInfo info1;
-				AsciiString filepath(dirInfo.m_path);
-				filepath.concat(file0);
-
-				if (archive0->getFileInfo(filepath, &info0) && archive1->getFileInfo(filepath, &info1))
-				{
-					if (info0.size() < info1.size() &&
-						archive0->getName().endsWithNoCase(inferiorArchive) &&
-						archive1->getName().endsWithNoCase(superiorArchive))
-					{
-						std::swap(it0->second, it1->second);
-
-#if ENABLE_FILESYSTEM_LOGGING
-						DEBUG_LOG(("W3DFileSystem::reprioritizeTexturesBySize - prioritize %s(%ukb) from %s over %s(%ukb) from %s",
-							file1.str(), UnsignedInt(info1.size() / 1024), archive1->getName().str(),
-							file0.str(), UnsignedInt(info0.size() / 1024), archive0->getName().str()));
-#endif
-					}
-				}
-			}
-		}
-		else
-		{
-			it0 = it1;
-		}
-	}
 }

@@ -21,12 +21,9 @@
 
 #include "Lib/BaseType.h"
 
-#include "AudioDriver/AudioDriver.h"
-#include "Common/BIGFileSystem.h"
 #include "Common/GameEngine.h"
 #include "Common/HostApp.h"
 #include "GameClient/ParticleSys.h"
-#include "StdDevice/Common/StdLocalFileSystem.h"
 #include "W3DDevice/Common/W3DFunctionLexicon.h"
 #include "W3DDevice/Common/W3DModuleFactory.h"
 #include "W3DDevice/Common/W3DRadar.h"
@@ -34,6 +31,7 @@
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameLogic/W3DGameLogic.h"
 #include "files/files.h"
+#include "sound/sound.h"
 
 #ifdef __APPLE__
 extern "C" void *objc_autoreleasePoolPush();
@@ -57,16 +55,8 @@ public:
 	}
 
 protected:
-	virtual LocalFileSystem *createLocalFileSystem() override
-	{
-		if (files::mode != files::OURS) TheOldLocalFileSystem = NEW StdLocalFileSystem;
-		return files::mode == files::OLD ? TheOldLocalFileSystem : NEW files::Disk;
-	}
-	virtual ArchiveFileSystem *createArchiveFileSystem() override
-	{
-		if (files::mode != files::OURS) TheOldArchiveFileSystem = NEW BIGFileSystem;
-		return files::mode == files::OLD ? TheOldArchiveFileSystem : NEW files::Archives;
-	}
+	virtual LocalFileSystem *createLocalFileSystem() override { return NEW files::Disk; }
+	virtual ArchiveFileSystem *createArchiveFileSystem() override { return NEW files::Archives; }
 	virtual GameLogic *createGameLogic() override { return NEW W3DGameLogic; }
 	virtual GameClient *createGameClient() override { return NEW W3DGameClient; }
 	virtual ModuleFactory *createModuleFactory() override { return NEW W3DModuleFactory; }
@@ -79,7 +69,7 @@ protected:
 	}
 	virtual AudioManager *createAudioManager(Bool dummy) override
 	{
-		return TheHostApp.createAudio ? TheHostApp.createAudio() : GeneralsX::Audio::createAudioManager(dummy && TheHostApp.sound == HostApp::NO_SOUND);
+		return TheHostApp.createAudio ? TheHostApp.createAudio() : sound::create(dummy && TheHostApp.sound == HostApp::NO_SOUND);
 	}
 };
 

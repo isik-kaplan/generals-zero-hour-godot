@@ -16,7 +16,7 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// The log of all sounds, for comparing the old and the new code. See sound.h.
+// The log of all sounds, for comparing two versions of the code. See sound.h.
 
 #include "PreRTS.h"
 #include "sound/sound.h"

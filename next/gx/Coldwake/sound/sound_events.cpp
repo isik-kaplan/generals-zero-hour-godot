@@ -74,7 +74,7 @@ static AsciiString pathOf(AudioType type, const AsciiString &name, bool addExten
 }
 
 // Sounds that scripts start look at the random numbers of the game, without using them up, so that they are the same for everybody. All others
-// have random numbers of their own. The order in which they are drawn is part of the comparison with the old code.
+// have random numbers of their own.
 static Int choose(size_t count, bool sameForAll)
 {
 	const Int last = (Int)count - 1;
@@ -83,7 +83,6 @@ static Int choose(size_t count, bool sameForAll)
 
 void AudioEventRTS::generateFilename()
 {
-	if (sound::old) { oldGenerateFilename(); return; }
 	if (!m_eventInfo) return;
 	const AudioEventInfo &info = *m_eventInfo;
 	if (info.m_soundType != AT_SoundEffect)
@@ -107,7 +106,6 @@ void AudioEventRTS::generateFilename()
 
 void AudioEventRTS::generatePlayInfo()
 {
-	if (sound::old) { oldGeneratePlayInfo(); return; }
 	const AudioEventInfo &info = *m_eventInfo;
 	m_pitchShift = GameAudioRandomValueReal(info.m_pitchShiftMin, info.m_pitchShiftMax);
 	m_volumeShift = GameAudioRandomValueReal(1.0f + info.m_volumeShift, 1.0f);
@@ -121,7 +119,6 @@ void AudioEventRTS::generatePlayInfo()
 // EA's "ALL" was meant to play every file of a sound one after the other, but never did: the decay or the end follows after the first.
 void AudioEventRTS::advanceNextPlayPortion()
 {
-	if (sound::old) { oldAdvanceNextPlayPortion(); return; }
 	if (m_portionToPlayNext == PP_Attack) m_portionToPlayNext = PP_Sound;
 	else if (m_portionToPlayNext == PP_Sound && !m_decayName.isEmpty()) m_portionToPlayNext = PP_Decay;
 	else m_portionToPlayNext = PP_Done;
@@ -152,7 +149,6 @@ Bool AudioEventRTS::isCurrentlyPlaying() const
 
 Bool AudioEventRTS::isPositionalAudio() const
 {
-	if (sound::old) return oldIsPositionalAudio();
 	if (m_eventInfo && !(m_eventInfo->m_type & ST_WORLD)) return FALSE;
 	return m_ownerType == OT_Positional || (m_ownerType != OT_INVALID && m_objectID != INVALID_ID);
 }
@@ -167,7 +163,6 @@ static const Object *objectOf(OwnerType type, ObjectID object, DrawableID drawab
 // Follows its owner. When that is gone the sound stays where it was last.
 const Coord3D *AudioEventRTS::getCurrentPosition()
 {
-	if (sound::old) return oldGetCurrentPosition();
 	if (m_ownerType == OT_INVALID) return nullptr;
 	if (m_ownerType == OT_Object || m_ownerType == OT_Drawable)
 	{
@@ -182,7 +177,6 @@ const Coord3D *AudioEventRTS::getCurrentPosition()
 
 Int AudioEventRTS::getPlayerIndex() const
 {
-	if (sound::old) return oldGetPlayerIndex();
 	const Object *object = objectOf(m_ownerType, m_objectID, m_drawableID);
 	return object ? object->getControllingPlayer()->getPlayerIndex() : m_playerIndex;
 }

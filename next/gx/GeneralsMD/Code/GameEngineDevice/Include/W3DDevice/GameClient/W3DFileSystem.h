@@ -34,7 +34,6 @@
 #pragma once
 
 #include "WWLib/ffactory.h"
-#include "Common/ArchiveFileSystem.h"
 #include "Common/file.h"
 
 //-------------------------------------------------------------------------------------------------
@@ -92,7 +91,6 @@ public:
 private:
 
 	static void reprioritizeTexturesBySize();
-	static void reprioritizeTexturesBySize(ArchivedDirectoryInfo& dirInfo);
 };
 
 extern W3DFileSystem *TheW3DFileSystem;

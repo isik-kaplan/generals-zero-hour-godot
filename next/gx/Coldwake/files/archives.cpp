@@ -299,7 +299,6 @@ void Archives::preferLargerTextures(std::string_view key)
 			std::swap(one.size, other.size);
 		}
 	}
-	if (mode == COMPARE) compareWithOld(false);
 }
 
 static std::vector<std::string_view> linesOf(std::string_view text)
@@ -568,24 +567,10 @@ void Archives::init()
 		for (const AsciiString &path : TheGlobalData->m_dataDirs) loadFolder(path, FALSE, TRUE);
 	loadGenerals(folder);
 	if (!TheHostApp.ownBar.empty()) loadOwnBar(TheHostApp.ownBar.c_str());
-
-	if (mode == COMPARE)
-	{
-		TheOldArchiveFileSystem->init();
-		const bool all = strstr(getenv("ZHE_COMPARE"), "files-all") != nullptr;
-		compareWithOld(all);
-		if (all) checkUse(*this);
-	}
 }
 
 void Archives::loadMods()
 {
 	if (TheGlobalData->m_modBIG.isNotEmpty()) load(TheGlobalData->m_modBIG, TRUE);
-	if (TheGlobalData->m_modDir.isNotEmpty()) loadFolder(TheGlobalData->m_modDir, TRUE, FALSE);
-	if (mode == COMPARE)
-	{
-		TheOldArchiveFileSystem->loadMods();
-		compareWithOld(false);
-	}
-}
+	if (TheGlobalData->m_modDir.isNotEmpty()) loadFolder(TheGlobalData->m_modDir, TRUE, FALSE);}
 }

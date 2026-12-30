@@ -25,7 +25,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/HostApp.h"
-#include "Common/RAMFile.h"
+#include "files/files.h"
 #include "GameNetwork/SimulationRules.h"
 #include "Common/Recorder.h"
 #include "Common/MapOrders.h"
@@ -773,12 +773,10 @@ Bool RecorderClass::readReplayHeader(ReplayHeader& header, const AsciiString& fi
 		std::vector<unsigned char> orders;
 		if (!TheHostApp.readReplay || !TheHostApp.readReplay(header.filename.str(), orders, header.rules))
 			return FALSE;
-		RAMFile *memory = newInstance(RAMFile);
-		if (!memory->openFromMemory(header.filename.str(), reinterpret_cast<const Char *>(orders.data()), static_cast<Int>(orders.size())))
-		{
-			deleteInstance(memory);
-			return FALSE;
-		}
+		char *copy = MSGNEW("MemoryFile") char[orders.size()];
+		memcpy(copy, orders.data(), orders.size());
+		files::MemoryFile *memory = newInstance(files::MemoryFile);
+		memory->take(header.filename.str(), File::READ | File::BINARY, copy, static_cast<Int>(orders.size()));
 		memory->deleteOnClose();
 		m_file = memory;
 	}

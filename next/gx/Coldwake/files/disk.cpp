@@ -60,14 +60,12 @@ void Disk::init()
 	if (!folder || !*folder) folder = getenv("CNC_GENERALS_PATH");
 	if (folder && *folder && m_gameFolder.empty()) setAssetRootPath(folder);
 #endif
-	if (mode == COMPARE) TheOldLocalFileSystem->init();
 }
 
 void Disk::setAssetRootPath(const AsciiString &path)
 {
 	m_gameFolder = slashes(path.str());
 	if (!m_gameFolder.empty() && m_gameFolder.back() != '/') m_gameFolder += '/';
-	if (mode == COMPARE) TheOldLocalFileSystem->setAssetRootPath(path);
 }
 
 #ifdef _WIN32
@@ -184,16 +182,10 @@ Bool Disk::doesFileExist(const Char *name) const
 	const std::string path = find(name, false);
 	std::error_code error;
 #ifdef _WIN32
-	const Bool found = !path.empty() && fs::exists(path, error);
+	return !path.empty() && fs::exists(path, error);
 #else
-	const Bool found = !path.empty();
+	return !path.empty();
 #endif
-	if (mode == COMPARE)
-	{
-		++compared[EXISTS];
-		if (found != TheOldLocalFileSystem->doesFileExist(name)) differs("%s on disk: new %d", name, found);
-	}
-	return found;
 }
 
 void Disk::getFileListInDirectory(const AsciiString &current, const AsciiString &original, const AsciiString &search, FilenameList &names, Bool subfolders) const

@@ -74,7 +74,7 @@ class IAudioStream;
 typedef UnsignedInt AudioHandle;
 
 
-// The sounds of the game. The new code is in Coldwake/sound; with ZHE_OLD=sound it is EA's (OldAudioManager.h).
+// The sounds of the game. What is behind it is in Coldwake/sound.
 //
 // To make a sound, copy or build an AudioEventRTS and give it to addAudioEvent. Whether it is heard is decided here: by distance, by the fog,
 // by whose unit it is, by how many sounds play already. The answer is a handle with which the sound can be stopped, or a small number

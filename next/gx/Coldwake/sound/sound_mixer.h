@@ -17,7 +17,7 @@
 */
 
 // Coldwake: for the log of the sounds (ZHE_SOUNDS) the mixer has no loudspeakers and no thread. Each round of the game mixes a 60th of a second,
-// so sounds end at the same step in every run, and what would be heard can be compared. Used by the old and the new code.
+// so sounds end at the same step in every run, and what would be heard can be compared.
 #pragma once
 
 #include "MiniAudioMusicStream.h"

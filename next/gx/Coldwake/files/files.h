@@ -24,9 +24,6 @@
 //   1. a file on disk, first from the working folder, then from the folder of the game;
 //   2. the archives in the order that Archives::load makes, the first one wins;
 //   but SkirmishScripts.scb, MultiplayerScripts.scb and Scripts.ini come from an archive first, because the game itself has them on disk only.
-//
-// ZHE_OLD=files uses EA's code instead. ZHE_COMPARE=files lets both answer everything and ends the program at the first difference.
-// ZHE_COMPARE=files-all also reads every file of every archive with both at the start.
 #pragma once
 
 #include "Common/ArchiveFileSystem.h"
@@ -41,19 +38,8 @@
 #include <string_view>
 #include <vector>
 
-// EA's systems: the ones in use with ZHE_OLD=files, a second pair during a comparison, otherwise none.
-extern LocalFileSystem *TheOldLocalFileSystem;
-extern ArchiveFileSystem *TheOldArchiveFileSystem;
-
 namespace files
 {
-enum Mode { OURS, OLD, COMPARE };
-extern const Mode mode;
-[[noreturn]] void differs(const char *what, ...);
-enum Kind { OPENED, EXISTS, INFOS, LISTS, ORDER, LINES, TOKENS, NAMES, NUMBERS, VALUES, KINDS };
-extern unsigned compared[KINDS]; // how many answers were compared: a comparison that never ran proves nothing
-void report();
-
 void preferLargerTextures(); // see Archives
 
 // A file that is only read. Text is read from where the last read ended.
@@ -176,7 +162,6 @@ public:
 	virtual void init() override;
 	virtual void reset() override {}
 	virtual void update() override {}
-	virtual void postProcessLoad() override {}
 	virtual void loadMods() override;
 	virtual File *openFile(const Char *name, Int access, FileInstance instance) override;
 	virtual Bool doesFileExist(const Char *name, FileInstance instance) const override { return place(name, instance) != nullptr; }
@@ -188,13 +173,6 @@ public:
 	void preferLargerTextures(std::string_view folder); // the folder with its separator
 	bool isOfOwnBar(const char *name) const;
 	const char *archiveName(const Place &p) const { return m_archives[p.archive].name.str(); }
-	void compareWithOld(bool bytes) const;
-
-	virtual ArchiveFile *openArchiveFile(const Char *) override { return nullptr; } // only EA's own code asks for these
-	virtual void closeArchiveFile(const Char *) override {}
-	virtual void closeAllArchiveFiles() override {}
-	virtual void closeAllFiles() override {}
-	virtual Bool loadArchiveFilesFromDirectory(AsciiString folder, AsciiString, Bool first) override { return loadFolder(folder, first, true); }
 
 	Bool loadFolder(const AsciiString &folder, Bool first, Bool primary);
 
@@ -219,5 +197,4 @@ private:
 
 bool matches(const char *name, const char *search); // * and ?
 
-void checkUse(const Archives &archives); // see files_check.cpp
 }

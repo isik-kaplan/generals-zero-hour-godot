@@ -23,6 +23,7 @@
 
 #include "Common/FileSystem.h"
 #include "Common/GameUtility.h"
+#include "Common/GlobalData.h"
 #include "Common/HostApp.h"
 #include "Common/INI.h"
 #include "Common/OptionPreferences.h"
@@ -41,10 +42,13 @@ AudioManager *TheAudio = nullptr;
 
 namespace sound
 {
-static bool named(const char *variable) { const char *v = getenv(variable); return v && strstr(v, "sound"); }
-const bool old = named("ZHE_OLD");
-
-AudioManager *create(bool silent) { return new System(silent); }
+AudioManager *create(bool silent)
+{
+	const char *asked = getenv("GENERALSX_AUDIO_DRIVER");
+	const AsciiString driver = asked && *asked ? AsciiString(asked) : TheGlobalData ? OptionPreferences().getAudioDriver() : AsciiString();
+	if (log::playing()) silent = false;
+	return new System(silent || (TheGlobalData && !TheGlobalData->m_audioOn) || !driver.compareNoCase("null") || !driver.compareNoCase("none"));
+}
 
 System::System(bool silent) : m_silent(silent)
 {

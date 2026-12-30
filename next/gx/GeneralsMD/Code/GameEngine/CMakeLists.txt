@@ -1,7 +1,6 @@
 set(GAMEENGINE_SRC
 #    Include/Common/AcademyStats.h
     Include/Common/ActionManager.h
-#    Include/Common/ArchiveFile.h
 #    Include/Common/ArchiveFileSystem.h
 #    Include/Common/AsciiString.h
 #    Include/Common/AudioAffect.h
@@ -9,7 +8,6 @@ set(GAMEENGINE_SRC
 #    Include/Common/AudioEventRTS.h
 #    Include/Common/AudioHandleSpecialValues.h
 #    Include/Common/AudioRandomValue.h
-#    Include/Common/AudioRequest.h
 #    Include/Common/AudioSettings.h
     Include/Common/BattleHonors.h
 #    Include/Common/BezFwdIterator.h
@@ -44,8 +42,6 @@ set(GAMEENGINE_SRC
     Include/Common/GameEngine.h
     Include/Common/GameLOD.h
 #    Include/Common/GameMemory.h
-#    Include/Common/GameMusic.h
-#    Include/Common/GameSounds.h
     Include/Common/GameState.h
     Include/Common/GameStateMap.h
 #    Include/Common/GameType.h
@@ -58,12 +54,10 @@ set(GAMEENGINE_SRC
 #    Include/Common/Language.h
     Include/Common/LatchRestore.h
     Include/Common/List.h
-#    Include/Common/LocalFile.h
 #    Include/Common/LocalFileSystem.h
 #    Include/Common/MapObject.h
 #    Include/Common/MapReaderWriterInfo.h
 #    Include/Common/MessageStream.h
-#    Include/Common/MiniLog.h
 #    Include/Common/MiscAudio.h
     Include/Common/MissionStats.h
     Include/Common/ModelState.h
@@ -85,7 +79,6 @@ set(GAMEENGINE_SRC
     Include/Common/ProductionPrerequisite.h
     Include/Common/QuotedPrintable.h
 #    Include/Common/Radar.h
-#    Include/Common/RAMFile.h
 #    Include/Common/RandomValue.h
     Include/Common/Recorder.h
 #    Include/Common/ReplaySimulation.h
@@ -105,7 +98,6 @@ set(GAMEENGINE_SRC
     Include/Common/StateMachine.h
     Include/Common/StatsCollector.h
 #    Include/Common/STLTypedefs.h
-#    Include/Common/StreamingArchiveFile.h
 #    Include/Common/SubsystemInterface.h
     Include/Common/Team.h
     Include/Common/Terrain.h
@@ -137,7 +129,6 @@ set(GAMEENGINE_SRC
 #    Include/GameClient/Color.h
 #    Include/GameClient/CommandXlat.h
 #    Include/GameClient/ControlBar.h
-#    Include/GameClient/ControlBarResizer.h
 #    Include/GameClient/ControlBarScheme.h
 #    Include/GameClient/Credits.h
 #    Include/GameClient/DebugDisplay.h
@@ -149,7 +140,6 @@ set(GAMEENGINE_SRC
     Include/GameClient/DrawableInfo.h
 #    Include/GameClient/DrawGroupInfo.h
 #    Include/GameClient/Eva.h
-#    Include/GameClient/ExtendedMessageBox.h
     Include/GameClient/FontDesc.h
 #    Include/GameClient/FXList.h
 #    Include/GameClient/Gadget.h
@@ -168,8 +158,6 @@ set(GAMEENGINE_SRC
     Include/GameClient/GameInfoWindow.h
 #    Include/GameClient/GameText.h
 #    Include/GameClient/GameWindow.h
-#    Include/GameClient/GameWindowGlobal.h
-#    Include/GameClient/GameWindowID.h
 #    Include/GameClient/GameWindowManager.h
 #    Include/GameClient/GameWindowTransitions.h
 #    Include/GameClient/GlobalLanguage.h
@@ -504,20 +492,13 @@ set(GAMEENGINE_SRC
 #    Include/GameNetwork/Transport.h
 #    Include/GameNetwork/udp.h
 #    Include/Precompiled/PreRTS.h
-#    Source/Common/Audio/AudioEventRTS.cpp
-#    Source/Common/Audio/AudioRequest.cpp
 #    Source/Common/Audio/DynamicAudioEventInfo.cpp
-#    Source/Common/Audio/GameAudio.cpp
-#    Source/Common/Audio/GameMusic.cpp
-#    Source/Common/Audio/GameSounds.cpp
     #Source/Common/Audio/simpleplayer.cpp # unused
     #Source/Common/Audio/urllaunch.cpp # unused
 #    Source/Common/Bezier/BezFwdIterator.cpp
 #    Source/Common/Bezier/BezierSegment.cpp
     Source/Common/BitFlags.cpp
 #    Source/Common/CommandLine.cpp
-#    Source/Common/crc.cpp
-#    Source/Common/CRCDebug.cpp
 #    Source/Common/DamageFX.cpp
 #    Source/Common/Dict.cpp
 #    Source/Common/DiscreteCircle.cpp
@@ -525,7 +506,6 @@ set(GAMEENGINE_SRC
     Source/Common/GameLOD.cpp
     Source/Common/GameMain.cpp
     Source/Common/GlobalData.cpp
-#    Source/Common/INI/INI.cpp
 #    Source/Common/INI/INIAiData.cpp
 #    Source/Common/INI/INIAnimation.cpp
 #    Source/Common/INI/INIAudioEventInfo.cpp
@@ -540,7 +520,6 @@ set(GAMEENGINE_SRC
 #    Source/Common/INI/INIMapData.cpp
 #    Source/Common/INI/INIMappedImage.cpp
 #    Source/Common/INI/INIMiscAudio.cpp
-#    Source/Common/INI/INIModel.cpp
 #    Source/Common/INI/INIMultiplayer.cpp
 #    Source/Common/INI/INIObject.cpp
 #    Source/Common/INI/INIParticleSys.cpp
@@ -554,7 +533,6 @@ set(GAMEENGINE_SRC
 #    Source/Common/INI/INIWeapon.cpp
 #    Source/Common/Language.cpp
 #    Source/Common/MessageStream.cpp
-#    Source/Common/MiniLog.cpp
     Source/Common/MultiplayerSettings.cpp
     Source/Common/NameKeyGenerator.cpp
     Source/Common/PartitionSolver.cpp
@@ -581,14 +559,11 @@ set(GAMEENGINE_SRC
     Source/Common/SkirmishBattleHonors.cpp
     Source/Common/StateMachine.cpp
     Source/Common/StatsCollector.cpp
-#    Source/Common/System/ArchiveFile.cpp
-#    Source/Common/System/ArchiveFileSystem.cpp
 #    Source/Common/System/AsciiString.cpp
     Source/Common/System/BuildAssistant.cpp
     Source/Common/System/CriticalSection.cpp
     Source/Common/System/DataChunk.cpp
 #    Source/Common/System/Debug.cpp
-    Source/Common/System/Directory.cpp
     Source/Common/System/DisabledTypes.cpp
     Source/Common/System/encrypt.cpp
 #    Source/Common/System/File.cpp
@@ -600,19 +575,15 @@ set(GAMEENGINE_SRC
     Source/Common/System/Geometry.cpp
     Source/Common/System/KindOf.cpp
     Source/Common/System/List.cpp
-#    Source/Common/System/LocalFile.cpp
-#    Source/Common/System/LocalFileSystem.cpp
     #Source/Common/System/MemoryInit.cpp
 #    Source/Common/System/ObjectStatusTypes.cpp
     Source/Common/System/QuotedPrintable.cpp
 #    Source/Common/System/Radar.cpp
-#    Source/Common/System/RAMFile.cpp
     Source/Common/System/registry.cpp
     Source/Common/System/SaveGame/GameState.cpp
     Source/Common/System/SaveGame/GameStateMap.cpp
 #    Source/Common/System/Snapshot.cpp
     Source/Common/System/StackDump.cpp
-#    Source/Common/System/StreamingArchiveFile.cpp
 #    Source/Common/System/SubsystemInterface.cpp
 #    Source/Common/System/UnicodeString.cpp
     Source/Common/System/Upgrade.cpp
@@ -657,8 +628,6 @@ set(GAMEENGINE_SRC
 #    Source/GameClient/GUI/ControlBar/ControlBarMultiSelect.cpp
 #    Source/GameClient/GUI/ControlBar/ControlBarObserver.cpp
 #    Source/GameClient/GUI/ControlBar/ControlBarOCLTimer.cpp
-#    Source/GameClient/GUI/ControlBar/ControlBarPrintPositions.cpp
-#    Source/GameClient/GUI/ControlBar/ControlBarResizer.cpp
 #    Source/GameClient/GUI/ControlBar/ControlBarScheme.cpp
 #    Source/GameClient/GUI/ControlBar/ControlBarStructureInventory.cpp
 #    Source/GameClient/GUI/ControlBar/ControlBarUnderConstruction.cpp
@@ -683,7 +652,6 @@ set(GAMEENGINE_SRC
 #    Source/GameClient/GUI/GUICallbacks/ControlBarCallback.cpp
 #    Source/GameClient/GUI/GUICallbacks/ControlBarPopupDescription.cpp
 #    Source/GameClient/GUI/GUICallbacks/Diplomacy.cpp
-#    Source/GameClient/GUI/GUICallbacks/ExtendedMessageBox.cpp
 #    Source/GameClient/GUI/GUICallbacks/GeneralsExpPoints.cpp
 #    Source/GameClient/GUI/GUICallbacks/IMECandidate.cpp
 #    Source/GameClient/GUI/GUICallbacks/InGameChat.cpp

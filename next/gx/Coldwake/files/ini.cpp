@@ -22,8 +22,9 @@
 // The words are cut directly in the text of the file: a word ends where a zero is written over the character behind it.
 
 #include "PreRTS.h"
-#include "files/ini_compare.h"
+#include "files/files.h"
 
+#include "Common/INI.h"
 #include "Common/INIException.h"
 #include "Common/Xfer.h"
 #include "GameLogic/FPUControl.h"
@@ -138,14 +139,11 @@ char *nextWord(char *&rest, const char *seps)
 }
 }
 
-char *&INI::rest() { return s_rest; }
-
 INI::INI() : m_filename("None"), m_line(s_noText) {}
 
 // Name.ini and all INI files in the folder Name
 UnsignedInt INI::loadFileDirectory(AsciiString name, INILoadType loadType, Xfer *xfer, LoadFlags flags)
 {
-	if (files::mode == files::OLD) return oldLoadFileDirectory(name, loadType, xfer, flags);
 	AsciiString folder = name, file = name;
 	if (name.endsWithNoCase(".ini")) folder.truncateBy(4);
 	else file.concat(".ini");
@@ -164,7 +162,6 @@ UnsignedInt INI::loadFileDirectory(AsciiString name, INILoadType loadType, Xfer 
 // First the files of the folder itself, then those of its subfolders, each sorted by name: the same order on all computers.
 UnsignedInt INI::loadDirectory(AsciiString folder, INILoadType loadType, Xfer *xfer, LoadFlags flags)
 {
-	if (files::mode == files::OLD) return oldLoadDirectory(folder, loadType, xfer, flags);
 	if (folder.isEmpty()) throw INI_INVALID_DIRECTORY;
 	folder.concat('\\');
 	FilenameList names;
@@ -179,8 +176,6 @@ UnsignedInt INI::loadDirectory(AsciiString folder, INILoadType loadType, Xfer *x
 
 UnsignedInt INI::load(AsciiString name, INILoadType loadType, Xfer *xfer)
 {
-	if (files::mode == files::OLD) return oldLoad(name, loadType, xfer);
-
 	setFPMode(); // so that numbers are read in the same way everywhere
 	s_xfer = xfer;
 	if (m_text) throw INI_FILE_ALREADY_OPEN;
@@ -191,20 +186,11 @@ UnsignedInt INI::load(AsciiString name, INILoadType loadType, Xfer *xfer)
 	m_text = file->readEntireAndClose();
 	m_filename = name;
 	m_loadType = loadType;
-	if (files::mode == files::COMPARE)
-	{
-		m_readBuffer = new char[m_size + 1];
-		memcpy(m_readBuffer, m_text, m_size);
-		m_readBufferNext = 0;
-		m_readBufferUsed = m_size;
-		m_oldEndOfFile = FALSE;
-	}
 
 	const auto close = [this]
 	{
 		delete[] m_text;
-		delete[] m_readBuffer;
-		m_text = m_readBuffer = nullptr;
+		m_text = nullptr;
 		m_line = s_noText;
 		m_filename = "None";
 		m_loadType = INI_LOAD_INVALID;
@@ -220,7 +206,6 @@ UnsignedInt INI::load(AsciiString name, INILoadType loadType, Xfer *xfer)
 			const char *word = firstWord();
 			if (!word) continue;
 			const INIBlockParse read = findBlock(word);
-			if (files::mode == files::COMPARE) { ++files::compared[files::NAMES]; if (read != oldFindBlock(word)) files::differs("block %s", word); }
 			if (!read)
 			{
 				fprintf(stderr, "[INI] ERROR: unknown block '%s' in line %u of '%s'\n", word, m_lineNum, name.str());
@@ -241,7 +226,6 @@ UnsignedInt INI::load(AsciiString name, INILoadType loadType, Xfer *xfer)
 	catch (...)
 	{
 		fprintf(stderr, "[INI] ERROR in '%s', line %u\n", name.str(), m_lineNum);
-		if (files::mode == files::COMPARE) files::report();
 		close();
 		throw;
 	}
@@ -252,8 +236,6 @@ UnsignedInt INI::load(AsciiString name, INILoadType loadType, Xfer *xfer)
 // A line ends at its line end, at a comment or after 1028 characters; what is behind them is then the next line.
 void INI::readLine()
 {
-	if (files::mode == files::OLD) { oldReadLine(); return; }
-
 	m_line = s_noText;
 	m_lineLength = 0;
 	if (!m_endOfFile)
@@ -285,33 +267,16 @@ void INI::readLine()
 		++m_lineNum;
 	}
 	if (s_xfer) s_xfer->xferUser(m_line, m_lineLength);
-	if (files::mode == files::COMPARE)
-	{
-		++files::compared[files::LINES];
-		const Bool end = m_endOfFile;
-		const UnsignedInt number = m_lineNum;
-		m_endOfFile = m_oldEndOfFile;
-		if (!end || !m_oldEndOfFile) --m_lineNum;
-		oldReadLine();
-		m_oldEndOfFile = m_endOfFile;
-		if (strcmp(m_buffer, m_line) != 0 || strlen(m_line) != m_lineLength || end != m_oldEndOfFile || number != m_lineNum || m_at != m_readBufferNext)
-			files::differs("line %u of %s: old '%s', new '%s'", number, m_filename.str(), m_buffer, m_line);
-	}
 }
 
 const char *INI::firstWord()
 {
-	const char *word = nextWord(s_rest = m_line, getSeps());
-	if (files::mode == files::COMPARE) files::sameWord(word, strtok(m_buffer, getSeps()));
-	return word;
+	return nextWord(s_rest = m_line, getSeps());
 }
 
 const char *INI::getNextTokenOrNull(const char *seps)
 {
-	if (files::mode == files::OLD) return strtok(nullptr, seps);
-	const char *word = nextWord(s_rest, seps);
-	if (files::mode == files::COMPARE && !files::replaying) files::sameWord(word, strtok(nullptr, seps));
-	return word;
+	return nextWord(s_rest, seps);
 }
 
 const char *INI::getNextToken(const char *seps)
@@ -351,7 +316,6 @@ void INI::initFromINIMultiProc(void *what, BuildMultiIniFieldProc addTables)
 // Reads the fields of a block up to its End. A field that is in no table is left out.
 void INI::initFromINIMulti(void *what, const MultiIniFieldParse &tables)
 {
-	if (files::mode == files::OLD) { oldInitFromINIMulti(what, tables); return; }
 	if (!what) throw INI_INVALID_PARAMS;
 	for (;;)
 	{
@@ -364,14 +328,6 @@ void INI::initFromINIMulti(void *what, const MultiIniFieldParse &tables)
 				int offset = 0;
 				const void *data = nullptr;
 				const INIFieldParseProc read = findField(tables.getNthFieldParse(i), name, offset, data);
-				if (files::mode == files::COMPARE)
-				{
-					++files::compared[files::NAMES];
-					int oldOffset = 0;
-					const void *oldData = nullptr;
-					const INIFieldParseProc old = oldFindField(tables.getNthFieldParse(i), name, oldOffset, oldData);
-					if (read != old || (read && (offset != oldOffset || data != oldData))) files::differs("field %s", name);
-				}
 				if (!read) continue;
 				try { read(this, what, (char *)what + offset + tables.getNthExtraOffset(i), data); }
 				catch (const INIException &) { throw; } // the innermost one says the most

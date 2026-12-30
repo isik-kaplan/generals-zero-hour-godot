@@ -12,15 +12,11 @@ target_link_libraries(corei_audio_driver_public INTERFACE
 )
 
 target_sources(corei_audio_driver_private INTERFACE
-    ${CMAKE_CURRENT_SOURCE_DIR}/Include/AudioDriver/AudioDriver.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/AudioDriver/IAudioStream.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/Null/Include/NullAudioManager.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/Source/AudioDriverFactory.cpp
 )
 
 target_include_directories(corei_audio_driver_private INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/Include
-    ${CMAKE_CURRENT_SOURCE_DIR}/Null/Include
 )
 
 add_subdirectory(Miniaudio)

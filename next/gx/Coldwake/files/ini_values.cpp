@@ -21,10 +21,9 @@
 #include "PreRTS.h"
 #define DEFINE_DEATH_NAMES
 
-#include "files/ini_compare.h"
-
 #include "Common/DamageFX.h"
 #include "Common/GameAudio.h"
+#include "Common/INI.h"
 #include "Common/Science.h"
 #include "Common/SimulationValue.h"
 #include "Common/SpecialPower.h"
@@ -50,7 +49,6 @@
 #define FIELD(name, T) \
 	void INI::parse##name(INI *ini, void *instance, void *store, const void *data) \
 	{ \
-		ZHE_ASK_OLD(name, T); \
 		T &value = *static_cast<T *>(store);
 #define END }
 
@@ -85,18 +83,12 @@ template <typename T> static T wholeNumber(const char *word)
 
 Int INI::scanInt(const char *word)
 {
-	if (files::mode == files::OLD) return oldScanInt(word);
-	const Int value = wholeNumber<Int>(word);
-	if (files::mode == files::COMPARE) files::sameNumber("whole number", word, value, oldScanInt(word));
-	return value;
+	return wholeNumber<Int>(word);
 }
 
 UnsignedInt INI::scanUnsignedInt(const char *word)
 {
-	if (files::mode == files::OLD) return oldScanUnsignedInt(word);
-	const UnsignedInt value = wholeNumber<UnsignedInt>(word);
-	if (files::mode == files::COMPARE) files::sameNumber("positive number", word, value, oldScanUnsignedInt(word));
-	return value;
+	return wholeNumber<UnsignedInt>(word);
 }
 
 static Real realNumber(const char *word)
@@ -122,10 +114,7 @@ static Real realNumber(const char *word)
 
 Real INI::scanReal(const char *word)
 {
-	if (files::mode == files::OLD) return oldScanReal(word);
-	const Real value = realNumber(word);
-	if (files::mode == files::COMPARE) files::sameNumber("number", word, value, oldScanReal(word));
-	return value;
+	return realNumber(word);
 }
 
 Real INI::scanPercentToReal(const char *word) { return scanReal(word) / 100.0f; }
@@ -140,18 +129,15 @@ Bool INI::scanBool(const char *word)
 
 Int INI::scanIndexList(const char *word, ConstCharPtrArray names)
 {
-	if (files::mode == files::OLD) return oldScanIndexList(word, names);
 	if (!names || !names[0]) throw INI_INVALID_NAME_LIST;
 	Int i = 0;
 	while (names[i] && stricmp(names[i], word) != 0) ++i;
 	if (!names[i]) throw INI_INVALID_DATA;
-	if (files::mode == files::COMPARE) files::sameNumber("place in a list", word, i, oldScanIndexList(word, names));
 	return i;
 }
 
 Int INI::scanLookupList(const char *word, ConstLookupListRecArray list)
 {
-	if (files::mode == files::OLD) return oldScanLookupList(word, list);
 	if (!list || !list[0].name) throw INI_INVALID_NAME_LIST;
 	while (list->name && stricmp(list->name, word) != 0) ++list;
 	if (!list->name) throw INI_INVALID_DATA;
@@ -432,11 +418,10 @@ FIELD(ScienceVector, ScienceVec)
 	}
 END
 
-// Sounds. They are not compared as values, only their names, as words.
+// Sounds
 
 void INI::parseDynamicAudioEventRTS(INI *ini, void *instance, void *store, const void *data)
 {
-	if (files::mode == files::OLD) { oldParseDynamicAudioEventRTS(ini, instance, store, data); return; }
 	RefCountPtr<DynamicAudioEventRTS> &sound = *static_cast<RefCountPtr<DynamicAudioEventRTS> *>(store);
 	const char *name = ini->getNextToken();
 	if (stricmp(name, "NoSound") == 0) { sound.Clear(); return; }
@@ -447,7 +432,6 @@ void INI::parseDynamicAudioEventRTS(INI *ini, void *instance, void *store, const
 
 void INI::parseAudioEventRTS(INI *ini, void *instance, void *store, const void *data)
 {
-	if (files::mode == files::OLD) { oldParseAudioEventRTS(ini, instance, store, data); return; }
 	AudioEventRTS *sound = static_cast<AudioEventRTS *>(store);
 	const char *name = ini->getNextToken();
 	if (stricmp(name, "NoSound") != 0) sound->setEventName(name);

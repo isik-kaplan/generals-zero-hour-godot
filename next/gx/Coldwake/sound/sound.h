@@ -25,8 +25,7 @@
 //   sound_device.cpp   files and loudspeakers (miniaudio)
 //   sound_log.cpp      the log for tests
 //
-// ZHE_OLD=sound uses the old code instead. ZHE_SOUNDS=<file> writes down every sound that is asked for, starts, changes and ends, from the old
-// and from the new code alike; the sounds then run on a clock of their own that is the same in every run, and nobody can hear them.
+// ZHE_SOUNDS=<file> writes down every sound that is asked for, starts, changes and ends; the sounds then run on a clock of their own that is the same in every run, and nobody can hear them.
 // ZHE_SOUND_DRILL=<number> also asks for all kinds of sounds in a random order that the number decides.
 //
 // For the match only two things count: getAudioLengthMS (scripts wait that long) and that nothing here touches the random numbers of the game.
@@ -40,11 +39,10 @@ class AudioEventRTS;
 
 namespace sound
 {
-extern const bool old; // ZHE_OLD=sound
-
 UnsignedInt now(); // milliseconds, for the pauses between sounds
 
-// silent: nobody listens, for example in a program that only calculates. The rules answer, but nothing is played.
+// silent: nobody listens, for example in a program that only calculates. The rules answer, but nothing is played. So it is too when the
+// player has switched the sound off, or chose the driver "null" (AudioDriver in Options.ini, or GENERALSX_AUDIO_DRIVER).
 AudioManager *create(bool silent);
 
 namespace log

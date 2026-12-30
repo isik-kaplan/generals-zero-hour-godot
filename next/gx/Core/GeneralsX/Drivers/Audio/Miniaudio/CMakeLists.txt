@@ -8,9 +8,7 @@ if(NOT TARGET miniaudio_lib)
 endif()
 
 set(MINIAUDIO_DRIVER_SRC
-    ${CMAKE_CURRENT_SOURCE_DIR}/Include/MiniAudioManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/MiniAudioStream.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/Source/MiniAudioManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/MiniAudioStream.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/sound/sound_device.cpp
 )
