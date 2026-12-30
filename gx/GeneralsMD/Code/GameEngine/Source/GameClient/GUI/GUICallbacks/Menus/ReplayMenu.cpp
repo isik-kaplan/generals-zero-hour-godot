@@ -804,7 +804,7 @@ WindowMsgHandledType ReplayMenuSystem( GameWindow *window, UnsignedInt msg,
 					break;
 				}
 				filename = getReplayPathFromListbox(listboxReplayFiles, selected);
-				MessageBoxYesNo(TheGameText->fetch("GUI:CopyReplay"), TheGameText->fetch("GUI:AreYouSureCopy"), copyReplayFlag, nullptr);
+				copyReplayFlag(); // the game's own question warns of replacing a file, which no longer happens
 			}
 			break;
 		}
@@ -893,6 +893,12 @@ void copyReplay()
 		errorStr.trim();
 		MessageBoxOk(TheGameText->fetch("GUI:Error"),errorStr, nullptr);
 	}
-	else if (TheHostApp.replayCopied) TheHostApp.replayCopied(filename.str(), newFilename.str());
+	else
+	{
+		if (TheHostApp.replayCopied) TheHostApp.replayCopied(filename.str(), newFilename.str());
+		UnicodeString where;
+		where.translate(newFilename);
+		MessageBoxOk(TheGameText->fetch("GUI:CopyReplay"), where, nullptr);
+	}
 
 }
