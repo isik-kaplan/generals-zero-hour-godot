@@ -1,1494 +1,331 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: GlobalData.cpp ///////////////////////////////////////////////////////////////////////////
-// The GameLogicData object
-// Author: trolfs, Michael Booth, Colin Day, April 2001
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-//#pragma once
-
-// INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
-#include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
-
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "PreRTS.h"
+#include "Common/GlobalData.h"
+#include <algorithm>
+#include <filesystem>
+#include <string>
+#include <type_traits>
 #include "WW3D2/ww3d.h"
 #include "WW3D2/texturefilter.h"
-
-#include <algorithm>
-#include <string>
-#include "Common/GlobalData.h"
-
-#define DEFINE_TERRAIN_LOD_NAMES
 #define DEFINE_TIME_OF_DAY_NAMES
 #define DEFINE_WEATHER_NAMES
 #define DEFINE_BODYDAMAGETYPE_NAMES
-#define DEFINE_PANNING_NAMES
-
 #include "Common/AddonCompat.h"
 #include "Common/crc.h"
 #include "Common/file.h"
 #include "Common/FileSystem.h"
-#include "Common/GameAudio.h"
 #include "Common/INI.h"
-#include "Common/Registry.h"
 #include "Common/OptionPreferences.h"
+#include "Common/Registry.h"
 #include "Common/version.h"
-
 #include "GameLogic/AI.h"
 #include "GameLogic/Weapon.h"
 #include "GameLogic/Module/BodyModule.h"
-
-#include "GameClient/Color.h"
 #include "GameClient/Display.h"
-#include "GameClient/TerrainVisual.h"
-
 #include "GameNetwork/FirewallHelper.h"
-
-// TheSuperHackers @build fighter19 11/02/2026 Linux POSIX compatibility headers
-#ifndef _WIN32
-#include <unistd.h>     // readlink()
-#include <sys/stat.h>   // mkdir()
-#include <cstdlib>      // getenv()
-#include <filesystem>   // std::filesystem::create_directories()
-
-// GeneralsX @feature BenderAI 24/02/2026 Phase 5 macOS cross-platform exe path detection
 #ifdef __APPLE__
-#include <mach-o/dyld.h>  // _NSGetExecutablePath()
+#include <mach-o/dyld.h>
+#elif !defined(_WIN32)
+#include <unistd.h>
 #endif
-#endif
 
-// PUBLIC DATA ////////////////////////////////////////////////////////////////////////////////////
-GlobalData* TheWritableGlobalData = nullptr;				///< The global data singleton
+GlobalData *TheWritableGlobalData = nullptr;
 
-//-------------------------------------------------------------------------------------------------
-GlobalData* GlobalData::m_theOriginal = nullptr;
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
-// PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////////////////////////
-/*static*/ const FieldParse GlobalData::s_GlobalDataFieldParseTable[] =
+namespace
 {
-	{ "Windowed",									INI::parseBool,				nullptr,			offsetof( GlobalData, m_windowed ) },
-	// GeneralsX @feature BenderAI 21/04/2026 Opt-out for in-game update checker via Options.ini
-	{ "CheckForUpdates",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_checkForUpdates ) },
-	{ "XResolution",							INI::parseInt,				nullptr,			offsetof( GlobalData, m_xResolution ) },
-	{ "YResolution",							INI::parseInt,				nullptr,			offsetof( GlobalData, m_yResolution ) },
-	{ "MapName",									INI::parseAsciiString,nullptr,			offsetof( GlobalData, m_mapName ) },
-	{ "MoveHintName",							INI::parseAsciiString,nullptr,			offsetof( GlobalData, m_moveHintName ) },
-	{ "UseTrees",									INI::parseBool,				nullptr,			offsetof( GlobalData, m_useTrees ) },
-	{ "UseFPSLimit",							INI::parseBool,				nullptr,			offsetof( GlobalData, m_useFpsLimit ) },
-	{ "DumpAssetUsage",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_dumpAssetUsage ) },
-	{ "FramesPerSecondLimit",			INI::parseInt,				nullptr,			offsetof( GlobalData, m_framesPerSecondLimit ) },
-	// GeneralsX @feature felipebraz 17/09/2026 Skirmish simulation tick rate configuration (#281)
-	{ "SkirmishTickRate",					INI::parseInt,				nullptr,			offsetof( GlobalData, m_skirmishTickRate ) },
-	{ "TickRate",									INI::parseInt,				nullptr,			offsetof( GlobalData, m_skirmishTickRate ) },
-	{ "ChipsetType",							INI::parseInt,				nullptr,			offsetof( GlobalData, m_chipSetType ) },
-	{ "MaxShellScreens",					INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxShellScreens ) },
-	{ "UseCloudMap",							INI::parseBool,				nullptr,			offsetof( GlobalData, m_useCloudMap ) },
-	{ "UseLightMap",							INI::parseBool,				nullptr,			offsetof( GlobalData, m_useLightMap ) },
-	{ "BilinearTerrainTex",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_bilinearTerrainTex ) },
-	{ "TrilinearTerrainTex",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_trilinearTerrainTex ) },
-	{ "MultiPassTerrain",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_multiPassTerrain ) },
-	{ "AdjustCliffTextures",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_adjustCliffTextures ) },
-	{ "Use3WayTerrainBlends",			INI::parseInt,				nullptr,			offsetof( GlobalData, m_use3WayTerrainBlends ) },
-	{ "StretchTerrain",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_stretchTerrain ) },
-	{ "UseHalfHeightMap",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_useHalfHeightMap ) },
+/// How a value is read follows from what it is.
+template<class T> constexpr INIFieldParseProc reader()
+{
+	if constexpr (std::is_same_v<T, Bool>) return INI::parseBool;
+	else if constexpr (std::is_same_v<T, Int> || std::is_same_v<T, UnsignedInt>) return INI::parseInt;
+	else if constexpr (std::is_same_v<T, UnsignedByte>) return INI::parseUnsignedByte;
+	else if constexpr (std::is_same_v<T, AsciiString>) return INI::parseAsciiString;
+	else if constexpr (std::is_same_v<T, Coord2D>) return INI::parseCoord2D;
+	else if constexpr (std::is_same_v<T, Coord3D>) return INI::parseCoord3D;
+	else if constexpr (std::is_same_v<T, SimulationFrameValue<UnsignedInt>>) return INI::parseDurationUnsignedInt;
+	else { static_assert(std::is_same_v<T, Real>); return INI::parseReal; }
+}
+void ignore(INI *, void *, void *, const void *) {}
 
-	{ "DrawEntireTerrain",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_drawEntireTerrain ) },
-	{ "TerrainLOD",									INI::parseIndexList,	TerrainLODNames,	offsetof( GlobalData, m_terrainLOD ) },
-	{ "TerrainLODTargetTimeMS",			INI::parseInt,				nullptr,			offsetof( GlobalData, m_terrainLODTargetTimeMS ) },
-	{ "RightMouseAlwaysScrolls",		INI::parseBool,				nullptr,			offsetof( GlobalData, m_rightMouseAlwaysScrolls ) },
-	{ "UseWaterPlane",							INI::parseBool,				nullptr,			offsetof( GlobalData, m_useWaterPlane ) },
-	{ "UseCloudPlane",							INI::parseBool,				nullptr,			offsetof( GlobalData, m_useCloudPlane ) },
-	{ "DownwindAngle",							INI::parseReal,				nullptr,			offsetof( GlobalData, m_downwindAngle ) },
-	{ "UseShadowVolumes",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_useShadowVolumes ) },
-	// GeneralsX @feature Olcay Seygan / Ilyas Akin 08/10/2026 Also cast volume shadows off skinned meshes
-	{ "UseShadowVolumesForSkins",		INI::parseBool,				nullptr,			offsetof( GlobalData, m_useShadowVolumesForSkins ) },
-	// GeneralsX @feature Olcay Seygan / Ilyas Akin 08/10/2026 Missiles and bombs get decal shadows
-	{ "ShadowsForProjectiles",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_shadowsForProjectiles ) },
-	// GeneralsX @feature Olcay Seygan / Ilyas Akin 08/10/2026 Scenery and props without shadows get one
-	{ "ShadowsForProps",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_shadowsForProps ) },
-	// GeneralsX @feature fbraz3 08/10/2026 Enhanced graphics & lighting toggleable options
-	{ "AdvancedShadows",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_advancedShadows ) },
-	{ "AdvancedLighting",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_advancedLighting ) },
-	{ "ExtendedShadowFrustumCulling",	INI::parseBool,				nullptr,			offsetof( GlobalData, m_extendedShadowFrustumCulling ) },
-	{ "NaturalSunElevation",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_naturalSunElevation ) },
-	{ "BridgeShadows",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_bridgeShadows ) },
-	{ "WaterReflections",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_waterReflections ) },
-	{ "ExplosionDynamicLights",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_explosionDynamicLights ) },
-	{ "VehicleHeadlights",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_vehicleHeadlights ) },
-	{ "EnablePostProcessing",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_enablePostProcessing ) },
-	{ "PostProcessBloom",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_postProcessBloom ) },
-	{ "PostProcessHDR",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_postProcessHDR ) },
-	{ "PostProcessFXAA",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_postProcessFXAA ) },
-	{ "ShowFPS",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_showFPS ) },
-	{ "UseShadowDecals",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_useShadowDecals ) },
-	{ "TextureReductionFactor",			INI::parseInt,				nullptr,			offsetof( GlobalData, m_textureReductionFactor ) },
-	{ "UseBehindBuildingMarker",		INI::parseBool,				nullptr,			offsetof( GlobalData, m_enableBehindBuildingMarkers ) },
-	{ "WaterPositionX",							INI::parseReal,				nullptr,			offsetof( GlobalData, m_waterPositionX ) },
-	{ "WaterPositionY",							INI::parseReal,				nullptr,			offsetof( GlobalData, m_waterPositionY ) },
-	{ "WaterPositionZ",							INI::parseReal,				nullptr,			offsetof( GlobalData, m_waterPositionZ ) },
-	{ "WaterExtentX",								INI::parseReal,				nullptr,			offsetof( GlobalData, m_waterExtentX ) },
-	{ "WaterExtentY",								INI::parseReal,				nullptr,			offsetof( GlobalData, m_waterExtentY ) },
-	{ "WaterType",									INI::parseInt,				nullptr,			offsetof( GlobalData, m_waterType ) },
-	{ "FeatherWater",						  	INI::parseInt,				nullptr,			offsetof( GlobalData, m_featherWater ) },
-	{ "ShowSoftWaterEdge",					INI::parseBool,				nullptr,			offsetof( GlobalData, m_showSoftWaterEdge ) },
+#define AT(name, parse, names, member) {name, parse, names, offsetof(GlobalData, member)}
+#define F(name, member) AT(#name, reader<decltype(GlobalData::member)>(), nullptr, member)
+#define PERCENT(name, member) AT(#name, INI::parsePercentToReal, nullptr, member)
+#define UNUSED(name) {#name, ignore, nullptr, 0} // still written in the files of the game and of mods
+#define WATER(n, i) \
+	AT("VertexWaterAvailableMaps" n, INI::parseAsciiString, nullptr, m_vertexWaterAvailableMaps[i]), AT("VertexWaterHeightClampLow" n, INI::parseReal, nullptr, m_vertexWaterHeightClampLow[i]), \
+	AT("VertexWaterHeightClampHi" n, INI::parseReal, nullptr, m_vertexWaterHeightClampHi[i]), AT("VertexWaterAngle" n, INI::parseAngleReal, nullptr, m_vertexWaterAngle[i]), \
+	AT("VertexWaterXPosition" n, INI::parseReal, nullptr, m_vertexWaterXPosition[i]), AT("VertexWaterYPosition" n, INI::parseReal, nullptr, m_vertexWaterYPosition[i]), \
+	AT("VertexWaterZPosition" n, INI::parseReal, nullptr, m_vertexWaterZPosition[i]), AT("VertexWaterXGridCells" n, INI::parseInt, nullptr, m_vertexWaterXGridCells[i]), \
+	AT("VertexWaterYGridCells" n, INI::parseInt, nullptr, m_vertexWaterYGridCells[i]), AT("VertexWaterGridSize" n, INI::parseReal, nullptr, m_vertexWaterGridSize[i]), \
+	AT("VertexWaterAttenuationA" n, INI::parseReal, nullptr, m_vertexWaterAttenuationA[i]), AT("VertexWaterAttenuationB" n, INI::parseReal, nullptr, m_vertexWaterAttenuationB[i]), \
+	AT("VertexWaterAttenuationC" n, INI::parseReal, nullptr, m_vertexWaterAttenuationC[i]), AT("VertexWaterAttenuationRange" n, INI::parseReal, nullptr, m_vertexWaterAttenuationRange[i])
+#define LIGHT(name, member, n) AT(name "Ambient" n, INI::parseRGBColor, nullptr, member.ambient), AT(name "Diffuse" n, INI::parseRGBColor, nullptr, member.diffuse), AT(name "LightPos" n, INI::parseCoord3D, nullptr, member.lightPos)
+#define LIGHTS(name, time, n, i) LIGHT("TerrainLighting" name, m_terrainLighting[time][i], n), LIGHT("TerrainObjectsLighting" name, m_terrainObjectsLighting[time][i], n)
+#define DAY(n, i) LIGHTS("Morning", TIME_OF_DAY_MORNING, n, i), LIGHTS("Afternoon", TIME_OF_DAY_AFTERNOON, n, i), LIGHTS("Evening", TIME_OF_DAY_EVENING, n, i), LIGHTS("Night", TIME_OF_DAY_NIGHT, n, i)
 
-	// nasty ick, we need to save this data with a map and not hard code INI values
-	{ "VertexWaterAvailableMaps1",		INI::parseAsciiString,	nullptr,		offsetof( GlobalData, m_vertexWaterAvailableMaps[ 0 ] ) },
-	{ "VertexWaterHeightClampLow1",		INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterHeightClampLow[ 0 ] ) },
-	{ "VertexWaterHeightClampHi1",		INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterHeightClampHi[ 0 ] ) },
-	{ "VertexWaterAngle1",						INI::parseAngleReal,		nullptr,		offsetof( GlobalData, m_vertexWaterAngle[ 0 ] ) },
-	{ "VertexWaterXPosition1",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterXPosition[ 0 ] ) },
-	{ "VertexWaterYPosition1",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterYPosition[ 0 ] ) },
-	{ "VertexWaterZPosition1",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterZPosition[ 0 ] ) },
-	{ "VertexWaterXGridCells1",				INI::parseInt,					nullptr,		offsetof( GlobalData, m_vertexWaterXGridCells[ 0 ] ) },
-	{ "VertexWaterYGridCells1",				INI::parseInt,					nullptr,		offsetof( GlobalData, m_vertexWaterYGridCells[ 0 ] ) },
-	{ "VertexWaterGridSize1",					INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterGridSize[ 0 ] ) },
-	{ "VertexWaterAttenuationA1",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationA[ 0 ] ) },
-	{ "VertexWaterAttenuationB1",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationB[ 0 ] ) },
-	{ "VertexWaterAttenuationC1",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationC[ 0 ] ) },
-	{ "VertexWaterAttenuationRange1",	INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationRange[ 0 ] ) },
+const FieldParse s_fields[] = {
+	F(Windowed, m_windowed), F(XResolution, m_xResolution), F(YResolution, m_yResolution), F(MapName, m_mapName), F(MoveHintName, m_moveHintName), F(UseTrees, m_useTrees), F(UseFPSLimit, m_useFpsLimit),
+	F(DumpAssetUsage, m_dumpAssetUsage), F(FramesPerSecondLimit, m_framesPerSecondLimit), F(SkirmishTickRate, m_skirmishTickRate), F(TickRate, m_skirmishTickRate), F(ChipsetType, m_chipSetType),
+	F(UseCloudMap, m_useCloudMap), F(UseLightMap, m_useLightMap), F(AdjustCliffTextures, m_adjustCliffTextures), F(Use3WayTerrainBlends, m_use3WayTerrainBlends), F(DrawEntireTerrain, m_drawEntireTerrain),
+	F(UseWaterPlane, m_useWaterPlane), F(DownwindAngle, m_downwindAngle), F(UseShadowVolumes, m_useShadowVolumes), F(UseShadowDecals, m_useShadowDecals), F(AdvancedLighting, m_advancedLighting),
+	F(ExplosionDynamicLights, m_explosionDynamicLights), F(VehicleHeadlights, m_vehicleHeadlights), F(TextureReductionFactor, m_textureReductionFactor), F(UseBehindBuildingMarker, m_enableBehindBuildingMarkers),
+	F(WaterPositionZ, m_waterPositionZ), F(WaterExtentX, m_waterExtentX), F(WaterExtentY, m_waterExtentY), F(FeatherWater, m_featherWater), F(ShowSoftWaterEdge, m_showSoftWaterEdge),
+	WATER("1", 0), WATER("2", 1), WATER("3", 2), WATER("4", 3),
+	F(SkyBoxPositionZ, m_skyBoxPositionZ), F(SkyBoxScale, m_skyBoxScale), F(DrawSkyBox, m_drawSkyBox), F(ViewportHeightScale, m_viewportHeightScale), F(CameraPitch, m_cameraPitch), F(CameraYaw, m_cameraYaw),
+	F(CameraHeight, m_cameraHeight), F(MaxCameraHeight, m_maxCameraHeight), F(MinCameraHeight, m_minCameraHeight), F(TerrainDrawDistanceScale, m_terrainDrawDistanceScale),
+	F(UnitDamagedThreshold, m_unitDamagedThresh), F(UnitReallyDamagedThreshold, m_unitReallyDamagedThresh), F(GroundStiffness, m_groundStiffness), F(StructureStiffness, m_structureStiffness),
+	AT("Gravity", INI::parseAccelerationReal, nullptr, m_gravity), PERCENT(StealthFriendlyOpacity, m_stealthFriendlyOpacity), F(DefaultOcclusionDelay, m_defaultOcclusionDelay), F(PartitionCellSize, m_partitionCellSize),
+	F(AmmoPipScaleFactor, m_ammoPipScaleFactor), F(AmmoPipWorldOffset, m_ammoPipWorldOffset), F(ContainerPipWorldOffset, m_containerPipWorldOffset), F(AmmoPipScreenOffset, m_ammoPipScreenOffset),
+	F(ContainerPipScreenOffset, m_containerPipScreenOffset), F(HistoricDamageLimit, m_historicDamageLimit), F(MaxTerrainTracks, m_maxTerrainTracks), AT("TimeOfDay", INI::parseIndexList, TimeOfDayNames, m_timeOfDay),
+	AT("Weather", INI::parseIndexList, WeatherNames, m_weather), F(MakeTrackMarks, m_makeTrackMarks), F(HideGarrisonFlags, m_hideGarrisonFlags), F(ForceModelsToFollowTimeOfDay, m_forceModelsToFollowTimeOfDay),
+	F(ForceModelsToFollowWeather, m_forceModelsToFollowWeather), F(LevelGainAnimationName, m_levelGainAnimationName), F(LevelGainAnimationTime, m_levelGainAnimationDisplayTimeInSeconds),
+	F(LevelGainAnimationZRise, m_levelGainAnimationZRisePerSecond), F(GetHealedAnimationName, m_getHealedAnimationName), F(GetHealedAnimationTime, m_getHealedAnimationDisplayTimeInSeconds),
+	F(GetHealedAnimationZRise, m_getHealedAnimationZRisePerSecond), F(NumberGlobalLights, m_numGlobalLights),
+	DAY("", 0), DAY("2", 1), DAY("3", 2),
+	AT("InfantryLightMorningScale", INI::parseReal, nullptr, m_infantryLightScale[TIME_OF_DAY_MORNING]), AT("InfantryLightAfternoonScale", INI::parseReal, nullptr, m_infantryLightScale[TIME_OF_DAY_AFTERNOON]),
+	AT("InfantryLightEveningScale", INI::parseReal, nullptr, m_infantryLightScale[TIME_OF_DAY_EVENING]), AT("InfantryLightNightScale", INI::parseReal, nullptr, m_infantryLightScale[TIME_OF_DAY_NIGHT]),
+	F(MaxTranslucentObjects, m_maxVisibleTranslucentObjects), F(OccludedColorLuminanceScale, m_occludedLuminanceScale), F(MaxRoadSegments, m_maxRoadSegments), F(MaxRoadVertex, m_maxRoadVertex), F(MaxRoadIndex, m_maxRoadIndex),
+	F(MaxRoadTypes, m_maxRoadTypes), F(ValuePerSupplyBox, m_baseValuePerSupplyBox), F(AudioOn, m_audioOn), F(MusicOn, m_musicOn), F(SoundsOn, m_soundsOn), F(Sounds3DOn, m_sounds3DOn), F(SpeechOn, m_speechOn),
+	F(DisableCameraMovements, m_disableCameraMovement), AT("DebugAI", INI::parseBool, nullptr, m_debugAI), F(ShowClientPhysics, m_showClientPhysics), F(ShowTerrainNormals, m_showTerrainNormals),
+	F(ShowObjectHealth, m_showObjectHealth), F(ParticleScale, m_particleScale),
+	F(AutoFireParticleSmallPrefix, m_autoFireParticleSmallPrefix), F(AutoFireParticleSmallSystem, m_autoFireParticleSmallSystem), F(AutoFireParticleSmallMax, m_autoFireParticleSmallMax),
+	F(AutoFireParticleMediumPrefix, m_autoFireParticleMediumPrefix), F(AutoFireParticleMediumSystem, m_autoFireParticleMediumSystem), F(AutoFireParticleMediumMax, m_autoFireParticleMediumMax),
+	F(AutoFireParticleLargePrefix, m_autoFireParticleLargePrefix), F(AutoFireParticleLargeSystem, m_autoFireParticleLargeSystem), F(AutoFireParticleLargeMax, m_autoFireParticleLargeMax),
+	F(AutoSmokeParticleSmallPrefix, m_autoSmokeParticleSmallPrefix), F(AutoSmokeParticleSmallSystem, m_autoSmokeParticleSmallSystem), F(AutoSmokeParticleSmallMax, m_autoSmokeParticleSmallMax),
+	F(AutoSmokeParticleMediumPrefix, m_autoSmokeParticleMediumPrefix), F(AutoSmokeParticleMediumSystem, m_autoSmokeParticleMediumSystem), F(AutoSmokeParticleMediumMax, m_autoSmokeParticleMediumMax),
+	F(AutoSmokeParticleLargePrefix, m_autoSmokeParticleLargePrefix), F(AutoSmokeParticleLargeSystem, m_autoSmokeParticleLargeSystem), F(AutoSmokeParticleLargeMax, m_autoSmokeParticleLargeMax),
+	F(AutoAflameParticlePrefix, m_autoAflameParticlePrefix), F(AutoAflameParticleSystem, m_autoAflameParticleSystem), F(AutoAflameParticleMax, m_autoAflameParticleMax),
+	F(MinDistFromEdgeOfMapForBuild, m_MinDistFromEdgeOfMapForBuild), F(SupplyBuildBorder, m_SupplyBuildBorder), F(AllowedHeightVariationForBuilding, m_allowedHeightVariationForBuilding),
+	F(MinLowEnergyProductionSpeed, m_MinLowEnergyProductionSpeed), F(MaxLowEnergyProductionSpeed, m_MaxLowEnergyProductionSpeed), F(LowEnergyPenaltyModifier, m_LowEnergyPenaltyModifier), F(MultipleFactory, m_MultipleFactory),
+	F(StandardMinefieldDensity, m_standardMinefieldDensity), F(StandardMinefieldDistance, m_standardMinefieldDistance), F(MaxLineBuildObjects, m_maxLineBuildObjects), F(MaxTunnelCapacity, m_maxTunnelCapacity),
+	F(MaxParticleCount, m_maxParticleCount), F(MaxFieldParticleCount, m_maxFieldParticleCount), F(HorizontalScrollSpeedFactor, m_horizontalScrollSpeedFactor), F(VerticalScrollSpeedFactor, m_verticalScrollSpeedFactor),
+	F(ScrollAmountCutoff, m_scrollAmountCutoff), F(CameraAdjustSpeed, m_cameraAdjustSpeed), F(EnforceMaxCameraHeight, m_enforceMaxCameraHeight), F(KeyboardScrollSpeedFactor, m_keyboardScrollFactor),
+	F(MouseScrollSpeedFactor, m_mouseScrollFactor), F(WheelZoomStepCount, m_wheelZoomStepCount), F(KeyboardDefaultScrollSpeedFactor, m_keyboardDefaultScrollFactor), F(KeyboardCameraRotateSpeed, m_keyboardCameraRotateSpeed),
+	AT("MovementPenaltyDamageState", INI::parseIndexList, TheBodyDamageTypeNames, m_movementPenaltyDamageState),
+	PERCENT(HealthBonus_Veteran, m_healthBonus[LEVEL_VETERAN]), PERCENT(HealthBonus_Elite, m_healthBonus[LEVEL_ELITE]), PERCENT(HealthBonus_Heroic, m_healthBonus[LEVEL_HEROIC]),
+	PERCENT(HumanSoloPlayerHealthBonus_Easy, m_soloPlayerHealthBonusForDifficulty[PLAYER_HUMAN][DIFFICULTY_EASY]), PERCENT(HumanSoloPlayerHealthBonus_Normal, m_soloPlayerHealthBonusForDifficulty[PLAYER_HUMAN][DIFFICULTY_NORMAL]),
+	PERCENT(HumanSoloPlayerHealthBonus_Hard, m_soloPlayerHealthBonusForDifficulty[PLAYER_HUMAN][DIFFICULTY_HARD]), PERCENT(AISoloPlayerHealthBonus_Easy, m_soloPlayerHealthBonusForDifficulty[PLAYER_COMPUTER][DIFFICULTY_EASY]),
+	PERCENT(AISoloPlayerHealthBonus_Normal, m_soloPlayerHealthBonusForDifficulty[PLAYER_COMPUTER][DIFFICULTY_NORMAL]), PERCENT(AISoloPlayerHealthBonus_Hard, m_soloPlayerHealthBonusForDifficulty[PLAYER_COMPUTER][DIFFICULTY_HARD]),
+	AT("WeaponBonus", WeaponBonusSet::parseWeaponBonusSetPtr, nullptr, m_weaponBonusSet), F(DefaultStructureRubbleHeight, m_defaultStructureRubbleHeight), F(ShellMapName, m_shellMapName), F(ShellMapOn, m_shellMapOn),
+	F(PlayIntro, m_playIntro), F(FirewallBehavior, m_firewallBehavior), F(FirewallPortOverride, m_firewallPortOverride), F(FirewallPortAllocationDelta, m_firewallPortAllocationDelta),
+	F(SelectionFlashSaturationFactor, m_selectionFlashSaturationFactor), F(SelectionFlashHouseColor, m_selectionFlashHouseColor), F(GroupMoveClickToGatherAreaFactor, m_groupMoveClickToGatherFactor),
+	F(ShakeSubtleIntensity, m_shakeSubtleIntensity), F(ShakeNormalIntensity, m_shakeNormalIntensity), F(ShakeStrongIntensity, m_shakeStrongIntensity), F(ShakeSevereIntensity, m_shakeSevereIntensity),
+	F(ShakeCineExtremeIntensity, m_shakeCineExtremeIntensity), F(ShakeCineInsaneIntensity, m_shakeCineInsaneIntensity), F(MaxShakeIntensity, m_maxShakeIntensity), F(MaxShakeRange, m_maxShakeRange),
+	PERCENT(SellPercentage, m_sellPercentage), PERCENT(BaseRegenHealthPercentPerSecond, m_baseRegenHealthPercentPerSecond), F(BaseRegenDelay, m_baseRegenDelay), F(SpecialPowerViewObject, m_specialPowerViewObjectName),
+	F(ObjectPlacementOpacity, m_objectPlacementOpacity), F(ObjectPlacementShadows, m_objectPlacementShadows), AT("StandardPublicBone", INI::parseAsciiStringVectorAppend, nullptr, m_standardPublicBones),
+	F(ShowMetrics, m_showMetrics), AT("DefaultStartingCash", Money::parseMoneyAmount, nullptr, m_defaultStartingCash), F(ClearAlpha, m_clearAlpha), F(FogAlpha, m_fogAlpha), F(ShroudAlpha, m_shroudAlpha),
+	AT("HotKeyTextColor", INI::parseColorInt, nullptr, m_hotKeyTextColor), F(PowerBarBase, m_powerBarBase), F(PowerBarIntervals, m_powerBarIntervals), F(PowerBarYellowRange, m_powerBarYellowRange),
+	F(UnlookPersistDuration, m_unlookPersistDuration), F(PlayStats, m_playStats),
+	UNUSED(CheckForUpdates), UNUSED(MaxShellScreens), UNUSED(BilinearTerrainTex), UNUSED(TrilinearTerrainTex), UNUSED(MultiPassTerrain), UNUSED(StretchTerrain), UNUSED(UseHalfHeightMap), UNUSED(TerrainLOD),
+	UNUSED(TerrainLODTargetTimeMS), UNUSED(RightMouseAlwaysScrolls), UNUSED(UseCloudPlane), UNUSED(UseShadowVolumesForSkins), UNUSED(ShadowsForProjectiles), UNUSED(ShadowsForProps), UNUSED(AdvancedShadows),
+	UNUSED(ExtendedShadowFrustumCulling), UNUSED(NaturalSunElevation), UNUSED(BridgeShadows), UNUSED(WaterReflections), UNUSED(EnablePostProcessing), UNUSED(PostProcessBloom), UNUSED(PostProcessHDR),
+	UNUSED(PostProcessFXAA), UNUSED(ShowFPS), UNUSED(WaterPositionX), UNUSED(WaterPositionY), UNUSED(WaterType), UNUSED(TerrainHeightAtEdgeOfMap), UNUSED(ContainerPipScaleFactor), UNUSED(VideoOn),
+	UNUSED(DebugAIObstacles), UNUSED(BuildSpeed), UNUSED(RefundPercent), UNUSED(CommandCenterHealRange), UNUSED(CommandCenterHealAmount), UNUSED(FixedSeed), UNUSED(GroupSelectMinSelectSize),
+	UNUSED(GroupSelectVolumeBase), UNUSED(GroupSelectVolumeIncrement), UNUSED(MaxUnitSelectSounds), UNUSED(CameraAudibleRadius), UNUSED(ShroudColor), UNUSED(NetworkFPSHistoryLength),
+	UNUSED(NetworkLatencyHistoryLength), UNUSED(NetworkRunAheadMetricsTime), UNUSED(NetworkCushionHistoryLength), UNUSED(NetworkRunAheadSlack), UNUSED(NetworkKeepAliveDelay), UNUSED(NetworkDisconnectTime),
+	UNUSED(NetworkPlayerTimeoutTime), UNUSED(NetworkDisconnectScreenNotifyTime),
+	{nullptr, nullptr, nullptr, 0}};
+#undef AT
+#undef F
+#undef PERCENT
+#undef UNUSED
+#undef WATER
+#undef LIGHT
+#undef LIGHTS
+#undef DAY
 
-	// nasty ick, we need to save this data with a map and not hard code INI values
-	{ "VertexWaterAvailableMaps2",		INI::parseAsciiString,	nullptr,		offsetof( GlobalData, m_vertexWaterAvailableMaps[ 1 ] ) },
-	{ "VertexWaterHeightClampLow2",		INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterHeightClampLow[ 1 ] ) },
-	{ "VertexWaterHeightClampHi2",		INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterHeightClampHi[ 1 ] ) },
-	{ "VertexWaterAngle2",						INI::parseAngleReal,		nullptr,		offsetof( GlobalData, m_vertexWaterAngle[ 1 ] ) },
-	{ "VertexWaterXPosition2",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterXPosition[ 1 ] ) },
-	{ "VertexWaterYPosition2",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterYPosition[ 1 ] ) },
-	{ "VertexWaterZPosition2",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterZPosition[ 1 ] ) },
-	{ "VertexWaterXGridCells2",				INI::parseInt,					nullptr,		offsetof( GlobalData, m_vertexWaterXGridCells[ 1 ] ) },
-	{ "VertexWaterYGridCells2",				INI::parseInt,					nullptr,		offsetof( GlobalData, m_vertexWaterYGridCells[ 1 ] ) },
-	{ "VertexWaterGridSize2",					INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterGridSize[ 1 ] ) },
-	{ "VertexWaterAttenuationA2",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationA[ 1 ] ) },
-	{ "VertexWaterAttenuationB2",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationB[ 1 ] ) },
-	{ "VertexWaterAttenuationC2",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationC[ 1 ] ) },
-	{ "VertexWaterAttenuationRange2",	INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationRange[ 1 ] ) },
+void addFile(CRC &sum, const char *path, Int blocks)
+{
+	File *file = TheFileSystem->openFile(path, File::READ | File::BINARY);
+	if (!file) return;
+	static unsigned char block[65536];
+	for (Int size; blocks > 0 && (size = file->read(block, sizeof block)) > 0; --blocks) sum.computeCRC(block, size);
+	file->close();
+}
 
-	// nasty ick, we need to save this data with a map and not hard code INI values
-	{ "VertexWaterAvailableMaps3",		INI::parseAsciiString,	nullptr,		offsetof( GlobalData, m_vertexWaterAvailableMaps[ 2 ] ) },
-	{ "VertexWaterHeightClampLow3",		INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterHeightClampLow[ 2 ] ) },
-	{ "VertexWaterHeightClampHi3",		INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterHeightClampHi[ 2 ] ) },
-	{ "VertexWaterAngle3",						INI::parseAngleReal,		nullptr,		offsetof( GlobalData, m_vertexWaterAngle[ 2 ] ) },
-	{ "VertexWaterXPosition3",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterXPosition[ 2 ] ) },
-	{ "VertexWaterYPosition3",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterYPosition[ 2 ] ) },
-	{ "VertexWaterZPosition3",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterZPosition[ 2 ] ) },
-	{ "VertexWaterXGridCells3",				INI::parseInt,					nullptr,		offsetof( GlobalData, m_vertexWaterXGridCells[ 2 ] ) },
-	{ "VertexWaterYGridCells3",				INI::parseInt,					nullptr,		offsetof( GlobalData, m_vertexWaterYGridCells[ 2 ] ) },
-	{ "VertexWaterGridSize3",					INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterGridSize[ 2 ] ) },
-	{ "VertexWaterAttenuationA3",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationA[ 2 ] ) },
-	{ "VertexWaterAttenuationB3",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationB[ 2 ] ) },
-	{ "VertexWaterAttenuationC3",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationC[ 2 ] ) },
-	{ "VertexWaterAttenuationRange3",	INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationRange[ 2 ] ) },
+/// The number of this program. The scripts of the computer players count too: with others the match would differ.
+UnsignedInt sumOfProgram()
+{
+	CRC sum;
+	char path[_MAX_PATH] = "";
+#ifdef _WIN32
+	GetModuleFileName(nullptr, path, sizeof path);
+#elif defined(__APPLE__)
+	uint32_t size = sizeof path;
+	if (_NSGetExecutablePath(path, &size) != 0) path[0] = 0;
+#endif
+	if (path[0]) addFile(sum, path, 1001); // not on Linux: 180 MB would be read at every start
+	if (TheVersion) { UnsignedInt version = TheVersion->getVersionNumber(); sum.computeCRC(&version, sizeof version); }
+	for (const char *scripts : {"Data\\Scripts\\SkirmishScripts.scb", "Data\\Scripts\\MultiplayerScripts.scb"}) addFile(sum, scripts, INT_MAX);
+	return sum.get();
+}
 
-	// nasty ick, we need to save this data with a map and not hard code INI values
-	{ "VertexWaterAvailableMaps4",		INI::parseAsciiString,	nullptr,		offsetof( GlobalData, m_vertexWaterAvailableMaps[ 3 ] ) },
-	{ "VertexWaterHeightClampLow4",		INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterHeightClampLow[ 3 ] ) },
-	{ "VertexWaterHeightClampHi4",		INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterHeightClampHi[ 3 ] ) },
-	{ "VertexWaterAngle4",						INI::parseAngleReal,		nullptr,		offsetof( GlobalData, m_vertexWaterAngle[ 3 ] ) },
-	{ "VertexWaterXPosition4",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterXPosition[ 3 ] ) },
-	{ "VertexWaterYPosition4",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterYPosition[ 3 ] ) },
-	{ "VertexWaterZPosition4",				INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterZPosition[ 3 ] ) },
-	{ "VertexWaterXGridCells4",				INI::parseInt,					nullptr,		offsetof( GlobalData, m_vertexWaterXGridCells[ 3 ] ) },
-	{ "VertexWaterYGridCells4",				INI::parseInt,					nullptr,		offsetof( GlobalData, m_vertexWaterYGridCells[ 3 ] ) },
-	{ "VertexWaterGridSize4",					INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterGridSize[ 3 ] ) },
-	{ "VertexWaterAttenuationA4",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationA[ 3 ] ) },
-	{ "VertexWaterAttenuationB4",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationB[ 3 ] ) },
-	{ "VertexWaterAttenuationC4",			INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationC[ 3 ] ) },
-	{ "VertexWaterAttenuationRange4",	INI::parseReal,					nullptr,		offsetof( GlobalData, m_vertexWaterAttenuationRange[ 3 ] ) },
+/// Where the player's options, maps, saved games and replays are. ZHE_USER_DATA names another place, for tests.
+AsciiString folderOfUser()
+{
+	const auto variable = [](const char *name) { const char *v = getenv(name); return std::string(v ? v : ""); };
+	std::string folder = variable("ZHE_USER_DATA");
+#ifdef _WIN32
+	if (!folder.empty()) std::replace(folder.begin(), folder.end(), '/', '\\'); // paths of maps are compared with this one letter by letter
+	else
+	{
+		AsciiString documents;
+		PWSTR path = nullptr;
+		if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DEFAULT, nullptr, &path)) && path) documents.translate(path); // also where OneDrive has moved them
+		CoTaskMemFree(path);
+		if (documents.isEmpty()) return documents;
+		AsciiString name;
+		if (!GetStringFromRegistry("", "UserDataLeafName", name)) name = "Command and Conquer Generals Zero Hour Data";
+		folder = documents.str();
+		if (folder.back() != '\\') folder += '\\';
+		folder += name.str();
+	}
+	while (!folder.empty() && folder.back() == '\\') folder.pop_back();
+	return (folder + '\\').c_str();
+#else
+	if (folder.empty())
+	{
+#ifdef __APPLE__
+		if (variable("HOME").empty()) return "./";
+		folder = variable("HOME") + "/Library/Application Support";
+#else
+		folder = !variable("XDG_DATA_HOME").empty() ? variable("XDG_DATA_HOME") : !variable("HOME").empty() ? variable("HOME") + "/.local/share" : ".";
+#endif
+		folder += "/GeneralsX/GeneralsZH";
+		std::error_code failed;
+		std::filesystem::create_directories(folder, failed);
+	}
+	return (folder.back() == '/' ? folder : folder + '/').c_str();
+#endif
+}
+}
 
-	{ "SkyBoxPositionZ",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_skyBoxPositionZ ) },
-	{ "SkyBoxScale",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_skyBoxScale ) },
-	{ "DrawSkyBox",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_drawSkyBox ) },
-	{ "ViewportHeightScale", INI::parseReal, nullptr, offsetof( GlobalData, m_viewportHeightScale ) },
-	{ "CameraPitch",								INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraPitch ) },
-	{ "CameraYaw",									INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraYaw ) },
-	{ "CameraHeight",								INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraHeight ) },
-	{ "MaxCameraHeight",						INI::parseReal,				nullptr,			offsetof( GlobalData, m_maxCameraHeight ) },
-	{ "MinCameraHeight",						INI::parseReal,				nullptr,			offsetof( GlobalData, m_minCameraHeight ) },
-	{ "TerrainDrawDistanceScale",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_terrainDrawDistanceScale ) },
-	{ "TerrainHeightAtEdgeOfMap",					INI::parseReal,				nullptr,			offsetof( GlobalData, m_terrainHeightAtEdgeOfMap ) },
-	{ "UnitDamagedThreshold",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_unitDamagedThresh ) },
-	{ "UnitReallyDamagedThreshold",	INI::parseReal,				nullptr,			offsetof( GlobalData, m_unitReallyDamagedThresh ) },
-	{ "GroundStiffness",					INI::parseReal,				nullptr,				offsetof( GlobalData, m_groundStiffness ) },
-	{ "StructureStiffness",					INI::parseReal,				nullptr,				offsetof( GlobalData, m_structureStiffness ) },
-	{ "Gravity",									INI::parseAccelerationReal,				nullptr,				offsetof( GlobalData, m_gravity ) },
-	{ "StealthFriendlyOpacity",		INI::parsePercentToReal,				nullptr,				offsetof( GlobalData, m_stealthFriendlyOpacity ) },
-	{ "DefaultOcclusionDelay",				INI::parseDurationUnsignedInt,				nullptr,			offsetof( GlobalData, m_defaultOcclusionDelay ) },
-
-	{ "PartitionCellSize",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_partitionCellSize ) },
-
-	{ "AmmoPipScaleFactor",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_ammoPipScaleFactor ) },
-	{ "ContainerPipScaleFactor",	INI::parseReal,				nullptr,			offsetof( GlobalData, m_containerPipScaleFactor ) },
-	{ "AmmoPipWorldOffset",						INI::parseCoord3D,				nullptr,			offsetof( GlobalData, m_ammoPipWorldOffset ) },
-	{ "ContainerPipWorldOffset",				INI::parseCoord3D,				nullptr,			offsetof( GlobalData, m_containerPipWorldOffset ) },
-	{ "AmmoPipScreenOffset",						INI::parseCoord2D,				nullptr,			offsetof( GlobalData, m_ammoPipScreenOffset ) },
-	{ "ContainerPipScreenOffset",				INI::parseCoord2D,				nullptr,			offsetof( GlobalData, m_containerPipScreenOffset ) },
-
-	{ "HistoricDamageLimit",				INI::parseDurationUnsignedInt,				nullptr,			offsetof( GlobalData, m_historicDamageLimit ) },
-
-	{ "MaxTerrainTracks",					INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxTerrainTracks ) },
-	{ "TimeOfDay",								INI::parseIndexList,	TimeOfDayNames,			offsetof( GlobalData, m_timeOfDay ) },
-	{ "Weather",									INI::parseIndexList,	WeatherNames,			offsetof( GlobalData, m_weather ) },
-	{ "MakeTrackMarks",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_makeTrackMarks ) },
-	{ "HideGarrisonFlags",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_hideGarrisonFlags ) },
-	{ "ForceModelsToFollowTimeOfDay",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_forceModelsToFollowTimeOfDay ) },
-	{ "ForceModelsToFollowWeather",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_forceModelsToFollowWeather ) },
-
-	{ "LevelGainAnimationName",		INI::parseAsciiString,	nullptr,	offsetof( GlobalData, m_levelGainAnimationName ) },
-	{ "LevelGainAnimationTime",		INI::parseReal,					nullptr, offsetof( GlobalData, m_levelGainAnimationDisplayTimeInSeconds ) },
-	{ "LevelGainAnimationZRise",	INI::parseReal,					nullptr, offsetof( GlobalData, m_levelGainAnimationZRisePerSecond ) },
-
-	{ "GetHealedAnimationName",		INI::parseAsciiString,	nullptr,	offsetof( GlobalData, m_getHealedAnimationName ) },
-	{ "GetHealedAnimationTime",		INI::parseReal,					nullptr, offsetof( GlobalData, m_getHealedAnimationDisplayTimeInSeconds ) },
-	{ "GetHealedAnimationZRise",	INI::parseReal,					nullptr, offsetof( GlobalData, m_getHealedAnimationZRisePerSecond ) },
-
-	{ "TerrainLightingMorningAmbient",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][0].ambient ) },
-	{ "TerrainLightingMorningDiffuse",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][0].diffuse ) },
-	{ "TerrainLightingMorningLightPos",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][0].lightPos ) },
-	{ "TerrainLightingAfternoonAmbient",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][0].ambient ) },
-	{ "TerrainLightingAfternoonDiffuse",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][0].diffuse ) },
-	{ "TerrainLightingAfternoonLightPos",	INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][0].lightPos ) },
-	{ "TerrainLightingEveningAmbient",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][0].ambient ) },
-	{ "TerrainLightingEveningDiffuse",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][0].diffuse ) },
-	{ "TerrainLightingEveningLightPos",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][0].lightPos ) },
-	{ "TerrainLightingNightAmbient",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][0].ambient ) },
-	{ "TerrainLightingNightDiffuse",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][0].diffuse ) },
-	{ "TerrainLightingNightLightPos",			INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][0].lightPos ) },
-
-	{ "TerrainObjectsLightingMorningAmbient",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][0].ambient ) },
-	{ "TerrainObjectsLightingMorningDiffuse",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][0].diffuse ) },
-	{ "TerrainObjectsLightingMorningLightPos",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][0].lightPos ) },
-	{ "TerrainObjectsLightingAfternoonAmbient",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][0].ambient ) },
-	{ "TerrainObjectsLightingAfternoonDiffuse",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][0].diffuse ) },
-	{ "TerrainObjectsLightingAfternoonLightPos",	INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][0].lightPos ) },
-	{ "TerrainObjectsLightingEveningAmbient",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][0].ambient ) },
-	{ "TerrainObjectsLightingEveningDiffuse",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][0].diffuse ) },
-	{ "TerrainObjectsLightingEveningLightPos",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][0].lightPos ) },
-	{ "TerrainObjectsLightingNightAmbient",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][0].ambient ) },
-	{ "TerrainObjectsLightingNightDiffuse",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][0].diffuse ) },
-	{ "TerrainObjectsLightingNightLightPos",			INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][0].lightPos ) },
-
-	//Secondary global light
-	{ "TerrainLightingMorningAmbient2",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][1].ambient ) },
-	{ "TerrainLightingMorningDiffuse2",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][1].diffuse ) },
-	{ "TerrainLightingMorningLightPos2",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][1].lightPos ) },
-	{ "TerrainLightingAfternoonAmbient2",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][1].ambient ) },
-	{ "TerrainLightingAfternoonDiffuse2",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][1].diffuse ) },
-	{ "TerrainLightingAfternoonLightPos2",	INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][1].lightPos ) },
-	{ "TerrainLightingEveningAmbient2",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][1].ambient ) },
-	{ "TerrainLightingEveningDiffuse2",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][1].diffuse ) },
-	{ "TerrainLightingEveningLightPos2",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][1].lightPos ) },
-	{ "TerrainLightingNightAmbient2",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][1].ambient ) },
-	{ "TerrainLightingNightDiffuse2",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][1].diffuse ) },
-	{ "TerrainLightingNightLightPos2",			INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][1].lightPos ) },
-
-	{ "TerrainObjectsLightingMorningAmbient2",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][1].ambient ) },
-	{ "TerrainObjectsLightingMorningDiffuse2",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][1].diffuse ) },
-	{ "TerrainObjectsLightingMorningLightPos2",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][1].lightPos ) },
-	{ "TerrainObjectsLightingAfternoonAmbient2",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][1].ambient ) },
-	{ "TerrainObjectsLightingAfternoonDiffuse2",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][1].diffuse ) },
-	{ "TerrainObjectsLightingAfternoonLightPos2",	INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][1].lightPos ) },
-	{ "TerrainObjectsLightingEveningAmbient2",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][1].ambient ) },
-	{ "TerrainObjectsLightingEveningDiffuse2",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][1].diffuse ) },
-	{ "TerrainObjectsLightingEveningLightPos2",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][1].lightPos ) },
-	{ "TerrainObjectsLightingNightAmbient2",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][1].ambient ) },
-	{ "TerrainObjectsLightingNightDiffuse2",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][1].diffuse ) },
-	{ "TerrainObjectsLightingNightLightPos2",			INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][1].lightPos ) },
-
-	//Third global light
-	{ "TerrainLightingMorningAmbient3",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][2].ambient ) },
-	{ "TerrainLightingMorningDiffuse3",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][2].diffuse ) },
-	{ "TerrainLightingMorningLightPos3",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_MORNING ][2].lightPos ) },
-	{ "TerrainLightingAfternoonAmbient3",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][2].ambient ) },
-	{ "TerrainLightingAfternoonDiffuse3",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][2].diffuse ) },
-	{ "TerrainLightingAfternoonLightPos3",	INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_AFTERNOON ][2].lightPos ) },
-	{ "TerrainLightingEveningAmbient3",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][2].ambient ) },
-	{ "TerrainLightingEveningDiffuse3",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][2].diffuse ) },
-	{ "TerrainLightingEveningLightPos3",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_EVENING ][2].lightPos ) },
-	{ "TerrainLightingNightAmbient3",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][2].ambient ) },
-	{ "TerrainLightingNightDiffuse3",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][2].diffuse ) },
-	{ "TerrainLightingNightLightPos3",			INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainLighting[ TIME_OF_DAY_NIGHT ][2].lightPos ) },
-
-	{ "TerrainObjectsLightingMorningAmbient3",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][2].ambient ) },
-	{ "TerrainObjectsLightingMorningDiffuse3",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][2].diffuse ) },
-	{ "TerrainObjectsLightingMorningLightPos3",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_MORNING ][2].lightPos ) },
-	{ "TerrainObjectsLightingAfternoonAmbient3",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][2].ambient ) },
-	{ "TerrainObjectsLightingAfternoonDiffuse3",		INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][2].diffuse ) },
-	{ "TerrainObjectsLightingAfternoonLightPos3",	INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_AFTERNOON ][2].lightPos ) },
-	{ "TerrainObjectsLightingEveningAmbient3",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][2].ambient ) },
-	{ "TerrainObjectsLightingEveningDiffuse3",			INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][2].diffuse ) },
-	{ "TerrainObjectsLightingEveningLightPos3",		INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_EVENING ][2].lightPos ) },
-	{ "TerrainObjectsLightingNightAmbient3",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][2].ambient ) },
-	{ "TerrainObjectsLightingNightDiffuse3",				INI::parseRGBColor,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][2].diffuse ) },
-	{ "TerrainObjectsLightingNightLightPos3",			INI::parseCoord3D,			nullptr,			offsetof( GlobalData, m_terrainObjectsLighting[ TIME_OF_DAY_NIGHT ][2].lightPos ) },
-
-	{ "NumberGlobalLights",								INI::parseInt,				nullptr,			offsetof( GlobalData, m_numGlobalLights)},
-	{ "InfantryLightMorningScale",				INI::parseReal,			nullptr,			offsetof( GlobalData, m_infantryLightScale[TIME_OF_DAY_MORNING] ) },
-	{ "InfantryLightAfternoonScale",				INI::parseReal,			nullptr,			offsetof( GlobalData, m_infantryLightScale[TIME_OF_DAY_AFTERNOON] ) },
-	{ "InfantryLightEveningScale",				INI::parseReal,			nullptr,			offsetof( GlobalData, m_infantryLightScale[TIME_OF_DAY_EVENING] ) },
-	{ "InfantryLightNightScale",				INI::parseReal,			nullptr,			offsetof( GlobalData, m_infantryLightScale[TIME_OF_DAY_NIGHT] ) },
-
-	{ "MaxTranslucentObjects",						INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxVisibleTranslucentObjects) },
-	{ "OccludedColorLuminanceScale",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_occludedLuminanceScale) },
-
-/* These are internal use only, they do not need file definitions
-	{ "TerrainAmbientRGB",				INI::parseRGBColor,		nullptr,			offsetof( GlobalData, m_terrainAmbient ) },
-	{ "TerrainDiffuseRGB",				INI::parseRGBColor,		nullptr,			offsetof( GlobalData, m_terrainDiffuse ) },
-	{ "TerrainLightPos",					INI::parseCoord3D,		nullptr,			offsetof( GlobalData, m_terrainLightPos ) },
-*/
-	{ "MaxRoadSegments",						INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxRoadSegments ) },
-	{ "MaxRoadVertex",							INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxRoadVertex ) },
-	{ "MaxRoadIndex",								INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxRoadIndex ) },
-	{ "MaxRoadTypes",								INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxRoadTypes ) },
-
-	{ "ValuePerSupplyBox",					INI::parseInt,				nullptr,			offsetof( GlobalData, m_baseValuePerSupplyBox ) },
-
-	{ "AudioOn",										INI::parseBool,				nullptr,			offsetof( GlobalData, m_audioOn ) },
-	{ "MusicOn",										INI::parseBool,				nullptr,			offsetof( GlobalData, m_musicOn ) },
-	{ "SoundsOn",										INI::parseBool,				nullptr,			offsetof( GlobalData, m_soundsOn ) },
-	{ "Sounds3DOn",									INI::parseBool,				nullptr,			offsetof( GlobalData, m_sounds3DOn ) },
-	{ "SpeechOn",										INI::parseBool,				nullptr,			offsetof( GlobalData, m_speechOn ) },
-	{ "VideoOn",										INI::parseBool,				nullptr,			offsetof( GlobalData, m_videoOn ) },
-	{ "DisableCameraMovements",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_disableCameraMovement ) },
-
-/* These are internal use only, they do not need file definitions
-	/// @todo remove this hack
-	{ "InGame",											INI::parseBool,				nullptr,			offsetof( GlobalData, m_inGame ) },
-*/
-
-	{ "DebugAI",										INI::parseBool,				nullptr,			offsetof( GlobalData, m_debugAI ) },
-	{ "DebugAIObstacles",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_debugAIObstacles ) },
-	{ "ShowClientPhysics",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_showClientPhysics ) },
-	{ "ShowTerrainNormals",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_showTerrainNormals ) },
-	{ "ShowObjectHealth",						INI::parseBool,				nullptr,			offsetof( GlobalData, m_showObjectHealth ) },
-
-	{ "ParticleScale",										INI::parseReal,					nullptr,	 offsetof( GlobalData, m_particleScale ) },
-	{ "AutoFireParticleSmallPrefix",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoFireParticleSmallPrefix ) },
-	{ "AutoFireParticleSmallSystem",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoFireParticleSmallSystem ) },
-	{ "AutoFireParticleSmallMax",					INI::parseInt,					nullptr,	 offsetof( GlobalData, m_autoFireParticleSmallMax ) },
-	{ "AutoFireParticleMediumPrefix",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoFireParticleMediumPrefix ) },
-	{ "AutoFireParticleMediumSystem",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoFireParticleMediumSystem ) },
-	{ "AutoFireParticleMediumMax",				INI::parseInt,					nullptr,	 offsetof( GlobalData, m_autoFireParticleMediumMax ) },
-	{ "AutoFireParticleLargePrefix",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoFireParticleLargePrefix ) },
-	{ "AutoFireParticleLargeSystem",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoFireParticleLargeSystem ) },
-	{ "AutoFireParticleLargeMax",					INI::parseInt,					nullptr,	 offsetof( GlobalData, m_autoFireParticleLargeMax ) },
-	{ "AutoSmokeParticleSmallPrefix",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoSmokeParticleSmallPrefix ) },
-	{ "AutoSmokeParticleSmallSystem",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoSmokeParticleSmallSystem ) },
-	{ "AutoSmokeParticleSmallMax",				INI::parseInt,					nullptr,	 offsetof( GlobalData, m_autoSmokeParticleSmallMax ) },
-	{ "AutoSmokeParticleMediumPrefix",		INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoSmokeParticleMediumPrefix ) },
-	{ "AutoSmokeParticleMediumSystem",		INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoSmokeParticleMediumSystem ) },
-	{ "AutoSmokeParticleMediumMax",				INI::parseInt,					nullptr,	 offsetof( GlobalData, m_autoSmokeParticleMediumMax ) },
-	{ "AutoSmokeParticleLargePrefix",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoSmokeParticleLargePrefix ) },
-	{ "AutoSmokeParticleLargeSystem",			INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoSmokeParticleLargeSystem ) },
-	{ "AutoSmokeParticleLargeMax",				INI::parseInt,					nullptr,	 offsetof( GlobalData, m_autoSmokeParticleLargeMax ) },
-	{ "AutoAflameParticlePrefix",					INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoAflameParticlePrefix ) },
-	{ "AutoAflameParticleSystem",					INI::parseAsciiString,  nullptr,  offsetof( GlobalData, m_autoAflameParticleSystem ) },
-	{ "AutoAflameParticleMax",						INI::parseInt,					nullptr,	 offsetof( GlobalData, m_autoAflameParticleMax ) },
-
-/* These are internal use only, they do not need file definitions
-	{ "LatencyAverage",							INI::parseInt,				nullptr,			offsetof( GlobalData, m_latencyAverage ) },
-	{ "LatencyAmplitude",						INI::parseInt,				nullptr,			offsetof( GlobalData, m_latencyAmplitude ) },
-	{ "LatencyPeriod",							INI::parseInt,				nullptr,			offsetof( GlobalData, m_latencyPeriod ) },
-	{ "LatencyNoise",								INI::parseInt,				nullptr,			offsetof( GlobalData, m_latencyNoise ) },
-	{ "PacketLoss",									INI::parseInt,				nullptr,			offsetof( GlobalData, m_packetLoss ) },
-*/
-
-	{ "BuildSpeed",									INI::parseReal,				nullptr,			offsetof( GlobalData, m_BuildSpeed ) },
-	{ "MinDistFromEdgeOfMapForBuild",	 INI::parseReal,				nullptr,			offsetof( GlobalData, m_MinDistFromEdgeOfMapForBuild ) },
-	{ "SupplyBuildBorder",	 INI::parseReal,				nullptr,			offsetof( GlobalData, m_SupplyBuildBorder ) },
-	{ "AllowedHeightVariationForBuilding", INI::parseReal,nullptr,			offsetof( GlobalData, m_allowedHeightVariationForBuilding ) },
-	{ "MinLowEnergyProductionSpeed",INI::parseReal,				nullptr,			offsetof( GlobalData, m_MinLowEnergyProductionSpeed ) },
-	{ "MaxLowEnergyProductionSpeed",INI::parseReal,				nullptr,			offsetof( GlobalData, m_MaxLowEnergyProductionSpeed ) },
-	{ "LowEnergyPenaltyModifier",		INI::parseReal,				nullptr,			offsetof( GlobalData, m_LowEnergyPenaltyModifier ) },
-	{ "MultipleFactory",						INI::parseReal,				nullptr,			offsetof( GlobalData, m_MultipleFactory ) },
-	{ "RefundPercent",							INI::parsePercentToReal,			nullptr,			offsetof( GlobalData, m_RefundPercent ) },
-
-	{ "CommandCenterHealRange",			INI::parseReal,				nullptr,			offsetof( GlobalData, m_commandCenterHealRange ) },
-	{ "CommandCenterHealAmount",		INI::parseReal,				nullptr,			offsetof( GlobalData, m_commandCenterHealAmount ) },
-
-	{ "StandardMinefieldDensity",		INI::parseReal,				nullptr,			offsetof( GlobalData, m_standardMinefieldDensity ) },
-	{ "StandardMinefieldDistance",		INI::parseReal,				nullptr,			offsetof( GlobalData, m_standardMinefieldDistance ) },
-
-	{ "MaxLineBuildObjects",				INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxLineBuildObjects ) },
-	{ "MaxTunnelCapacity",					INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxTunnelCapacity ) },
-
-	{ "MaxParticleCount",						INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxParticleCount ) },
-	{ "MaxFieldParticleCount",						INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxFieldParticleCount ) },
-	{ "HorizontalScrollSpeedFactor",INI::parseReal,				nullptr,			offsetof( GlobalData, m_horizontalScrollSpeedFactor ) },
-	{ "VerticalScrollSpeedFactor",	INI::parseReal,				nullptr,			offsetof( GlobalData, m_verticalScrollSpeedFactor ) },
-	{ "ScrollAmountCutoff",					INI::parseReal,				nullptr,			offsetof( GlobalData, m_scrollAmountCutoff ) },
-	{ "CameraAdjustSpeed",					INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraAdjustSpeed ) },
-	{ "EnforceMaxCameraHeight",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_enforceMaxCameraHeight ) },
-	{ "KeyboardScrollSpeedFactor",	INI::parseReal,				nullptr,			offsetof( GlobalData, m_keyboardScrollFactor ) },
-	// GeneralsX @feature Gabriel Petry 30/09/2026 Load configurable mouse scrolling speed.
-	{ "MouseScrollSpeedFactor",		INI::parseReal,				nullptr,			offsetof( GlobalData, m_mouseScrollFactor ) },
-	// GeneralsX @feature grege117 20/11/2026 Load the configurable wheel zoom step count.
-	{ "WheelZoomStepCount",			INI::parseInt,				nullptr,			offsetof( GlobalData, m_wheelZoomStepCount ) },
-	{ "KeyboardDefaultScrollSpeedFactor",	INI::parseReal,				nullptr,			offsetof( GlobalData, m_keyboardDefaultScrollFactor ) },
-	{ "KeyboardCameraRotateSpeed", INI::parseReal, nullptr, offsetof( GlobalData, m_keyboardCameraRotateSpeed ) },
-	{ "MovementPenaltyDamageState",	INI::parseIndexList,	TheBodyDamageTypeNames,	 offsetof( GlobalData, m_movementPenaltyDamageState ) },
-
-// you cannot set this; it always has a value of 100%.
-//{ "HealthBonus_Regular",				INI::parsePercentToReal, nullptr,	offsetof( GlobalData, m_healthBonus[LEVEL_REGULAR]) },
-	{ "HealthBonus_Veteran",				INI::parsePercentToReal, nullptr,	offsetof( GlobalData, m_healthBonus[LEVEL_VETERAN]) },
-	{ "HealthBonus_Elite",					INI::parsePercentToReal, nullptr,	offsetof( GlobalData, m_healthBonus[LEVEL_ELITE]) },
-	{ "HealthBonus_Heroic",					INI::parsePercentToReal, nullptr,	offsetof( GlobalData, m_healthBonus[LEVEL_HEROIC]) },
-
-	{ "HumanSoloPlayerHealthBonus_Easy",					INI::parsePercentToReal,			nullptr,			offsetof( GlobalData, m_soloPlayerHealthBonusForDifficulty[PLAYER_HUMAN][DIFFICULTY_EASY] ) },
-	{ "HumanSoloPlayerHealthBonus_Normal",				INI::parsePercentToReal,			nullptr,			offsetof( GlobalData, m_soloPlayerHealthBonusForDifficulty[PLAYER_HUMAN][DIFFICULTY_NORMAL] ) },
-	{ "HumanSoloPlayerHealthBonus_Hard",				INI::parsePercentToReal,			nullptr,			offsetof( GlobalData, m_soloPlayerHealthBonusForDifficulty[PLAYER_HUMAN][DIFFICULTY_HARD] ) },
-
-	{ "AISoloPlayerHealthBonus_Easy",					INI::parsePercentToReal,			nullptr,			offsetof( GlobalData, m_soloPlayerHealthBonusForDifficulty[PLAYER_COMPUTER][DIFFICULTY_EASY] ) },
-	{ "AISoloPlayerHealthBonus_Normal",				INI::parsePercentToReal,			nullptr,			offsetof( GlobalData, m_soloPlayerHealthBonusForDifficulty[PLAYER_COMPUTER][DIFFICULTY_NORMAL] ) },
-	{ "AISoloPlayerHealthBonus_Hard",				INI::parsePercentToReal,			nullptr,			offsetof( GlobalData, m_soloPlayerHealthBonusForDifficulty[PLAYER_COMPUTER][DIFFICULTY_HARD] ) },
-
-	{ "WeaponBonus",								WeaponBonusSet::parseWeaponBonusSetPtr,	nullptr,	offsetof( GlobalData, m_weaponBonusSet ) },
-
-	{ "DefaultStructureRubbleHeight",	INI::parseReal,			nullptr,			offsetof( GlobalData, m_defaultStructureRubbleHeight ) },
-
-	{ "FixedSeed",									INI::parseInt,				nullptr,			offsetof( GlobalData, m_fixedSeed ) },
-
-	{ "ShellMapName",								INI::parseAsciiString,nullptr,			offsetof( GlobalData, m_shellMapName ) },
-	{ "ShellMapOn",									INI::parseBool,				nullptr,			offsetof( GlobalData, m_shellMapOn ) },
-	{	"PlayIntro",									INI::parseBool,				nullptr,			offsetof( GlobalData, m_playIntro ) },
-
-	{ "FirewallBehavior",						INI::parseInt,				nullptr,			offsetof( GlobalData, m_firewallBehavior ) },
-	{ "FirewallPortOverride",				INI::parseInt,				nullptr,			offsetof( GlobalData, m_firewallPortOverride ) },
-	{	"FirewallPortAllocationDelta",INI::parseInt,				nullptr,			offsetof( GlobalData, m_firewallPortAllocationDelta) },
-
-	{	"GroupSelectMinSelectSize",		INI::parseInt,				nullptr,			offsetof( GlobalData, m_groupSelectMinSelectSize ) },
-	{	"GroupSelectVolumeBase",			INI::parseReal,				nullptr,			offsetof( GlobalData, m_groupSelectVolumeBase ) },
-	{	"GroupSelectVolumeIncrement",	INI::parseReal,				nullptr,			offsetof( GlobalData, m_groupSelectVolumeIncrement ) },
-	{	"MaxUnitSelectSounds",				INI::parseInt,				nullptr,			offsetof( GlobalData, m_maxUnitSelectSounds ) },
-
-	{	"SelectionFlashSaturationFactor",	INI::parseReal,		nullptr,			offsetof( GlobalData, m_selectionFlashSaturationFactor ) },
-	{	"SelectionFlashHouseColor",	      INI::parseBool,		nullptr,			offsetof( GlobalData, m_selectionFlashHouseColor ) },
-
-	{	"CameraAudibleRadius",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraAudibleRadius ) },
-	{ "GroupMoveClickToGatherAreaFactor", INI::parseReal,	nullptr,			offsetof( GlobalData, m_groupMoveClickToGatherFactor ) },
-
-	{ "ShakeSubtleIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeSubtleIntensity ) },
-	{ "ShakeNormalIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeNormalIntensity ) },
-	{ "ShakeStrongIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeStrongIntensity ) },
-	{ "ShakeSevereIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeSevereIntensity ) },
-	{ "ShakeCineExtremeIntensity",	INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeCineExtremeIntensity ) },
-	{ "ShakeCineInsaneIntensity",		INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeCineInsaneIntensity ) },
-	{ "MaxShakeIntensity",					INI::parseReal,				nullptr,			offsetof( GlobalData, m_maxShakeIntensity ) },
-	{ "MaxShakeRange",							INI::parseReal,				nullptr,			offsetof( GlobalData, m_maxShakeRange) },
-	{ "SellPercentage",							INI::parsePercentToReal,	nullptr,			offsetof( GlobalData, m_sellPercentage ) },
-	{ "BaseRegenHealthPercentPerSecond", INI::parsePercentToReal, nullptr,	offsetof( GlobalData, m_baseRegenHealthPercentPerSecond ) },
-	{ "BaseRegenDelay",							INI::parseDurationUnsignedInt, nullptr,offsetof( GlobalData, m_baseRegenDelay ) },
-
-	{ "SpecialPowerViewObject",			INI::parseAsciiString,	nullptr,			offsetof( GlobalData, m_specialPowerViewObjectName ) },
-
-	// TheSuperHackers @feature Customize the opacity (0..1) and shadows of build preview objects. Shadows are enabled by default.
-	// Note that disabling shadows loses a fair bit of contrast visually and warrants raising the opacity.
-	{ "ObjectPlacementOpacity", INI::parseReal, nullptr, offsetof( GlobalData, m_objectPlacementOpacity ) },
-	{ "ObjectPlacementShadows", INI::parseBool, nullptr, offsetof( GlobalData, m_objectPlacementShadows ) },
-
-	{ "StandardPublicBone", INI::parseAsciiStringVectorAppend, nullptr, offsetof(GlobalData, m_standardPublicBones) },
-	{ "ShowMetrics",								INI::parseBool,				   nullptr,		offsetof( GlobalData, m_showMetrics ) },
-  { "DefaultStartingCash",				Money::parseMoneyAmount, nullptr,		offsetof( GlobalData, m_defaultStartingCash ) },
-
-// NOTE: m_doubleClickTimeMS is still in use, but we disallow setting it from the GameData.ini file. It is now set in the constructor according to the windows parameter.
-//	{ "DoubleClickTimeMS",									INI::parseUnsignedInt,			nullptr, offsetof( GlobalData, m_doubleClickTimeMS ) },
-
-	{ "ShroudColor",		INI::parseRGBColor,						nullptr,	offsetof( GlobalData, m_shroudColor) },
-	{ "ClearAlpha",			INI::parseUnsignedByte,				nullptr,	offsetof( GlobalData, m_clearAlpha) },
-	{ "FogAlpha",				INI::parseUnsignedByte,				nullptr,	offsetof( GlobalData, m_fogAlpha) },
-	{ "ShroudAlpha",		INI::parseUnsignedByte,				nullptr,	offsetof( GlobalData, m_shroudAlpha) },
-
-	{ "HotKeyTextColor",										INI::parseColorInt,					nullptr,	offsetof( GlobalData, m_hotKeyTextColor ) },
-
-	{ "PowerBarBase",												INI::parseInt,							nullptr,	offsetof( GlobalData, m_powerBarBase) },
-	{ "PowerBarIntervals",									INI::parseReal,							nullptr,	offsetof( GlobalData, m_powerBarIntervals) },
-	{ "PowerBarYellowRange",								INI::parseInt,							nullptr,	offsetof( GlobalData, m_powerBarYellowRange) },
-	{ "UnlookPersistDuration",							INI::parseDurationUnsignedInt, nullptr, offsetof( GlobalData, m_unlookPersistDuration) },
-
-	{ "NetworkFPSHistoryLength", INI::parseInt, nullptr, offsetof(GlobalData, m_networkFPSHistoryLength) },
-	{ "NetworkLatencyHistoryLength", INI::parseInt, nullptr, offsetof(GlobalData, m_networkLatencyHistoryLength) },
-	{ "NetworkRunAheadMetricsTime", INI::parseInt, nullptr, offsetof(GlobalData, m_networkRunAheadMetricsTime) },
-	{ "NetworkCushionHistoryLength", INI::parseInt, nullptr, offsetof(GlobalData, m_networkCushionHistoryLength) },
-	{ "NetworkRunAheadSlack", INI::parseInt, nullptr, offsetof(GlobalData, m_networkRunAheadSlack) },
-	{ "NetworkKeepAliveDelay", INI::parseInt, nullptr, offsetof(GlobalData, m_networkKeepAliveDelay) },
-	{ "NetworkDisconnectTime", INI::parseInt, nullptr, offsetof(GlobalData, m_networkDisconnectTime) },
-	{ "NetworkPlayerTimeoutTime", INI::parseInt, nullptr, offsetof(GlobalData, m_networkPlayerTimeoutTime) },
-	{ "NetworkDisconnectScreenNotifyTime", INI::parseInt, nullptr, offsetof(GlobalData, m_networkDisconnectScreenNotifyTime) },
-
-	{ "PlayStats",									INI::parseInt,				nullptr,			offsetof( GlobalData, m_playStats ) },
-
-	{ nullptr,					nullptr,						nullptr,						0 }
-
-};
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
 GlobalData::GlobalData()
 {
-	Int i, j;
-
-	//
-	// we have now instanced a global data instance, if theOriginal is null, this is
-	// *the* very first instance and it shall be recorded.  This way, when we load
-	// overrides of the global data, we can revert to the common, original data
-	// in m_theOriginal
-	//
-	if( m_theOriginal == nullptr )
-		m_theOriginal = this;
-	m_next = nullptr;
-
-  m_TiVOFastMode = FALSE;
-
-	m_shroudOn = TRUE;
-
-	m_playStats = -1;
-	m_incrementalAGPBuf = FALSE;
-	m_mapName.clear();
-	m_moveHintName.clear();
-	m_useTrees = 0;
-	m_useTreeSway = TRUE;
-	m_useDrawModuleLOD = FALSE;
-	m_useHeatEffects = TRUE;
-	// GeneralsX @tweak felipebraz 20/06/2026 Default render FPS limit to 60 FPS instead of uncapped/0.
-	m_useFpsLimit = TRUE;
-	m_dumpAssetUsage = FALSE;
-	m_framesPerSecondLimit = 60;
-	// GeneralsX @feature felipebraz 17/09/2026 Skirmish simulation tick rate configuration (#281)
-	m_skirmishTickRate = BaseFps;
-	m_chipSetType = 0;
-	m_headless = FALSE;
-	m_checkForUpdates = TRUE;
-	m_windowed = 0;
-	m_xResolution = DEFAULT_DISPLAY_WIDTH;
-	m_yResolution = DEFAULT_DISPLAY_HEIGHT;
-	m_maxShellScreens = 0;
-	m_useCloudMap = FALSE;
-	m_use3WayTerrainBlends = 1;
-	m_useLightMap = FALSE;
-	m_bilinearTerrainTex = FALSE;
-	m_trilinearTerrainTex = FALSE;
-	m_multiPassTerrain = FALSE;
-	m_adjustCliffTextures = FALSE;
-	m_stretchTerrain = FALSE;
-	m_useHalfHeightMap = FALSE;
-	m_terrainLOD = TERRAIN_LOD_AUTOMATIC;
-	m_terrainLODTargetTimeMS = 0;
-	m_enableDynamicLOD = TRUE;
-	m_enableStaticLOD = TRUE;
-	m_rightMouseAlwaysScrolls = FALSE;
-	m_jpegQuality = DEFAULT_JPEG_QUALITY;
-	m_useWaterPlane = FALSE;
-	m_useCloudPlane = FALSE;
-	m_downwindAngle = ( -0.785f );//Northeast!
-	m_useShadowVolumes = FALSE;
-	m_useShadowVolumesForSkins = TRUE;
-	m_shadowsForProjectiles = TRUE;
-	m_shadowsForProps = TRUE;
-	// GeneralsX @feature fbraz3 08/10/2026 Enhanced graphics & lighting toggleable options defaults
-	m_advancedShadows = TRUE;
-	m_advancedLighting = TRUE;
-	m_extendedShadowFrustumCulling = TRUE;
-	m_naturalSunElevation = TRUE;
-	m_bridgeShadows = TRUE;
-	m_waterReflections = TRUE;
-	m_explosionDynamicLights = TRUE;
-	m_vehicleHeadlights = TRUE;
-	m_enablePostProcessing = TRUE;
-	m_postProcessBloom = TRUE;
-	m_postProcessHDR = TRUE;
-	m_postProcessFXAA = FALSE;
-	m_showFPS = FALSE;
-	m_useShadowDecals = FALSE;
-	m_textureReductionFactor = -1;
-	m_enableBehindBuildingMarkers = TRUE;
-	m_scriptDebug = FALSE;
-	m_particleEdit = FALSE;
-	m_displayDebug = FALSE;
-	m_winCursors = TRUE;
-	m_constantDebugUpdate = FALSE;
-	m_showTeamDot = FALSE;
-	m_fixedSeed = -1; // disabled
-	m_horizontalScrollSpeedFactor = 1.0;
-	m_verticalScrollSpeedFactor = 1.0;
-
-	m_waterPositionX = 0.0f;
-	m_waterPositionY = 0.0f;
-	m_waterPositionZ = 0.0f;
-	m_waterExtentX = 0.0f;
-	m_waterExtentY = 0.0f;
-	m_waterType = 0;
-	m_featherWater = FALSE;
-	m_showSoftWaterEdge = TRUE;	//display soft water edge
-	m_isWorldBuilder = FALSE;
-
-	m_showMetrics = false;
-
-	for( i = 0; i < MAX_WATER_GRID_SETTINGS; i++ )
-	{
-
-		m_vertexWaterHeightClampLow[ i ] = 0.0f;
-		m_vertexWaterHeightClampHi[ i ] = 0.0f;
-		m_vertexWaterAngle[ i ] = 0.0f;
-		m_vertexWaterXPosition[ i ] = 0.0f;
-		m_vertexWaterYPosition[ i ] = 0.0f;
-		m_vertexWaterZPosition[ i ] = 0.0f;
-		m_vertexWaterXGridCells[ i ] = 0;
-		m_vertexWaterYGridCells[ i ] = 0;
-		m_vertexWaterGridSize[ i ] = 0.0f;
-		m_vertexWaterAttenuationA[ i ] = 0.0f;
-		m_vertexWaterAttenuationB[ i ] = 0.0f;
-		m_vertexWaterAttenuationC[ i ] = 0.0f;
-		m_vertexWaterAttenuationRange[ i ] = 0.0f;
-		m_vertexWaterAvailableMaps[i].clear();
-	}
-
-	m_skyBoxPositionZ = 0.0f;
-	m_drawSkyBox = FALSE;
-	m_skyBoxScale = 4.5f;
-
-	m_historicDamageLimit = 0;
-	m_maxTerrainTracks = 0;
-
-	m_levelGainAnimationDisplayTimeInSeconds = 0.0f;
-	m_levelGainAnimationZRisePerSecond = 0.0f;
-
-	m_getHealedAnimationDisplayTimeInSeconds = 0.0f;
-	m_getHealedAnimationZRisePerSecond = 0.0f;
-
-	m_maxTankTrackEdges=100;
-	m_maxTankTrackOpaqueEdges=25;
-	m_maxTankTrackFadeDelay=300000;
-
-	m_timeOfDay = TIME_OF_DAY_AFTERNOON;
-	m_weather = WEATHER_NORMAL;
-	m_makeTrackMarks = FALSE;
-	m_hideGarrisonFlags = FALSE;
-	m_forceModelsToFollowTimeOfDay = true;
-	m_forceModelsToFollowWeather = true;
-
-	m_partitionCellSize = 0.0f;
-	m_ammoPipScaleFactor = 1.0f;
-	m_containerPipScaleFactor = 1.0f;
-	m_ammoPipWorldOffset.zero();
-	m_containerPipWorldOffset.zero();
-	m_ammoPipScreenOffset.x = m_ammoPipScreenOffset.y = 0;
-	m_containerPipScreenOffset.x = m_containerPipScreenOffset.y = 0;
-
-	for (i=0; i<MAX_GLOBAL_LIGHTS; i++)
-	{
-		m_terrainAmbient[i].red = 0.0f;
-		m_terrainAmbient[i].green = 0.0f;
-		m_terrainAmbient[i].blue = 0.0f;
-		m_terrainDiffuse[i].red = 0.0f;
-		m_terrainDiffuse[i].green = 0.0f;
-		m_terrainDiffuse[i].blue = 0.0f;
-		m_terrainLightPos[i].x = 0.0f;
-		m_terrainLightPos[i].y = 0.0f;
-		m_terrainLightPos[i].z = -1.0f;
-
-		for (j=0; j<TIME_OF_DAY_COUNT; j++)
-		{	m_terrainLighting[ j ][i].ambient.red=0;
-			m_terrainLighting[ j ][i].ambient.green=0;
-			m_terrainLighting[ j ][i].ambient.blue=0;
-			m_terrainLighting[ j ][i].diffuse.red=0;
-			m_terrainLighting[ j ][i].diffuse.green=0;
-			m_terrainLighting[ j ][i].diffuse.blue=0;
-			m_terrainLighting[ j ][i].lightPos.x=0;
-			m_terrainLighting[ j ][i].lightPos.y=0;
-			m_terrainLighting[ j ][i].lightPos.z=-1.0f;
-
-			m_terrainObjectsLighting[ j ][i].ambient.red=0;
-			m_terrainObjectsLighting[ j ][i].ambient.green=0;
-			m_terrainObjectsLighting[ j ][i].ambient.blue=0;
-			m_terrainObjectsLighting[ j ][i].diffuse.red=0;
-			m_terrainObjectsLighting[ j ][i].diffuse.green=0;
-			m_terrainObjectsLighting[ j ][i].diffuse.blue=0;
-			m_terrainObjectsLighting[ j ][i].lightPos.x=0;
-			m_terrainObjectsLighting[ j ][i].lightPos.y=0;
-			m_terrainObjectsLighting[ j ][i].lightPos.z=-1.0f;
-		}
-	}
-
-	for (j=TIME_OF_DAY_FIRST; j<TIME_OF_DAY_COUNT; j++)
-		m_infantryLightScale[j] = 1.5f;
-
-	m_scriptOverrideInfantryLightScale = -1.0f;
-
-	m_numGlobalLights = 3;
-	m_maxRoadSegments = 0;
-	m_maxRoadVertex = 0;
-	m_maxRoadIndex = 0;
-	m_maxRoadTypes = 0;
-
-	m_baseValuePerSupplyBox = 100;
-
-	m_audioOn = TRUE;
-	m_musicOn = TRUE;
-	m_soundsOn = TRUE;
-	m_sounds3DOn = TRUE;
-	m_speechOn = TRUE;
-	m_videoOn = TRUE;
-	m_disableCameraMovement = FALSE;
-	m_maxVisibleTranslucentObjects = 512;
-	m_maxVisibleOccluderObjects = 512;
-	m_maxVisibleOccludeeObjects = 512;
-	m_maxVisibleNonOccluderOrOccludeeObjects = 512;
-	m_occludedLuminanceScale = 0.5f;
-
-	m_useFX = TRUE;
-
-//	m_inGame = FALSE;
-
-	m_noDraw = 0;
-	m_particleScale = 1.0f;
-
-	m_autoFireParticleSmallMax = 0;
-	m_autoFireParticleMediumMax = 0;
-	m_autoFireParticleLargeMax = 0;
-	m_autoSmokeParticleSmallMax = 0;
-	m_autoSmokeParticleMediumMax = 0;
-	m_autoSmokeParticleLargeMax = 0;
-	m_autoAflameParticleMax = 0;
-
-	m_autoFireParticleSmallPrefix.clear();
-	m_autoFireParticleMediumPrefix.clear();
-	m_autoFireParticleLargePrefix.clear();
-	m_autoSmokeParticleSmallPrefix.clear();
-	m_autoSmokeParticleMediumPrefix.clear();
-	m_autoSmokeParticleLargePrefix.clear();
-	m_autoAflameParticlePrefix.clear();
-
-	m_autoFireParticleSmallSystem.clear();
-	m_autoFireParticleMediumSystem.clear();
-	m_autoFireParticleLargeSystem.clear();
-	m_autoSmokeParticleSmallSystem.clear();
-	m_autoSmokeParticleMediumSystem.clear();
-	m_autoSmokeParticleLargeSystem.clear();
-	m_autoAflameParticleSystem.clear();
-	m_levelGainAnimationName.clear();
-	m_getHealedAnimationName.clear();
-	m_specialPowerViewObjectName.clear();
-
-	m_drawEntireTerrain = FALSE;
-	m_maxParticleCount = 0;
-	m_maxFieldParticleCount = 30;
-
-	m_debugAI = AI_DEBUG_NONE;
-	m_debugSupplyCenterPlacement = FALSE;
-	m_debugAIObstacles = FALSE;
-	m_showClientPhysics = TRUE;
-	m_showTerrainNormals = FALSE;
-	m_showObjectHealth = FALSE;
-
-	m_particleEdit = FALSE;
-
-	m_viewportHeightScale = 0.80f; // Default value for the original Control Bar.
-
-	m_cameraPitch = 0.0f;
-	m_cameraYaw = 0.0f;
-	m_cameraHeight = 0.0f;
-	m_minCameraHeight = 100.0f;
-	m_maxCameraHeight = 300.0f;
-	m_terrainDrawDistanceScale = 1.0f;
-	m_terrainHeightAtEdgeOfMap = 0.0f;
-
-	m_unitDamagedThresh = 0.5f;
-	m_unitReallyDamagedThresh = 0.1f;
-	m_groundStiffness = 0.5f;
-	m_structureStiffness = 0.5f;
-	// GeneralsX @feature Codex 22/11/2026 Express fallback gravity in native simulation frames squared.
-	m_gravity = logicAccelerationFromBaseAcceleration(-1.0f);
-	m_stealthFriendlyOpacity = 0.5f;
-	m_defaultOcclusionDelay = LOGICFRAMES_PER_SECOND * 3;	//default to 3 seconds
-
-	m_preloadAssets = getenv("ZHE_NO_PRELOAD") == nullptr; // models of units are read while the map loads, not in the middle of a battle
-	m_preloadEverything = FALSE;
-	m_preloadReport = FALSE;
-
-	m_netMinPlayers = 1; // allowing sandbox mode
-
-	m_defaultIP = 0;
-
-	m_BuildSpeed = 0.0f;
-	m_MinDistFromEdgeOfMapForBuild = 0.0f;
-	m_SupplyBuildBorder = 0.0f;
-	m_allowedHeightVariationForBuilding = 0.0f;
-	m_MinLowEnergyProductionSpeed = 0.0f;
-	m_MaxLowEnergyProductionSpeed = 0.0f;
-	m_LowEnergyPenaltyModifier = 0.0f;
-	m_MultipleFactory = 0.0f;
-	m_RefundPercent = 0.0f;
-
-	m_commandCenterHealRange = 0.0f;
-	m_commandCenterHealAmount = 0.0f;
-	m_maxTunnelCapacity = 0;
-	m_maxLineBuildObjects = 0;
-
-	m_standardMinefieldDensity = 0.01f;
-	m_standardMinefieldDistance = 40.0f;
-
-	m_objectPlacementOpacity = 0.45f;
-	m_objectPlacementShadows = TRUE;
-
-	m_groupSelectMinSelectSize = 5;
-	m_groupSelectVolumeBase = 0.5f;
-	m_groupSelectVolumeIncrement = 0.02f;
-	m_maxUnitSelectSounds = 8;
-
-	m_selectionFlashSaturationFactor = 0.5f; /// how colorful should the selection flash be? 0-4
-	m_selectionFlashHouseColor = FALSE;  /// skip the house color and just use white.
-
-	m_cameraAudibleRadius = 500.0;
-	m_groupMoveClickToGatherFactor = 1.0f;
-
-	m_shakeSubtleIntensity = 0.5f;
-	m_shakeNormalIntensity = 1.0f;
-	m_shakeStrongIntensity = 2.5f;
-	m_shakeSevereIntensity = 5.0f;
-	m_shakeCineExtremeIntensity = 8.0f;
-	m_shakeCineInsaneIntensity = 12.0f;
-	m_maxShakeIntensity = 10.0f;
-	m_maxShakeRange = 150.f;
-
-	m_sellPercentage = 1.0f;
-	m_baseRegenHealthPercentPerSecond = 0.0f;
-	m_baseRegenDelay = 0;
-
-	m_hotKeyTextColor = GameMakeColor(255,255,0,255);
-
-  // THis is put ON ice until later
-  //  m_cheaterHasBeenSpiedIfMyLowestBitIsTrue = GameMakeColor(255,128,0,0);// orange, to the hacker's eye
-
-	m_shroudColor.setFromInt( 0x00FFFFFF ) ;
-	m_clearAlpha = 255;
-	m_fogAlpha = 127;
-	m_shroudAlpha = 0;
-
-	m_powerBarBase = 7;
-	m_powerBarIntervals = 3;
-	m_powerBarYellowRange = 5;
-	m_displayGamma = 1.0f;	//ramp that does nothing
-
-	m_standardPublicBones.clear();
-
 	m_antiAliasLevel = WW3D::MultiSampleModeEnum::MULTISAMPLE_MODE_NONE;
 	m_textureFilteringMode = TextureFilterClass::TextureFilterMode::TEXTURE_FILTER_BILINEAR;
 	m_textureAnisotropyLevel = TextureFilterClass::AnisotropicFilterMode::TEXTURE_FILTER_ANISOTROPIC_2X;
-
-//	m_languageFilterPref = false;
-	m_languageFilterPref = true;
-	m_firewallBehavior = FirewallHelperClass::FIREWALL_TYPE_UNKNOWN;
-	m_firewallPortOverride = 0;
-	m_firewallPortAllocationDelta = 0;
-	m_loadScreenDemo = FALSE;
-	m_disableRender = false;
-
-	m_saveCameraInReplay = FALSE;
-	m_useCameraInReplay = FALSE;
-	m_enablePlayerObserver = FALSE;
-
-	m_networkLatencyFontSize = 8;
-	m_renderFpsFontSize = 8;
-	m_systemTimeFontSize = 8;
-	m_gameTimeFontSize = 8;
-	m_playerInfoListFontSize = 8;
-
-	m_showMoneyPerMinute = FALSE;
-	m_allowMoneyPerMinuteForPlayer = FALSE;
-
-	m_gameWindowTransitionSpeedMultiplier = 1.0f;
-
-	m_debugShowGraphicalFramerate = FALSE;
-
-	// GeneralsX @feature dogefly233/felipebraz 13/11/2026 Force loose files on disk to override mod archives (#397)
-	m_looseFilesWin = FALSE;
-
-	// By default, show all asserts.
-
-	m_unlookPersistDuration		= LOGICFRAMES_PER_SECOND;
-
-	//-----------------------------------------------------------------------------------------------
-
-	// network timing values.  Having these default to 0 would be bad. - BGC
-	m_networkFPSHistoryLength = 30;
-	m_networkLatencyHistoryLength = 200;
-	m_networkRunAheadMetricsTime = 500;
-	m_networkCushionHistoryLength = 10;
-	m_networkRunAheadSlack = 10;
-	m_networkKeepAliveDelay = 20;
-	m_networkDisconnectTime = 5000;
-	m_networkPlayerTimeoutTime = 60000;
-	m_networkDisconnectScreenNotifyTime = 15000;
-
-	m_isBreakableMovie = FALSE;
-	m_breakTheMovie = FALSE;
-	m_looseFilesWin = FALSE;
-
-	setTimeOfDay( m_timeOfDay );
-
-	m_buildMapCache = FALSE;
-	m_initialFile.clear();
-	m_pendingFile.clear();
-
-	m_simulateReplays.clear();
-
-	for (i = LEVEL_FIRST; i <= LEVEL_LAST; ++i)
-		m_healthBonus[i] = 1.0f;
-
-	for (i = 0; i < PLAYERTYPE_COUNT; ++i)
-	{
-		for (j = 0; j < DIFFICULTY_COUNT; ++j)
-		{
-			m_soloPlayerHealthBonusForDifficulty[i][j] = 1.0f;
-		}
-	}
-
-	m_defaultStructureRubbleHeight = 1.0f;
+	m_jpegQuality = DEFAULT_JPEG_QUALITY;
+	m_preloadAssets = getenv("ZHE_NO_PRELOAD") == nullptr;
+	m_defaultOcclusionDelay = LOGICFRAMES_PER_SECOND * 3;
+	m_unlookPersistDuration = LOGICFRAMES_PER_SECOND;
+	m_gravity = logicAccelerationFromBaseAcceleration(-1.0f);
+	std::fill(m_infantryLightScale + TIME_OF_DAY_FIRST, std::end(m_infantryLightScale), 1.5f);
+	std::fill(std::begin(m_healthBonus), std::end(m_healthBonus), 1.0f);
+	for (auto &player : m_soloPlayerHealthBonusForDifficulty) std::fill(std::begin(player), std::end(player), 1.0f);
 	m_weaponBonusSet = newInstance(WeaponBonusSet);
-
-	m_shellMapName.set("Maps\\ShellMap1\\ShellMap1.map");
-	m_shellMapOn =TRUE;
-	m_playIntro = TRUE;
-	m_playSizzle = TRUE;
-	m_loadScreenRender = FALSE;
-
-	m_keyboardDefaultScrollFactor = m_keyboardScrollFactor = 0.5f;
-	// GeneralsX @bugfix Gabriel Petry 30/09/2026 Preserve retail mouse-wheel zoom speed by default.
-	m_mouseScrollFactor = 1.0f;
-	// GeneralsX @feature grege117 20/11/2026 Default wheel zoom step count.
-	m_wheelZoomStepCount = 6;
-	m_drawScrollAnchor = FALSE;
-	m_moveScrollAnchor = FALSE;
-	m_scrollAmountCutoff = 10.0f;
-	m_cameraAdjustSpeed = 0.1f;
-	m_enforceMaxCameraHeight = TRUE;
-
-	m_animateWindows = TRUE;
-
-	m_iniCRC = 0;
-	m_exeCRC = 0;
-
 	m_movementPenaltyDamageState = BODY_REALLYDAMAGED;
-
-	m_shouldUpdateTGAToDDS = FALSE;
-
-	// Default DoubleClickTime to System double click time.
-	m_doubleClickTimeMS = GetDoubleClickTime(); // Note: This is actual MS, not frames.
-
-	m_keyboardCameraRotateSpeed = 0.1f;
-
-	// GeneralsX @feature Bender 01/04/2026 Cross-platform user data directory (Registry-based)
-	// Adopts upstream refactoring with extended cross-platform support
-	// Set user data directory based on registry settings instead of INI parameters.
-	// This allows us to localize the leaf name.
-	m_userDataDir = BuildUserDataPathFromRegistry();
+	m_doubleClickTimeMS = GetDoubleClickTime();
+	m_hotKeyTextColor = GameMakeColor(255, 255, 0, 255);
+	m_firewallBehavior = FirewallHelperClass::FIREWALL_TYPE_UNKNOWN;
+	setTimeOfDay(m_timeOfDay);
+	m_userDataDir = folderOfUser();
 	CreateDirectory(m_userDataDir.str(), nullptr);
-
-	//-allAdvice feature
-	//m_allAdvice = FALSE;
-
-	m_useAlternateMouse = FALSE;
-	// GeneralsX @bugfix Meeseeks 18/06/2026 Default to TRUE to allow right-click drag scrolling under alternate controls by default
-	m_useRightMouseScrollWithAlternateMouse = TRUE;
-	// GeneralsX @feature fbraz3 20/11/2026 Enable Command+Left-Click-Drag map panning on macOS by default
-	m_useCommandDragScroll = TRUE;
-	// GeneralsX @feature ClaudeCode 22/11/2026 Hor+ camera projection, opt-in (GeneralsX menu or Options.ini), horizontal fov capped at 70 degrees
-	m_ultrawideHorPlus = FALSE;
-	m_ultrawideMaxHorizontalFOV = 70.0f;
-	// GeneralsX @feature ClaudeCode 22/11/2026 Centred 16:9 UI layout on wider displays, opt-in (GeneralsX menu or Options.ini)
-	m_ultrawideUI = FALSE;
-	m_clientRetaliationModeEnabled = TRUE; //On by default.
-	m_doubleClickAttackMove = FALSE;
-
 }
 
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
 GlobalData::~GlobalData()
 {
-
 	deleteInstance(m_weaponBonusSet);
-
-	if( m_theOriginal == this )	{
-		m_theOriginal = nullptr;
-		TheWritableGlobalData = nullptr;
-	}
-
+	if (TheWritableGlobalData == this) TheWritableGlobalData = m_next;
 }
 
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-Bool GlobalData::setTimeOfDay( TimeOfDay tod )
-{
-	if( tod >= TIME_OF_DAY_COUNT || tod < TIME_OF_DAY_FIRST )
-	{
-		return FALSE;
-	}
+void GlobalData::init() { m_exeCRC = sumOfProgram(); }
 
-	m_timeOfDay = tod;
-	for (Int i=0; i<MAX_GLOBAL_LIGHTS; i++)
-	{	m_terrainAmbient[i] = m_terrainLighting[ tod ][i].ambient;
-		m_terrainDiffuse[i] = m_terrainLighting[ tod ][i].diffuse;
-		m_terrainLightPos[i] = m_terrainLighting[ tod ][i].lightPos;
-	}
-
-	return TRUE;
-
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Create a new global data instance to override the existing data set.  The
-	* initial values of the newly created instance will be a copy of the current
-	* data (or the most recently created override) */
-//-------------------------------------------------------------------------------------------------
-GlobalData *GlobalData::newOverride()
-{
-	// TheSuperHackers @info This copy is not implemented in VS6 builds
-	GlobalData *overrideData = NEW GlobalData;
-
-	// copy the data from the latest override (TheWritableGlobalData) to the newly created instance
-	// The bonuses are copied, not shared: the override deletes its own in the destructor, and what a map sets must end with the map
-	WeaponBonusSet *bonuses = overrideData->m_weaponBonusSet;
-	*overrideData = *TheWritableGlobalData;
-	*bonuses = *overrideData->m_weaponBonusSet;
-	overrideData->m_weaponBonusSet = bonuses;
-
-	//
-	// link the override to the previously created one, the link order is important here
-	// for the reset function, if you change the way things are linked
-	// for overrides make sure you update the reset function
-	//
-	overrideData->m_next = TheWritableGlobalData;
-
-	// set this new instance as the 'most current override' where we will access all data from
-	TheWritableGlobalData = overrideData;
-
-	return overrideData;
-
-}
-
-//-------------------------------------------------------------------------------------------------
-void GlobalData::init()
-{
-	m_exeCRC = generateExeCRC();
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Reset, remove any override data instances and return to just the initial one
-	*/
-//-------------------------------------------------------------------------------------------------
 void GlobalData::reset()
 {
-
-	//
-	// delete	any data instances that were loaded as an override and set the original
-	// global data instance as the singleton TheWritableGlobalData once again
-	//
-	while (TheWritableGlobalData != GlobalData::m_theOriginal)
-	{
-
-		// get next instance
-		GlobalData* next = TheWritableGlobalData->m_next; // not our own: the original is asked to reset, and it has none, so this never ended
-
-		// delete the head of the global data list (the latest override)
-		delete TheWritableGlobalData;
-
-		// set next as top
-		TheWritableGlobalData = next;
-
-	}
-
-	//
-	// we now have the one single global data in TheWritableGlobalData singleton, lets sanity check
-	// some of all that
-	//
-
+	while (TheWritableGlobalData->m_next) delete TheWritableGlobalData; // maybe this very one: nothing of it is used after
 }
 
-//-------------------------------------------------------------------------------------------------
-/** Parse GameData entry */
-//-------------------------------------------------------------------------------------------------
-void GlobalData::parseGameDataDefinition( INI* ini )
+void GlobalData::newOverride()
 {
-	if( TheWritableGlobalData && ini->getLoadType() != INI_LOAD_MULTIFILE)
+	GlobalData *copy = NEW GlobalData;
+	WeaponBonusSet *bonuses = copy->m_weaponBonusSet; // each has its own: what a map sets ends with it
+	*copy = *TheWritableGlobalData;
+	*bonuses = *copy->m_weaponBonusSet;
+	copy->m_weaponBonusSet = bonuses;
+	copy->m_next = TheWritableGlobalData;
+	TheWritableGlobalData = copy;
+}
+
+Bool GlobalData::setTimeOfDay(TimeOfDay time)
+{
+	if (time >= TIME_OF_DAY_COUNT || time < TIME_OF_DAY_FIRST) return FALSE;
+	m_timeOfDay = time;
+	for (Int i = 0; i < MAX_GLOBAL_LIGHTS; ++i)
 	{
-
-		//
-		// if the type of loading we're doing creates override data, we need to
-		// be loading into a new override item
-		//
-		if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
-			TheWritableGlobalData->newOverride();
-
+		const TerrainLighting &light = m_terrainLighting[time][i];
+		m_terrainAmbient[i] = light.ambient;
+		m_terrainDiffuse[i] = light.diffuse;
+		m_terrainLightPos[i] = light.lightPos;
 	}
-	else if (!TheWritableGlobalData)
-	{
+	return TRUE;
+}
 
-		// we don't have any global data instance at all yet, create one
-		TheWritableGlobalData = NEW GlobalData;
+void GlobalData::parseGameDataDefinition(INI *ini)
+{
+	const Bool isMap = ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES;
+	if (!TheWritableGlobalData) TheWritableGlobalData = NEW GlobalData;
+	else if (isMap) TheWritableGlobalData->newOverride();
+	ini->initFromINI(TheWritableGlobalData, s_fields);
+	TheWritableGlobalData->takeOptions(isMap);
+}
 
-	}
-	// If we're multifile, then continue loading stuff into the Global Data as normal.
+/// What the player has chosen counts more than the files.
+void GlobalData::takeOptions(Bool isMap)
+{
+	OptionPreferences o;
+	const auto chosen = [&o](const char *name) { return o.find(name) != o.end(); };
+	const auto within = [](Real value, Real low, Real high) { return isFinite(value) ? std::clamp(value, low, high) : low; };
 
-	// parse the ini weapon definition
-	ini->initFromINI( TheWritableGlobalData, s_GlobalDataFieldParseTable );
+	o.getResolution(&m_xResolution, &m_yResolution);
+	m_antiAliasLevel = o.getAntiAliasing();
+	m_textureFilteringMode = o.getTextureFilterMode();
+	m_textureAnisotropyLevel = o.getTextureAnisotropyLevel();
+	m_jpegQuality = o.getJpegQuality();
+	const Int gamma = o.getGammaValue(); // 0 to 100, 50 changes nothing
+	if (gamma <= 0) m_displayGamma = 0.6f;
+	else if (gamma < 50) m_displayGamma = 1.0f - (0.4f) * (Real)(50 - gamma) / 50.0f;
+	else if (gamma > 50) m_displayGamma = 1.0f + (1.0f) * (Real)(gamma - 50) / 50.0f;
+	m_advancedLighting = o.getAdvancedLighting(m_advancedLighting);
+	m_explosionDynamicLights = o.getExplosionDynamicLights(m_explosionDynamicLights);
+	m_vehicleHeadlights = o.getVehicleHeadlights(m_vehicleHeadlights);
 
-	// override INI values with user preferences
-	OptionPreferences optionPref;
-	TheWritableGlobalData->m_useAlternateMouse = optionPref.getAlternateMouseModeEnabled();
-	TheWritableGlobalData->m_useRightMouseScrollWithAlternateMouse = optionPref.getRightMouseScrollWithAlternateMouseEnabled();
-	TheWritableGlobalData->m_useCommandDragScroll = optionPref.getCommandDragScrollEnabled();
-	TheWritableGlobalData->m_ultrawideHorPlus = optionPref.getUltrawideHorPlusEnabled();
-	TheWritableGlobalData->m_ultrawideMaxHorizontalFOV = optionPref.getUltrawideMaxHorizontalFOV();
-	// GeneralsX @bugfix ClaudeCode 22/11/2026 The UI layout rect must not change while layouts exist. A map.ini with a
-	// GameData block re-runs this parse as an override load; keep the value the running layouts were built with
-	// (the override copy inherits it) so a choice saved in the GeneralsX menu only applies after a restart.
-	if (ini->getLoadType() != INI_LOAD_CREATE_OVERRIDES)
-		TheWritableGlobalData->m_ultrawideUI = optionPref.getUltrawideUIEnabled();
-	TheWritableGlobalData->m_clientRetaliationModeEnabled = optionPref.getRetaliationModeEnabled();
-	TheWritableGlobalData->m_doubleClickAttackMove = optionPref.getDoubleClickAttackMoveEnabled();
-	TheWritableGlobalData->m_jpegQuality = optionPref.getJpegQuality();
-	TheWritableGlobalData->m_keyboardScrollFactor = optionPref.getScrollFactor();
-	TheWritableGlobalData->m_drawScrollAnchor = optionPref.getDrawScrollAnchor();
-	TheWritableGlobalData->m_moveScrollAnchor = optionPref.getMoveScrollAnchor();
-	TheWritableGlobalData->m_defaultIP = optionPref.getLANIPAddress();
-	TheWritableGlobalData->m_firewallBehavior = optionPref.getFirewallBehavior();
-	TheWritableGlobalData->m_firewallPortAllocationDelta = optionPref.getFirewallPortAllocationDelta();
-	TheWritableGlobalData->m_firewallPortOverride = optionPref.getFirewallPortOverride();
+	m_useAlternateMouse = o.getAlternateMouseModeEnabled();
+	m_useRightMouseScrollWithAlternateMouse = o.getRightMouseScrollWithAlternateMouseEnabled();
+	m_useCommandDragScroll = o.getCommandDragScrollEnabled();
+	m_clientRetaliationModeEnabled = o.getRetaliationModeEnabled();
+	m_doubleClickAttackMove = o.getDoubleClickAttackMoveEnabled();
+	m_keyboardScrollFactor = o.getScrollFactor();
+	m_drawScrollAnchor = o.getDrawScrollAnchor();
+	m_moveScrollAnchor = o.getMoveScrollAnchor();
 
-	TheWritableGlobalData->m_saveCameraInReplay = optionPref.saveCameraInReplays();
-	TheWritableGlobalData->m_useCameraInReplay = optionPref.useCameraInReplays();
-	TheWritableGlobalData->m_enablePlayerObserver = optionPref.getPlayerObserverEnabled();
+	m_ultrawideHorPlus = o.getUltrawideHorPlusEnabled();
+	m_ultrawideMaxHorizontalFOV = o.getUltrawideMaxHorizontalFOV();
+	if (!isMap) m_ultrawideUI = o.getUltrawideUIEnabled(); // not while there are menus, they were laid out with the other value
+	if (chosen("MaxCameraHeight")) m_maxCameraHeight = within(o.getMaxCameraHeight(), 100.0f, 1000.0f);
+	if (chosen("TerrainDrawDistanceScale")) m_terrainDrawDistanceScale = within(o.getTerrainDrawDistanceScale(), 1.0f, 2.0f);
+	if (chosen("WheelZoomStepCount")) m_wheelZoomStepCount = o.getWheelZoomStepCount();
+	m_wheelZoomStepCount = std::clamp(m_wheelZoomStepCount, 1, 20);
 
-	TheWritableGlobalData->m_networkLatencyFontSize = optionPref.getNetworkLatencyFontSize();
-	TheWritableGlobalData->m_renderFpsFontSize = optionPref.getRenderFpsFontSize();
-	TheWritableGlobalData->m_systemTimeFontSize = optionPref.getSystemTimeFontSize();
-	TheWritableGlobalData->m_gameTimeFontSize = optionPref.getGameTimeFontSize();
-	TheWritableGlobalData->m_playerInfoListFontSize = optionPref.getPlayerInfoListFontSize();
-	TheWritableGlobalData->m_showMoneyPerMinute = optionPref.getShowMoneyPerMinute();
-	TheWritableGlobalData->m_gameWindowTransitionSpeedMultiplier = optionPref.getGameWindowTransitionSpeedMultiplier();
-	// GeneralsX @feature fbraz3 14/10/2026 Camera height and terrain draw distance overridden from Options.ini
-	// GeneralsX @bugfix fbraz3 15/10/2026 Validate finite Real before assigning to GlobalData
-	if (optionPref.find("MaxCameraHeight") != optionPref.end())
-	{
-		Real maxCam = optionPref.getMaxCameraHeight();
-		if (!isFinite(maxCam) || maxCam < 100.0f)
-			maxCam = 100.0f;
-		else if (maxCam > 1000.0f)
-			maxCam = 1000.0f;
-		TheWritableGlobalData->m_maxCameraHeight = maxCam;
-	}
+	m_networkLatencyFontSize = o.getNetworkLatencyFontSize();
+	m_renderFpsFontSize = o.getRenderFpsFontSize();
+	m_systemTimeFontSize = o.getSystemTimeFontSize();
+	m_gameTimeFontSize = o.getGameTimeFontSize();
+	m_playerInfoListFontSize = o.getPlayerInfoListFontSize();
+	m_showMoneyPerMinute = o.getShowMoneyPerMinute();
+	m_gameWindowTransitionSpeedMultiplier = o.getGameWindowTransitionSpeedMultiplier();
 
-	if (optionPref.find("TerrainDrawDistanceScale") != optionPref.end())
-	{
-		Real drawDist = optionPref.getTerrainDrawDistanceScale();
-		if (!isFinite(drawDist) || drawDist < 1.0f)
-			drawDist = 1.0f;
-		else if (drawDist > 2.0f)
-			drawDist = 2.0f;
-		TheWritableGlobalData->m_terrainDrawDistanceScale = drawDist;
-	}
-	// GeneralsX @feature fbraz 18/11/2026 Wheel zoom step count overridden from Options.ini
-	if (optionPref.find("WheelZoomStepCount") != optionPref.end())
-		TheWritableGlobalData->m_wheelZoomStepCount = optionPref.getWheelZoomStepCount();
-	// GeneralsX @bugfix grege117 30/11/2026 Clamp the wheel zoom step count to the documented 1-20 range.
-	if (TheWritableGlobalData->m_wheelZoomStepCount < 1)
-		TheWritableGlobalData->m_wheelZoomStepCount = 1;
-	else if (TheWritableGlobalData->m_wheelZoomStepCount > 20)
-		TheWritableGlobalData->m_wheelZoomStepCount = 20;
-	// GeneralsX @feature felipebraz 17/09/2026 Skirmish simulation tick rate configuration (#281)
-	TheWritableGlobalData->m_skirmishTickRate = optionPref.getSkirmishTickRate();
-
-	// GeneralsX @feature fbraz3 08/10/2026 Enhanced graphics & lighting options overridden from Options.ini
-	TheWritableGlobalData->m_advancedShadows = optionPref.getAdvancedShadows(TheWritableGlobalData->m_advancedShadows);
-	TheWritableGlobalData->m_advancedLighting = optionPref.getAdvancedLighting(TheWritableGlobalData->m_advancedLighting);
-	TheWritableGlobalData->m_useShadowVolumesForSkins = optionPref.getUseShadowVolumesForSkins(TheWritableGlobalData->m_useShadowVolumesForSkins);
-	TheWritableGlobalData->m_extendedShadowFrustumCulling = optionPref.getExtendedShadowFrustumCulling(TheWritableGlobalData->m_extendedShadowFrustumCulling);
-	TheWritableGlobalData->m_naturalSunElevation = optionPref.getNaturalSunElevation(TheWritableGlobalData->m_naturalSunElevation);
-	TheWritableGlobalData->m_shadowsForProjectiles = optionPref.getShadowsForProjectiles(TheWritableGlobalData->m_shadowsForProjectiles);
-	TheWritableGlobalData->m_shadowsForProps = optionPref.getShadowsForProps(TheWritableGlobalData->m_shadowsForProps);
-	TheWritableGlobalData->m_bridgeShadows = optionPref.getBridgeShadows(TheWritableGlobalData->m_bridgeShadows);
-	TheWritableGlobalData->m_waterReflections = optionPref.getWaterReflections(TheWritableGlobalData->m_waterReflections);
-	TheWritableGlobalData->m_explosionDynamicLights = optionPref.getExplosionDynamicLights(TheWritableGlobalData->m_explosionDynamicLights);
-	TheWritableGlobalData->m_vehicleHeadlights = optionPref.getVehicleHeadlights(TheWritableGlobalData->m_vehicleHeadlights);
-	TheWritableGlobalData->m_enablePostProcessing = optionPref.getEnablePostProcessing(TheWritableGlobalData->m_enablePostProcessing);
-	TheWritableGlobalData->m_postProcessBloom = optionPref.getPostProcessBloom(TheWritableGlobalData->m_postProcessBloom);
-	TheWritableGlobalData->m_postProcessHDR = optionPref.getPostProcessHDR(TheWritableGlobalData->m_postProcessHDR);
-	TheWritableGlobalData->m_postProcessFXAA = optionPref.getPostProcessFXAA(TheWritableGlobalData->m_postProcessFXAA);
-	TheWritableGlobalData->m_showFPS = optionPref.getShowFPS(TheWritableGlobalData->m_showFPS);
-
-	TheWritableGlobalData->m_antiAliasLevel = optionPref.getAntiAliasing();
-	TheWritableGlobalData->m_textureFilteringMode = optionPref.getTextureFilterMode();
-	TheWritableGlobalData->m_textureAnisotropyLevel = optionPref.getTextureAnisotropyLevel();
-
-	Int val=optionPref.getGammaValue();
-	//generate a value between 0.6 and 2.0.
-	if (val < 50)
-	{
-		//darker gamma
-		if (val <= 0)
-			TheWritableGlobalData->m_displayGamma = 0.6f;
-		else
-			TheWritableGlobalData->m_displayGamma=1.0f-(0.4f) * (Real)(50-val)/50.0f;
-	}
-	else
-	if (val > 50)
-		TheWritableGlobalData->m_displayGamma=1.0f+(1.0f) * (Real)(val-50)/50.0f;
-
-	Int xres,yres;
-	optionPref.getResolution(&xres, &yres);
-
-	TheWritableGlobalData->m_xResolution = xres;
-	TheWritableGlobalData->m_yResolution = yres;
+	m_defaultIP = o.getLANIPAddress();
+	m_firewallBehavior = o.getFirewallBehavior();
+	m_firewallPortAllocationDelta = o.getFirewallPortAllocationDelta();
+	m_firewallPortOverride = o.getFirewallPortOverride();
+	m_skirmishTickRate = o.getSkirmishTickRate();
+	m_saveCameraInReplay = o.saveCameraInReplays();
+	m_useCameraInReplay = o.useCameraInReplays();
+	m_enablePlayerObserver = o.getPlayerObserverEnabled();
 }
 
 void GlobalData::parseCustomDefinition()
 {
-	if (addon::HasFullviewportDat())
-	{
-		// TheSuperHackers @tweak xezon 03/08/2025 Force full viewport for 'Control Bar Pro' Addons like GenTool did it.
-		m_viewportHeightScale = 1.0f;
-	}
-}
-
-UnsignedInt GlobalData::generateExeCRC()
-{
-
-	// lets CRC the executable!  Whee!
-	const Int blockSize = 65536;
-	CRC exeCRC;
-	File *fp;
-	// TheSuperHackers @tweak SkyAero/xezon 27/05/2025
-	// Simulate the EXE's CRC value to force Network and Replay compatibility with another build.
-#if   defined(__linux__)
-	// GeneralsX @bugfix BenderAI 18/02/2026
-	// On Linux, reading the entire 180MB+ binary for CRC is prohibitively slow
-	// and unnecessary. Instead, use version-based CRC which is fast and sufficient.
-	// Only compute CRC from version number below.
-
-#else
-	{
-		Char buffer[ _MAX_PATH ];
-// TheSuperHackers @build fighter19 11/02/2026 Cross-platform executable path retrieval (Phase 5: macOS)
-#ifdef _WIN32
-		GetModuleFileName( nullptr, buffer, sizeof( buffer ) );
-#elif defined(__APPLE__)
-		// macOS: Use _NSGetExecutablePath from mach-o/dyld.h
-		uint32_t len = sizeof(buffer);
-		int ret = _NSGetExecutablePath(buffer, &len);
-		if (ret != 0) {
-			buffer[0] = '\0';
-		}
-#else
-		// Linux: Read /proc/self/exe symlink
-		ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
-		if (len != -1) {
-			buffer[len] = '\0';
-		} else {
-			buffer[0] = '\0';
-		}
-#endif
-		fp = TheFileSystem->openFile(buffer, File::READ | File::BINARY);
-		if (fp != nullptr) {
-			unsigned char crcBlock[blockSize];
-			Int amtRead = 0;
-			Int readCount = 0;
-			while ( (amtRead=fp->read(crcBlock, blockSize)) > 0 )
-			{
-				readCount++;
-				exeCRC.computeCRC(crcBlock, amtRead);
-				if (readCount > 1000) {
-					break;
-				}
-			}
-			fp->close();
-			fp = nullptr;
-		}
-		else {
-		}
-	}
-#endif
-
-	UnsignedInt version = 0;
-	if (TheVersion)
-	{
-		version = TheVersion->getVersionNumber();
-		exeCRC.computeCRC( &version, sizeof(UnsignedInt) );
-	}
-	// GeneralsX @bugfix Copilot 22/03/2026 Load shared script CRC inputs relative to the configured asset root.
-	// Add in MP scripts to the EXE CRC, since the game will go out of sync if they change
-	fp = TheFileSystem->openFile("Data\\Scripts\\SkirmishScripts.scb", File::READ | File::BINARY);
-	if (fp != nullptr) {
-		unsigned char crcBlock[blockSize];
-		Int amtRead = 0;
-		while ( (amtRead=fp->read(crcBlock, blockSize)) > 0 )
-		{
-			exeCRC.computeCRC(crcBlock, amtRead);
-		}
-		fp->close();
-		fp = nullptr;
-	}
-	fp = TheFileSystem->openFile("Data\\Scripts\\MultiplayerScripts.scb", File::READ | File::BINARY);
-	if (fp != nullptr) {
-		unsigned char crcBlock[blockSize];
-		Int amtRead = 0;
-		while ( (amtRead=fp->read(crcBlock, blockSize)) > 0 )
-		{
-			exeCRC.computeCRC(crcBlock, amtRead);
-		}
-		fp->close();
-		fp = nullptr;
-	}
-
-	return exeCRC.get();
-}
-
-AsciiString GlobalData::BuildUserDataPathFromRegistry()
-{
-	AsciiString userDataDir;
-
-	// Lets tests use their own folder instead of the one in the user folder.
-	if (const char *overridePath = getenv("ZHE_USER_DATA"))
-	{
-		userDataDir = overridePath;
-		if (userDataDir.isNotEmpty())
-		{
-#ifdef _WIN32
-			// Godot names it with '/'. The paths of maps are compared with this one letter by letter, and they have '\\'.
-			std::string native = overridePath;
-			std::replace(native.begin(), native.end(), '/', '\\');
-			while (!native.empty() && native.back() == '\\')
-				native.pop_back();
-			userDataDir = native.c_str();
-			userDataDir.concat('\\');
-#else
-			if (!userDataDir.endsWith("/"))
-				userDataDir.concat('/');
-#endif
-			return userDataDir;
-		}
-	}
-
-#ifdef _WIN32
-	// GeneralsX @refactor Bender 01/04/2026 Windows-specific path handling (Registry-based)
-	// Integrates upstream bug-fix for OneDrive/Group Policy folder redirection
-#if defined(_MSC_VER) && (_MSC_VER < 1300)
-	// VC6 lacks FOLDERID_Documents and KF_FLAG_DEFAULT
-	const GUID FOLDERID_Documents = { 0xFDD39AD0, 0x238F, 0x46AF, 0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7 };
-	const DWORD KF_FLAG_DEFAULT = 0;
-#endif
-
-	typedef HRESULT(WINAPI* PFN_SHGetKnownFolderPath)(const GUID& rfid, DWORD dwFlags, HANDLE hToken, PWSTR* ppszPath);
-
-	AsciiString myDocumentsDirectory;
-	HMODULE shell32module = GetModuleHandleA("shell32.dll");
-	PFN_SHGetKnownFolderPath pSHGetKnownFolderPath = nullptr;
-
-	// TheSuperHackers @bugfix Mauller 20/03/2026 Fix the handling of folder redirection
-	// OneDrive and Group Policy folder redirection is better supported by SHGetKnownFolderPath()
-	// SHGetKnownFolderPath() is only supported in windows Vista onwards so we check for it being available
-	if (shell32module) {
-		pSHGetKnownFolderPath = (PFN_SHGetKnownFolderPath)GetProcAddress(shell32module, "SHGetKnownFolderPath");
-	}
-
-	if (pSHGetKnownFolderPath) {
-		PWSTR pszPath = nullptr;
-		HRESULT hr = pSHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DEFAULT, nullptr, &pszPath);
-
-		if (SUCCEEDED(hr) && pszPath) {
-			myDocumentsDirectory.translate(pszPath);
-			CoTaskMemFree(pszPath);
-		}
-	}
-	else {
-		char temp[_MAX_PATH + 1];
-		if (SHGetSpecialFolderPath(nullptr, temp, CSIDL_PERSONAL, true)) {
-			myDocumentsDirectory = temp;
-		}
-	}
-
-	if (!myDocumentsDirectory.isEmpty()) {
-		// Now build the full path string
-		if (!myDocumentsDirectory.endsWith("\\"))
-			myDocumentsDirectory.concat('\\');
-
-		AsciiString leafName;
-		if (!GetStringFromRegistry("", "UserDataLeafName", leafName))
-		{
-			// Use something, anything
-			// [MH] had to remove this, otherwise mapcache build step won't run... DEBUG_CRASH( ( "Could not find registry key UserDataLeafName; defaulting to \"Command and Conquer Generals Zero Hour Data\" " ) );
-			leafName = "Command and Conquer Generals Zero Hour Data";
-		}
-
-		myDocumentsDirectory.concat(leafName);
-		if (!myDocumentsDirectory.endsWith("\\"))
-			myDocumentsDirectory.concat('\\');
-	}
-
-	userDataDir = myDocumentsDirectory;
-
-#elif defined(__APPLE__)
-	// GeneralsX @feature Bender 01/04/2026 macOS user data directory
-	// Uses ~/Library/Application Support as standard macOS location for Zero Hour
-	{
-		const char* home = getenv("HOME");
-		if (home) {
-			std::filesystem::path path = std::filesystem::path(home) / "Library" / "Application Support" / "GeneralsX" / "GeneralsZH";
-			std::filesystem::create_directories(path);
-			userDataDir = path.string().c_str();
-			if (!userDataDir.endsWith("/"))
-				userDataDir.concat('/');
-		} else {
-			userDataDir = "./";
-		}
-	}
-
-#else
-	// GeneralsX @feature Bender 01/04/2026 Linux user data directory
-	// Uses XDG Base Directory specification for Zero Hour
-	{
-		std::filesystem::path path;
-		const char* xdgDataHome = getenv("XDG_DATA_HOME");
-		const char* home = getenv("HOME");
-		
-		if (xdgDataHome) {
-			path = std::filesystem::path(xdgDataHome);
-		} else if (home) {
-			path = std::filesystem::path(home) / ".local" / "share";
-		} else {
-			path = "./";
-		}
-
-		path = path / "GeneralsX" / "GeneralsZH";
-		std::filesystem::create_directories(path);
-		userDataDir = path.string().c_str();
-		if (!userDataDir.endsWith("/"))
-			userDataDir.concat('/');
-	}
-#endif
-
-	return userDataDir;
+	if (addon::HasFullviewportDat()) m_viewportHeightScale = 1.0f; // Control Bar Pro
 }
