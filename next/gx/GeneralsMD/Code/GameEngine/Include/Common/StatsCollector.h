@@ -1,114 +1,28 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: StatsCollector.h /////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-//
-//                       Electronic Arts Pacific.
-//
-//                       Confidential Information
-//                Copyright (C) 2002 - All Rights Reserved
-//
-//-----------------------------------------------------------------------------
-//
-//	created:	Jul 2002
-//
-//	Filename: 	StatsCollector.h
-//
-//	author:		Chris Huybregts
-//
-//	purpose:	Convenience class to help with collecting stats.
-//
-//-----------------------------------------------------------------------------
-///////////////////////////////////////////////////////////////////////////////
-
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "Common/AsciiString.h"
 
-//-----------------------------------------------------------------------------
-// SYSTEM INCLUDES ////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-
-//-----------------------------------------------------------------------------
-// USER INCLUDES //////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-
-//-----------------------------------------------------------------------------
-// FORWARD REFERENCES /////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
 class GameMessage;
 
-//-----------------------------------------------------------------------------
-// TYPE DEFINES ///////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-class StatsCollector
+class StatsCollector ///< -playStats: every few seconds a line about what the player does, in the folder Stats
 {
 public:
-	StatsCollector();
-	~StatsCollector();
+	void reset(); ///< begins a file
+	void update();
+	void writeFileEnd();
+	void collectMsgStats(const GameMessage *msg);
+	void incrementAttackCount() { ++m_now.attacks; }
+	void incrementMoveCount() { ++m_now.moves; }
+	void startScrollTime();
+	void endScrollTime();
 
-	void reset();							///< Resets all values and writes the file header
-
-	void collectMsgStats( const GameMessage *msg );			///< collects Msg Stats if
-	void collectUnitCountStats();									///< cycle through all units and takes count
-	void incrementAttackCount();
-	void incrementMoveCount();
-	void startScrollTime();		///< Start our logging on the amount of time we're scrolling
-	void endScrollTime();			///< end our logging on the amount of time we're scrolling
-
-	void update();						///< called once a frame to see if we should poll this frame
-
-	void writeFileEnd();				///< Write the end of the file
 private:
+	void writeLine(Int seconds);
 
-	void createFileName();		///< Create a snazzy filename
-	AsciiString m_statsFileName;		///< store the snazzy filename
-
-	void writeInitialFileInfo();		///< write the header file info
-	void writeStatInfo();					///< write the stats we're keeping track of
-
-	void zeroOutStats();			///< zero out the stats
-	UnsignedInt m_buildCommands;		///< count of the build commands the local player issued
-	UnsignedInt m_moveCommands;			///< count of the move commands
-	UnsignedInt m_attackCommands;		///< attack commands
-	UnsignedInt m_scrollMapCommands;///< scroll map commands
-	UnsignedInt m_AIUnits;					///< tally of all the AI Units
-	UnsignedInt m_playerUnits;			///< tally of all the player Units
-
-	UnsignedInt m_scrollBeginTime;	///< Begin time in frames
-	UnsignedInt m_scrollTime;				///< our totals for the scrolltime
-	Bool m_isScrolling;							///< flag to make sure we are scrolling
-
-	Int m_timeCount;								///< the current timeframe we're on
-	Int m_lastUpdate;								///< last time we updated
-	Int m_startFrame;								///< frame we started on
+	AsciiString m_path;
+	struct { UnsignedInt builds, moves, attacks, scrolls, scrollTime; } m_now{}; ///< since the last line
+	Bool m_isScrolling = FALSE;
+	UnsignedInt m_scrollBegin = 0, m_timeCount = 0, m_lastUpdate = 0;
 };
 
-//-----------------------------------------------------------------------------
-// INLINING ///////////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-
-//-----------------------------------------------------------------------------
-// EXTERNALS //////////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-extern StatsCollector* TheStatsCollector;			///< we need a singleton
+extern StatsCollector *TheStatsCollector;

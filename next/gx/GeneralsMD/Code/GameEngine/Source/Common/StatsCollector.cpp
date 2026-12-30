@@ -1,339 +1,87 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: StatsCollector.cpp /////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-//
-//                       Electronic Arts Pacific.
-//
-//                       Confidential Information
-//                Copyright (C) 2002 - All Rights Reserved
-//
-//-----------------------------------------------------------------------------
-//
-//	created:	Jul 2002
-//
-//	Filename: 	StatsCollector.cpp
-//
-//	author:		Chris Huybregts
-//
-//	purpose:	Convenience class to gather player stats
-//
-//-----------------------------------------------------------------------------
-///////////////////////////////////////////////////////////////////////////////
-
-//-----------------------------------------------------------------------------
-// SYSTEM INCLUDES ////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-#include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
-
-//-----------------------------------------------------------------------------
-// USER INCLUDES //////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "PreRTS.h"
 #include "Common/StatsCollector.h"
+#include <ctime>
 #include "Common/FileSystem.h"
-#include "Common/PlayerList.h"
-#include "Common/Player.h"
 #include "Common/GlobalData.h"
-#include "Common/Money.h"
-#include "GameLogic/Object.h"
+#include "Common/Player.h"
+#include "Common/PlayerList.h"
 #include "GameLogic/GameLogic.h"
-#include "GameClient/MapUtil.h"
-#include "GameNetwork/networkutil.h"
+#include "GameLogic/Object.h"
 #include "GameNetwork/LANAPICallbacks.h"
-//-----------------------------------------------------------------------------
-// DEFINES ////////////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
+
 StatsCollector *TheStatsCollector = nullptr;
 
-static char statsDir[255] = "Stats\\";
-//-----------------------------------------------------------------------------
-// PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
+static tm now() { const time_t t = time(nullptr); return *localtime(&t); }
 
-// init all
-//=============================================================================
-StatsCollector::StatsCollector()
+template<class... A> static void write(const AsciiString &path, const char *mode, const char *format, A... a)
 {
-	m_isScrolling = FALSE;
-	m_scrollBeginTime = 0;
-	m_scrollTime = 0;
-	m_timeCount = 0;
-	m_buildCommands = 0;
-	m_moveCommands = 0;
-	m_attackCommands = 0;
-	m_scrollMapCommands = 0;
-	m_AIUnits = 0;
-	m_playerUnits = 0;
-	m_lastUpdate = 0;
-	m_startFrame = TheGameLogic->getFrame();
-}
-//Destructor
-//=============================================================================
-StatsCollector::~StatsCollector()
-{
-
+	if (FILE *f = fopen(path.str(), mode)) { fprintf(f, format, a...); fclose(f); }
 }
 
-// Reset and create the file header
-//=============================================================================
 void StatsCollector::reset()
 {
-
-	// make sure we have a stats Dir.
-	TheFileSystem->createDirectory(AsciiString(statsDir));
-	createFileName();
-	writeInitialFileInfo();
-
-	// zero out
-	zeroOutStats();
-
-	m_lastUpdate = TheGameLogic->getFrame(); // timeGetTime();
+	TheFileSystem->createDirectory("Stats\\");
+	char date[256];
+	const tm t = now();
+	strftime(date, sizeof date, "_%b%d_%I%M%p", &t);
+	AsciiString map = getFileName(TheGlobalData->m_mapName.str());
+	map.truncateBy(4); // .map
+	m_path.format("Stats\\%s%s.txt", map.str(), date);
+	write(m_path, "w", "---------------------------------------------------\nDate:\t%sMap:\t%s\nSide:\t%s\n---------------------------------------------------\n\nTime*\tBC\tMC\tAC\tSMC\tST*\tOC\t$$$\t#PU\t#AIU\n",
+		asctime(&t), TheGlobalData->m_mapName.str(), ThePlayerList->getLocalPlayer()->getSide().str());
+	writeLine(0);
+	m_lastUpdate = TheGameLogic->getFrame();
 }
 
-// Msgs pass through here so we can track whichever ones we want
-//=============================================================================
-void StatsCollector::collectMsgStats( const GameMessage *msg )
+void StatsCollector::collectMsgStats(const GameMessage *msg)
 {
-	// We only care about our own messages.
-	if(ThePlayerList->getLocalPlayer()->getPlayerIndex() != msg->getPlayerIndex())
-		return;
-
-	switch (msg->getType())
-	{
-		case GameMessage::MSG_QUEUE_UNIT_CREATE:
-		case GameMessage::MSG_DOZER_CONSTRUCT:
-		case GameMessage::MSG_DOZER_CONSTRUCT_LINE:
-			{
-				++m_buildCommands;
-				break;
-			}
-	}
-
+	if (ThePlayerList->getLocalPlayer()->getPlayerIndex() != msg->getPlayerIndex()) return;
+	const GameMessage::Type type = msg->getType();
+	if (type == GameMessage::MSG_QUEUE_UNIT_CREATE || type == GameMessage::MSG_DOZER_CONSTRUCT || type == GameMessage::MSG_DOZER_CONSTRUCT_LINE) ++m_now.builds;
 }
 
-//Loop through all objects and count up the ones we want. (Very Slow!!!)
-//=============================================================================
-void StatsCollector::collectUnitCountStats()
-{
-
-	for(Object *obj =	TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject())
-	{
-
-		if((!(obj->isKindOf(KINDOF_INFANTRY) || obj->isKindOf(KINDOF_VEHICLE))) || ( obj->isNeutralControlled()) ||(obj->getControllingPlayer()->getSide().compare("Civilian") == 0))
-			continue;
-
-		if(obj->getControllingPlayer()->isLocalPlayer())
-		{
-			++m_playerUnits;
-		}
-		else
-		{
-			++m_AIUnits;
-		}
-	}
-
-}
-
-// call every frame and only do stuff when our time is up
-//=============================================================================
 void StatsCollector::update()
 {
-	if(m_lastUpdate + (TheGlobalData->m_playStats * LOGICFRAMES_PER_SECOND) > TheGameLogic->getFrame())
-		return;
-
-	collectUnitCountStats();
-
-	if(m_isScrolling)
-	{
-		m_scrollTime += TheGameLogic->getFrame() - m_scrollBeginTime;
-		m_scrollBeginTime = TheGameLogic->getFrame();
-	}
-
-	m_timeCount += TheGlobalData->m_playStats;
-	writeStatInfo();
-
-	zeroOutStats();
-
-	m_lastUpdate = TheGameLogic->getFrame(); //timeGetTime();
-
+	const UnsignedInt frame = TheGameLogic->getFrame();
+	if (m_lastUpdate + TheGlobalData->m_playStats * LOGICFRAMES_PER_SECOND > frame) return;
+	if (m_isScrolling) { m_now.scrollTime += frame - m_scrollBegin; m_scrollBegin = frame; }
+	writeLine(TheGlobalData->m_playStats);
+	m_lastUpdate = frame;
 }
 
-void StatsCollector::incrementAttackCount()
+/// One line for the time since the last, then counts from zero again.
+void StatsCollector::writeLine(Int seconds)
 {
-	++m_attackCommands;
-}
-
-void StatsCollector::incrementMoveCount()
-{
-	++m_moveCommands;
+	Int own = 0, others = 0;
+	for (Object *obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject())
+		if ((obj->isKindOf(KINDOF_INFANTRY) || obj->isKindOf(KINDOF_VEHICLE)) && !obj->isNeutralControlled() && obj->getControllingPlayer()->getSide() != "Civilian")
+			++(obj->getControllingPlayer()->isLocalPlayer() ? own : others);
+	m_timeCount += seconds;
+	write(m_path, "a", "%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", m_timeCount, m_now.builds, m_now.moves, m_now.attacks, m_now.scrolls, (Int)(m_now.scrollTime / LOGICFRAMES_PER_SECOND), 0,
+		ThePlayerList->getLocalPlayer()->getMoney()->countMoney(), own, others);
+	m_now = {};
 }
 
 void StatsCollector::writeFileEnd()
 {
-	//open the file
-	FILE *f = fopen(m_statsFileName.str(), "a");
-	if(!f)
-	{
-		return;
-	}
-
-	m_timeCount += (TheGameLogic->getFrame() - m_lastUpdate) / LOGICFRAMES_PER_SECOND;
-	writeStatInfo();
-	fprintf(f, "---------------------------------------------------\n");
-
-		// Time
-	struct tm *newTime;
-	time_t aclock;
-  time( &aclock );
-  newTime = localtime( &aclock );
-	fprintf(f, "End Time:\t%s\n",asctime(newTime) );
-
-	fprintf(f, "=KEY===============================================\n");
-	fprintf(f, "Time* = The Time Interval\n");
-	fprintf(f, "BC = Build Commands\n");
-	fprintf(f, "MC = Move Commands\n");
-	fprintf(f, "AC = Attack Commands\n");
-	fprintf(f, "SMC = Scroll Map Commands\n");
-	fprintf(f, "ST* = Scroll Time in Seconds\n");
-	fprintf(f, "OC = Other Commands (N/A)\n");
-	fprintf(f, "$$$ = Local Player's Cash Amount\n");
-	fprintf(f, "#PU = # of Player's Units\n");
-	fprintf(f, "#AIU = # of AI's Units\n");
-	fprintf(f, "===================================================\n");
-	fprintf(f, "* Times are in Game Seconds which are based off of frames. Current fps is set to %d\n", LOGICFRAMES_PER_SECOND);
-
-	fclose(f);
-
+	writeLine((TheGameLogic->getFrame() - m_lastUpdate) / LOGICFRAMES_PER_SECOND);
+	const tm t = now();
+	write(m_path, "a", "---------------------------------------------------\nEnd Time:\t%s\n"
+		"=KEY===============================================\nTime* = The Time Interval\nBC = Build Commands\nMC = Move Commands\nAC = Attack Commands\nSMC = Scroll Map Commands\n"
+		"ST* = Scroll Time in Seconds\nOC = Other Commands (N/A)\n$$$ = Local Player's Cash Amount\n#PU = # of Player's Units\n#AIU = # of AI's Units\n"
+		"===================================================\n* Times are in Game Seconds which are based off of frames. Current fps is set to %d\n", asctime(&t), (Int)LOGICFRAMES_PER_SECOND);
 }
 
 void StatsCollector::startScrollTime()
 {
 	m_isScrolling = TRUE;
-	m_scrollBeginTime = TheGameLogic->getFrame();
-	++m_scrollMapCommands;
+	m_scrollBegin = TheGameLogic->getFrame();
+	++m_now.scrolls;
 }
 
 void StatsCollector::endScrollTime()
 {
-	if(!m_isScrolling)
-		return;
-
+	if (m_isScrolling) m_now.scrollTime += TheGameLogic->getFrame() - m_scrollBegin;
 	m_isScrolling = FALSE;
-
-	m_scrollTime += TheGameLogic->getFrame() - m_scrollBeginTime;
-}
-
-//-----------------------------------------------------------------------------
-// PRIVATE FUNCTIONS //////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-
-void StatsCollector::zeroOutStats()
-{
-	m_buildCommands = 0;
-	m_moveCommands = 0;
-	m_attackCommands = 0;
-	m_scrollMapCommands = 0;
-	m_AIUnits = 0;
-	m_playerUnits = 0;
-	m_scrollTime = 0;
-}
-
-// create the filename based off of map time and date
-//=============================================================================
-void StatsCollector::createFileName()
-{
-	m_statsFileName.clear();
-	// Date and Time
-	char datestr[256] = "";
-	time_t longTime;
-	struct tm *curtime;
-	time(&longTime);
-	curtime = localtime(&longTime);
-	strftime(datestr, 256, "_%b%d_%I%M%p", curtime);
-//	const MapMetaData *m =  TheMapCache->findMap(TheGlobalData->m_mapName);
-	AsciiString name = getFileName(TheGlobalData->m_mapName.str());
-	name.truncateBy(4); // ".map"
-	m_statsFileName.clear();
-	{
-		m_statsFileName.format("%s%s%s.txt",statsDir, name.str(),datestr);
-	}
-}
-
-// create the header of the file
-//=============================================================================
-void StatsCollector::writeInitialFileInfo()
-{
-	//open the file
-	FILE *f = fopen(m_statsFileName.str(), "w");
-	if(!f)
-	{
-		return;
-	}
-
-	fprintf(f, "---------------------------------------------------\n");
-	// Time
-	struct tm *newTime;
-	time_t aclock;
-  time( &aclock );
-  newTime = localtime( &aclock );
-	fprintf(f, "Date:\t%s",asctime(newTime) );
-
-	// Map
-	fprintf(f, "Map:\t%s\n", TheGlobalData->m_mapName.str());
-
-	// Side
-	fprintf(f, "Side:\t%s\n", ThePlayerList->getLocalPlayer()->getSide().str());
-	fprintf(f, "---------------------------------------------------\n\n");
-
-	fprintf(f, "Time*\tBC\tMC\tAC\tSMC\tST*\tOC\t$$$\t#PU\t#AIU\n");
-	collectUnitCountStats();
-	Money *m = ThePlayerList->getLocalPlayer()->getMoney();
-	fprintf(f, "%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", 0, m_buildCommands, m_moveCommands, m_attackCommands,
-					m_scrollMapCommands, 0 ,/*other commands*/0, m->countMoney(),
-					m_playerUnits, m_AIUnits );
-	// initial stats
-	// we don't want a file pointer open for seconds on end... we'll open it each time.
-	fclose(f);
-}
-
-// Write out the stats
-//=============================================================================
-void StatsCollector::writeStatInfo()
-{
-	//open the file
-	FILE *f = fopen(m_statsFileName.str(), "a");
-	if(!f)
-	{
-		return;
-	}
-	Money *m = ThePlayerList->getLocalPlayer()->getMoney();
-
-	fprintf(f, "%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", m_timeCount, m_buildCommands, m_moveCommands, m_attackCommands,
-					m_scrollMapCommands, m_scrollTime / LOGICFRAMES_PER_SECOND, /*other commands*/0,m->countMoney() ,
-					m_playerUnits, m_AIUnits  );
-
-	fclose(f);
-
 }

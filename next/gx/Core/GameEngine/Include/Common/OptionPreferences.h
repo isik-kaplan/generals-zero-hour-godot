@@ -44,21 +44,9 @@ public:
 	Bool getDynamicLODEnabled() const { return yes("DynamicLOD", TheGlobalData->m_enableDynamicLOD); }
 	Bool getBuildingOcclusionEnabled() const { return yes("BuildingOcclusion", TheGlobalData->m_enableBehindBuildingMarkers); }
 	Bool getFPSLimitEnabled() const { return yes("FPSLimit", TRUE); }
-	Bool getAdvancedShadows(Bool otherwise = TRUE) const { return flag("AdvancedShadows", otherwise); }
 	Bool getAdvancedLighting(Bool otherwise = TRUE) const { return flag("AdvancedLighting", otherwise); }
-	Bool getUseShadowVolumesForSkins(Bool otherwise = TRUE) const { return flag("UseShadowVolumesForSkins", otherwise); }
-	Bool getExtendedShadowFrustumCulling(Bool otherwise = TRUE) const { return flag("ExtendedShadowFrustumCulling", otherwise); }
-	Bool getNaturalSunElevation(Bool otherwise = TRUE) const { return flag("NaturalSunElevation", otherwise); }
-	Bool getShadowsForProjectiles(Bool otherwise = TRUE) const { return flag("ShadowsForProjectiles", otherwise); }
-	Bool getShadowsForProps(Bool otherwise = TRUE) const { return flag("ShadowsForProps", otherwise); }
-	Bool getBridgeShadows(Bool otherwise = TRUE) const { return flag("BridgeShadows", otherwise); }
-	Bool getWaterReflections(Bool otherwise = TRUE) const { return flag("WaterReflections", otherwise); }
 	Bool getExplosionDynamicLights(Bool otherwise = TRUE) const { return flag("ExplosionDynamicLights", otherwise); }
 	Bool getVehicleHeadlights(Bool otherwise = TRUE) const { return flag("VehicleHeadlights", otherwise); }
-	Bool getEnablePostProcessing(Bool otherwise = TRUE) const { return flag("EnablePostProcessing", otherwise); }
-	Bool getPostProcessBloom(Bool otherwise = TRUE) const { return flag("PostProcessBloom", otherwise); }
-	Bool getPostProcessHDR(Bool otherwise = TRUE) const { return flag("PostProcessHDR", otherwise); }
-	Bool getPostProcessFXAA(Bool otherwise = FALSE) const { return flag("PostProcessFXAA", otherwise); }
 
 	// menus and what is written over the battle
 	Bool getUltrawideHorPlusEnabled() const { return notNo("GENERALSX_ULTRAWIDE_HORPLUS", "UltrawideHorPlus", TheGlobalData->m_ultrawideHorPlus); } ///< screens wider than 16:9 show more of the ground
@@ -72,7 +60,6 @@ public:
 	Int getGameTimeFontSize() const { return fontSize("GameTimeFontSize"); }
 	Int getPlayerInfoListFontSize() const { return fontSize("PlayerInfoListFontSize"); }
 	Bool getShowMoneyPerMinute() const { return yes("ShowMoneyPerMinute", TheGlobalData->m_showMoneyPerMinute); }
-	Bool getShowFPS(Bool otherwise = FALSE) const { return flag("ShowFPS", otherwise); }
 	Int getJpegQuality() const; ///< more makes large files, less ugly ones
 
 	// mouse, camera and orders
