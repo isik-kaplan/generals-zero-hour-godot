@@ -38,7 +38,6 @@
 //-------------------------------------------------------------------------------------------------
 class W3DTracerDraw : public DrawModule, public TracerDrawInterface
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DTracerDraw, "W3DTracerDraw" )
 	MAKE_STANDARD_MODULE_MACRO( W3DTracerDraw )
 
@@ -68,5 +67,4 @@ protected:
 	RGBColor m_color;							///< color of tracer
 	Real m_speedInDistPerFrame;		///< speed of tracer (in dist/frame)
 	Real m_opacity;								///< opacity of the tracer
-
 };

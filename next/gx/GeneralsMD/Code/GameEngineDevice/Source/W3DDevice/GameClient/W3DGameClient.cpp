@@ -63,14 +63,12 @@
 //-------------------------------------------------------------------------------------------------
 W3DGameClient::W3DGameClient()
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 W3DGameClient::~W3DGameClient()
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -78,10 +76,8 @@ W3DGameClient::~W3DGameClient()
 //-------------------------------------------------------------------------------------------------
 void W3DGameClient::init()
 {
-
 	// extending initialization routine
 	GameClient::init();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -89,10 +85,8 @@ void W3DGameClient::init()
 //-------------------------------------------------------------------------------------------------
 void W3DGameClient::update()
 {
-
 	// call base
 	GameClient::update();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -101,10 +95,8 @@ void W3DGameClient::update()
 //-------------------------------------------------------------------------------------------------
 void W3DGameClient::reset()
 {
-
 	// call base class
 	GameClient::reset();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -126,7 +118,6 @@ Drawable *W3DGameClient::friend_createDrawable( const ThingTemplate *tmplate,
 	draw = newInstance(Drawable)( tmplate, statusBits );
 
 	return draw;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -161,9 +152,7 @@ void W3DGameClient::createRayEffectByTemplate( const Coord3D *start,
 
 		// add this ray effect to the list of ray effects
 		TheRayEffects->addRayEffect( draw, start, end );
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -171,16 +160,13 @@ void W3DGameClient::createRayEffectByTemplate( const Coord3D *start,
 //-------------------------------------------------------------------------------------------------
 void W3DGameClient::setTimeOfDay( TimeOfDay tod )
 {
-
 	GameClient::setTimeOfDay(tod);
 
 	//tell cloud/water plane to update its lighting/texture
 
 	//tell the display to update its lighting
 	TheDisplay->setTimeOfDay( tod );
-
 }
-
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -208,7 +194,6 @@ void W3DGameClient::notifyTerrainObjectMoved(Object *obj)
 }
 
 ProjectedShadowManager *TheProjectedShadowManager = nullptr; // set by the host
-
 
 /// Used by ScriptActions.cpp
 void doSkyBoxSet(Bool startDraw)

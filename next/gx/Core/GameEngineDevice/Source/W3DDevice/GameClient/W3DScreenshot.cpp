@@ -146,10 +146,6 @@ static void screenshotThreadFunc(ScreenshotThreadData* data)
 		strlcpy(message->leafname, data->leafname, ARRAY_SIZE(message->leafname));
 		s_screenshotWrittenQueue.Push(message);
 	}
-	else
-	{
-		DEBUG_LOG(("Failed to write screenshot %s", pathname));
-	}
 
 	delete[] image;
 	delete data;

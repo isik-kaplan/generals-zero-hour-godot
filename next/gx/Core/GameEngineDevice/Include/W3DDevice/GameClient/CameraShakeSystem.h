@@ -99,7 +99,6 @@ public:
 protected:
 
 	MultiListClass<CameraShakerClass>	CameraShakerList;
-
 };
 
 extern CameraShakeSystemClass CameraShakerSystem; //WST 11/12/2002 This is the new Camera Shaker system upgrade

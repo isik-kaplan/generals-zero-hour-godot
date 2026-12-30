@@ -16,77 +16,59 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: W3DGhostObject.h ////////////////////////////////////////////////////////////
-// Placeholder for objects that have been deleted but need to be maintained because
-// a player can see them fogged.
-// Author: Mark Wilczynski, August 2002
-
+// Coldwake: what players remember of buildings that lie in the fog: copies of their models as they were seen last. EA's W3DGhostObject, shortened.
 #pragma once
 
-#include "GameLogic/GhostObject.h"
 #include "Common/GameCommon.h"
 #include "GameClient/DrawableInfo.h"
+#include "GameLogic/GhostObject.h"
+#include <vector>
 
-class Object;
-class W3DGhostObjectManager;
-class W3DRenderObjectSnapshot;
-class PartitionData;
+class RenderObjClass;
 
-class W3DGhostObject: public GhostObject
+class W3DGhostObject : public GhostObject
 {
-	friend W3DGhostObjectManager;
+	friend class W3DGhostObjectManager;
 
 public:
-	W3DGhostObject();
+	W3DGhostObject(Object *object, PartitionData *place);
 	virtual ~W3DGhostObject() override;
-	virtual void snapShot(int playerIndex) override;
-	virtual void updateParentObject(Object *object, PartitionData *mod) override;
-	virtual void freeSnapShot(int playerIndex) override;
+	virtual void snapShot(int player) override;
+	virtual void freeSnapShot(int player) override;
+	virtual void updateParentObject(Object *object, PartitionData *place) override { m_parentObject = object; m_partitionData = place; }
 
 protected:
-	virtual void crc( Xfer *xfer) override;
-	virtual void xfer( Xfer *xfer ) override;
+	virtual void xfer(Xfer *xfer) override;
 	virtual void loadPostProcess() override;
-	void removeParentObject();
-	void restoreParentObject();	///< restore the original non-ghosted object to scene.
-	Bool addToScene(int playerIndex);
-	Bool removeFromScene(int playerIndex);
-	ObjectShroudStatus getShroudStatus(int playerIndex);	///< used to get the partition manager to update ghost objects without parent objects.
-	void freeAllSnapShots();				///< used to free all snapshots from all players.
 
-	W3DRenderObjectSnapshot *m_parentSnapshots[MAX_PLAYER_COUNT];
-	DrawableInfo	m_drawableInfo;
+private:
+	std::vector<RenderObjClass *> realModels() const; // of the building itself
+	void hideReal();
+	void showReal();
+	Bool show(int player); // the copies; true if that changed something
+	Bool hide(int player);
 
-	///@todo this list should really be part of the device independent base class (CBD 12-3-2002)
-	W3DGhostObject *m_nextSystem;
-	W3DGhostObject *m_prevSystem;
+	std::vector<RenderObjClass *> m_models[MAX_PLAYER_COUNT];
+	DrawableInfo m_info;
 };
 
 class W3DGhostObjectManager : public GhostObjectManager
 {
 public:
-	W3DGhostObjectManager();
-	virtual ~W3DGhostObjectManager() override;
+	virtual ~W3DGhostObjectManager() override { reset(); }
 	virtual void reset() override;
-	virtual GhostObject *addGhostObject(Object *object, PartitionData *pd) override;
-	virtual void removeGhostObject(GhostObject *mod) override;
-	virtual void setLocalPlayerIndex(int playerIndex) override;
-	virtual void updateOrphanedObjects(int *playerIndexList, int playerIndexCount) override;
+	virtual GhostObject *addGhostObject(Object *object, PartitionData *place) override;
+	virtual void removeGhostObject(GhostObject *ghost) override;
+	virtual void setLocalPlayerIndex(int player) override;
+	virtual void updateOrphanedObjects(int *players, int count) override;
 	virtual void releasePartitionData() override;
 	virtual void restorePartitionData() override;
 
 protected:
-	virtual void crc( Xfer *xfer ) override;
-	virtual void xfer( Xfer *xfer ) override;
-	virtual void loadPostProcess() override;
+	virtual void xfer(Xfer *xfer) override;
 
-	///@todo this list should really be part of the device independent base class (CBD 12-3-2002)
-	W3DGhostObject	*m_freeModules;
-	W3DGhostObject	*m_usedModules;
+private:
+	template <class F> void each(F f) { for (size_t i = m_ghosts.size(); i-- > 0;) f(m_ghosts[i]); } // the newest first; f may remove the one it gets
+
+	std::vector<W3DGhostObject *> m_ghosts;
 };

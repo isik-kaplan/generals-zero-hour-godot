@@ -45,7 +45,6 @@ class FXList;
 //-------------------------------------------------------------------------------------------------
 class W3DDebrisDraw : public DrawModule, public DebrisDrawInterface
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DDebrisDraw, "W3DDebrisDraw" )
 	MAKE_STANDARD_MODULE_MACRO( W3DDebrisDraw )
 
@@ -94,5 +93,4 @@ private:
 	Int												m_state;
 	Int												m_frames;
 	Bool											m_finalStop;
-
 };

@@ -65,7 +65,6 @@ class TextureClass;
 	*/
 //===============================
 
-
 class W3DVideoBuffer : public VideoBuffer
 {
 	protected:
@@ -85,7 +84,6 @@ class W3DVideoBuffer : public VideoBuffer
 
 		TextureClass		*texture();			///< Returns texture object
 };
-
 
 //----------------------------------------------------------------------------
 //           Inlining

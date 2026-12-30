@@ -16,7 +16,6 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 // Coldwake: reads what the rules say about the pictures of units, finds the bones, and which situation fits. Derived from EA's W3DModelDraw.cpp.
-#define DEFINE_W3DANIMMODE_NAMES
 #define DEFINE_WEAPONSLOTTYPE_NAMES
 #include <windows.h>
 #include "models/models.h"

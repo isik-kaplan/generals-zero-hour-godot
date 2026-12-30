@@ -17,7 +17,9 @@
 */
 // Coldwake: a box in a model. Derived from EA's boxrobj.cpp.
 #include "models/box.h"
-#include "WW3D2/coltest.h"
+#include "WWMath/castres.h"
+#include "WWMath/colmath.h"
+#include "WWMath/lineseg.h"
 #include "WWMath/obbox.h"
 #include "WWMath/sphere.h"
 
@@ -28,21 +30,15 @@ BoxPart::BoxPart(const W3dBoxStruct &file) : m_turns((file.Attributes & W3D_BOX_
 	Set_Collision_Type((file.Attributes & W3D_BOX_ATTRIBUTE_COLLISION_TYPE_MASK) >> W3D_BOX_ATTRIBUTE_COLLISION_TYPE_SHIFT << 1);
 }
 
-bool BoxPart::Cast_Ray(RayCollisionTestClass &ray)
+bool BoxPart::Cast_Ray(const LineSegClass &ray, CastResultStruct &result)
 {
-	if (!(Get_Collision_Type() & ray.CollisionType) || Is_Animation_Hidden() || ray.Result->StartBad) return false;
-	bool hit;
-	if (m_turns)
-	{
-		OBBoxClass box;
-		Matrix3D::Transform_Vector(Transform, center, &box.Center);
-		box.Extent = extent;
-		box.Basis.Set(Transform);
-		hit = CollisionMath::Collide(ray.Ray, box, ray.Result);
-	}
-	else hit = CollisionMath::Collide(ray.Ray, AABoxClass(Transform.Get_Translation() + center, extent), ray.Result);
-	if (hit) ray.CollidedRenderObj = this;
-	return hit;
+	if (Is_Animation_Hidden() || result.StartBad) return false;
+	if (!m_turns) return CollisionMath::Collide(ray, AABoxClass(Transform.Get_Translation() + center, extent), &result);
+	OBBoxClass box;
+	Matrix3D::Transform_Vector(Transform, center, &box.Center);
+	box.Extent = extent;
+	box.Basis.Set(Transform);
+	return CollisionMath::Collide(ray, box, &result);
 }
 
 void BoxPart::Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const { sphere.Init(center, extent.Length()); }

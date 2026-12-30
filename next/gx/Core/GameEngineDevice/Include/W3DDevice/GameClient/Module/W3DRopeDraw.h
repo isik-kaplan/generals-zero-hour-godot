@@ -38,7 +38,6 @@
 //-------------------------------------------------------------------------------------------------
 class W3DRopeDraw : public DrawModule, public RopeDrawInterface
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DRopeDraw, "W3DRopeDraw" )
 	MAKE_STANDARD_MODULE_MACRO( W3DRopeDraw )
 
@@ -88,5 +87,4 @@ private:
 
 	void tossSegments();
 	void buildSegments();
-
 };

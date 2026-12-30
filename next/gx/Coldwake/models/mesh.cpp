@@ -18,7 +18,8 @@
 // Coldwake: a part of a model where it stands. Derived from EA's mesh.cpp.
 #include "models/mesh.h"
 #include "w3d_file.h"
-#include "WW3D2/coltest.h"
+#include "WWMath/castres.h"
+#include "WWMath/lineseg.h"
 #include "WWMath/aabox.h"
 #include "WWMath/sphere.h"
 
@@ -26,20 +27,15 @@ MeshClass::MeshClass(MeshModelClass *model) : m_model(model)
 {
 	Set_Collision_Type((model->attributes() & W3D_MESH_FLAG_COLLISION_TYPE_MASK) >> W3D_MESH_FLAG_COLLISION_TYPE_SHIFT << 1);
 	Set_Hidden(model->attributes() & W3D_MESH_FLAG_HIDDEN);
-	bool clear = model->Get_Flag(MeshModelClass::SORT) != 0, alpha = false, adds = false;
 	const int shaders = model->Has_Shader_Array(0) ? model->Get_Polygon_Count() : 1;
 	for (int i = 0; i < shaders; ++i)
 	{
 		const models::Shade s = model->Has_Shader_Array(0) ? model->Get_Shader(i, 0) : model->Get_Single_Shader(0);
-		const bool tested = s.alphaTest, one = s.source == models::Shade::SOURCE;
-		clear |= tested;
-		alpha |= (s.under != models::Shade::COVERS || !one) && !tested;
-		adds |= s.under == models::Shade::ADDS && one;
+		m_clear |= (s.under != models::Shade::COVERS || s.source != models::Shade::SOURCE) && !s.alphaTest;
 	}
-	Set_Translucent(clear); Set_Alpha(alpha); Set_Additive(adds);
 }
 
-MeshClass::MeshClass(const MeshClass &from) : RenderObjClass(from), m_model(from.m_model) { m_model->Add_Ref(); }
+MeshClass::MeshClass(const MeshClass &from) : RenderObjClass(from), m_model(from.m_model), m_clear(from.m_clear) { m_model->Add_Ref(); }
 MeshClass::~MeshClass() { m_model->Release_Ref(); }
 RenderObjClass *MeshClass::Clone() const { return NEW_REF(MeshClass, (*this)); }
 
@@ -56,39 +52,24 @@ void MeshClass::Scale(float by)
 	if (by == 1.0f) return;
 	Make_Unique();
 	m_model->scale(by);
-	Invalidate_Cached_Bounding_Volumes();
+	m_bounded = false;
 	if (RenderObjClass *whole = Get_Container()) whole->Update_Obj_Space_Bounding_Volumes();
 }
 
-bool MeshClass::Cast_Ray(RayCollisionTestClass &ray)
+bool MeshClass::Cast_Ray(const LineSegClass &ray, CastResultStruct &result)
 {
-	if (!(Get_Collision_Type() & ray.CollisionType) || (ray.CheckTranslucent && Is_Alpha()) || (Is_Hidden() && !ray.CheckHidden) || Is_Animation_Hidden() || ray.Result->StartBad) return false;
+	if (m_clear || !Is_Not_Hidden_At_All() || result.StartBad) return false;
 	Matrix3D world = Get_Transform(), back;
 	Vector3 at;
-	if (m_model->Get_Flag(MeshModelClass::ALIGNED)) { world.Get_Translation(&at); world.Obj_Look_At(at, at - ray.Ray.Get_Dir(), 0.0f); }
-	else if (m_model->Get_Flag(MeshModelClass::ORIENTED)) { world.Get_Translation(&at); world.Obj_Look_At(at, ray.Ray.Get_P0(), 0.0f); }
+	if (m_model->Get_Flag(MeshModelClass::ALIGNED)) { world.Get_Translation(&at); world.Obj_Look_At(at, at - ray.Get_Dir(), 0.0f); }
+	else if (m_model->Get_Flag(MeshModelClass::ORIENTED)) { world.Get_Translation(&at); world.Obj_Look_At(at, ray.Get_P0(), 0.0f); }
 	world.Get_Inverse(back);
-	RayCollisionTestClass here(ray, back);
-	if (!m_model->Cast_Ray(here)) return false;
-	ray.CollidedRenderObj = this;
-	Matrix3D::Rotate_Vector(world, ray.Result->Normal, &ray.Result->Normal);
-	if (ray.Result->ComputeContactPoint) Matrix3D::Transform_Vector(world, ray.Result->ContactPoint, &ray.Result->ContactPoint);
-	return true;
+	return m_model->Cast_Ray(LineSegClass(ray, back), result);
 }
 
 void MeshClass::Update_Cached_Bounding_Volumes() const
 {
 	Get_Obj_Space_Bounding_Sphere(CachedBoundingSphere);
 	Get_Transform().mulVector3(CachedBoundingSphere.Center);
-	if (m_model->Get_Flag(MeshModelClass::ALIGNED) || m_model->Get_Flag(MeshModelClass::ORIENTED)) // it turns to the camera, so its box is as large as the sphere
-	{
-		CachedBoundingBox.Center = CachedBoundingSphere.Center;
-		CachedBoundingBox.Extent.Set(CachedBoundingSphere.Radius, CachedBoundingSphere.Radius, CachedBoundingSphere.Radius);
-	}
-	else
-	{
-		Get_Obj_Space_Bounding_Box(CachedBoundingBox);
-		CachedBoundingBox.Transform(Get_Transform());
-	}
-	Validate_Cached_Bounding_Volumes();
+	m_bounded = true;
 }

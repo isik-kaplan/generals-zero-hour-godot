@@ -227,10 +227,8 @@ void W3DProjectileStreamDraw::makeOrUpdateLine( Vector3 *points, UnsignedInt poi
 // ------------------------------------------------------------------------------------------------
 void W3DProjectileStreamDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	DrawModule::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -240,7 +238,6 @@ void W3DProjectileStreamDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DProjectileStreamDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -250,7 +247,6 @@ void W3DProjectileStreamDraw::xfer( Xfer *xfer )
 	DrawModule::xfer( xfer );
 
 	// Graham says there is no data that needs saving here
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -258,8 +254,6 @@ void W3DProjectileStreamDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DProjectileStreamDraw::loadPostProcess()
 {
-
 	// extend base class
 	DrawModule::loadPostProcess();
-
 }

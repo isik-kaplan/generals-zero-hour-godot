@@ -38,7 +38,6 @@
 #include "W3DDevice/GameClient/Module/W3DTreeDraw.h"
 #include "W3DDevice/GameClient/BaseHeightMap.h"
 
-
 //-------------------------------------------------------------------------------------------------
 W3DTreeDrawModuleData::W3DTreeDrawModuleData() :
 m_framesToMoveInward(1),
@@ -46,7 +45,6 @@ m_framesToMoveOutward(1),
 m_darkening(0.0f),
 m_maxOutwardMovement(1.0f)
 {
-
 	// Topple parameters. [7/7/2003]
 	const Real START_VELOCITY_PERCENT = 0.2f;
 	const Real START_ACCEL_PERCENT = 0.01f;
@@ -64,7 +62,6 @@ m_maxOutwardMovement(1.0f)
   m_minimumToppleSpeed = MINIMUM_TOPPLE_SPEED;
 	m_sinkFrames = 10*LOGICFRAMES_PER_SECOND;
 	m_sinkDistance = 20.0f;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -126,8 +123,6 @@ void W3DTreeDraw::addToTreeBuffer()
 	const W3DTreeDrawModuleData *moduleData = getW3DTreeDrawModuleData();
 	const Drawable *draw = getDrawable();
 
-	DEBUG_ASSERTCRASH(draw->isPositioned(), ("W3DTreeDraw::addToTreeBuffer - This tree was not positioned!"));
-
 	Real scale = draw->getScale();
 	Real scaleRandomness = draw->getTemplate()->getInstanceScaleFuzziness();
 	scaleRandomness = 0.0f; // We use the scale fuzziness inside WB to generate random scales, so they don't change at load time. jba. [4/22/2003]
@@ -139,10 +134,8 @@ void W3DTreeDraw::addToTreeBuffer()
 // ------------------------------------------------------------------------------------------------
 void W3DTreeDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	DrawModule::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -152,7 +145,6 @@ void W3DTreeDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DTreeDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -162,7 +154,6 @@ void W3DTreeDraw::xfer( Xfer *xfer )
 	DrawModule::xfer( xfer );
 
 	// no data to save here, nobody will ever notice
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -170,9 +161,7 @@ void W3DTreeDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DTreeDraw::loadPostProcess()
 {
-
 	// extend base class
 	DrawModule::loadPostProcess();
-
 }
 

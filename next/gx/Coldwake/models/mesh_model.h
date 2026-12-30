@@ -27,7 +27,8 @@
 #include <vector>
 
 class AABoxClass;
-class RayCollisionTestClass;
+class LineSegClass;
+struct CastResultStruct;
 class SphereClass;
 class TextureClass;
 namespace models { class Material; }
@@ -51,7 +52,6 @@ public:
 	void Set_Name(const char *name);
 	int Get_Flag(FlagsType flag) const { return m_flags & flag; }
 	int attributes() const { return m_attributes; } // as the file has them
-	void Set_Sort_Level(int level) { m_sortLevel = (char)level; }
 	int Get_Polygon_Count() const { return m_polygons; }
 	int Get_Vertex_Count() const { return m_vertices; }
 	int Get_Pass_Count() const { return m_passCount; }
@@ -81,7 +81,7 @@ public:
 
 	void Get_Bounding_Box(AABoxClass *box) const;
 	void Get_Bounding_Sphere(SphereClass *sphere) const;
-	bool Cast_Ray(RayCollisionTestClass &ray);
+	bool Cast_Ray(const LineSegClass &ray, CastResultStruct &result);
 	void scale(float by); // only when nobody else uses it
 
 	static void forgetMaterials(); // those that no model uses any more

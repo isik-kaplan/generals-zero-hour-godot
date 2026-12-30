@@ -41,7 +41,6 @@
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
 
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 W3DTerrainLogic::W3DTerrainLogic():
@@ -55,9 +54,7 @@ m_mapMaxZ(1)
 //-------------------------------------------------------------------------------------------------
 W3DTerrainLogic::~W3DTerrainLogic()
 {
-
 	// free terrain data
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -65,14 +62,12 @@ W3DTerrainLogic::~W3DTerrainLogic()
 //-------------------------------------------------------------------------------------------------
 void W3DTerrainLogic::init()
 {
-
 	// enhancing functionality
 	TerrainLogic::init();
 	m_mapDX = 0;
 	m_mapDY = 0;
 	m_mapMinZ = 0;
 	m_mapMaxZ = 1;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -93,7 +88,6 @@ void W3DTerrainLogic::reset()
 //-------------------------------------------------------------------------------------------------
 void W3DTerrainLogic::newMap( Bool saveGame )
 {
-
 	TheTerrainRenderObject->loadRoadsAndBridges( this, saveGame );
 	TerrainLogic::newMap( saveGame );
 }
@@ -170,7 +164,6 @@ Bool W3DTerrainLogic::loadMap( AsciiString filename , Bool query )
 		TheGameClient->setTimeOfDay( TheGlobalData->m_timeOfDay );
 
 	return TRUE;  // success
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -224,7 +217,6 @@ void W3DTerrainLogic::getMaximumPathfindExtent( Region3D *extent ) const
 	extent->lo.z = m_mapMinZ;
 	extent->hi.z = m_mapMaxZ;
 }
-
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -342,7 +334,6 @@ Bool W3DTerrainLogic::isCliffCell( Real x, Real y) const
 	// TheSuperHackers @logic-client-separation helmutbuhler 11/04/2025
 	// W3DTerrainLogic shouldn't depend on TheTerrainRenderObject!
 	return TheTerrainRenderObject->isCliffCell(x,y);
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -350,10 +341,8 @@ Bool W3DTerrainLogic::isCliffCell( Real x, Real y) const
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainLogic::crc( Xfer *xfer )
 {
-
 	// extend base class
 	TerrainLogic::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -363,7 +352,6 @@ void W3DTerrainLogic::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainLogic::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -371,7 +359,6 @@ void W3DTerrainLogic::xfer( Xfer *xfer )
 
 	// extend base class
 	TerrainLogic::xfer( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -379,8 +366,6 @@ void W3DTerrainLogic::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DTerrainLogic::loadPostProcess()
 {
-
 	// extend base class
 	TerrainLogic::loadPostProcess();
-
 }

@@ -53,7 +53,6 @@ void W3DScorch::addScorch(Vector3 location, Real radius, Scorches type)
 		m_scorches.pop_front();
 	}
 	m_scorches.push_back(scorch);
-
 }
 
 Bool W3DScorch::isDuplicate(const TScorch& scorch) const

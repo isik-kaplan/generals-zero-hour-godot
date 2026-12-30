@@ -94,7 +94,6 @@ W3DDisplayString::W3DDisplayString()
 //=============================================================================
 W3DDisplayString::~W3DDisplayString()
 {
-
 }
 
 // W3DDisplayString::textChanged ==============================================
@@ -104,7 +103,6 @@ W3DDisplayString::~W3DDisplayString()
 //=============================================================================
 void W3DDisplayString::notifyTextChanged()
 {
-
 	// extend functionality
 	DisplayString::notifyTextChanged();
 	if(TheGlobalLanguageData)
@@ -155,7 +153,6 @@ void W3DDisplayString::draw( Int x, Int y, Color color, Color dropColor, Int xDr
 	// we are for sure using display resources now
 	if( TheGameClient )
 		m_lastResourceFrame = TheGameClient->getFrame();
-
 }
 
 // W3DDisplayString::getSize ==================================================
@@ -164,13 +161,11 @@ void W3DDisplayString::draw( Int x, Int y, Color color, Color dropColor, Int xDr
 //=============================================================================
 void W3DDisplayString::getSize( Int *width, Int *height )
 {
-
 	// assign the width and height we have stored to parameters present
 	if( width )
 		*width = m_size.x;
 	if( height )
 		*height = m_size.y;
-
 }
 
 // DisplayString::appendChar ==================================================
@@ -197,7 +192,6 @@ Int W3DDisplayString::getWidth( Int charPos )
 //=============================================================================
 void W3DDisplayString::setFont( GameFont *font )
 {
-
 	// sanity
 	if( font == nullptr )
 		return;
@@ -223,7 +217,6 @@ void W3DDisplayString::setFont( GameFont *font )
 //=============================================================================
 void W3DDisplayString::setClipRegion( IRegion2D *region )
 {
-
 	// extend functionality
 	DisplayString::setClipRegion( region );
 
@@ -236,7 +229,6 @@ void W3DDisplayString::setClipRegion( IRegion2D *region )
 		m_clipRegion = *region;
 		m_clipped = TRUE;
 	}
-
 }
 
 // W3DDisplayString::computeExtents ===========================================
@@ -249,16 +241,13 @@ void W3DDisplayString::computeExtents()
 	// if we have no string, or no font we don't have a size yet
 	if( len == 0 || m_font == nullptr )
 	{
-
 		m_size.x = 0;
 		m_size.y = 0;
-
 	}
 	else
 	{
 		m_size = m_text.measure( getText().str() );
 	}
-
 }
 
 // W3DDisplayString::setWordWrap ===========================================

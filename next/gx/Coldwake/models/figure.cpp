@@ -31,12 +31,11 @@ using models::Pieces;
 
 RenderObjClass *Figure::make() { return new HLodClass(*this); }
 
-static bool readParts(const Piece &from, float &size, std::vector<Figure::Part> &parts)
+static bool readParts(const Piece &from, std::vector<Figure::Part> &parts)
 {
 	Pieces p = from.inside();
 	W3dHLodArrayHeaderStruct head;
 	if (!p.next() || p.id != W3D_CHUNK_HLOD_SUB_OBJECT_ARRAY_HEADER || !p.read(head)) return false;
-	size = head.MaxScreenSize;
 	parts.clear();
 	for (uint32 i = 0; i < head.ModelCount; ++i)
 	{
@@ -58,11 +57,10 @@ bool Figure::load(const Piece &file)
 		for (uint32 i = 0; i < head.LodCount; ++i)
 		{
 			if (!p.next() || p.id != W3D_CHUNK_HLOD_LOD_ARRAY) return false;
-			levels.push_back({NO_MAX_SCREEN_SIZE, {}});
-			readParts(p, levels.back().size, levels.back().parts);
+			levels.emplace_back();
+			readParts(p, levels.back());
 		}
-		float size;
-		while (p.next()) if (p.id == W3D_CHUNK_HLOD_AGGREGATE_ARRAY) readParts(p, size, added);
+		while (p.next()) if (p.id == W3D_CHUNK_HLOD_AGGREGATE_ARRAY) readParts(p, added);
 		return true;
 	};
 	return read();
@@ -80,14 +78,14 @@ void HLodClass::hang(int at, RenderObjClass *object, int bone)
 HLodClass::HLodClass(const Figure &figure) : m_name(figure.name)
 {
 	if (!figure.skeleton.empty()) if (const HTreeClass *tree = WW3DAssetManager::Get_Instance()->Get_HTree(figure.skeleton.c_str())) m_tree = *tree;
-	for (const Figure::Level &level : figure.levels)
+	for (const std::vector<Figure::Part> &level : figure.levels)
 	{
-		for (const Figure::Part &part : level.parts) if (RenderObjClass *object = WW3DAssetManager::Get_Instance()->Create_Render_Obj(part.name.c_str()))
+		for (const Figure::Part &part : level) if (RenderObjClass *object = WW3DAssetManager::Get_Instance()->Create_Render_Obj(part.name.c_str()))
 		{
 			hang((int)m_parts.size(), object, part.bone);
 			object->Set_Transform(m_tree.Get_Transform(m_parts.back().bone));
 		}
-		m_levels.push_back({(int)m_parts.size(), level.size});
+		m_levels.push_back((int)m_parts.size());
 	}
 	for (const Figure::Part &part : figure.added) if (RenderObjClass *object = WW3DAssetManager::Get_Instance()->Create_Render_Obj(part.name.c_str()))
 	{
@@ -111,7 +109,6 @@ HLodClass::HLodClass(const HLodClass &from) : RenderObjClass(), m_name(from.m_na
 
 void HLodClass::begun()
 {
-	while (m_level + 1 < Get_Lod_Count() && m_levels[m_level].size < 1.0f) ++m_level; // the first for a model that fills the screen
 	Set_Sub_Object_Transforms_Dirty(true);
 	Update_Sub_Object_Bits();
 	Update_Obj_Space_Bounding_Volumes();
@@ -128,20 +125,13 @@ int HLodClass::Remove_Sub_Object(RenderObjClass *object)
 	int i = 0;
 	while (i < (int)m_parts.size() && m_parts[i].object != object) ++i;
 	if (!object || i == (int)m_parts.size()) return 0;
-	const bool seen = shown(i);
 	m_parts.erase(m_parts.begin() + i);
-	for (Level &level : m_levels) if (level.end > i) --level.end;
+	for (int &end : m_levels) if (end > i) --end;
 	object->Set_Container(nullptr);
-	if (seen && Is_In_Scene()) object->Notify_Removed(Scene);
 	object->Release_Ref();
 	Update_Sub_Object_Bits();
 	Update_Obj_Space_Bounding_Volumes();
 	return 1;
-}
-
-int HLodClass::Get_Num_Sub_Objects_On_Bone(int bone) const
-{
-	return (int)std::count_if(m_parts.begin(), m_parts.end(), [bone](const Part &p) { return p.bone == bone; });
 }
 
 RenderObjClass *HLodClass::Get_Sub_Object_On_Bone(int i, int bone) const
@@ -166,7 +156,6 @@ int HLodClass::Add_Sub_Object_To_Bone(RenderObjClass *object, int bone)
 	Update_Obj_Space_Bounding_Volumes();
 	m_posed = false;
 	Set_Sub_Object_Transforms_Dirty(true);
-	if (Is_In_Scene()) object->Notify_Added(Scene);
 	return 1;
 }
 
@@ -186,23 +175,11 @@ void HLodClass::Set_Position(const Vector3 &v)
 	Set_Sub_Object_Transforms_Dirty(true);
 }
 
-void HLodClass::Notify_Added(SceneClass *scene)
+bool HLodClass::Cast_Ray(const LineSegClass &ray, CastResultStruct &result)
 {
-	RenderObjClass::Notify_Added(scene);
-	for (int i = 0; i < (int)m_parts.size(); ++i) if (shown(i)) m_parts[i].object->Notify_Added(scene);
-}
-
-void HLodClass::Notify_Removed(SceneClass *scene)
-{
-	for (int i = 0; i < (int)m_parts.size(); ++i) if (shown(i)) m_parts[i].object->Notify_Removed(scene);
-	RenderObjClass::Notify_Removed(scene);
-}
-
-bool HLodClass::Cast_Ray(RayCollisionTestClass &ray)
-{
-	if (Are_Sub_Object_Transforms_Dirty()) Update_Sub_Object_Transforms();
+	if (m_moved) Update_Sub_Object_Transforms();
 	bool hit = false;
-	for (int i = begin(Get_Lod_Count() - 1); i < (int)m_parts.size(); ++i) hit |= m_parts[i].object->Cast_Ray(ray); // the finest level
+	for (int i = begin(Get_Lod_Count() - 1); i < (int)m_parts.size(); ++i) hit |= m_parts[i].object->Cast_Ray(ray, result); // the finest level
 	return hit;
 }
 
@@ -264,7 +241,7 @@ void HLodClass::Update_Obj_Space_Bounding_Volumes()
 		around.Add_Box(box);
 	}
 	m_box = around;
-	Invalidate_Cached_Bounding_Volumes();
+	m_bounded = false;
 	m_posed = false;
 	if (RenderObjClass *whole = Get_Container()) whole->Update_Obj_Space_Bounding_Volumes();
 }
@@ -276,12 +253,6 @@ void HLodClass::Scale(float by)
 	m_tree.Scale(by);
 	m_posed = false;
 	if (RenderObjClass *whole = Get_Container()) whole->Update_Obj_Space_Bounding_Volumes();
-}
-
-void HLodClass::Set_User_Data(void *data, bool all)
-{
-	RenderObjClass::Set_User_Data(data);
-	if (all) for (const Part &part : m_parts) part.object->Set_User_Data(data, all);
 }
 
 // ---- bones and animation

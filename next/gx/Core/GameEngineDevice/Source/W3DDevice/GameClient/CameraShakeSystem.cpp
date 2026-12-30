@@ -40,7 +40,6 @@
 #include "flat/texture.h"
 #include <WWMath/tri.h>
 #include <WWMath/colmath.h>
-#include <WW3D2/coltest.h>
 #include <WW3D2/camera.h>
 #include <d3dx8core.h>
 #include "Common/GlobalData.h"
@@ -52,21 +51,11 @@
 
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/TerrainLogic.h"
-#include "W3DDevice/GameClient/W3DDynamicLight.h"
 #include "W3DDevice/GameClient/W3DScene.h"
-#include "W3DDevice/GameClient/W3DTerrainTracks.h"
-#include "W3DDevice/GameClient/W3DRoadBuffer.h"
-#include "W3DDevice/GameClient/W3DBridgeBuffer.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
-#include "W3DDevice/GameClient/W3DShaderManager.h"
-#include "WW3D2/light.h"
-#include "WW3D2/scene.h"
 
 #include "W3DDevice/GameClient/CameraShakeSystem.h"
 #include "WW3D2/camera.h"
-
-//#include "W3DDevice/GameClient/camera.h"
-//#include "W3DDevice/GameClient/wwmemlog.h"
 
 /*
 ** (gth) According to my "research" the artists say that there are several factors that
@@ -84,7 +73,6 @@ const float END_OMEGA			= DEG_TO_RADF(360.0f);
 const float MIN_PHI				= DEG_TO_RADF(0.0f);
 const float MAX_PHI				= DEG_TO_RADF(360.0f);
 const Vector3 AXIS_ROTATION	= Vector3(DEG_TO_RADF(7.5f),DEG_TO_RADF(15.0f),DEG_TO_RADF(5.0f));
-
 
 /************************************************************************************************
 **
@@ -119,7 +107,6 @@ CameraShakeSystemClass::CameraShakerClass::~CameraShakerClass()
 {
 }
 
-
 void CameraShakeSystemClass::CameraShakerClass::Compute_Rotations(const Vector3 & camera_position, Vector3 * set_angles)
 {
 	WWASSERT(set_angles != nullptr);
@@ -135,11 +122,9 @@ void CameraShakeSystemClass::CameraShakerClass::Compute_Rotations(const Vector3 
 
 	float len2 = (camera_position - Position).Length2();
 
-
 	if (len2 > Radius*Radius) {
 		return;
 	}
-
 
 	/*
 	** f(t) = intensity(t,pos) * sin( omega(t) * t + phi );
@@ -161,7 +146,6 @@ void CameraShakeSystemClass::CameraShakerClass::Compute_Rotations(const Vector3 
 		(*set_angles) += secondary_angles;
 	}
 }
-
 
 /************************************************************************************************
 **
@@ -192,7 +176,6 @@ void CameraShakeSystemClass::Add_Camera_Shake
 	float power
 )
 {
-	//WWMEMLOG(MEM_PHYSICSDATA);
 	/*
 	** Allocate a new camera shaker object.  Note that these are mem-pooled so the allocation
 	** is very cheap.
@@ -219,7 +202,6 @@ bool CameraShakeSystemClass::IsCameraShaking()
 	}
 	return(false);
 }
-
 
 void CameraShakeSystemClass::Timestep(float dt)
 {
@@ -254,9 +236,6 @@ void CameraShakeSystemClass::Update_Camera_Shaker(Vector3 camera_position, Vecto
 	Vector3 angles(0,0,0);
 	Matrix3D camera_transform;
 
-	//camera_transform = camera.Get_Transform();
-	//camera_transform.Get_Translation(&camera_position);
-
 	/*
 	** Accumulate the effects of any active camera shakers
 	*/
@@ -276,12 +255,6 @@ void CameraShakeSystemClass::Update_Camera_Shaker(Vector3 camera_position, Vecto
 
 	/*
 	** Apply to the camera
-	*/
-	/*
-	camera_transform.Rotate_X(angles.X);
-	camera_transform.Rotate_Y(angles.Y);
-	camera_transform.Rotate_Z(angles.Z);
-	camera.Set_Transform(camera_transform);
 	*/
 }
 

@@ -39,7 +39,6 @@
 //-------------------------------------------------------------------------------------------------
 class W3DPoliceCarDraw : public W3DTruckDraw
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DPoliceCarDraw, "W3DPoliceCarDraw" )
 	MAKE_STANDARD_MODULE_MACRO( W3DPoliceCarDraw )
 
@@ -53,9 +52,7 @@ public:
 protected:
 
 	/// create the dynamic light for the search light
-	W3DDynamicLight *createDynamicLight();
 
 	W3DDynamicLight *m_light;  ///< light for the POLICECAR
 	Real					m_curFrame;
-
 };

@@ -116,10 +116,8 @@ void W3DOverlordTruckDraw::setHidden(Bool h)
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordTruckDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	W3DTruckDraw::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -129,7 +127,6 @@ void W3DOverlordTruckDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordTruckDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -137,7 +134,6 @@ void W3DOverlordTruckDraw::xfer( Xfer *xfer )
 
 	// extend base class
 	W3DTruckDraw::xfer( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -145,8 +141,6 @@ void W3DOverlordTruckDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordTruckDraw::loadPostProcess()
 {
-
 	// extend base class
 	W3DTruckDraw::loadPostProcess();
-
 }

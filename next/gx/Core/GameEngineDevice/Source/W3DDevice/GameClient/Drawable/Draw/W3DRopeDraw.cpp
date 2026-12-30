@@ -46,7 +46,6 @@
 #include <Utility/algorithm_adapter.h>
 #include "WW3D2/ww3d.h"
 
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -75,7 +74,6 @@ W3DRopeDraw::W3DRopeDraw( Thing *thing, const ModuleData* moduleData ) : DrawMod
 //-------------------------------------------------------------------------------------------------
 void W3DRopeDraw::buildSegments()
 {
-	DEBUG_ASSERTCRASH(m_segments.empty(), ("Hmmn, not empty"));
 	m_segments.clear();
 
 	Int numSegs = ceil(m_maxLen / m_wobbleLen);
@@ -129,7 +127,6 @@ void W3DRopeDraw::tossSegments()
 	}
 	m_segments.clear();
 }
-
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -217,10 +214,8 @@ void W3DRopeDraw::doDrawModule(const Matrix3D* transformMtx)
 // ------------------------------------------------------------------------------------------------
 void W3DRopeDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	DrawModule::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -230,7 +225,6 @@ void W3DRopeDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DRopeDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	const XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -279,8 +273,6 @@ void W3DRopeDraw::xfer( Xfer *xfer )
 
 	if (xfer->getXferMode() == XFER_LOAD)
 		tossSegments();
-
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -288,8 +280,6 @@ void W3DRopeDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DRopeDraw::loadPostProcess()
 {
-
 	// extend base class
 	DrawModule::loadPostProcess();
-
 }

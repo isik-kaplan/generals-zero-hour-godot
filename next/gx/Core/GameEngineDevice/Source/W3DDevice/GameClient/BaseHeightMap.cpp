@@ -51,8 +51,8 @@
 #include "flat/texture.h"
 #include <WWMath/tri.h>
 #include <WWMath/colmath.h>
-#include <WW3D2/coltest.h>
-#include <WW3D2/camera.h>
+#include <WWMath/castres.h>
+#include <WWMath/lineseg.h>
 #include <d3dx8core.h>
 
 #include "Common/HostApp.h"
@@ -66,17 +66,12 @@
 
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/TerrainLogic.h"
-#include "W3DDevice/GameClient/W3DDynamicLight.h"
-#include "W3DDevice/GameClient/W3DScene.h"
-#include "W3DDevice/GameClient/W3DTerrainTracks.h"
 #include "W3DDevice/GameClient/Module/W3DTreeDraw.h"
-#include "W3DDevice/GameClient/W3DRoadBuffer.h"
-#include "W3DDevice/GameClient/W3DBridgeBuffer.h"
+#include "models/roads.h"
+#include "W3DDevice/GameLogic/W3DTerrainLogic.h"
+#include "models/bridges.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "W3DDevice/GameClient/W3DScorch.h"
-#include "W3DDevice/GameClient/W3DShaderManager.h"
-#include "WW3D2/light.h"
-#include "WW3D2/scene.h"
 
 #include "Common/UnitTimings.h" //Contains the DO_UNIT_TIMINGS define jba.
 #include "W3DDevice/GameClient/BaseHeightMap.h"
@@ -87,7 +82,6 @@
 #include <vector>
 
 #include <Utility/algorithm_adapter.h>
-
 
 //-----------------------------------------------------------------------------
 //         Private Data
@@ -105,7 +99,6 @@ void oversizeTheTerrain(Int amount)
 		TheTerrainRenderObject->oversizeTerrain(amount);
 	}
 }
-
 
 #define ADJUST_FROM_INDEX_TO_REAL(k) ((k-m_map->getBorderSizeInline())*MAP_XY_FACTOR)
 
@@ -126,11 +119,7 @@ BaseHeightMapRenderObjClass::~BaseHeightMapRenderObjClass()
 {
 	REF_PTR_RELEASE(m_map);
 
-	delete m_roadBuffer;
-	m_roadBuffer = nullptr;
-
-	delete m_bridgeBuffer;
-	m_bridgeBuffer = nullptr;
+	models::theBridges.clear();
 
 	delete m_scorches;
 	m_scorches = nullptr;
@@ -162,14 +151,8 @@ BaseHeightMapRenderObjClass::BaseHeightMapRenderObjClass()
 	m_useDepthFade = false;
 	TheTerrainRenderObject = this;
 
-	m_bridgeBuffer = nullptr;
-	m_roadBuffer = nullptr;
 	m_scorches = NEW W3DScorch(true);
 	m_staticScorches = NEW W3DScorch(false);
-	m_bridgeBuffer = NEW W3DBridgeBuffer;
-
-	m_roadBuffer = NEW W3DRoadBuffer;
-	return;
 }
 
 void BaseHeightMapRenderObjClass::scheduleFullUpdate()
@@ -236,16 +219,10 @@ void BaseHeightMapRenderObjClass::reset()
 	TheScenery.clear();
 	TheBibs.clear();
 	clearAllScorches();
-	if (m_roadBuffer) {
-		m_roadBuffer->clearAllRoads();
-	}
-	if (m_bridgeBuffer) {
-		m_bridgeBuffer->clearAllBridges();
-	}
-
+	models::theRoads.clear();
+	models::theBridges.clear();
 
 	m_showAsVisibleCliff.clear();
-
 }
 
 //=============================================================================
@@ -267,7 +244,7 @@ relative to the ray so we can early exit as soon as we have a hit.
 // hit boxes even if the ray starts inside of it and no longer falls back to an
 // infinitely large search region if the initial boxes cannot be collided with.
 //=============================================================================
-bool BaseHeightMapRenderObjClass::Cast_Ray(RayCollisionTestClass & raytest)
+bool BaseHeightMapRenderObjClass::Cast_Ray(const LineSegClass &ray, CastResultStruct &found) const
 {
 	if (!m_map)
 		return false;	//need valid pointer to heightmap samples
@@ -300,7 +277,7 @@ bool BaseHeightMapRenderObjClass::Cast_Ray(RayCollisionTestClass & raytest)
 	const MinMaxAABoxClass mmbox(minPt, maxPt);
 	hbox.Init(mmbox);
 
-	lineseg=raytest.Ray;
+	lineseg=ray;
 
 	Int terrainIntersectionIteration = 0;
 	for (; ; ++terrainIntersectionIteration) {
@@ -377,7 +354,7 @@ bool BaseHeightMapRenderObjClass::Cast_Ray(RayCollisionTestClass & raytest)
 		hbox.Init(mmbox);
 	}
 
-	raytest.Result->ComputeContactPoint=true;	//tell CollisionMath that we need point.
+	found.ComputeContactPoint=true;	//tell CollisionMath that we need point.
 
 	// Adjust indexes into the bordered height map.
 
@@ -414,7 +391,6 @@ bool BaseHeightMapRenderObjClass::Cast_Ray(RayCollisionTestClass & raytest)
 				P3.Y=ADJUST_FROM_INDEX_TO_REAL(Y+1);
 				P3.Z=MAP_HEIGHT_SCALE*(float)getClipHeight(X, Y+1);
 
-
 				tri.V[0] = &P0;
 				tri.V[1] = &P1;
 				tri.V[2] = &P2;
@@ -423,9 +399,9 @@ bool BaseHeightMapRenderObjClass::Cast_Ray(RayCollisionTestClass & raytest)
 
 				tri.Compute_Normal();
 
-				hit = hit || (Bool)CollisionMath::Collide(raytest.Ray, tri, raytest.Result);
+				hit = hit || (Bool)CollisionMath::Collide(ray, tri, &found);
 
-				if (raytest.Result->StartBad)
+				if (found.StartBad)
 					return true;
 
 				//top triangle
@@ -437,14 +413,12 @@ bool BaseHeightMapRenderObjClass::Cast_Ray(RayCollisionTestClass & raytest)
 
 				tri.Compute_Normal();
 
-				hit = hit || (Bool)CollisionMath::Collide(raytest.Ray, tri, raytest.Result);
+				hit = hit || (Bool)CollisionMath::Collide(ray, tri, &found);
 
 				if (hit)
-					raytest.Result->SurfaceType = SURFACE_TYPE_DEFAULT;	///@todo: WW3D uses this to return dirt, grass, etc.  Do we need this?
+					found.SurfaceType = SURFACE_TYPE_DEFAULT;
 			}
-			// Don't break.  It is possible to intersect 2 triangles, and the second is closer. if (hit) break;
 		}
-		// Don't break.  It is possible to intersect 2 triangles, and the second is closer. if (hit) break;
 	}
 	return hit;
 }
@@ -456,7 +430,6 @@ bool BaseHeightMapRenderObjClass::Cast_Ray(RayCollisionTestClass & raytest)
 //=============================================================================
 Real BaseHeightMapRenderObjClass::getHeightMapHeight(Real x, Real y, Coord3D* normal) const
 {
-
   // SORRY, KIDS
   // Had to make this function logic safe, so,
   // even though this is a renderObject, and is thus classified as client-side
@@ -481,7 +454,6 @@ Real BaseHeightMapRenderObjClass::getHeightMapHeight(Real x, Real y, Coord3D* no
 		return 0;
   }
 
-
 	float height;
 
 	//	3-----2
@@ -496,13 +468,8 @@ Real BaseHeightMapRenderObjClass::getHeightMapHeight(Real x, Real y, Coord3D* no
 	float xdiv = x * MAP_XY_FACTOR_INV;
 	float ydiv = y * MAP_XY_FACTOR_INV;
 
-#if RTS_ZEROHOUR && RETAIL_COMPATIBLE_CRC
-	float ixf = fast_float_floor(xdiv);
-	float iyf = fast_float_floor(ydiv);
-#else
 	float ixf = WWMath::Floorf(xdiv);
 	float iyf = WWMath::Floorf(ydiv);
-#endif
 
 	float fx = xdiv - ixf; //get fraction
 	float fy = ydiv - iyf; //get fraction
@@ -593,7 +560,6 @@ Real BaseHeightMapRenderObjClass::getHeightMapHeight(Real x, Real y, Coord3D* no
 		Real deltaZ_Y_Right = deltaZ_Y1*(1.0f-fx) + fx*deltaZ_Y2;
 		Real deltaZ_Y = deltaZ_Y_Left*(1.0-fy) + fy*deltaZ_Y_Right;
 
-
 			Vector3 l2r, n2f, normalAtTexel;
 			l2r.Set(2*MAP_XY_FACTOR/MAP_HEIGHT_SCALE, 0, deltaZ_X);
 			n2f.Set(0, 2*MAP_XY_FACTOR/MAP_HEIGHT_SCALE, deltaZ_Y);
@@ -601,9 +567,7 @@ Real BaseHeightMapRenderObjClass::getHeightMapHeight(Real x, Real y, Coord3D* no
 			normal->x = normalAtTexel.X;
 			normal->y = normalAtTexel.Y;
 			normal->z = normalAtTexel.Z;
-
 	}
-
 
 	return height;
 }
@@ -791,7 +755,6 @@ Bool BaseHeightMapRenderObjClass::isClearLineOfSight(const Coord3D& pos, const C
 		fx += fxinc;
 		fy += fyinc;
 		fz += fzinc;
-
 	}
 
 	return true;
@@ -822,7 +785,6 @@ Real BaseHeightMapRenderObjClass::getMaxCellHeight(Real x, Real y) const
 	}
 
   WorldHeightMap *logicHeightMap = TheTerrainVisual?TheTerrainVisual->getLogicHeightMap():m_map;
-
 
 	Int offset = 1;
 	Int iX = x/MAP_XY_FACTOR;
@@ -858,7 +820,6 @@ Real BaseHeightMapRenderObjClass::getMaxCellHeight(Real x, Real y) const
 //=============================================================================
 Bool BaseHeightMapRenderObjClass::isCliffCell(Real x, Real y)
 {
-
 	if (m_map == nullptr)
 	{
 		//sample point is not on the heightmap
@@ -883,82 +844,14 @@ Bool BaseHeightMapRenderObjClass::isCliffCell(Real x, Real y)
 }
 
 //=============================================================================
-// BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Sphere
-//=============================================================================
-/** WW3D method that returns object bounding sphere used in frustum culling*/
-//=============================================================================
-void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Sphere(SphereClass & sphere) const
-{
-	Int x = 0; Int y = 0;
-	if (m_map) {
-		x = m_map->getXExtent();
-		y = m_map->getYExtent();
-	}
-	Vector3	ObjSpaceCenter((float)x*0.5f*MAP_XY_FACTOR,(float)y*0.5f*MAP_XY_FACTOR,(float)m_minHeight+(m_maxHeight-m_minHeight)*0.5f);
-	float length = ObjSpaceCenter.Length();
-
-	if (m_map) {
-		ObjSpaceCenter.X += m_map->getDrawOrgX()*MAP_XY_FACTOR;
-		ObjSpaceCenter.Y += m_map->getDrawOrgY()*MAP_XY_FACTOR;
-	}
-	sphere.Init(ObjSpaceCenter, length);
-}
-
-//=============================================================================
-// BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box
-//=============================================================================
-/** WW3D method that returns object bounding box used in collision detection*/
-//=============================================================================
-void BaseHeightMapRenderObjClass::Get_Obj_Space_Bounding_Box(AABoxClass & box) const
-{
-	Int x = 0; Int y = 0;
-	if (m_map) {
-		x = m_map->getXExtent();
-		y = m_map->getYExtent();
-	}
-	Vector3	minPt(0,0,m_minHeight);
-	Vector3	maxPt((float)x*MAP_XY_FACTOR,(float)y*MAP_XY_FACTOR,(float)m_maxHeight);
-	MinMaxAABoxClass minMaxBox(minPt, maxPt);
-
-	box.Init(minMaxBox);
-}
-
-//=============================================================================
-// BaseHeightMapRenderObjClass::Class_ID
-//=============================================================================
-/** returns the class id, so the scene can tell what kind of render object it has. */
-//=============================================================================
-Int BaseHeightMapRenderObjClass::Class_ID() const
-{
-	return RenderObjClass::CLASSID_TILEMAP;
-}
-
-//=============================================================================
-// BaseHeightMapRenderObjClass::Clone
-//=============================================================================
-/** Not used, but required virtual method. */
-//=============================================================================
-RenderObjClass *	 BaseHeightMapRenderObjClass::Clone() const
-{
-	assert(false);
-	return nullptr;
-}
-
-//=============================================================================
 // BaseHeightMapRenderObjClass::loadRoadsAndBridges
 //=============================================================================
 /** Loads the roads from the map objects. */
 //=============================================================================
 void BaseHeightMapRenderObjClass::loadRoadsAndBridges(W3DTerrainLogic *pTerrainLogic, Bool saveGame)
 {
-		//device not ready to render anything
-
-	if (m_roadBuffer) {
-		m_roadBuffer->loadRoads();
-	}
-	if (m_bridgeBuffer) {
-		m_bridgeBuffer->loadBridges(pTerrainLogic, saveGame);
-	}
+	models::theRoads.load();
+	models::theBridges.load(pTerrainLogic);
 }
 
 //=============================================================================
@@ -968,13 +861,10 @@ void BaseHeightMapRenderObjClass::loadRoadsAndBridges(W3DTerrainLogic *pTerrainL
 Also allocates all rendering resources such as vertex buffers, index buffers,
 shaders, and materials.*/
 //=============================================================================
-Int BaseHeightMapRenderObjClass::initHeightData(Int x, Int y, WorldHeightMap *pMap, RefRenderObjListIterator *pLightsIteratork, Bool updateExtraPassTiles)
+Int BaseHeightMapRenderObjClass::initHeightData(Int x, Int y, WorldHeightMap *pMap, Bool updateExtraPassTiles)
 {
-
 	REF_PTR_SET(m_map, pMap);	//update our heightmap pointer in case it changed since last call.
 
-	if (m_roadBuffer)
-		m_roadBuffer->setMap(m_map);
 	if (updateExtraPassTiles)
 	{
 		//Do some preprocessing on map to extract useful data
@@ -1000,7 +890,6 @@ Int BaseHeightMapRenderObjClass::initHeightData(Int x, Int y, WorldHeightMap *pM
 		}
 	}
 
-	Set_Force_Visible(TRUE);	//terrain is always visible.
 	scheduleFullUpdate();
 
 	return 0;
@@ -1064,7 +953,6 @@ void BaseHeightMapRenderObjClass::addProp(Int id, Coord3D location, Real angle, 
 	}
 };
 
-
 //=============================================================================
 // BaseHeightMapRenderObjClass::staticLightingChanged
 //=============================================================================
@@ -1107,13 +995,10 @@ void BaseHeightMapRenderObjClass::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void BaseHeightMapRenderObjClass::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
 	xfer->xferVersion( &version, currentVersion );
-
-
 }
 
 // ------------------------------------------------------------------------------------------------

@@ -34,7 +34,7 @@
 #include "models/store.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/W3DScene.h"
-#include "W3DDevice/GameClient/W3DTerrainTracks.h"
+#include "models/tracks.h"
 #include "models/clip.h"
 #include "models/figure.h"
 #include "WW3D2/ww3d.h"
@@ -143,11 +143,8 @@ void W3DModelDraw::showNewModel(const Matrix3D &place)
 #endif
 	if (!m_renderObject) return;
 	const AsciiString &tracks = getW3DModelDrawModuleData()->m_trackFile;
-	if (TheGlobalData->m_makeTrackMarks && !m_trackRenderObject && TheTerrainTracksRenderObjClassSystem && tracks.isNotEmpty())
-	{
-		m_trackRenderObject = TheTerrainTracksRenderObjClassSystem->bindTrack(m_renderObject, 1.0f * MAP_XY_FACTOR, tracks.str());
-		if (m_trackRenderObject) m_trackRenderObject->setOwnerDrawable(draw);
-	}
+	if (TheGlobalData->m_makeTrackMarks && !m_track && tracks.isNotEmpty())
+		m_track = models::theTracks.begin(m_renderObject, draw, 1.0f * MAP_XY_FACTOR, tracks.str());
 
 	// what the mouse finds
 	const ThingTemplate *kind = draw->getTemplate();

@@ -63,7 +63,7 @@ class ThingTemplate;
 class RenderObjClass;
 class W3DDynamicLight;
 class Shadow;
-class TerrainTracksRenderObjClass;
+namespace models { class Track; }
 namespace models { class Clip; }
 typedef models::Clip HAnimClass;
 enum GameLODLevel CPP_11(: Int);
@@ -110,7 +110,6 @@ public:
 
   Bool                              m_receivesDynamicLights; ///< just like it sounds... it sets a property of Drawable, actually
 
-
 	W3DModelDrawModuleData();
 	virtual ~W3DModelDrawModuleData() override;
 	void validateStuffForTimeAndWeather(const Drawable* draw, Bool night, Bool snowy) const;
@@ -139,13 +138,10 @@ public:
 //-------------------------------------------------------------------------------------------------
 class W3DModelDraw : public DrawModule, public ObjectDrawInterface
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DModelDraw, "W3DModelDraw" )
 	MAKE_STANDARD_MODULE_MACRO_WITH_MODULE_DATA( W3DModelDraw, W3DModelDrawModuleData )
 
 public:
-
-
 
 	W3DModelDraw( Thing *thing, const ModuleData* moduleData );
 	// virtual destructor prototype provided by memory pool declaration
@@ -159,12 +155,6 @@ public:
 	virtual void releaseShadows() override;	///< frees all shadow resources used by this module - used by Options screen.
 	virtual void allocateShadows() override; ///< create shadow resources if not already present. Used by Options screen.
 
-
-#if defined(RTS_DEBUG)
-	virtual void getRenderCost(RenderCost & rc) const override;  ///< estimates the render cost of this draw module
-	void getRenderCostRecursive(RenderCost & rc,RenderObjClass * robj) const;
-#endif
-
 	virtual void setFullyObscuredByShroud(Bool fullyObscured) override;
 	virtual void setTerrainDecal(TerrainDecalType type) override;
 
@@ -174,7 +164,6 @@ public:
 
 	// this method must ONLY be called from the client, NEVER From the logic, not even indirectly.
 	virtual Bool clientOnly_getRenderObjInfo(Coord3D* pos, Real* boundingSphereRadius, Matrix3D* transform) const override;
-	virtual Bool clientOnly_getRenderObjBoundBox(OBBoxClass * boundbox) const override;
 	virtual Bool clientOnly_getRenderObjBoneTransform(const AsciiString & boneName,Matrix3D * set_tm) const override;
 	virtual Int getPristineBonePositionsForConditionState(const ModelConditionFlags& condition, const char* boneNamePrefix, Int startIndex, Coord3D* positions, Matrix3D* transforms, Int maxBones) const override;
 	virtual Int getCurrentBonePositions(const char* boneNamePrefix, Int startIndex, Coord3D* positions, Matrix3D* transforms, Int maxBones) const override;
@@ -250,7 +239,6 @@ protected:
 	Real getCurAnimDistanceCovered() const;
 	Bool setCurAnimDurationInMsec(Real duration);
 
-
 	Bool getFullyObscuredByShroud() const { return m_fullyObscuredByShroud; }
 
 private:
@@ -289,18 +277,14 @@ private:
 		}
 	};
 
-
 	struct ParticleSysTrackerType
 	{
 		ParticleSystemID id;
 		Int				boneIndex;
 	};
 
-
 	typedef std::vector<WeaponRecoilInfo>	WeaponRecoilInfoVec;
 	typedef std::vector<ParticleSysTrackerType>	ParticleSystemIDVec;
-	//typedef std::vector<ParticleSystemID>	ParticleSystemIDVec;
-
 
 	const ModelConditionInfo*			m_curState;
 	const ModelConditionInfo*			m_nextState;
@@ -313,7 +297,7 @@ private:
 	Bool													m_shadowEnabled;	///< cached state of shadow.  Used to determine if shadows should be enabled via options screen.
 	RenderObjClass*								m_renderObject;										///< W3D Render object for this drawable
 	Shadow*												m_terrainDecal;
-	TerrainTracksRenderObjClass*	m_trackRenderObject;							///< This is rendered under object
+	models::Track *m_track; ///< what it leaves on the ground
 	ParticleSystemIDVec						m_particleSystemIDs;							///< The ID numbers of the particle systems currently running.
 	std::vector<ModelConditionInfo::HideShowSubObjInfo>		m_subObjectVec;
 	Bool													m_hideHeadlights;
@@ -342,7 +326,4 @@ private:
 	void hideAllHeadlights(Bool hide);
 	Bool headlightBeam(Vector3& origin, Vector3& direction, Real& reach) const;
 	void updateHeadlightDynamicLight();
-#if defined(RTS_DEBUG)	//art wants to see buildings without flags as a test.
-	void hideGarrisonFlags(Bool hide);
-#endif
 };

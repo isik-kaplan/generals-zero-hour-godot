@@ -32,17 +32,6 @@
 #include "Common/GameMemory.h"
 #include "GameClient/TerrainRoads.h"
 
-class WorldHeightMapInterfaceClass
-{
-public:
-
-  virtual Int getBorderSize() = 0;
-  virtual Real getSeismicZVelocity(Int xIndex, Int yIndex) const = 0;
-  virtual void setSeismicZVelocity(Int xIndex, Int yIndex, Real value) = 0;
-  virtual Real getBilinearSampleSeismicZVelocity( Int x, Int y) = 0;
-
-};
-
 /** MapObject class
 Not ref counted.  Do not store pointers to this class.  */
 class WorldHeightMap;
@@ -144,13 +133,10 @@ public:
 	void setRenderObj(RenderObjClass *pObj);
 	void setShadowObj(Shadow *pObj)	{m_shadowObj=pObj;}
 
-	RenderObjClass* getBridgeRenderObject( BridgeTowerType type );
 	void setBridgeRenderObject( BridgeTowerType type, RenderObjClass* renderObj );
 
 	WaypointID getWaypointID();
 	AsciiString getWaypointName();
-	void setWaypointID(Int i);
-	void setWaypointName(AsciiString n);
 
 	// calling validate will call verifyValidTeam and verifyValidUniqueID.
 	void validate();
@@ -163,7 +149,6 @@ public:
 	void verifyValidUniqueID();
 
 	// The fast version doesn't attempt to verify uniqueness. It goes
-	static void fastAssignAllUniqueIDs();
 
 	static MapObject *getFirstMapObject() { return TheMapObjectListPtr; }
 	static Dict* getWorldDict() { return &TheWorldDict; }

@@ -65,7 +65,6 @@ public:
 	virtual ~W3DTreeDrawModuleData() override;
 	static void buildFieldParse(MultiIniFieldParse& p);
 	// ugh, hack
-	virtual const W3DTreeDrawModuleData* getAsW3DTreeDrawModuleData() const override { return this; }
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -73,7 +72,6 @@ public:
 //-------------------------------------------------------------------------------------------------
 class W3DTreeDraw : public DrawModule
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DTreeDraw, "W3DTreeDraw" )
 	MAKE_STANDARD_MODULE_MACRO_WITH_MODULE_DATA( W3DTreeDraw, W3DTreeDrawModuleData )
 
@@ -93,5 +91,4 @@ public:
 protected:
 
 	void addToTreeBuffer();
-
 };

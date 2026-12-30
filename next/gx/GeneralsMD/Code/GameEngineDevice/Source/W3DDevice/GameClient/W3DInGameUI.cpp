@@ -53,7 +53,6 @@
 
 #include "Common/UnitTimings.h" //Contains the DO_UNIT_TIMINGS define jba.
 
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // DEFINITIONS
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -66,15 +65,12 @@ W3DInGameUI::W3DInGameUI()
 
 	for( i = 0; i < MAX_MOVE_HINTS; i++ )
 	{
-
 		m_moveHintRenderObj[ i ] = nullptr;
 		m_moveHintAnim[ i ] = nullptr;
-
 	}
 
 	m_buildingPlacementAnchor = nullptr;
 	m_buildingPlacementArrow = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -86,42 +82,22 @@ W3DInGameUI::~W3DInGameUI()
 	// remove render objects for hints
 	for( i = 0; i < MAX_MOVE_HINTS; i++ )
 	{
-
 		REF_PTR_RELEASE( m_moveHintRenderObj[ i ] );
 		REF_PTR_RELEASE( m_moveHintAnim[ i ] );
-
 	}
 
 	REF_PTR_RELEASE( m_buildingPlacementAnchor );
 	REF_PTR_RELEASE( m_buildingPlacementArrow );
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 void W3DInGameUI::init()
 {
-
 	// extending functionality
 	InGameUI::init();
 	// for the beta, they didn't want the help menu showing up, but I left this as a bock
 	// comment because we'll probably want to add this back in.
-/*
-		// create the MOTD
-		GameWindow *motd = TheWindowManager->winCreateFromScript( "MOTD.wnd" );
-		if( motd )
-		{
-			NameKeyType listboxTextID = TheNameKeyGenerator->nameToKey( "MOTD.wnd:ListboxMOTD" );
-			GameWindow *listboxText = TheWindowManager->winGetWindowFromId(motd, listboxTextID);
-
-			loadText( "HelpScreen.txt", listboxText );
-
-			// hide it for now
-			motd->winHide( TRUE );
-
-		}
-*/
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -129,10 +105,8 @@ void W3DInGameUI::init()
 //-------------------------------------------------------------------------------------------------
 void W3DInGameUI::update()
 {
-
 	// call base
 	InGameUI::update();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -140,10 +114,8 @@ void W3DInGameUI::update()
 //-------------------------------------------------------------------------------------------------
 void W3DInGameUI::reset()
 {
-
 	// call base
 	InGameUI::reset();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -168,7 +140,6 @@ void W3DInGameUI::draw()
 				 view;
 				 view = TheDisplay->getNextView( view ) )
 		{
-
 			// draw move hints
 			drawMoveHints( view );
 
@@ -177,18 +148,10 @@ void W3DInGameUI::draw()
 
 			// draw placement angle selection if needed
 			drawPlaceAngle( view );
-
 		}
-
 	}
 
 	// repaint all our windows
-
-#ifdef DO_UNIT_TIMINGS
-#pragma MESSAGE("*** WARNING *** DOING DO_UNIT_TIMINGS!!!!")
-	extern Bool g_UT_startTiming;
-	if (!g_UT_startTiming)
-#endif
 
 	postDraw();
 
@@ -197,7 +160,6 @@ void W3DInGameUI::draw()
 	postWindowDraw();
 
 	TheDisplay->endBatch();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -214,7 +176,6 @@ void W3DInGameUI::drawSelectionRegion()
 														m_dragSelectRegion.hi.y - m_dragSelectRegion.lo.y,
 														width,
 														color );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -224,8 +185,6 @@ void W3DInGameUI::drawSelectionRegion()
 void W3DInGameUI::drawMoveHints( View *view )
 {
 	Int i;
-//	Real width = 1.0f;
-//	UnsignedInt color = 0x9933FF33;  //0xAARRGGBB
 
 	for( i = 0; i < MAX_MOVE_HINTS; i++ )
 	{
@@ -256,10 +215,7 @@ void W3DInGameUI::drawMoveHints( View *view )
 				// sanity
 				if( hint == nullptr )
 				{
-
-					DEBUG_CRASH(("unable to create hint"));
 					return;
-
 				}
 
 				// assign render objects to GUI data
@@ -269,7 +225,6 @@ void W3DInGameUI::drawMoveHints( View *view )
 				// however, we do need to release the contents of moveHintAnim (if any)
 				REF_PTR_RELEASE(m_moveHintAnim[i]);
 				m_moveHintAnim[i] = anim;
-
 			}
 
 			// show the render object if hidden
@@ -298,46 +253,17 @@ void W3DInGameUI::drawMoveHints( View *view )
 			}
 
 			m_moveHintRenderObj[ i ]->Set_Transform( transform );
-
-#if 0
-			// if there is a source then draw line from source to destination
-			Object *obj = TheGameLogic->getObject( m_moveHint[ i ].sourceID );
-			if( obj )
-			{
-				Drawable *source = obj->getDrawable();
-
-				if( source )
-				{
-					Coord3D pos;
-					ICoord2D start, end;
-
-					// project start and end point to screen point
-					source->getPosition( &pos );
-					view->worldToScreen( &pos, &start );
-					view->worldToScreen( &hintPos, &end );
-
-					// draw the line
-					TheDisplay->drawLine( start.x, start.y, end.x, end.y, width, color );
-
-				}
-			}
-#endif
-
 		}
 		else
 		{
-
 			// hide hint marker
 			if( m_moveHintRenderObj[ i ] )
 				if( m_moveHintRenderObj[ i ]->Is_Hidden() == 0 ) {
 					m_moveHintRenderObj[ i ]->Set_Hidden( 1 );
 					W3DDisplay::m_3DScene->Remove_Render_Object( m_moveHintRenderObj[ i ] );
 				}
-
 		}
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -345,7 +271,6 @@ void W3DInGameUI::drawMoveHints( View *view )
 //-------------------------------------------------------------------------------------------------
 void W3DInGameUI::drawAttackHints( View *view )
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -353,9 +278,6 @@ void W3DInGameUI::drawAttackHints( View *view )
 //-------------------------------------------------------------------------------------------------
 void W3DInGameUI::drawPlaceAngle( View *view )
 {
-//	Coord2D v, p, o;
-	//Real size = 15.0f;
-
 	//Create the anchor & arrow if not already created!
 	if( !m_buildingPlacementAnchor )
 	{
@@ -364,7 +286,6 @@ void W3DInGameUI::drawPlaceAngle( View *view )
 		// sanity
 		if( !m_buildingPlacementAnchor )
 		{
-			DEBUG_CRASH( ("Unable to create BuildingPlacementAnchor (Locator01.w3d) -- cursor for placing buildings") );
 			return;
 		}
 	}
@@ -375,7 +296,6 @@ void W3DInGameUI::drawPlaceAngle( View *view )
 		// sanity
 		if( !m_buildingPlacementArrow )
 		{
-			DEBUG_CRASH( ("Unable to create BuildingPlacementArrow (Locator02.w3d) -- cursor for placing buildings") );
 			return;
 		}
 	}
@@ -402,7 +322,6 @@ void W3DInGameUI::drawPlaceAngle( View *view )
 	// get the anchor points
 	ICoord2D start, end;
 	getPlacementPoints( &start, &end );
-
 
 	Coord3D vector;
 	vector.x = end.x - start.x;
@@ -451,40 +370,12 @@ void W3DInGameUI::drawPlaceAngle( View *view )
 			m_buildingPlacementArrow->Set_Transform( *m_placeIcon[ 0 ]->getTransformMatrix() );
 	}
 
-
 	//m_buildingPlacementArrow->Set_Transform(
 
-	// draw a little box at the start to show the "anchor" point
-	//Real rectSize = 4.0f;
-	//TheDisplay->drawFillRect( start.x - rectSize / 2, start.y - rectSize / 2,
-	//													rectSize, rectSize, color );
-
-	// compute vector for line
-	//v.x = end.x - start.x;
-	//v.y = end.y - start.y;
-	//v.normalize();
-
 	// compute opposite vector
-	//o.x = -v.x;
-	//o.y = -v.y;
 
 	// compute perpendicular vector one way
-	//p.x = -v.y;
-	//p.y = v.x;
-
-	// draw the line
-	//start.x = o.x * size + p.x * (size/2.0f) + end.x;
-	//start.y = o.y * size + p.y * (size/2.0f) + end.y;
-	//TheDisplay->drawLine( start.x, start.y, end.x, end.y, width, color );
 
 	// compute perpendicular vector other way
-	//p.x = v.y;
-	//p.y = -v.x;
-
-	// draw the line
-	//start.x = o.x * size + p.x * (size/2.0f) + end.x;
-	//start.y = o.y * size + p.y * (size/2.0f) + end.y;
-	//TheDisplay->drawLine( start.x, start.y, end.x, end.y, width, color );
-
 }
 

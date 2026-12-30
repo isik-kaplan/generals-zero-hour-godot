@@ -64,7 +64,6 @@ class W3DDisplayStringManager;
 //-----------------------------------------------------------------------------
 class W3DDisplayString : public DisplayString
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DDisplayString, "W3DDisplayString" )
 
 public:
@@ -72,7 +71,6 @@ public:
 	friend W3DDisplayStringManager;
 
 	W3DDisplayString();
-	// ~W3DDisplayString();  // destructor defined by memory pool
 
 	virtual void notifyTextChanged() override;							///< called when text contents change
 	virtual void draw( Int x, Int y, Color color, Color dropColor ) override;  ///< render text
@@ -100,7 +98,6 @@ protected:
 	IRegion2D m_clipRegion;         ///< the clipping region for text
 	Bool m_clipped;
 	UnsignedInt m_lastResourceFrame;  ///< last frame resources were used on, or 0
-
 };
 
 // EXTERNALS //////////////////////////////////////////////////////////////////

@@ -39,7 +39,6 @@
 //-------------------------------------------------------------------------------------------------
 class W3DTerrainLogic : public TerrainLogic
 {
-
 public:
 
 	W3DTerrainLogic();
@@ -76,5 +75,4 @@ protected:
 
 	Real m_mapMinZ;	///< Minimum terrain z value.
 	Real m_mapMaxZ;	///< Maximum terrain z value.
-
 };

@@ -16,54 +16,42 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// W3DDynamicLight.h
-// Class to generate texture for terrain.
-// Author: John Ahlquist, April 2001
-
+// Coldwake: a light for a while: explosions, police cars, headlights. Derived from EA's W3DDynamicLight.
 #pragma once
 
-#include "WW3D2/light.h"
+#include "WWMath/vector3.h"
 
-/*************************************************************************
-**                             W3DDynamicLight
-***************************************************************************/
-class W3DDynamicLight : public LightClass
+class W3DDynamicLight
 {
-protected:
-
-
-	Bool		m_enabled;
-
-	Bool		m_decayRange;
-	Bool		m_decayColor;
-	UnsignedInt m_curDecayFrameCount;
-	UnsignedInt m_curIncreaseFrameCount;
-	UnsignedInt m_decayFrameCount;
-	UnsignedInt m_increaseFrameCount;
-	Real		m_targetRange;
-	Vector3 m_targetAmbient;
-	Vector3 m_targetDiffuse;
-
-
 public:
-	W3DDynamicLight();
-	virtual ~W3DDynamicLight() override;
+	Vector3 at{0, 0, 0}, color{1, 1, 1};
+	float inner = 50.0f, outer = 100.0f; // full up to the first, nothing beyond the second
 
-public:
-	virtual void					On_Frame_Update() override;
+	void setEnabled(bool on) { m_on = on; m_decay = m_grow = 0; }
+	bool isEnabled() const { return m_on; }
+	void fade(unsigned grow, unsigned decay) // in so many pictures; 0: at once, 0: stays
+	{
+		m_grow = m_growLeft = grow; m_decay = m_decayLeft = decay;
+		m_fullColor = color; m_fullOuter = outer;
+	}
+	void step() // for each picture
+	{
+		if (!m_on || (!m_grow && !m_decay)) return;
+		float part = 1.0f;
+		if (m_growLeft) { --m_growLeft; part = (m_grow - m_growLeft) / (float)m_grow; }
+		else if (m_decay)
+		{
+			if (--m_decayLeft == 0) { m_on = false; return; }
+			part = m_decayLeft / (float)m_decay;
+		}
+		outer = part * m_fullOuter;
+		if (outer < inner) outer = inner;
+		color = m_fullColor * part;
+	}
 
-	void setEnabled(Bool enabled) { m_enabled = enabled; m_decayRange = false; m_decayFrameCount = 0; m_decayColor = false; m_increaseFrameCount = 0;};
-	Bool isEnabled() {return m_enabled;};
-
-
-	/// 0 frameIncreaseTime means it starts out full size/intensity, 0 decay time means it lasts forever.
-	void setFrameFade(UnsignedInt frameIncreaseTime, UnsignedInt decayFrameTime);
-	void setDecayRange() {m_decayRange = true;};
-	void setDecayColor() {m_decayColor = true;};
+private:
+	bool m_on = true;
+	unsigned m_grow = 0, m_growLeft = 0, m_decay = 0, m_decayLeft = 0;
+	Vector3 m_fullColor{0, 0, 0};
+	float m_fullOuter = 0.0f;
 };

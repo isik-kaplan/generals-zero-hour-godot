@@ -52,7 +52,6 @@ class W3DGhostObjectManager;
 //-----------------------------------------------------------------------------
 class W3DGameLogic : public GameLogic
 {
-
 public:
 
 protected:
@@ -65,5 +64,4 @@ protected:
 			return NEW GhostObjectManagerDummy;
 		return NEW W3DGhostObjectManager;
 	}
-
 };

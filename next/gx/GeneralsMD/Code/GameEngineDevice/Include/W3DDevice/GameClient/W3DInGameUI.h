@@ -51,7 +51,6 @@ typedef models::Clip HAnimClass;
 //-----------------------------------------------------------------------------
 class W3DInGameUI : public InGameUI
 {
-
 public:
 
 	W3DInGameUI();
@@ -84,5 +83,4 @@ protected:
 	HAnimClass		 *m_moveHintAnim[ MAX_MOVE_HINTS ];
 	RenderObjClass *m_buildingPlacementAnchor;
 	RenderObjClass *m_buildingPlacementArrow;
-
 };

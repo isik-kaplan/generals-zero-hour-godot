@@ -38,10 +38,7 @@
 class VideoBuffer;
 class DisplayString;
 class WW3DAssetManager;
-class LightClass;
 class RTS3DScene;
-class RTS2DScene;
-class RTS3DInterfaceScene;
 class TextureClass;
 
 // TheSuperHackers @info Number of quantized ticks per second. One tick is 1 s / 62500 = 16 microseconds.
@@ -58,11 +55,9 @@ public:
 
 	UnsignedShort getValue() const { return m_value; }
 
-
 private:
 	UnsignedShort m_value;
 };
-
 
 //=============================================================================
 /** W3D implementation of the game display which is responsible for creating
@@ -70,7 +65,6 @@ private:
 	*/
 class W3DDisplay : public Display
 {
-
 public:
 	W3DDisplay();
 	virtual ~W3DDisplay() override;
@@ -78,20 +72,15 @@ public:
 	virtual void init() override;  ///< initialize or re-initialize the system
  	virtual void reset() override;																///< Reset system
 
-	virtual Bool getViewportRect( Int& x, Int& y, Int& width, Int& height ) const override;
 	virtual Bool setDisplayMode( UnsignedInt xres, UnsignedInt yres, UnsignedInt bitdepth, Bool windowed ) override;
 	virtual Int getDisplayModeCount() override;	///<return number of display modes/resolutions supported by video card.
 	virtual void getDisplayModeDescription(Int modeIndex, Int *xres, Int *yres, Int *bitDepth) override;	///<return description of mode
  	virtual void setGamma(Real gamma, Real bright, Real contrast, Bool calibrate) override;
 	virtual void doSmartAssetPurgeAndPreload(const char* usageFileName) override;
-#if defined(RTS_DEBUG)
-	virtual void dumpAssetUsage(const char* mapname) override {}
-#endif
 
 	//---------------------------------------------------------------------------
 	// Drawing management
 	virtual void setClipRegion( IRegion2D *region ) override;	///< Set clip rectangle for 2D draw operations.
-	virtual Bool	isClippingEnabled() override { return m_isClippedEnabled; }
 	virtual void	enableClipping( Bool onoff ) override { m_isClippedEnabled = onoff; }
 
 	virtual void update() override; ///< Update the client state of the display
@@ -144,15 +133,11 @@ public:
 	virtual void toggleLetterBox() override;	///<enabled letter-boxed display
 	virtual void enableLetterBox(Bool enable) override;	///<forces letter-boxed display on/off
 
-	virtual Bool isLetterBoxFading() override;	///<returns true while letterbox fades in/out
 	virtual Bool isLetterBoxed() override;
 
 	virtual void clearShroud() override;
 	virtual void setShroudLevel(Int x, Int y, CellShroudStatus setting) override;
 	virtual void setBorderShroudLevel(UnsignedByte level) override;	///<color that will appear in unused border terrain.
-#if defined(RTS_DEBUG)
-	virtual void dumpModelAssets(const char *path) override;	///< dump all used models/textures to a file.
-#endif
 	virtual void preloadModelAssets( AsciiString model ) override;			///< preload model asset
 	virtual void preloadTextureAssets( AsciiString texture ) override;	///< preload texture asset
 
@@ -162,7 +147,6 @@ public:
 
 	virtual Real getAverageFPS() override;						///< return the average FPS.
 	virtual Real getLow1PercentFPS() override;					///< return the 1% low FPS.
-	virtual Real getCurrentFPS() override;						///< return the current FPS.
 	virtual Int getLastFrameDrawCalls() override;				///< returns the number of draw calls issued in the previous frame
 
 protected:
@@ -184,10 +168,6 @@ protected:
 	Int  m_historyCount;
 	Int64 m_lastUpdateTime64;
 	UnsignedInt m_lastLow1PercentUpdateMs;
-
-#if defined(RTS_DEBUG)
-	Int64 m_timerAtCumuFPSStart;
-#endif
 
 	enum
 	{
@@ -217,6 +197,4 @@ protected:
 	DisplayString *m_fpsOverlayString;
 	UnsignedInt m_lastFpsOverlayUpdateMs;
 	DisplayString *m_cinematicDisplayString;
-
-
 };

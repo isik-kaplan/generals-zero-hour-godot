@@ -1,7 +1,5 @@
 set(WWDEBUG_SRC
     wwdebug.h
-    wwmemlog.h
-    wwprofile.h
 )
 
 add_library(core_wwdebug STATIC)

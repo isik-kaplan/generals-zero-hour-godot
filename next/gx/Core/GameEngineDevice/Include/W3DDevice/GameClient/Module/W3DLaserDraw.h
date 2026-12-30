@@ -67,7 +67,6 @@ public:
 //-------------------------------------------------------------------------------------------------
 class W3DLaserDraw : public DrawModule, public LaserDrawInterface
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DLaserDraw, "W3DLaserDraw" )
 	MAKE_STANDARD_MODULE_MACRO_WITH_MODULE_DATA( W3DLaserDraw, W3DLaserDrawModuleData )
 
@@ -95,5 +94,4 @@ protected:
 	TextureClass *m_texture;
 	Real m_textureAspectRatio;			///< aspect ratio of texture
 	Bool m_selfDirty;								// not saved
-
 };

@@ -99,7 +99,6 @@ void W3DDebrisDraw::setModelName(AsciiString name, Color color, ShadowType t)
 		if (color != 0)
 			hexColor = color | 0xFF000000;
 		m_renderObject = W3DDisplay::m_assetManager->Create_Render_Obj(name.str(), getDrawable()->getScale(), hexColor);
-		DEBUG_ASSERTCRASH(m_renderObject, ("Debris model %s not found!",name.str()));
 		if (m_renderObject)
 		{
 			if (W3DDisplay::m_3DScene != nullptr)
@@ -110,16 +109,13 @@ void W3DDebrisDraw::setModelName(AsciiString name, Color color, ShadowType t)
 			Matrix3D transform;
 			///@todo: Change back to identity once we figure out why objects show up at 0,0,0
 			/// OBJECT_PILE
-//			transform.Set(Vector3(0,0,9999));
 			transform.Set(Vector3(0,0,0));
 			m_renderObject->Set_Transform(transform);
 		}
 
-
 		// save the model name and color
 		m_modelName = name;
 		m_modelColor = color;
-
 	}
 }
 
@@ -152,7 +148,6 @@ void W3DDebrisDraw::setAnimNames(AsciiString initial, AsciiString flying, AsciiS
 	m_animInitial = initial;
 	m_animFlying = flying;
 	m_animFinal = finalAnim;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -168,21 +163,13 @@ static Bool isAnimationComplete(RenderObjClass* r)
 }
 
 //-------------------------------------------------------------------------------------------------
-static Bool isNearlyZero(const Coord3D* vel)
-{
-	const Real TINY = 0.01f;
-	return fabs(vel->x) < TINY && fabs(vel->y) < TINY && fabs(vel->z) < TINY;
-}
-
 // ------------------------------------------------------------------------------------------------
 void W3DDebrisDraw::reactToTransformChange( const Matrix3D *oldMtx,
 																						const Coord3D *oldPos,
 																						Real oldAngle )
 {
-
 	if( m_renderObject )
 		m_renderObject->Set_Transform( *getDrawable()->getTransformMatrix() );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -190,7 +177,6 @@ void W3DDebrisDraw::doDrawModule(const Matrix3D* transformMtx)
 {
 	if (m_renderObject)
 	{
-
 		Matrix3D scaledTransform;
 		if (getDrawable()->getInstanceScale() != 1.0f)
 		{
@@ -242,10 +228,8 @@ void W3DDebrisDraw::doDrawModule(const Matrix3D* transformMtx)
 // ------------------------------------------------------------------------------------------------
 void W3DDebrisDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	DrawModule::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -255,7 +239,6 @@ void W3DDebrisDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DDebrisDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -295,7 +278,6 @@ void W3DDebrisDraw::xfer( Xfer *xfer )
 
 	// final stop
 	xfer->xferBool( &m_finalStop );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -303,8 +285,6 @@ void W3DDebrisDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DDebrisDraw::loadPostProcess()
 {
-
 	// extend base class
 	DrawModule::loadPostProcess();
-
 }

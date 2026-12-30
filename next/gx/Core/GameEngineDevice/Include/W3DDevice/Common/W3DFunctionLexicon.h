@@ -36,7 +36,6 @@
 //-------------------------------------------------------------------------------------------------
 class W3DFunctionLexicon : public FunctionLexicon
 {
-
 public:
 
 	W3DFunctionLexicon();
@@ -47,5 +46,4 @@ public:
 	virtual void update() override;
 
 protected:
-
 };

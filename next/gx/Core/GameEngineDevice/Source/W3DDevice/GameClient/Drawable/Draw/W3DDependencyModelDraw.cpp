@@ -38,10 +38,6 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "W3DDevice/GameClient/Module/W3DDependencyModelDraw.h"
 
-
-
-
-
 //-------------------------------------------------------------------------------------------------
 W3DDependencyModelDrawModuleData::W3DDependencyModelDrawModuleData()
 {
@@ -88,7 +84,6 @@ void W3DDependencyModelDraw::doDrawModule(const Matrix3D* transformMtx)
 		W3DModelDraw::doDrawModule( transformMtx );
 		m_dependencyCleared = FALSE;
 
-
     // A handy place to synchronize my drawable with container's
     Drawable *myDrawable = getDrawable();
     if ( ! myDrawable )
@@ -107,7 +102,6 @@ void W3DDependencyModelDraw::doDrawModule(const Matrix3D* transformMtx)
 		  return;
 
     myDrawable->imitateStealthLook( *theirDrawable );
-
 	}
 }
 
@@ -145,7 +139,6 @@ void W3DDependencyModelDraw::adjustTransformMtx(Matrix3D& mtx) const
 			else
 			{
         mtx = *theirDrawable->getTransformMatrix();//TransformMatrix();
-				DEBUG_LOG(("m_attachToDrawableBoneInContainer %s not found",getW3DDependencyModelDrawModuleData()->m_attachToDrawableBoneInContainer.str()));
 			}
 		}
 	}
@@ -156,10 +149,8 @@ void W3DDependencyModelDraw::adjustTransformMtx(Matrix3D& mtx) const
 // ------------------------------------------------------------------------------------------------
 void W3DDependencyModelDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	W3DModelDraw::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -169,7 +160,6 @@ void W3DDependencyModelDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DDependencyModelDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -180,7 +170,6 @@ void W3DDependencyModelDraw::xfer( Xfer *xfer )
 
 	// Dependency status
 	xfer->xferBool( &m_dependencyCleared );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -188,10 +177,7 @@ void W3DDependencyModelDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DDependencyModelDraw::loadPostProcess()
 {
-
 	// extend base class
 	W3DModelDraw::loadPostProcess();
-
 }
-
 

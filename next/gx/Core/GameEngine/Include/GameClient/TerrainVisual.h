@@ -43,116 +43,6 @@ class GeometryInfo;
 
 
 class WorldHeightMap;
-struct SeismicSimulationNode;
-class SeismicSimulationFilterBase;
-
-
-#define DEFAULT_SEISMIC_SIMULATION_MAGNITUDE (20.0f)
-struct SeismicSimulationNode; // just a forward declaration folks, no cause for alarm
-class SeismicSimulationFilterBase
-{
-public:
-  enum SeismicSimStatusCode CPP_11(: Int)
-  {
-    SEISMIC_STATUS_INVALID,
-    SEISMIC_STATUS_ACTIVE,
-    SEISMIC_STATUS_ZERO_ENERGY,
-  };
-
-  virtual SeismicSimStatusCode filterCallback( WorldHeightMapInterfaceClass *heightMap, const SeismicSimulationNode *node ) = 0;
-  virtual Real applyGravityCallback( Real velocityIn ) = 0;
-};
-
-struct SeismicSimulationNode
-{
-  SeismicSimulationNode()
-  {
-    m_center.x    = 0;
-    m_center.y    = 0;
-    m_radius      = 0;
-    m_region.lo.x = 0;
-    m_region.lo.y = 0;
-    m_region.hi.x = 0;
-    m_region.hi.y = 0;
-    m_clean = FALSE;
-    callbackFilter = nullptr;
-    m_life = 0;
-    m_magnitude = DEFAULT_SEISMIC_SIMULATION_MAGNITUDE;
-
-  }
-  SeismicSimulationNode( const SeismicSimulationNode &ssn )
-  {
-    m_center.x    = ssn.m_center.x;
-    m_center.y    = ssn.m_center.y;
-    m_radius      = ssn.m_radius;
-    m_region.lo.x = ssn.m_region.lo.x;
-    m_region.lo.y = ssn.m_region.lo.y;
-    m_region.hi.x = ssn.m_region.hi.x;
-    m_region.hi.y = ssn.m_region.hi.y;
-    m_clean       = ssn.m_clean;
-    callbackFilter= ssn.callbackFilter;
-    m_life        = ssn.m_life;
-    m_magnitude   = ssn.m_magnitude;
-
-  }
-  SeismicSimulationNode( const Coord3D* ctr, Real rad, Real mag, SeismicSimulationFilterBase *cbf = nullptr )
-  {
-    m_center.x    = REAL_TO_INT_FLOOR(ctr->x/MAP_XY_FACTOR);
-    m_center.y    = REAL_TO_INT_FLOOR(ctr->y/MAP_XY_FACTOR);
-    m_radius      = (rad-1)/MAP_XY_FACTOR;
-    UnsignedInt regionSize = rad/MAP_XY_FACTOR;
-    m_region.lo.x = m_center.x - regionSize;
-    m_region.lo.y = m_center.y - regionSize;
-    m_region.hi.x = m_center.x + regionSize;
-    m_region.hi.y = m_center.y + regionSize;
-    m_clean       = false;
-    callbackFilter= cbf;
-    m_life        = 0;
-    m_magnitude   = mag;
-
-  }
-
-  SeismicSimulationFilterBase::SeismicSimStatusCode handleFilterCallback( WorldHeightMapInterfaceClass *heightMap )
-  {
-    if ( callbackFilter == nullptr )
-      return SeismicSimulationFilterBase::SEISMIC_STATUS_INVALID;
-
-    ++m_life;
-
-    return callbackFilter->filterCallback( heightMap, this );
-  }
-
-  Real applyGravity( Real velocityIn )
-  {
-    DEBUG_ASSERTCRASH( callbackFilter, ("SeismicSimulationNode::applyGravity() has no callback filter!") );
-
-    if ( callbackFilter == nullptr )
-      return velocityIn;//oops, we have no callback!
-
-    return callbackFilter->applyGravityCallback( velocityIn );
-
-  }
-
-  IRegion2D   m_region;
-  ICoord2D    m_center;
-  Bool        m_clean;
-  Real        m_magnitude;
-  UnsignedInt m_radius;
-  UnsignedInt m_life;
-
-  SeismicSimulationFilterBase *callbackFilter;
-
-};
-typedef std::list<SeismicSimulationNode> SeismicSimulationList;
-typedef SeismicSimulationList::iterator SeismicSimulationListIt;
-
-class DomeStyleSeismicFilter : public SeismicSimulationFilterBase
-{
-  virtual SeismicSimStatusCode filterCallback( WorldHeightMapInterfaceClass *heightMap, const SeismicSimulationNode *node ) override;
-  virtual Real applyGravityCallback( Real velocityIn ) override;
-};
-
-
 //-------------------------------------------------------------------------------------------------
 /** LOD values for terrain, keep this in sync with TerrainLODNames[] */
 //-------------------------------------------------------------------------------------------------
@@ -213,9 +103,6 @@ public:
 
 	/** intersect the ray with the terrain, if a hit occurs TRUE is returned
 	and the result point on the terrain is returned in "result" */
-	virtual Bool intersectTerrain( Coord3D *rayStart,
-																 Coord3D *rayEnd,
-																 Coord3D *result ) { return FALSE; }
 
 	/// set detail of terrain tracks.
 	virtual void setTerrainTracksDetail()=0;
@@ -224,7 +111,6 @@ public:
 	/// Add a bib for an object at location.
 	virtual void addFactionBib(Object *factionBuilding, Bool highlight, Real extra = 0)=0;
 	/// Remove a bib.
-	virtual void removeFactionBib(Object *factionBuilding)=0;
 
 	/// Add a bib for a drawable at location.
 	virtual void addFactionBibDrawable(Drawable *factionBuilding, Bool highlight, Real extra = 0)=0;
@@ -232,7 +118,6 @@ public:
 	virtual void removeFactionBibDrawable(Drawable *factionBuilding)=0;
 
 	virtual void removeAllBibs()=0;
-	virtual void removeBibHighlighting()=0;
 
 	virtual Snapshot *getScenery() = 0; ///< the trees and props, for the saved game
 
@@ -254,12 +139,7 @@ public:
   ////////////////////////////////////////////////////
   ////////////////////////////////////////////////////
   ////////////////////////////////////////////////////
-#ifdef DO_SEISMIC_SIMULATIONS
-  virtual void updateSeismicSimulations() = 0; /// walk the SeismicSimulationList and, well, do it.
-  virtual void addSeismicSimulation( const SeismicSimulationNode& sim ) = 0;
-#endif
   virtual WorldHeightMap* getLogicHeightMap() {return nullptr;};
-  virtual WorldHeightMap* getClientHeightMap() {return nullptr;};
   ////////////////////////////////////////////////////
   ////////////////////////////////////////////////////
   ////////////////////////////////////////////////////

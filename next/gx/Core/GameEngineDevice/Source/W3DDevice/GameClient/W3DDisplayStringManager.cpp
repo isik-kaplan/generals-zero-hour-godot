@@ -49,7 +49,6 @@ W3DDisplayStringManager::W3DDisplayStringManager()
 	}
 
 	m_formationLetterDisplayString = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -65,8 +64,6 @@ W3DDisplayStringManager::~W3DDisplayStringManager()
 	if (m_formationLetterDisplayString)
 		freeDisplayString( m_formationLetterDisplayString );
 	m_formationLetterDisplayString = nullptr;
-
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -92,8 +89,6 @@ void W3DDisplayStringManager::postProcessLoad()
 	AsciiString displayLetter;
 	displayLetter.format("LABEL:FORMATION");
 	m_formationLetterDisplayString->setText(TheGameText->fetch(displayLetter));
-
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -107,11 +102,8 @@ DisplayString *W3DDisplayStringManager::newDisplayString()
 	// sanity
 	if( newString == nullptr )
 	{
-
-		DEBUG_LOG(( "newDisplayString: Could not allocate new W3D display string" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// assign a default font
@@ -122,7 +114,6 @@ DisplayString *W3DDisplayStringManager::newDisplayString()
 
 	// return our new string
 	return newString;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -154,7 +145,6 @@ void W3DDisplayStringManager::update()
 	// loop through 10 (arbitrarily chosen) or till the end is hit.
 	while ( numStrings-- && string)
 	{
-
 		//
 		// has this string "expired" in terms of using resources, a string
 		// with a resource frame of zero isn't using any resources at all
@@ -167,7 +157,6 @@ void W3DDisplayStringManager::update()
 
 		// move to next string
 		string = static_cast<W3DDisplayString *>(string->next());
-
 	}
 
 	// reset the starting point for our next search
@@ -179,7 +168,6 @@ DisplayString *W3DDisplayStringManager::getGroupNumeralString( Int numeral )
 {
 	if (numeral < 0 || numeral > MAX_GROUPS - 1 )
 	{
-		DEBUG_CRASH(("Numeral '%d' out of range.", numeral));
 		return m_groupNumeralStrings[0];
 	}
 

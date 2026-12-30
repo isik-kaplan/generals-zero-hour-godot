@@ -117,10 +117,8 @@ void W3DSupplyDraw::updateDrawModuleSupplyStatus( Int maxSupply, Int currentSupp
 // ------------------------------------------------------------------------------------------------
 void W3DSupplyDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	W3DModelDraw::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -130,7 +128,6 @@ void W3DSupplyDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DSupplyDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -140,7 +137,6 @@ void W3DSupplyDraw::xfer( Xfer *xfer )
 	W3DModelDraw::xfer( xfer );
 
 	// Graham says there's no data to save here
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -148,10 +144,7 @@ void W3DSupplyDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DSupplyDraw::loadPostProcess()
 {
-
 	// extend base class
 	W3DModelDraw::loadPostProcess();
-
 }
-
 

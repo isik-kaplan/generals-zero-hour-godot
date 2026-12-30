@@ -49,7 +49,6 @@
 
 class ThingTemplate;
 
-
 ///////////////////////////////////////////////////////////////////////////////
 // PROTOTYPES /////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
@@ -59,7 +58,6 @@ class ThingTemplate;
 //-----------------------------------------------------------------------------
 class W3DGameClient : public GameClient
 {
-
 public:
 
 	W3DGameClient();
@@ -74,7 +72,6 @@ public:
 
 	virtual void addScorch(const Coord3D *pos, Real radius, Scorches type) override;
 	virtual void createRayEffectByTemplate( const Coord3D *start, const Coord3D *end, const ThingTemplate* tmpl ) override;  ///< create effect needing start and end location
-	//virtual Bool getBonePos(Drawable *draw, AsciiString boneName, Coord3D* pos, Matrix3D* transform) const;
 
 	virtual void setTimeOfDay( TimeOfDay tod ) override;							///< Tell all the drawables what time of day it is now
 
@@ -84,7 +81,6 @@ public:
 	virtual void notifyTerrainObjectMoved(Object *obj) override;
 
 protected:
-
 
 	/// factory for creating TheDisplay
 	virtual Display *createGameDisplay() override { return NEW W3DDisplay; }
@@ -106,5 +102,4 @@ protected:
 
 	/// factory for creating the snow manager
 	virtual SnowManager *createSnowManager() override { return NEW W3DSnowManager; }
-
 };

@@ -42,7 +42,6 @@
 // Game Window draw methods -----------------------------------------------------------------------
 static FunctionLexicon::TableEntry gameWinDrawTable [] =
 {
-
 	{ NAMEKEY_INVALID, "GameWinDefaultDraw",                  (void*)GameWinDefaultDraw },
 	{ NAMEKEY_INVALID, "W3DGameWinDefaultDraw",               (void*)W3DGameWinDefaultDraw },
 
@@ -91,23 +90,19 @@ static FunctionLexicon::TableEntry gameWinDrawTable [] =
 
 	{ NAMEKEY_INVALID, "W3DCommandBarGridDraw",               (void*)W3DCommandBarGridDraw },
 
-
 	{ NAMEKEY_INVALID, "W3DCommandBarForegroundDraw",         (void*)W3DCommandBarForegroundDraw },
 	{ NAMEKEY_INVALID, "W3DNoDraw",                           (void*)W3DNoDraw },
 	{ NAMEKEY_INVALID, "W3DDrawMapPreview",                   (void*)W3DDrawMapPreview },
 
 	{ NAMEKEY_INVALID, nullptr,                               nullptr }
-
 };
 
 // Game Window init methods -----------------------------------------------------------------------
 static FunctionLexicon::TableEntry layoutInitTable [] =
 {
-
 	{ NAMEKEY_INVALID, "W3DMainMenuInit",  (void*)W3DMainMenuInit },
 
 	{ NAMEKEY_INVALID, nullptr,            nullptr }
-
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -118,14 +113,12 @@ static FunctionLexicon::TableEntry layoutInitTable [] =
 //-------------------------------------------------------------------------------------------------
 W3DFunctionLexicon::W3DFunctionLexicon()
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 W3DFunctionLexicon::~W3DFunctionLexicon()
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -134,14 +127,12 @@ W3DFunctionLexicon::~W3DFunctionLexicon()
 //-------------------------------------------------------------------------------------------------
 void W3DFunctionLexicon::init()
 {
-
 	// extend functionality
 	FunctionLexicon::init();
 
 	// load our own tables
 	loadTable( gameWinDrawTable, TABLE_GAME_WIN_DEVICEDRAW );
 	loadTable( layoutInitTable, TABLE_WIN_LAYOUT_DEVICEINIT );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -149,12 +140,10 @@ void W3DFunctionLexicon::init()
 //-------------------------------------------------------------------------------------------------
 void W3DFunctionLexicon::reset()
 {
-
 	// Pay attention to the order of what happens in the base class as you reset
 
 	// extend
 	FunctionLexicon::reset();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -162,10 +151,7 @@ void W3DFunctionLexicon::reset()
 //-------------------------------------------------------------------------------------------------
 void W3DFunctionLexicon::update()
 {
-
 	// extend?
 	FunctionLexicon::update();
-
 }
-
 

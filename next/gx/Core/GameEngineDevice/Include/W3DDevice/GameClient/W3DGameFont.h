@@ -59,7 +59,6 @@
 //-----------------------------------------------------------------------------
 class W3DFontLibrary : public FontLibrary
 {
-
 public:
 
 	W3DFontLibrary() { }
@@ -71,7 +70,6 @@ protected:
 	virtual Bool loadFontData( GameFont *font ) override;
 	/// release the font data pointer
 	virtual void releaseFontData( GameFont *font ) override;
-
 };
 
 // INLINING ///////////////////////////////////////////////////////////////////

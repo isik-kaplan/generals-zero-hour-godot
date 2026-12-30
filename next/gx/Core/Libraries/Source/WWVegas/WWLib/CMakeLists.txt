@@ -3,7 +3,6 @@ set(WWLIB_SRC
     bittype.h
     chunkio.cpp
     chunkio.h
-    cpudetect.h
     ffactory.cpp
     ffactory.h
     iostruct.h

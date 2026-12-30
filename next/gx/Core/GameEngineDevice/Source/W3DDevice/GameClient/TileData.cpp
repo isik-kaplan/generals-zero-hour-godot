@@ -29,8 +29,6 @@
 #include "W3DDevice/GameClient/TileData.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 
-
-
 //
 // TileData - no destructor.
 //
@@ -40,7 +38,6 @@
 //
 TileData::TileData() : m_kept{}
 {
-
 }
 
 UnsignedByte *TileData::getDataPtr()
@@ -75,7 +72,6 @@ void TileData::updateMips()
 	for (Int w = KEPT_EXTENT; w > 1; w /= 2) doMip(getRGBDataForWidth(w), w, getRGBDataForWidth(w/2));
 }
 
-
 void TileData::doMip(UnsignedByte *pHiRes, Int hiRow, UnsignedByte *pLoRes)
 {
 	Int i, j;
@@ -93,6 +89,5 @@ void TileData::doMip(UnsignedByte *pHiRes, Int hiRow, UnsignedByte *pLoRes)
 			}
 		}
 	}
-
 }
 

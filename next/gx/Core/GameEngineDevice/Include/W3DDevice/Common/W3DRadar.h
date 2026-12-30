@@ -16,105 +16,48 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: W3DRadar.h ///////////////////////////////////////////////////////////////////////////////
-// Author: Colin Day, January 2002
-// Desc:   W3D radar implementation, this has the necessary device dependent drawing
-//				 necessary for the radar
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
+// Coldwake: what the radar shows: the ground, the dots, the fog, heroes, events and the part of the map that the camera sees. EA's W3DRadar, shortened.
 #pragma once
 
-// INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "Common/Radar.h"
+#include "GameClient/Image.h"
+#include "flat/texture.h"
 
-// FORWARD REFERENCES /////////////////////////////////////////////////////////////////////////////
-class TextureClass;
-class TerrainLogic;
-
-// PROTOTYPES /////////////////////////////////////////////////////////////////////////////////////
-//-------------------------------------------------------------------------------------------------
-/** W3D radar class.  This has the device specific implementation of the radar such as
-	* the drawing routines */
-//-------------------------------------------------------------------------------------------------
 class W3DRadar : public Radar
 {
-
 public:
-
 	W3DRadar();
 	virtual ~W3DRadar() override;
 
-	virtual void xfer( Xfer *xfer ) override;
-
-	virtual void init() override;																		///< subsystem init
-	virtual void update() override;																	///< subsystem update
-	virtual void reset() override;																		///< subsystem reset
-
-	virtual void newMap( TerrainLogic *terrain ) override;				///< reset radar for new map
-
-	virtual void draw( Int pixelX, Int pixelY, Int width, Int height ) override;		///< draw the radar
-
+	virtual void init() override;
+	virtual void update() override;
+	virtual void reset() override;
+	virtual void newMap(TerrainLogic *terrain) override;
+	virtual void draw(Int x, Int y, Int width, Int height) override;
 	virtual void clearShroud() override;
-	virtual void setShroudLevel(Int x, Int y, CellShroudStatus setting) override; ///< set the shroud level at shroud cell x,y
-	virtual void beginSetShroudLevel() override; ///< call this once before multiple calls to setShroudLevel for better performance
-	virtual void endSetShroudLevel() override; ///< call this once after beginSetShroudLevel and setShroudLevel
-
-	virtual void refreshTerrain( TerrainLogic *terrain ) override;
+	virtual void setShroudLevel(Int x, Int y, CellShroudStatus setting) override;
+	virtual void beginSetShroudLevel() override { m_manyCells = TRUE; }
+	virtual void endSetShroudLevel() override { m_manyCells = FALSE; m_fog.picture->changed(); }
+	virtual void refreshTerrain(TerrainLogic *terrain) override;
 	virtual void refreshObjects() override;
+	virtual void notifyViewChanged() override { m_viewMoved = TRUE; }
 
-	virtual void notifyViewChanged() override; ///< signals that the camera view has changed
+private:
+	struct Layer { TextureClass *picture = nullptr; Image *image = nullptr; }; // one point for each cell of the radar, its first row at the bottom
+	struct Place { ICoord2D at, size; }; // where on the screen the map is drawn
 
-protected:
+	ICoord2D cellOf(const Coord3D &world) const;
+	static ICoord2D pixelOf(const ICoord2D &cell, const Place &place);
+	RGBColor shaded(RGBColor color, Real height, Real hiZ, Real midZ, Real loZ) const; // lighter above midZ, darker below
+	void paintGround(TerrainLogic *terrain);
+	void paintDots();
+	void drawHeroes(const Place &place);
+	void drawEvent(const Place &place, const RadarEvent &event);
+	void drawView(const Place &place);
 
-	void drawSingleBeaconEvent( Int pixelX, Int pixelY, Int width, Int height, Int index );
-	void drawSingleGenericEvent( Int pixelX, Int pixelY, Int width, Int height, Int index );
-
-	void deleteResources();									///< delete resources used
-	void drawEvents( Int pixelX, Int pixelY, Int width, Int height);		///< draw all of the radar events
-	void drawHeroIcon( Int pixelX, Int pixelY, Int width, Int height, const Coord3D *pos );	//< draw a hero icon
-	void drawViewBox( Int pixelX, Int pixelY, Int width, Int height );  ///< draw view box
-	void buildTerrainTexture( TerrainLogic *terrain );	 ///< create the terrain texture of the radar
-	void drawIcons( Int pixelX, Int pixelY, Int width, Int height );	///< draw all of the radar icons
-	void updateObjectTexture(TextureClass *texture);
-	static Bool canRenderObject( const RadarObject *rObj, const Player *localPlayer );
-	void renderObjectList( const RadarObject *listHead, TextureClass *texture );
-	void interpolateColorForHeight( RGBColor *color,
-																	Real height,
-																	Real hiZ,
-																	Real midZ,
-																	Real loZ );		///< "shade" color according to height value
-	void reconstructViewBox();							///< remake the view box
-	void radarToPixel( const ICoord2D *radar, ICoord2D *pixel,
-										 Int radarUpperLeftX, Int radarUpperLeftY,
-										 Int radarWidth, Int radarHeight );  ///< convert radar coord to pixel location
-
-	Image *m_terrainImage;												///< terrain image abstraction for drawing
-	TextureClass *m_terrainTexture;								///< terrain background texture
-
-	Image *m_overlayImage;												///< overlay image abstraction for drawing
-	TextureClass *m_overlayTexture;								///< overlay texture
-
-	Image *m_shroudImage;													///< shroud image abstraction for drawing
-	TextureClass *m_shroudTexture;								///< shroud texture
-	Bool m_manyCells;															///< between beginSetShroudLevel and endSetShroudLevel
-
-	Int m_textureWidth;														///< width for all radar textures
-	Int m_textureHeight;													///< height for all radar textures
-
-	//
-	// We want to keep a flag that tells us when to reconstruct the view box.
-	// We want to avoid making the view box every frame because the 4 points
-	// visible on the edge of the screen will "jitter" unevenly as we translate
-	// real world coordinates to integer radar positions.
-	//
-	Bool m_reconstructViewBox;										///< true when we need to reconstruct the box
-	ICoord2D m_viewBox[ 4 ];											///< radar cell points for the 4 corners of view box
-	UnsignedInt m_lastOverlayRefreshFrame;							///< last game frame when m_overlayTexture was updated
+	Layer m_ground, m_dots, m_fog;
+	Bool m_manyCells = FALSE;             // between beginSetShroudLevel and endSetShroudLevel
+	Bool m_viewMoved = TRUE;              // the corners are only asked for then: they would jitter from rounding if they were asked for in every picture
+	ICoord2D m_corners[4] = {};           // each as the way from the one before
+	UnsignedInt m_dotsFrame = 0xffffffffu; // when the dots were painted last
 };

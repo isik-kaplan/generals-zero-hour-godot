@@ -16,91 +16,40 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/***********************************************************************************************
- ***              C O N F I D E N T I A L  ---  W E S T W O O D  S T U D I O S               ***
- ***********************************************************************************************
- *                                                                                             *
- *                 Project Name : WW3D                                                         *
- *                                                                                             *
- *                     $Archive:: /Commando/Code/ww3d2/ww3d.h                                 $*
- *                                                                                             *
- *                      $Author:: Steve_t                                                     $*
- *                                                                                             *
- *                     $Modtime:: 1/02/02 4:17p                                               $*
- *                                                                                             *
- *                    $Revision:: 42                                                          $*
- *                                                                                             *
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
-
+// Coldwake: the clock of the picture; animations and moving textures go by it. Cut down from EA's ww3d.h and ww3d.cpp.
 #pragma once
 
-#include "WWLib/always.h"
-#include "WWMath/vector3.h"
-#include "WW3D2/robjlist.h"
+#include "WWLib/WWCommon.h"
 
-/**
-** WW3D
-**
-** The clock of the WW3D library: it drives texture movement and object animations. Drawing is done by Godot.
-*/
 class WW3D
 {
 public:
+	enum MultiSampleModeEnum { MULTISAMPLE_MODE_NONE = 0, MULTISAMPLE_MODE_2X = 2, MULTISAMPLE_MODE_4X = 4, MULTISAMPLE_MODE_8X = 8 };
 
-	enum MultiSampleModeEnum {
-		MULTISAMPLE_MODE_NONE = 0,
-		MULTISAMPLE_MODE_2X = 2,
-		MULTISAMPLE_MODE_4X = 4,
-		MULTISAMPLE_MODE_8X = 8
-	};
+	static void Update_Logic_Frame_Time(float milliseconds) { s_step = milliseconds; s_part += milliseconds; } // the game went on by this, perhaps less than a full step
+	static void Sync(int steps) // a new picture; steps: how many the game has done since the last one
+	{
+		s_steps = steps;
+		s_before = s_now;
+		if (!steps) return;
+		const unsigned int whole = (unsigned int)s_part;
+		s_part -= whole;
+		s_now += whole;
+	}
+	static int Get_Sync_Steps() { return s_steps; }
+	// in milliseconds
+	static unsigned int Get_Sync_Time() { return s_now; }
+	static unsigned int Get_Previous_Sync_Time() { return s_before; }
+	static unsigned int Get_Sync_Frame_Time() { return s_now - s_before; } // 0 between two steps
+	static unsigned int Get_Logic_Time_Milliseconds() { return s_now + (unsigned int)s_part; }
+	static float Get_Logic_Frame_Time_Seconds() { return s_step * 0.001f; }
 
-	// TheSuperHackers @info Add amount of milliseconds that the simulation has advanced in this render frame.
-	// This can be a fraction of a logic step.
-	static void Update_Logic_Frame_Time(float milliseconds);
-	/*
-	** Timing
-	** By calling the Sync function, the application can move the ww3d library time forward.  This
-	** will control things like animated uv-offset mappers and render object animations.
-	*/
-	static void						Sync(int steps); // Coldwake: how many game steps have passed since the last picture
-	static int						Get_Sync_Steps() { return SyncSteps; }
-
-	// Total sync time in milliseconds. Advances in full logic time steps only.
-	static unsigned int		Get_Sync_Time() { return SyncTime; }
-
-	static unsigned int		Get_Previous_Sync_Time() { return PreviousSyncTime; }
-
-	// Current sync frame time in milliseconds. Can be zero when the logic has not stepped forward in the current render update.
-	static unsigned int		Get_Sync_Frame_Time() { return SyncTime - PreviousSyncTime; }
-
-	// Total logic time in milliseconds. Can include fractions of a logic step. Is rounded to integer.
-	static unsigned int		Get_Logic_Time_Milliseconds() { return SyncTime + (unsigned int)FractionalSyncMs; }
-
-	// Logic time step in seconds. Can be a fraction of a logic step.
-	static float					Get_Logic_Frame_Time_Seconds() { return LogicFrameTimeMs * 0.001f; }
-
-	// The texture detail setting of the player (0 is the best)
-	static void					Set_Texture_Reduction( int value );
-	static int					Get_Texture_Reduction();
+	// The texture detail that the player chose, 0 is the best.
+	static void Set_Texture_Reduction(int value) { s_reduction = value; }
+	static int Get_Texture_Reduction() { return s_reduction; }
 
 private:
-
-	// Logic frame time, in milliseconds
-	static float LogicFrameTimeMs;
-
-	// Accumulated synchronized frame time in milliseconds
-	static float FractionalSyncMs;
-
-	// Timing info:
-	// The absolute synchronized frame time (in milliseconds) supplied by the
-	// application at the start of every frame. Note that wraparound cases
-	// etc. need to be considered.
-	static int SyncSteps;
-	static unsigned int SyncTime;
-
-	// The previously set absolute sync time - this is used to get the interval between
-	// the most recently set sync time and the previous one. Assuming the
-	// application sets sync time at the start of every frame, this represents
-	// the frame interval.
-	static unsigned int PreviousSyncTime;
+	static inline float s_step = 1000.0f / WWSyncPerSecond, s_part = 0.0f;
+	static inline unsigned int s_now = 0, s_before = 0;
+	static inline int s_reduction = 0, s_steps = 0;
 };

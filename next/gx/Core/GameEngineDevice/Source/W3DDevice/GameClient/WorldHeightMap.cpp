@@ -55,7 +55,6 @@
 
 #include <Utility/algorithm_adapter.h>
 
-
 #define K_OBSOLETE_HEIGHT_MAP_VERSION 8
 
 #define PATHFIND_CLIFF_SLOPE_LIMIT_F	9.8f
@@ -63,9 +62,7 @@
 // -----------------------------------------------------------
 static AsciiString validateName(AsciiString n, Int flags)
 {
-
 	return n;
-
 }
 
 /* ********* GDIFileStream class ****************************/
@@ -79,7 +76,6 @@ public:
 			return(m_file->read(pData, numBytes));
 	};
 };
-
 
 /* ********* MapObject class ****************************/
 /*static*/ MapObject *MapObject::TheMapObjectListPtr = nullptr;
@@ -118,9 +114,7 @@ MapObject::MapObject(Coord3D loc, AsciiString name, Real angle, Int flags, const
 
 	for( Int i = 0; i < BRIDGE_MAX_TOWERS; ++i )
 		setBridgeRenderObject( (BridgeTowerType)i, nullptr );
-
 }
-
 
 MapObject::~MapObject()
 {
@@ -138,7 +132,6 @@ MapObject::~MapObject()
 	}
 	for( Int i = 0; i < BRIDGE_MAX_TOWERS; ++i )
 		setBridgeRenderObject( (BridgeTowerType)i, nullptr );
-
 }
 
 MapObject *MapObject::duplicate()
@@ -156,19 +149,8 @@ void MapObject::setRenderObj(RenderObjClass *pObj)
 
 void MapObject::setBridgeRenderObject( BridgeTowerType type, RenderObjClass* renderObj )
 {
-
 	if( type >= 0 && type < BRIDGE_MAX_TOWERS )
 		REF_PTR_SET( m_bridgeTowers[ type ], renderObj );
-
-}
-
-RenderObjClass* MapObject::getBridgeRenderObject( BridgeTowerType type )
-{
-
-	if( type >= 0 && type < BRIDGE_MAX_TOWERS )
-		return m_bridgeTowers[ type ];
-	return nullptr;
-
 }
 
 void MapObject::validate()
@@ -275,60 +257,6 @@ void MapObject::verifyValidUniqueID()
 	getProperties()->setAsciiString(TheKey_uniqueID, newID);
 }
 
-void MapObject::fastAssignAllUniqueIDs()
-{
-	// here's what we do. Take all of them, push them onto a stack. Then, pop each one, setting its id.
-	// should be much faster than what we currently do.
-
-	MapObject *pMapObj = getFirstMapObject();
-
-	std::stack<MapObject*> objStack;
-	Int actualNumObjects = 0;
-
-	while (pMapObj) {
-		++actualNumObjects;
-		objStack.push(pMapObj);
-		pMapObj = pMapObj->getNext();
-	}
-
-	Int indexOfThisObject = 0;
-	while (actualNumObjects) {
-		MapObject *obj = objStack.top();
-
-
-		const char* thingName;
-		if (obj->getThingTemplate()) {
-			thingName = obj->getThingTemplate()->getName().str();
-		} else if (obj->isWaypoint()) {
-			thingName = obj->getWaypointName().str();
-		} else {
-			thingName = obj->getName().str();
-		}
-		const char* pName = thingName;
-
-		while (*thingName) {
-			if ((*thingName) == '/') {
-				pName = thingName + 1;
-			}
-			++thingName;
-		}
-
-		AsciiString newID;
-		if (obj->isWaypoint()) {
-			newID.format("%s", pName);
-		} else {
-			newID.format("%s %d", pName, indexOfThisObject);
-		}
-
-		obj->getProperties()->setAsciiString(TheKey_uniqueID, newID);
-		objStack.pop();
-
-		++indexOfThisObject;
-		--actualNumObjects;
-	}
-}
-
-
 void MapObject::setThingTemplate(const ThingTemplate *thing)
 {
 	m_thingTemplate = thing;
@@ -337,7 +265,6 @@ void MapObject::setThingTemplate(const ThingTemplate *thing)
 	}
 }
 
-
 void MapObject::setName(AsciiString name)
 {
 	m_objectName = name;
@@ -345,9 +272,6 @@ void MapObject::setName(AsciiString name)
 
 WaypointID MapObject::getWaypointID() { return (WaypointID)getProperties()->getInt(TheKey_waypointID); }
 AsciiString MapObject::getWaypointName() { return getProperties()->getAsciiString(TheKey_waypointName); }
-void MapObject::setWaypointID(Int i) { getProperties()->setInt(TheKey_waypointID, i); }
-void MapObject::setWaypointName(AsciiString n) { getProperties()->setAsciiString(TheKey_waypointName, n); }
-
 /*static */ Int MapObject::countMapObjectsWithOwner(const AsciiString& n)
 {
 	Int count = 0;
@@ -367,7 +291,6 @@ const ThingTemplate *MapObject::getThingTemplate() const
 
 	return nullptr;
 }
-
 
 /* ********* WorldHeightMap class ****************************/
 
@@ -396,12 +319,6 @@ WorldHeightMap::~WorldHeightMap()
 	delete[](m_cellFlipState);
 	m_cellFlipState = nullptr;
 
-	delete[](m_seismicUpdateFlag);
-	m_seismicUpdateFlag = nullptr;
-
-	delete[](m_seismicZVelocities);
-	m_seismicZVelocities = nullptr;
-
 	delete[](m_cellCliffState);
 	m_cellCliffState = nullptr;
 
@@ -425,14 +342,13 @@ void WorldHeightMap::freeListOfMapObjects()
 	MapObject::getWorldDict()->clear();
 }
 
-
 /**
  WorldHeightMap - create a new height map for class WorldHeightMap.
  Note that there is 1 m_numBlendedTiles, which is the implied
  transparent tile for non-blended tiles.
 */
 WorldHeightMap::WorldHeightMap():
-	m_width(0), m_height(0),  m_dataSize(0), m_data(nullptr), m_cellFlipState(nullptr), m_seismicUpdateFlag(nullptr), m_seismicUpdateWidth(0), m_seismicZVelocities(nullptr),
+	m_width(0), m_height(0),  m_dataSize(0), m_data(nullptr), m_cellFlipState(nullptr),
 	m_drawOriginX(0), m_drawOriginY(0),
 	m_numTextureClasses(0),
 	m_drawWidthX(NORMAL_DRAW_WIDTH), m_drawHeightY(NORMAL_DRAW_HEIGHT),
@@ -471,7 +387,7 @@ static Bool ParseFunkyTilingDataChunk(DataChunkInput &file, DataChunkInfo *info,
 *
 */
 WorldHeightMap::WorldHeightMap(ChunkInputStream *pStrm, Bool logicalDataOnly):
-	m_width(0), m_height(0),  m_dataSize(0), m_data(nullptr), m_cellFlipState(nullptr), m_seismicUpdateFlag(nullptr), m_seismicUpdateWidth(0), m_seismicZVelocities(nullptr),
+	m_width(0), m_height(0),  m_dataSize(0), m_data(nullptr), m_cellFlipState(nullptr),
 	m_drawOriginX(0),	m_cellCliffState(nullptr), m_drawOriginY(0),
 	m_numTextureClasses(0),
 	m_drawWidthX(NORMAL_DRAW_WIDTH), m_drawHeightY(NORMAL_DRAW_HEIGHT),
@@ -483,7 +399,6 @@ WorldHeightMap::WorldHeightMap(ChunkInputStream *pStrm, Bool logicalDataOnly):
 	m_numCliffInfo(1),
 	m_numBitmapTiles(0), m_numBlendedTiles(1)
 {
-
 	int i;
 	for (i=0; i<NUM_SOURCE_TILES; i++) {
 		m_sourceTiles[i]=nullptr;
@@ -510,7 +425,6 @@ WorldHeightMap::WorldHeightMap(ChunkInputStream *pStrm, Bool logicalDataOnly):
 		file.registerParser( "GlobalLighting", AsciiString::TheEmptyString, ParseLightingDataChunk );
 	}
 	if (!file.parse(this)) {
-
 		throw(ERROR_CORRUPT_FILE_FORMAT);
 	}
 	if (m_data == nullptr || (!logicalDataOnly && m_tileNdxes == nullptr)) {
@@ -552,99 +466,6 @@ Bool WorldHeightMap::getFlipState(Int xIndex, Int yIndex) const
 	if (xIndex>=m_width) return false;
 	if (!m_cellFlipState) return false;
 	return m_cellFlipState[yIndex*m_flipStateWidth + (xIndex >> 3)] & (1<<(xIndex&0x7));
-}
-
-void WorldHeightMap::clearSeismicUpdateFlags()
-{
-	if (m_seismicUpdateFlag) {
-		memset(m_seismicUpdateFlag,0,m_seismicUpdateWidth*m_height);	//clear all flags
-	}
-}
-
-///////////////////////////////////////////////m_SeismicZVelocities
-Real WorldHeightMap::getSeismicZVelocity(Int xIndex, Int yIndex) const
-{
-	if (xIndex<0 || yIndex<0) return false;
-	if (yIndex>=m_height) return false;
-	if (xIndex>=m_width) return false;
-	if (!m_seismicZVelocities) return false;
-	return m_seismicZVelocities[yIndex*m_width + xIndex];
-}
-void WorldHeightMap::setSeismicZVelocity(Int xIndex, Int yIndex, Real value)
-{
-	if (xIndex<0 || yIndex<0) return ;
-	if (yIndex>=m_height) return ;
-	if (xIndex>=m_width) return ;
-	if (!m_seismicZVelocities) return ;
-	m_seismicZVelocities[yIndex*m_width + xIndex] = value;
-}
-void WorldHeightMap::fillSeismicZVelocities( Real value )
-{
-	if (!m_seismicZVelocities) return ;
-  for (Int idx = 0; idx < m_width*m_height; ++idx)
-    m_seismicZVelocities[idx] = value;
-}
-
-Real WorldHeightMap::getBilinearSampleSeismicZVelocity( Int x, Int y)
-{
-	if ( x < 0 || y < 0 ) return 0;
-	if ( y >= m_height ) return 0;
-	if ( x >= m_width ) return 0;
-	if (!m_seismicZVelocities) return 0;
-
-  Real collector = 0.0f;
-  Real divisor = 0.0f;
-
-  collector += m_seismicZVelocities[ y * m_width + x ];
-  ++divisor;
-
-  if ( y > 0 )
-  {
-    collector += m_seismicZVelocities[ (y-1) * m_width + x ];//bottom
-    ++divisor;
-
-    if( x > 0 )
-    {
-      collector += m_seismicZVelocities[ (y-1) * m_width + (x-1) ];//lower left
-      ++divisor;
-    }
-    if ( x < m_width-1 )
-    {
-      collector += m_seismicZVelocities[ (y-1) * m_width + (x+1) ];//lower right
-      ++divisor;
-    }
-  }
-  if ( y < m_height-1 )
-  {
-    collector += m_seismicZVelocities[ (y+1) * m_width + x ];//top
-    ++divisor;
-
-    if( x > 0 )
-    {
-      collector += m_seismicZVelocities[ (y+1) * m_width + (x-1) ];//upper left
-      ++divisor;
-    }
-    if ( x < m_width-1 )
-    {
-      collector += m_seismicZVelocities[ (y+1) * m_width + (x+1) ];//upper right
-      ++divisor;
-    }
-  }
-  if( x > 0 )
-  {
-    collector += m_seismicZVelocities[ y * m_width + (x-1) ];//left
-    ++divisor;
-  }
-  if ( x < m_width-1 )
-  {
-    collector += m_seismicZVelocities[ y * m_width + (x+1) ];//right
-    ++divisor;
-  }
-
-  collector /= divisor;
-
-  return collector;
-
 }
 
 /** Get whether the cell is a cliff cell (impassable to ground vehicles).
@@ -769,7 +590,6 @@ Bool WorldHeightMap::ParseLightingDataChunk(DataChunkInput &file, DataChunkInfo 
 		if (!file.atEndOfChunk()) {
 			file.readInt(); // colour of the shadows
 		}
-	DEBUG_ASSERTCRASH(file.atEndOfChunk(), ("Unexpected data left over."));
 	return true;
 }
 
@@ -870,17 +690,6 @@ Bool WorldHeightMap::ParseHeightMapData(DataChunkInput &file, DataChunkInfo *inf
 
 	m_data = MSGNEW("WorldHeightMap_ParseHeightMapData") UnsignedByte[m_dataSize];
 
-#ifdef DO_SEISMIC_SIMULATIONS
-	Int numBytesX = (m_width+7)/8;	//how many bytes to fit all bitflags
-	Int numBytesY = m_height;
-	m_seismicUpdateWidth=numBytesX;
-	m_seismicUpdateFlag	= MSGNEW("WorldHeightMap::ParseHeightMapData _ m_seismicUpdateFlag allocated") UnsignedByte[numBytesX*numBytesY];
-  clearSeismicUpdateFlags();
-  m_seismicZVelocities = MSGNEW("WorldHeightMap_ParseHeightMapData _ zvelocities allocated") Real[m_dataSize];
-  fillSeismicZVelocities( 0 );
-#endif
-
-
 	file.readArrayOfBytes((char *)m_data, m_dataSize);
 	// Resize me.
 	if (info->version == K_HEIGHT_MAP_VERSION_1) {
@@ -893,7 +702,6 @@ Bool WorldHeightMap::ParseHeightMapData(DataChunkInput &file, DataChunkInfo *inf
 			}
 		}
 	}
-	DEBUG_ASSERTCRASH(file.atEndOfChunk(), ("Unexpected data left over."));
 	return true;
 }
 
@@ -1007,9 +815,6 @@ void WorldHeightMap::readTexClass(TXTextureClass *texClass, TileData **tileData)
 	char texturePath[ _MAX_PATH ];
 	if (terrain==nullptr)
 	{
-#ifdef LOAD_TEST_ASSETS
-		theFile = TheFileSystem->openFile( texClass->name.str(), File::READ|File::BINARY);
-#endif
 	}
 	else
 	{
@@ -1099,38 +904,6 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 	} else {
 		initCliffFlagsFromHeights();
 	}
-#if RTS_GENERALS && RETAIL_COMPATIBLE_CRC
-	// Retail Generals keeps the cliff bits of maps up to version 7 in rows of (width+1)/8 bytes, which are too short for
-	// the last cells of a row. These cells share their bits with the first cells of the next row, and the pathfinder
-	// relies on the shared values, so they are copied here.
-	if (info->version <= K_BLEND_TILE_VERSION_7) {
-		const Int retailRowCells = 8*((m_width+1)/8);
-		for (j=0; j<m_height-1; ++j) {
-			for (i=retailRowCells; i<m_width-1; ++i) {
-				if (info->version == K_BLEND_TILE_VERSION_7) {
-					// The file holds the shared bits in the first cells of the next row.
-					setCliffState(i, j, getCliffState(i-retailRowCells, j+1));
-				} else {
-					// The flags are computed column by column, so the last cells of a row are written last.
-					setCliffState(i-retailRowCells, j+1, getCliffState(i, j));
-				}
-			}
-		}
-	}
-	// Retail Generals also reads the cliff bits of version 8 maps in rows of (width+1)/8 bytes, but Zero Hour writes them
-	// in rows of (width+7)/8 bytes. When the rows differ in length, the bits are regrouped into the rows retail reads.
-	if (info->version == K_BLEND_TILE_VERSION_8 && m_flipStateWidth != (m_width+1)/8) {
-		const Int retailByteWidth = (m_width+1)/8;
-		UnsignedByte *data = new UnsignedByte[m_height*m_flipStateWidth];
-		memcpy(data, m_cellCliffState, m_height*m_flipStateWidth);
-		for (j=0; j<m_height-1; ++j) {
-			for (i=0; i<m_width-1; ++i) {
-				setCliffState(i, j, (data[j*retailByteWidth + (i>>3)] >> (i&7)) & 1);
-			}
-		}
-		delete[] data;
-	}
-#elif !RETAIL_COMPATIBLE_CRC
 	// Version 7 files have no bits for the last cells of a row, so they are computed from the heights.
 	if (info->version == K_BLEND_TILE_VERSION_7) {
 		const Int retailRowCells = 8*((m_width+1)/8);
@@ -1140,11 +913,8 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 			}
 		}
 	}
-#endif
 	m_numBitmapTiles = file.readInt();
-	DEBUG_ASSERTCRASH(m_numBitmapTiles>0 && m_numBitmapTiles<2048, ("Unlikely numBitmapTiles."));
 	m_numBlendedTiles = file.readInt();
-	DEBUG_ASSERTCRASH(m_numBlendedTiles>0 && m_numBlendedTiles<NUM_BLEND_TILES+1, ("Unlikely numBlendedTiles."));
 	if (info->version >= K_BLEND_TILE_VERSION_5) {
 		m_numCliffInfo = file.readInt();
 	} else {
@@ -1157,7 +927,6 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 	}
 // --> file loading here
 	m_numTextureClasses	= file.readInt();
-	DEBUG_ASSERTCRASH(m_numTextureClasses>0 && m_numTextureClasses<200, ("Unlikely m_numTextureClasses."));
 	if (m_numTextureClasses < 0 || m_numTextureClasses > NUM_TEXTURE_CLASSES) {
 		throw ERROR_CORRUPT_FILE_FORMAT;
 	}
@@ -1218,7 +987,6 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 		}
 
 		flag = file.readInt();
-		DEBUG_ASSERTCRASH(flag==FLAG_VAL, ("Invalid format."));
 		if (flag != FLAG_VAL) {
 			throw ERROR_CORRUPT_FILE_FORMAT;
 		}
@@ -1257,10 +1025,8 @@ Bool WorldHeightMap::ParseBlendTileData(DataChunkInput &file, DataChunkInfo *inf
 		m_height = newHeight;
 		m_dataSize = m_width*m_height;
 	}
-	DEBUG_ASSERTCRASH(file.atEndOfChunk(), ("Unexpected data left over."));
 	return true;
 }
-
 
 /**
 * WorldHeightMap::ParseObjectData - read a object info chunk.
@@ -1308,7 +1074,6 @@ Bool WorldHeightMap::ParseObjectData(DataChunkInput &file, DataChunkInfo *info, 
 	}
 
 	if (loc.z<minZ || loc.z>maxZ) {
-		DEBUG_LOG(("Removing object at z height %f", loc.z));
 		return true;
 	}
 
@@ -1317,8 +1082,6 @@ Bool WorldHeightMap::ParseObjectData(DataChunkInput &file, DataChunkInfo *info, 
 	// create the map object
 	pThisOne = newInstance( MapObject )( loc, name, angle, flags, &d,
 														TheThingFactory->findTemplate( name, FALSE ) );
-
-//DEBUG_LOG(("obj %s owner %s",name.str(),d.getAsciiString(TheKey_originalOwner).str()));
 
 	if (pThisOne->getProperties()->getType(TheKey_waypointID) == Dict::DICT_INT)
 		pThisOne->setIsWaypoint();
@@ -1329,18 +1092,14 @@ Bool WorldHeightMap::ParseObjectData(DataChunkInput &file, DataChunkInfo *info, 
 	if (pThisOne->getProperties()->getType(TheKey_scorchType) == Dict::DICT_INT)
 		pThisOne->setIsScorch();
 
-
 	if (pPrevious) {
-		DEBUG_ASSERTCRASH(MapObject::TheMapObjectListPtr != nullptr && pPrevious->getNext() == nullptr, ("Bad linkage."));
 		pPrevious->setNextMap(pThisOne);
 	}	else {
-		DEBUG_ASSERTCRASH(MapObject::TheMapObjectListPtr == nullptr, ("Bad linkage."));
 		MapObject::TheMapObjectListPtr = pThisOne;
 	}
 	file.m_currentObject = pThisOne;
 	return true;
 }
-
 
 // Targa format:  Header
 
@@ -1364,7 +1123,6 @@ typedef struct {
 // followed by pixel data
 
 // followed by optional data.
-
 
 // GeneralsX @feature mrkinglollipop 11/07/2026 Adds legacy-grid detection so TGAs packed at the pre-patch
 // 64px cell size keep loading now that TILE_PIXEL_EXTENT is 256 (native HD grid cell).
@@ -1520,7 +1278,6 @@ Bool WorldHeightMap::readTiles(InputStream *pStr, TileData **tiles, Int numRows,
 	}
 	UnsignedByte buf[4];
 	int repeatCount = 0;
-//	Bool read = false;
 	Bool running = false;
 	for (row = 0; row < numRows*srcCellExtent; row++) {
 		for (column=0; column<hdr.imageWidth; column++) {
@@ -1573,14 +1330,12 @@ Bool WorldHeightMap::readTiles(InputStream *pStr, TileData **tiles, Int numRows,
 				}
 			}
 		}
-		DEBUG_ASSERTCRASH(repeatCount==0, ("Invalid tga."));
 	}
 	for (i=0; i<numRows*numRows; i++) {
 		tiles[i]->updateMips();
 	}
 	return(true);
 }
-
 
 /** updateTileTexturePositions - assigns each tile a location in the texture.
 */
@@ -1844,7 +1599,6 @@ Bool WorldHeightMap::getUVForTileIndex(Int ndx, Short tileNdx, float U[4], float
 			for (i=0; i<this->m_numTextureClasses; i++) {
 				if (ndx1 >= m_textureClasses[i].firstTile && ndx1 < m_textureClasses[i].firstTile + m_textureClasses[i].numTiles) {
 					tilesMatch = ndx2 >= m_textureClasses[i].firstTile && ndx2 < m_textureClasses[i].firstTile + m_textureClasses[i].numTiles;
-					//tilesMatch = true;
 					break;
 				}
 			}
@@ -1885,7 +1639,6 @@ Bool WorldHeightMap::getUVForTileIndex(Int ndx, Short tileNdx, float U[4], float
 		Int tilesPerRow = TEXTURE_WIDTH/(2*TILE_PIXEL_EXTENT+TILE_OFFSET);
 		tilesPerRow *= 4;
 
-
 		getUVForNdx(tileNdx, &nU, &nV, &xU, &xV);
 		U[0] = nU; U[1] = xU; U[2] = xU; U[3] = nU;
 		V[0] = xV; V[1] = xV; V[2] = nV; V[3] = nV;
@@ -1909,7 +1662,6 @@ Bool WorldHeightMap::getUVForTileIndex(Int ndx, Short tileNdx, float U[4], float
 			if (maxH<h2) maxH = h2;
 			if (minH>h3) minH = h3;
 			if (maxH<h3) maxH = h3;
-//			Int avgH = (h1+h2+h3+h0+2)/4;
 			Int deltaH = maxH-minH;
 			Int below = 0;
 			Int above = 0;
@@ -1955,7 +1707,6 @@ Bool WorldHeightMap::getUVForTileIndex(Int ndx, Short tileNdx, float U[4], float
 			if (divisor > TILE_LIMIT) divisor = TILE_LIMIT;
 			if (divisor < 1.0f) divisor = 1.0f;
 			Real deltaV = (xVb-nVb);
-//			Real deltaU = (xUb-nUb);
 
 			if (above != 1 && below != 1 && (above!=2 || below != 2)) {
 				// diamond shaped.  Use default if it is not too stretched, as
@@ -1977,12 +1728,6 @@ Bool WorldHeightMap::getUVForTileIndex(Int ndx, Short tileNdx, float U[4], float
 				} else if (h3 == minH) {
 					V[3] = xV-deltaV/divisor;
 				}
-#if 0
-				nU = nV = xU = xV = 1.0f;
-				U[0] = nU; U[1] = xU; U[2] = xU; U[3] = nU;
-				V[0] = xV; V[1] = xV; V[2] = nV; V[3] = nV;
-				return false;
-#endif
 			}	else if (above==1 || below>above) {
 				//(avgH < minH + (deltaH+1)/3)
 				// we got one high guy
@@ -1995,23 +1740,11 @@ Bool WorldHeightMap::getUVForTileIndex(Int ndx, Short tileNdx, float U[4], float
 				} else if (h3 == maxH) {
 					V[3] = xV-deltaV/divisor;
 				}
-#if 0
-				nU = nV = xU = xV = 0.0f;
-				U[0] = nU; U[1] = xU; U[2] = xU; U[3] = nU;
-				V[0] = xV; V[1] = xV; V[2] = nV; V[3] = nV;
-				return false;
-#endif
 			} else {
 				// we got two up and two down.
 				if (deltaH*HEIGHT_SCALE < TALL_STRETCH_LIMIT) {
 					return false;
 				}
-#if 0
-				nU = nV = xU = xV = 0.0f;
-				U[0] = nU; U[1] = xU; U[2] = xU; U[3] = nU;
-				V[0] = xV; V[1] = xV; V[2] = nV; V[3] = nV;
-				return;
-#endif
 				Real dx = (h3-h2)*HEIGHT_SCALE;
 				dx = sqrt(1+dx*dx); // length of the bottom of the cell
 				Real dy =	(h3-h0)*HEIGHT_SCALE;
@@ -2064,7 +1797,6 @@ Bool WorldHeightMap::getUVForTileIndex(Int ndx, Short tileNdx, float U[4], float
 		return true;
 //
 #endif
-
 	}
 	return false;
 }
@@ -2298,7 +2030,6 @@ Bool WorldHeightMap::setDrawOrg(Int xOrg, Int yOrg)
 	return setDrawArea(createDrawArea(xOrg, yOrg));
 }
 
-
 /** Sets all the cliff flags in map based on height. */
 void WorldHeightMap::initCliffFlagsFromHeights()
 {
@@ -2329,7 +2060,6 @@ void WorldHeightMap::setCellCliffFlagFromHeights(Int xIndex, Int yIndex)
 	const Real cliffRange = PATHFIND_CLIFF_SLOPE_LIMIT_F;
 	Bool isCliff = (maxZ-minZ > cliffRange);
 	setCliffState(xIndex, yIndex, isCliff);
-
 }
 
 void WorldHeightMap::getTerrainColorAt(Real x, Real y, RGBColor *pColor)
@@ -2383,7 +2113,6 @@ AsciiString WorldHeightMap::getTerrainNameAt(Real x, Real y)
 	}
 	return AsciiString::TheEmptyString;
 }
-
 
 static UnsignedByte s_buffer[DATA_LEN_BYTES];
 static UnsignedByte s_blendBuffer[DATA_LEN_BYTES];
@@ -2525,7 +2254,6 @@ void WorldHeightMap::setupAlphaTiles()
 		pTile->updateMips();
 	}
 }
-
 
 Bool  WorldHeightMap::getRawTileData(Short tileNdx, Int width,
 																				 UnsignedByte *buffer, Int bufLen)

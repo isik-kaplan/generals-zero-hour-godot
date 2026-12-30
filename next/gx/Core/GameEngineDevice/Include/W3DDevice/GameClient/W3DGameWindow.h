@@ -65,19 +65,16 @@ public:
 
 	W3DGameWindow();
 	// already defined by MPO.
-	//~W3DGameWindow();
 
 	/// draw borders for this window only, NO child windows or anything else
 	virtual void winDrawBorder() override;
 
 	virtual void winSetFont( GameFont *font ) override;  ///< set font for window
 
-
 protected:
 
 	/// helper function to draw borders
 	void blitBorderRect( Int x, Int y, Int width, Int height );
-
 };
 
 // INLINING ///////////////////////////////////////////////////////////////////

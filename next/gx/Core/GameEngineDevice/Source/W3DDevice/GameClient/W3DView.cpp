@@ -93,7 +93,9 @@
 #include "d3dx8math.h"
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
 
-#include "WW3D2/light.h"
+#include "WW3D2/camera.h"
+#include "WWMath/castres.h"
+#include "WWMath/lineseg.h"
 #include "WW3D2/ww3d.h"
 
 #include "W3DDevice/GameClient/CameraShakeSystem.h"
@@ -158,18 +160,13 @@ static void normAngle(Real &angle)
 	angle = WWMath::Normalize_Angle(angle);
 }
 
-
 Real W3DView::getHeightAroundPos(Real x, Real y, Real terrainSampleSize) const
 {
 	Real terrainHeight = TheTerrainLogic->getGroundHeight(x, y);
 
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	// TheSuperHackers @info xezon 06/12/2025 To preserve the exact look of the original scripted camera
 	// it is not possible to change the terrain height sampling method during cinematic scenes.
 	const Bool useSmoothTerrainSample = m_isUserControlled;
-#else
-	const Bool useSmoothTerrainSample = true;
-#endif
 	if (useSmoothTerrainSample)
 	{
 		// TheSuperHackers @tweak Now finds approximation of average terrain height instead of maximum terrain height.
@@ -195,18 +192,14 @@ Real W3DView::getHeightAroundPos(Real x, Real y, Real terrainSampleSize) const
 	return terrainHeight;
 }
 
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 W3DView::W3DView()
 {
-
 	m_3DCamera = nullptr;
 	m_timeMultiplier = 1;
 
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	m_initialGroundLevel = 10.0f;
-#endif
 
 	m_viewFilterMode = FM_VIEW_DEFAULT;
 	m_viewFilter = FT_VIEW_DEFAULT;
@@ -228,16 +221,13 @@ W3DView::W3DView()
 
 	m_cameraAreaConstraints.zero();
 	m_recalcCamera = false;
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 W3DView::~W3DView()
 {
-
 	REF_PTR_RELEASE( m_3DCamera );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -395,7 +385,6 @@ void W3DView::buildCameraPosition( Vector3& sourcePos, Vector3& targetPos )
 		sourcePos.Z *= zoom;
 	}
 
-
 	// TheSuperHackers @info Scales the source position later by this much
 	// to achieve the intended camera height. Must not scale before pitching!
 	const Real heightScale = 1.0f - (pos.z / sourcePos.Z);
@@ -407,13 +396,8 @@ void W3DView::buildCameraPosition( Vector3& sourcePos, Vector3& targetPos )
 	const Matrix3D pitchTransform( Vector3( -1.0f, 0.0f, 0.0f ), pitch - ViewDefaultPitchRadians );
 
 	// rotate camera position (pitch, then angle)
-#ifdef ALLOW_TEMPORARIES
-	sourcePos = pitchTransform * sourcePos;
-	sourcePos = angleTransform * sourcePos;
-#else
 	pitchTransform.mulVector3(sourcePos);
 	angleTransform.mulVector3(sourcePos);
-#endif
 
 	sourcePos *= heightScale;
 
@@ -424,11 +408,6 @@ void W3DView::buildCameraPosition( Vector3& sourcePos, Vector3& targetPos )
 
 	// translate to world space
 	sourcePos += targetPos;
-
-	// do m_FXPitch adjustment.
-	//WST Real height = sourcePos.Z - targetPos.Z;
-	//WST height *= m_FXPitch;
-	//WST targetPos.Z = sourcePos.Z - height;
 
 	// The following code moves camera down and pitch up when player zooms in.
 	// Use scripts to switch to useRealZoomCam
@@ -451,11 +430,6 @@ void W3DView::buildCameraPosition( Vector3& sourcePos, Vector3& targetPos )
 		// TheSuperHackers @todo Investigate whether the non Generals code is correct for Zero Hour.
 		// It certainly is incorrect for Generals when m_FXPitch goes above 1:
 		// Seen in USA mission 1 second cut scene with SCUD Storm.
-#if RTS_GENERALS
-		Real height = sourcePos.Z - targetPos.Z;
-		height *= m_FXPitch;
-		targetPos.Z = sourcePos.Z - height;
-#else
 		if (m_FXPitch <= 1.0f)
 		{
 			targetPos.Z = sourcePos.Z - ((sourcePos.Z - targetPos.Z) * m_FXPitch);
@@ -465,14 +439,11 @@ void W3DView::buildCameraPosition( Vector3& sourcePos, Vector3& targetPos )
 			sourcePos.X = targetPos.X + ((sourcePos.X - targetPos.X) / m_FXPitch);
 			sourcePos.Y = targetPos.Y + ((sourcePos.Y - targetPos.Y) / m_FXPitch);
 		}
-#endif
 	}
 }
 
 void W3DView::buildCameraTransform( Matrix3D *transform, const Vector3 &sourcePos, const Vector3 &targetPos )
 {
-	//m_3DCamera->Set_View_Plane(DEG_TO_RADF(50.0f));
-
 	// build new camera transform
 	transform->Make_Identity();
 	transform->Look_At( sourcePos, targetPos, 0 );
@@ -486,11 +457,6 @@ void W3DView::buildCameraTransform( Matrix3D *transform, const Vector3 &sourcePo
 	transform->Rotate_Y(m_shakerAngles.Y);
 	transform->Rotate_Z(m_shakerAngles.Z);
 
-	//if (m_shakerAngles.X >= 0.0f)
-	//{
-	//	DEBUG_LOG(("m_shakerAngles %f, %f, %f", m_shakerAngles.X, m_shakerAngles.Y, m_shakerAngles.Z));
-	//}
-
 	// (gth) check if the camera is being controlled by an animation
 	if (m_isCameraSlaved) {
 		// find object named m_cameraSlaveObjectName
@@ -500,7 +466,6 @@ void W3DView::buildCameraTransform( Matrix3D *transform, const Vector3 &sourcePo
 			// dig out the drawable
 			Drawable * draw = obj->getDrawable();
 			if (draw != nullptr) {
-
 				// dig out the first draw module with an ObjectDrawInterface
 				for (DrawModule ** dm = draw->getDrawModules(); *dm; ++dm) {
 					const ObjectDrawInterface* di = (*dm)->getObjectDrawInterface();
@@ -520,7 +485,6 @@ void W3DView::buildCameraTransform( Matrix3D *transform, const Vector3 &sourcePo
 						break;
 					}
 				}
-
 			} else {
 				m_isCameraSlaved = false;
 			}
@@ -599,11 +563,6 @@ Bool W3DView::movePivotToGround()
 
 void W3DView::updateCameraAreaConstraints()
 {
-#if defined(RTS_DEBUG)
-	if (!TheGlobalData->m_useCameraConstraints)
-		return;
-#endif
-
 	if (!m_cameraAreaConstraintsValid)
 	{
 		calcCameraAreaConstraints();
@@ -630,8 +589,6 @@ Note the following restrictions on camera constraints!
 */
 void W3DView::calcCameraAreaConstraints()
 {
-//	DEBUG_LOG(("*** rebuilding cam constraints"));
-
 	// ok, now check to ensure that we can't see outside the map region,
 	// and twiddle the camera if needed
 	if (TheTerrainLogic)
@@ -770,7 +727,6 @@ void W3DView::getPickRay(const ICoord2D *screen, Vector3 *rayStart, Vector3 *ray
 //-------------------------------------------------------------------------------------------------
 Real W3DView::getCameraOffsetZ() const
 {
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	// TheSuperHackers @info xezon 04/12/2025 It is necessary to use the initial ground level for the
 	// scripted camera height to preserve the original look of it. Otherwise the forward distance
 	// of the camera will slightly change the view pitch.
@@ -778,7 +734,6 @@ Real W3DView::getCameraOffsetZ() const
 	{
 		return m_initialGroundLevel + TheGlobalData->m_cameraHeight;
 	}
-#endif
 
 	return m_pos.z + TheGlobalData->m_maxCameraHeight;
 }
@@ -787,14 +742,12 @@ Real W3DView::getCameraOffsetZ() const
 //-------------------------------------------------------------------------------------------------
 Real W3DView::getDesiredHeight(Real x, Real y) const
 {
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	// TheSuperHackers @info xezon 06/12/2025 The height above ground must be relative to the current
 	// terrain height because the ground level is not updated for it.
 	if (!m_isUserControlled)
 	{
 		return getHeightAroundPos(x, y) + m_heightAboveGround;
 	}
-#endif
 
 	return m_pos.z + m_heightAboveGround;
 }
@@ -803,12 +756,10 @@ Real W3DView::getDesiredHeight(Real x, Real y) const
 //-------------------------------------------------------------------------------------------------
 Real W3DView::getMaxHeight(Real x, Real y) const
 {
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	if (!m_isUserControlled)
 	{
 		return getHeightAroundPos(x, y) + m_maxHeightAboveGround;
 	}
-#endif
 
 	return m_pos.z + m_maxHeightAboveGround;
 }
@@ -839,11 +790,7 @@ void W3DView::updateCameraTransform()
 	Vector3 targetPos;
 	buildCameraPosition(sourcePos, targetPos);
 
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	const Bool clipCameraAboveTerrain = m_isUserControlled;
-#else
-	const Bool clipCameraAboveTerrain = true;
-#endif
 	if (clipCameraAboveTerrain)
 	{
 		// TheSuperHackers @fix Moves the camera above the terrain.
@@ -905,10 +852,6 @@ void W3DView::updateCameraClipPlanes(const Matrix3D &transform)
 void W3DView::setCameraTransform(const Matrix3D &transform)
 {
 	m_lastScreenToTerrainValid = false;
-
-#if defined(RTS_DEBUG)
-	updateViewPlane( m_FOV );
-#endif
 
 	m_3DCamera->Set_Transform(transform);
 
@@ -1006,7 +949,6 @@ void W3DView::reset()
 	setGuardBandBias( &gb );
 
 	m_recalcCameraConstraintsAfterScrolling = false;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1014,9 +956,7 @@ void W3DView::reset()
 //-------------------------------------------------------------------------------------------------
 static void drawDrawable( Drawable *draw, void *userData )
 {
-
 	draw->draw();
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1040,261 +980,6 @@ static void drawTerrainNormal( Drawable *draw, void *userData )
   }
 }
 
-#if defined(RTS_DEBUG)
-// ------------------------------------------------------------------------------------------------
-// Draw a crude circle. Appears on top of any world geometry
-// ------------------------------------------------------------------------------------------------
-void drawDebugCircle( const Coord3D & center, Real radius, Real width, Color color )
-{
-  const Real inc = PI/4.0f;
-  Real angle = 0.0f;
-  Coord3D pnt, lastPnt;
-  ICoord2D start, end;
-  Bool endValid, startValid;
-
-  lastPnt.x = center.x + radius * (Real)cos(angle);
-  lastPnt.y = center.y + radius * (Real)sin(angle);
-  lastPnt.z = center.z;
-  endValid = ( TheTacticalView->worldToScreenTriReturn( &lastPnt, &end ) != View::WTS_INVALID );
-
-  for( angle = inc; angle <= 2.0f * PI; angle += inc )
-  {
-    pnt.x = center.x + radius * (Real)cos(angle);
-    pnt.y = center.y + radius * (Real)sin(angle);
-    pnt.z = center.z;
-    startValid = ( TheTacticalView->worldToScreenTriReturn( &pnt, &start ) != View::WTS_INVALID );
-
-    if ( startValid && endValid )
-      TheDisplay->drawLine( start.x, start.y, end.x, end.y, width, color );
-
-    lastPnt = pnt;
-    end = start;
-    endValid = startValid;
-  }
-}
-
-static void drawDrawableExtents( Drawable *draw, void *userData );  // FORWARD DECLARATION
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-static void drawContainedDrawable( Object *obj, void *userData )
-{
-	Drawable *draw = obj->getDrawable();
-
-	if( draw )
-		drawDrawableExtents( draw, userData );
-
-}
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-static void drawDrawableExtents( Drawable *draw, void *userData )
-{
-	UnsignedInt color = GameMakeColor( 0, 255, 0, 255 );
-
-	switch( draw->getDrawableGeometryInfo().getGeomType() )
-	{
-
-		//---------------------------------------------------------------------------------------------
-		case GEOMETRY_BOX:
-		{
-			Real angle = draw->getOrientation();
-			Real c = (Real)cos(angle);
-			Real s = (Real)sin(angle);
-			Real exc = draw->getDrawableGeometryInfo().getMajorRadius()*c;
-			Real eyc = draw->getDrawableGeometryInfo().getMinorRadius()*c;
-			Real exs = draw->getDrawableGeometryInfo().getMajorRadius()*s;
-			Real eys = draw->getDrawableGeometryInfo().getMinorRadius()*s;
-			Coord3D pts[4];
-			pts[0].x = draw->getPosition()->x - exc - eys;
-			pts[0].y = draw->getPosition()->y + eyc - exs;
-			pts[0].z = 0;
-			pts[1].x = draw->getPosition()->x + exc - eys;
-			pts[1].y = draw->getPosition()->y + eyc + exs;
-			pts[1].z = 0;
-			pts[2].x = draw->getPosition()->x + exc + eys;
-			pts[2].y = draw->getPosition()->y - eyc + exs;
-			pts[2].z = 0;
-			pts[3].x = draw->getPosition()->x - exc + eys;
-			pts[3].y = draw->getPosition()->y - eyc - exs;
-			pts[3].z = 0;
-			Real z = draw->getPosition()->z;
-			for( int i = 0; i < 2; i++ )
-			{
-
-				for (int corner = 0; corner < 4; corner++)
-				{
-					ICoord2D start, end;
-					pts[corner].z = z;
-					pts[(corner+1)&3].z = z;
-					TheTacticalView->worldToScreen(&pts[corner], &start);
-					TheTacticalView->worldToScreen(&pts[(corner+1)&3], &end);
-					TheDisplay->drawLine(start.x, start.y, end.x, end.y, 1.0f, color);
-				}
-
-				z += draw->getDrawableGeometryInfo().getMaxHeightAbovePosition();
-
-			}
-
-			break;
-
-		}
-
-		//---------------------------------------------------------------------------------------------
-		case GEOMETRY_SPHERE:	// not quite right, but close enough
-		case GEOMETRY_CYLINDER:
-		{
-      Coord3D center = *draw->getPosition();
-      const Real radius = draw->getDrawableGeometryInfo().getMajorRadius();
-
-			// draw cylinder
-			for( int i=0; i<2; i++ )
-			{
-        drawDebugCircle( center, radius, 1.0f, color );
-
-        // next time 'round, draw the top of the cylinder
-        center.z += draw->getDrawableGeometryInfo().getMaxHeightAbovePosition();
-			}
-
-			// draw centerline
-      ICoord2D start, end;
-      center = *draw->getPosition();
-      TheTacticalView->worldToScreen( &center, &start );
-      center.z += draw->getDrawableGeometryInfo().getMaxHeightAbovePosition();
-      TheTacticalView->worldToScreen( &center, &end );
-			TheDisplay->drawLine( start.x, start.y, end.x, end.y, 1.0f, color );
-
-			break;
-
-		}
-
-	}
-
-	// draw any extents for things that are contained by this
-	Object *obj = draw->getObject();
-	if( obj )
-	{
-		ContainModuleInterface *contain = obj->getContain();
-
-		if( contain )
-			contain->iterateContained( drawContainedDrawable, userData, FALSE );
-
-	}
-
-}
-
-
-static void drawAudioLocations( Drawable *draw, void *userData );
-// ------------------------------------------------------------------------------------------------
-// Helper for drawAudioLocations
-// ------------------------------------------------------------------------------------------------
-static void drawContainedAudioLocations( Object *obj, void *userData )
-{
-  Drawable *draw = obj->getDrawable();
-
-  if( draw )
-    drawAudioLocations( draw, userData );
-
-}
-
-
-//-------------------------------------------------------------------------------------------------
-// Draw the location of audio objects in the world
-//-------------------------------------------------------------------------------------------------
-static void drawAudioLocations( Drawable *draw, void *userData )
-{
-  // draw audio for things that are contained by this
-  Object *obj = draw->getObject();
-  if( obj )
-  {
-    ContainModuleInterface *contain = obj->getContain();
-
-    if( contain )
-      contain->iterateContained( drawContainedAudioLocations, userData, FALSE );
-
-  }
-
-  const ThingTemplate * thingTemplate = draw->getTemplate();
-
-  if ( thingTemplate == nullptr || thingTemplate->getEditorSorting() != ES_AUDIO )
-  {
-    return; // All done
-  }
-
-  // Copied in hideously inappropriate code copying ways from DrawObject.cpp
-  // Should definitely be a global, probably read in from an INI file <gasp>
-  static const Int poleHeight = 20;
-  static const Int flagHeight = 10;
-  static const Int flagWidth = 10;
-  const Color color = GameMakeColor(0x25, 0x25, 0xEF, 0xFF);
-
-  // Draw flag for audio-only objects:
-  //  *
-  //  * *
-  //  *   *
-  //  *     *
-  //  *   *
-  //  * *
-  //  *
-  //  *
-  //  *
-  //  *
-  //  *
-
-  Coord3D worldPoint;
-  ICoord2D start, end;
-
-  worldPoint = *draw->getPosition();
-  TheTacticalView->worldToScreen( &worldPoint, &start );
-  worldPoint.z += poleHeight;
-  TheTacticalView->worldToScreen( &worldPoint, &end );
-  TheDisplay->drawLine( start.x, start.y, end.x, end.y, 1.0f, color );
-
-  worldPoint.z -= flagHeight / 2;
-  worldPoint.x += flagWidth;
-  TheTacticalView->worldToScreen( &worldPoint, &start );
-  TheDisplay->drawLine( start.x, start.y, end.x, end.y, 1.0f, color );
-
-  worldPoint.z -= flagHeight / 2;
-  worldPoint.x -= flagWidth;
-  TheTacticalView->worldToScreen( &worldPoint, &end );
-  TheDisplay->drawLine( start.x, start.y, end.x, end.y, 1.0f, color );
-}
-
-//-------------------------------------------------------------------------------------------------
-// Draw the radii of sounds attached to any type of object.
-//-------------------------------------------------------------------------------------------------
-static void drawAudioRadii( const Drawable * drawable )
-{
-
-  // Draw radii, if sound is playing
-  const AudioEventRTS * ambientSound = drawable->getAmbientSound();
-
-  if ( ambientSound && ambientSound->isCurrentlyPlaying() )
-  {
-    const AudioEventInfo * ambientInfo = ambientSound->getAudioEventInfo();
-
-    if ( ambientInfo == nullptr )
-    {
-      // I don't think that's right...
-      OutputDebugString( ("Playing sound has null AudioEventInfo?\n" ) );
-
-      if ( TheAudio != nullptr )
-      {
-        ambientInfo = TheAudio->findAudioEventInfo( ambientSound->getEventName() );
-      }
-    }
-
-    if ( ambientInfo != nullptr )
-    {
-      // Colors match those used in WorldBuilder
-      drawDebugCircle( *drawable->getPosition(), ambientInfo->m_minDistance, 1.0f, GameMakeColor(0x00, 0x00, 0xFF, 0xFF) );
-      drawDebugCircle( *drawable->getPosition(), ambientInfo->m_maxDistance, 1.0f, GameMakeColor(0xFF, 0x00, 0xFF, 0xFF) );
-    }
-  }
-}
-
-#endif
-
 //-------------------------------------------------------------------------------------------------
 /** An opportunity to draw something after all drawables have been drawn once */
 //-------------------------------------------------------------------------------------------------
@@ -1306,39 +991,20 @@ static void drawablePostDraw( Drawable *draw, void *userData )
 
 	Object* obj = draw->getObject();
 	const Int localPlayerIndex = rts::getObservedOrLocalPlayerIndex_Safe();
-#if ENABLE_CONFIGURABLE_SHROUD
 	ObjectShroudStatus ss = (!obj || !TheGlobalData->m_shroudOn) ? OBJECTSHROUD_CLEAR : obj->getShroudedStatus(localPlayerIndex);
-#else
-	ObjectShroudStatus ss = (!obj) ? OBJECTSHROUD_CLEAR : obj->getShroudedStatus(localPlayerIndex);
-#endif
 	if (ss > OBJECTSHROUD_PARTIAL_CLEAR)
 		return;
-
-	// draw the any "icon" UI for a drawable (health bars, veterency, etc);
 
 	//*****
 	//@TODO: Create a way to reject this call easily -- like objects that have no compatible modules.
 	//*****
-	//if( draw->getStatusBits() )
-	//{
 			draw->drawIconUI();
-	//}
-
-#if defined(RTS_DEBUG)
-	// debug collision extents
-	if( TheGlobalData->m_showCollisionExtents )
-	  drawDrawableExtents( draw, userData );
-
-  if ( TheGlobalData->m_showAudioLocations )
-    drawAudioLocations( draw, userData );
-#endif
 
 	// debug terrain normals at object positions
 	if( TheGlobalData->m_showTerrainNormals )
 	  drawTerrainNormal( draw, userData );
 
 	TheGameClient->incrementRenderedObjectCount();
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1387,7 +1053,6 @@ Bool W3DView::updateCameraMovements()
 	}
 	return didUpdate;
 }
-
 
 /** This function performs all actions which affect the camera transform or 3D objects
 	rendered in this frame.
@@ -1442,18 +1107,6 @@ void W3DView::update()
 	//USE_PERF_TIMER(W3DView_updateView)
 	Bool didScriptedMovement = false;
 
-#ifdef LOG_FRAME_TIMES
-	__int64 curTime64,freq64;
-	static __int64 prevTime64=0;
-	QueryPerformanceFrequency((LARGE_INTEGER *)&freq64);
-	QueryPerformanceCounter((LARGE_INTEGER *)&curTime64);
-	freq64 /= 1000;
-
-	Int elapsedTimeMs = (curTime64 - prevTime64)/freq64;
-	prevTime64 = curTime64;
-
-#endif
-
 	static Real followFactor = -1;
 	ObjectID cameraLock = getCameraLock();
 	if (cameraLock == INVALID_ID)
@@ -1473,15 +1126,6 @@ void W3DView::update()
 		{
 			loseLock = true;
 		}
-#if 0
-		else
-		{
-			AIUpdateInterface *ai = cameraLockObj->getAIUpdateInterface();
-			if (ai && ai->isDead())
-				loseLock = true;
-		}
-#endif
-
 
 		if (loseLock)
 		{
@@ -1553,12 +1197,10 @@ void W3DView::update()
 				}
 				else
 				{
-//					Real ratio = 1.0f - snapThreshSqr/curDistSqr;
 					Real dx = objpos.x-curpos.x;
 					Real dy = objpos.y-curpos.y;
 					if (m_lockType == LOCK_TETHER)
 					{
-						//snapThreshSqr = sqr( m_lockDist * TheGlobalData->m_partitionCellSize );
 						if (curDistSqr >= snapThreshSqr)
 						{
 							Real ratio = 1.0f - snapThreshSqr/curDistSqr;
@@ -1673,7 +1315,6 @@ void W3DView::update()
 
 	if (m_okToAdjustHeight)
 	{
-
 		if (didScriptedMovement)
 		{
 			// if we are in a scripted camera movement, take its height above ground as our desired height.
@@ -1751,10 +1392,6 @@ void W3DView::update()
 		m_recalcCamera = false;
 	}
 
-#ifdef DO_SEISMIC_SIMULATIONS
-	TheTerrainVisual->updateSeismicSimulations();
-#endif
-
 	Region3D axisAlignedRegion;
 	getAxisAlignedViewRegion(axisAlignedRegion);
 
@@ -1812,7 +1449,6 @@ void W3DView::getAxisAlignedViewRegion(Region3D &axisAlignedRegion)
 	axisAlignedRegion.lo.y -= (DRAWABLE_OVERSCAN + m_guardBandBias.y + 60.0f );
 	axisAlignedRegion.hi.x += (DRAWABLE_OVERSCAN + m_guardBandBias.x);
 	axisAlignedRegion.hi.y += (DRAWABLE_OVERSCAN + m_guardBandBias.y);
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1942,7 +1578,6 @@ Bool W3DView::setViewFilter(FilterTypes filter)
 	return TRUE;
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** Draw member for the W3D window, this will literally draw the window
   * for this view */
@@ -2038,10 +1673,7 @@ void W3DView::scrollBy( const Coord2D *delta )
 		Coord2D pos = getPosition2D();
 		pos.x += world.X;
 		pos.y += world.Y;
-		//DEBUG_LOG(("Delta %.2f, %.2f", world.X, world.Z));
 		setPosition2D(pos);
-
-		//m_cameraConstraintValid = false;	// pos change does NOT invalidate cam constraints
 
 		removeScriptedState(Scripted_Rotate);
 		m_recalcCamera = true;
@@ -2160,17 +1792,6 @@ void W3DView::setCameraHeightAboveGroundLimitsToDefault(Real heightScale)
 		m_maxHeightAboveGround = m_minHeightAboveGround;
 }
 
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-void W3DView::setDefaultView(Real pitch, Real angle, Real maxHeight)
-{
-	// MDC - we no longer want to rotate maps (design made all of them right to begin with)
-	//	m_defaultAngle = angle * WWMATH_PI/180.0f;
-	setDefaultPitch(pitch);
-	m_maxHeightAboveGround = TheGlobalData->m_maxCameraHeight*maxHeight;
-	if (m_minHeightAboveGround > m_maxHeightAboveGround)
-		m_maxHeightAboveGround = m_minHeightAboveGround;
-}
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -2230,13 +1851,6 @@ void W3DView::setZoomToDefault()
 void W3DView::setFieldOfView( Real angle )
 {
 	View::setFieldOfView( angle );
-
-#if defined(RTS_DEBUG)
-	// this is only for testing, and recalculating the
-	// camera every frame is wasteful
-	m_cameraAreaConstraintsValid = false;
-	m_recalcCamera = true;
-#endif
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2277,15 +1891,12 @@ View::WorldToScreenReturn W3DView::worldToScreenTriReturn( const Coord3D *w, ICo
 		s->x += m_originX;	//convert viewport coordinates to full screen coordinates
 		s->y += m_originY;
 
-//		s->x = (getWidth()  * (screen.X + 1.0f)) / 2.0f;
-//		s->y = (getHeight() * (-screen.Y + 1.0f)) / 2.0f;
 		if (projection != CameraClass::INSIDE_FRUSTUM)
 		{
       return WTS_OUTSIDE_FRUSTUM;
 		}
 
     return WTS_INSIDE_FRUSTUM;
-
 	}
 
   return WTS_INVALID;
@@ -2332,9 +1943,7 @@ Int W3DView::iterateDrawablesInRegion( IRegion2D *screenRegion,
 		normalizedRegion.lo.y = -(((Real)(screenRegion->hi.y - m_originY) / (Real)getHeight()) * 2.0f - 1.0f);
 		normalizedRegion.hi.x = ((Real)(screenRegion->hi.x - m_originX) / (Real)getWidth()) * 2.0f - 1.0f;
 		normalizedRegion.hi.y = -(((Real)(screenRegion->lo.y - m_originY) / (Real)getHeight()) * 2.0f - 1.0f);
-
 	}
-
 
 	Drawable *onlyDrawableToTest = nullptr;
 	if (regionIsPoint)
@@ -2357,7 +1966,6 @@ Int W3DView::iterateDrawablesInRegion( IRegion2D *screenRegion,
 		}
 		else
 		{
-
 			// not inside
 			inside = FALSE;
 
@@ -2366,7 +1974,6 @@ Int W3DView::iterateDrawablesInRegion( IRegion2D *screenRegion,
 				inside = TRUE;
 			else
 			{
-
 				// project the center of the drawable to the screen
 				/// @todo use a real 3D position in the drawable
 				pos = *draw->getPosition();
@@ -2381,31 +1988,24 @@ Int W3DView::iterateDrawablesInRegion( IRegion2D *screenRegion,
 						screen.Y >= normalizedRegion.lo.y &&
 						screen.Y <= normalizedRegion.hi.y )
 				{
-
 					inside = TRUE;
-
 				}
 			}
-
 		}
 
 		// if inside do the callback and count up
 		if( inside )
 		{
-
 			if( callback( draw, userData ) )
 				++count;
-
 		}
 
 		// If onlyDrawableToTest, then we should bail out now.
 		if (onlyDrawableToTest != nullptr)
 			break;
-
 	}
 
 	return count;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2444,16 +2044,7 @@ Drawable *W3DView::pickDrawable( const ICoord2D *screen, Bool forceAttack, PickT
 	LineSegClass lineseg;
 	lineseg.Set(rayStart,rayEnd);
 
-	CastResultStruct result;
-
-	if (forceAttack)
-		result.ComputeContactPoint = true;
-
-	//Don't check against translucent or hidden objects
-	RayCollisionTestClass raytest(lineseg,&result,COLL_TYPE_ALL,false,false);
-
-	if( W3DDisplay::m_3DScene->castRay( raytest, false, (Int)pickType ) )
-		renderObj = raytest.CollidedRenderObj;
+	renderObj = W3DDisplay::m_3DScene->castRay(lineseg, (Int)pickType);
 
 	// for right now there is no drawable data in a render object which is			 	// if we've found a render object, return our drawable associated with it,
 
@@ -2465,7 +2056,6 @@ Drawable *W3DView::pickDrawable( const ICoord2D *screen, Bool forceAttack, PickT
 		draw=drawInfo->m_drawable;
 
 	return draw;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2496,10 +2086,8 @@ Bool W3DView::screenToTerrain( const ICoord2D *screen, Coord3D *world )
 
 	lineseg.Set(rayStart,rayEnd);
 
-	RayCollisionTestClass raytest(lineseg,&result);
-
 	// Get the point of intersection according to W3D
-	if( TheTerrainRenderObject->Cast_Ray(raytest) )
+	if( TheTerrainRenderObject->Cast_Ray(lineseg, result) )
 	{
 		intersection = result.ContactPoint;
 		hasIntersection = true;
@@ -2535,7 +2123,6 @@ void W3DView::lookAt( const Coord3D *o )
 
 // no, don't call the super-lookAt, since it will munge our coords
 // as for a 2d view. just call setPosition.
-//View::lookAt(&pos);
 
 	if (o->z > PATHFIND_CELL_SIZE_F+TheTerrainLogic->getGroundHeight(pos.x, pos.y)) {
 		// Pos.z is not used, so if we want to look at something off the ground,
@@ -2555,14 +2142,11 @@ void W3DView::lookAt( const Coord3D *o )
 		rayEnd += rayStart;	//get point on far clip plane along ray from camera.
 		lineseg.Set(rayStart,rayEnd);
 
-		RayCollisionTestClass raytest(lineseg,&result);
-
-		if( TheTerrainRenderObject->Cast_Ray(raytest) )
+		if( TheTerrainRenderObject->Cast_Ray(lineseg, result) )
 		{
 			// get the point of intersection according to W3D
 			pos.x = result.ContactPoint.X;
 			pos.y = result.ContactPoint.Y;
-
 		}
 	}
 
@@ -2570,12 +2154,10 @@ void W3DView::lookAt( const Coord3D *o )
 
 	resetPivotToGround();
 
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	if (!m_isUserControlled)
 	{
 		m_zoom = getDesiredZoom(m_pos.x, m_pos.y);
 	}
-#endif
 
 	removeScriptedState(Scripted_Rotate | Scripted_CameraLock | Scripted_MoveOnWaypointPath);
 	m_CameraArrivedAtWaypointOnPathFlag = false;
@@ -2587,12 +2169,10 @@ void W3DView::lookAt( const Coord3D *o )
 //-------------------------------------------------------------------------------------------------
 void W3DView::initHeightForMap()
 {
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	// jba - starting ground level can't exceed this height.
 	constexpr const Real MAX_GROUND_LEVEL = 120.0f;
 	const Real accurateGroundLevel = TheTerrainLogic->getGroundHeight(m_pos.x, m_pos.y);
 	m_initialGroundLevel = std::min(accurateGroundLevel, MAX_GROUND_LEVEL);
-#endif
 
 	resetPivotToGround();
 }
@@ -2601,7 +2181,6 @@ void W3DView::initHeightForMap()
 //-------------------------------------------------------------------------------------------------
 void W3DView::resetPivotToGround()
 {
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	if (!m_isUserControlled)
 	{
 		m_pos.z = m_initialGroundLevel;
@@ -2609,7 +2188,6 @@ void W3DView::resetPivotToGround()
 		m_recalcCamera = true;
 		return;
 	}
-#endif
 	m_pos.z = getHeightAroundPos(m_pos.x, m_pos.y);
 	m_cameraAreaConstraintsValid = false; // possible ground level change invalidates camera constraints
 	m_recalcCamera = true;
@@ -2741,11 +2319,7 @@ void W3DView::rotateCameraTowardPosition(const Coord3D *pLoc, Int milliseconds, 
 	m_rcInfo.angle.startAngle = m_angle;
 	// TheSuperHackers @todo Investigate if the non Generals code is correct for Zero Hour.
 	// It certainly is incorrect for Generals: Seen in GLA mission 1 opening cut scene.
-#if RTS_GENERALS
-	m_rcInfo.angle.endAngle = m_angle + angle;
-#else
 	m_rcInfo.angle.endAngle = angle;
-#endif
 	m_rcInfo.startTimeMultiplier = m_timeMultiplier;
 	m_rcInfo.endTimeMultiplier = m_timeMultiplier;
 	m_rcInfo.ease.setEaseTimes(easeIn/milliseconds, easeOut/milliseconds);
@@ -2820,7 +2394,6 @@ void W3DView::cameraModFreezeAngle()
 	if (hasScriptedState(Scripted_MoveOnWaypointPath))
 	{
 		Int i;
-//		Real curDistance = 0;
 		for (i=0; i<m_mcwpInfo.numWaypoints; i++) {
 			m_mcwpInfo.cameraAngle[i+1] = m_mcwpInfo.cameraAngle[0];
 		}
@@ -2839,7 +2412,6 @@ void W3DView::cameraModLookToward(Coord3D *pLoc)
 	if (hasScriptedState(Scripted_MoveOnWaypointPath))
 	{
 		Int i;
-//		Real curDistance = 0;
 		for (i=2; i<=m_mcwpInfo.numWaypoints; i++) {
 			Coord3D start, mid, end;
 			Real factor = 0.5;
@@ -2920,7 +2492,6 @@ void W3DView::cameraModFinalLookToward(Coord3D *pLoc)
 		Int i;
 		Int min = m_mcwpInfo.numWaypoints-1;
 		if (min<2) min=2;
-//		Real curDistance = 0;
 		for (i=min; i<=m_mcwpInfo.numWaypoints; i++) {
 			Coord3D start, mid, end;
 			Real factor = 0.5;
@@ -3032,7 +2603,6 @@ void W3DView::resetCamera(const Coord3D *location, Int milliseconds, Real easeIn
 {
 	moveCameraTo(location, milliseconds, 0, false, easeIn, easeOut);
 	m_mcwpInfo.cameraAngle[2] = 0.0f; // default angle.
-	// m_mcwpInfo.cameraAngle[2] = m_defaultAngle;
 	View::setAngle(m_mcwpInfo.cameraAngle[0]);
 
 	zoomCamera( getMaxZoom(location->x, location->y), milliseconds, easeIn, easeOut );
@@ -3058,7 +2628,6 @@ Bool W3DView::isCameraMovementFinished()
 
 	return !hasScriptedState(Scripted_Rotate | Scripted_Pitch | Scripted_Zoom | Scripted_MoveOnWaypointPath);
 }
-
 
 // ------------------------------------------------------------------------------------------------
 /** Move camera along a waypoint path in an interesting fashion.  Sets up parameters that get
@@ -3126,7 +2695,6 @@ void W3DView::setupWaypointPath(Bool orient)
 			angle -= PI/2;
 			normAngle(angle);
 		}
-		//DEBUG_LOG(("Original Index %d, angle %.2f", i, angle*180/PI));
 		m_mcwpInfo.cameraAngle[i] = angle;
 	}
 	m_mcwpInfo.cameraAngle[1] = getAngle();
@@ -3151,7 +2719,6 @@ void W3DView::setupWaypointPath(Bool orient)
 		m_mcwpInfo.timeMultiplier[i] = m_timeMultiplier;
 		m_mcwpInfo.waypoints[i].z = m_pos.z*factor1 + newGround*factor2;
 		curDistance += m_mcwpInfo.waySegLength[i];
-		//DEBUG_LOG(("New Index %d, angle %.2f", i, m_mcwpInfo.cameraAngle[i]*180/PI));
 	}
 
 	// Pad the end.
@@ -3244,7 +2811,6 @@ void W3DView::rotateCameraOneFrame(Real milliseconds)
 		m_timeMultiplier = m_rcInfo.startTimeMultiplier + REAL_TO_INT_FLOOR(0.5 + (m_rcInfo.endTimeMultiplier-m_rcInfo.startTimeMultiplier)*factor);
 	}
 
-
 	if (m_rcInfo.curFrame >= m_rcInfo.numFrames)
 	{
 		m_timeMultiplier = m_rcInfo.endTimeMultiplier;
@@ -3282,8 +2848,6 @@ void W3DView::zoomCameraOneFrame(Real milliseconds)
 		removeScriptedState(Scripted_Zoom);
 		m_zoom = m_zcInfo.endZoom;
 	}
-
-	//DEBUG_LOG(("W3DView::zoomCameraOneFrame() - m_zoom = %g", m_zoom));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -3316,9 +2880,7 @@ void W3DView::setUserControlled(Bool value)
 	if (m_isUserControlled != value)
 	{
 		m_isUserControlled = value;
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 		m_zoom = getDesiredZoom(m_pos.x, m_pos.y);
-#endif
 	}
 }
 
@@ -3394,15 +2956,10 @@ void W3DView::moveAlongWaypointPath(Real milliseconds)
 	m_mcwpInfo.curSegDistance += deltaTime*m_mcwpInfo.totalDistance;
 	// TheSuperHacker @todo Investigate which one is really correct.
 	// The non Generals condition causes camera bug in Generals Shell Map.
-#if RTS_GENERALS
-	while (m_mcwpInfo.curSegDistance > m_mcwpInfo.waySegLength[m_mcwpInfo.curSegment])
-#else
 	while (m_mcwpInfo.curSegDistance >= m_mcwpInfo.waySegLength[m_mcwpInfo.curSegment])
-#endif
 	{
 		if (hasScriptedState(Scripted_MoveOnWaypointPath))
 		{
-			//WWDEBUG_SAY(( "MBL TEST: Camera waypoint along path reached!" ));
 			m_CameraArrivedAtWaypointOnPathFlag = true;
 		}
 
@@ -3426,7 +2983,6 @@ void W3DView::moveAlongWaypointPath(Real milliseconds)
 	Real factor1;
 	Real factor2;
 	factor1 = 1.0-factor;
-	//factor1 = makeQuadraticS(factor1);
 	factor2 = 1.0-factor1;
 	Real angle1 = m_mcwpInfo.cameraAngle[m_mcwpInfo.curSegment];
 	Real angle2 = m_mcwpInfo.cameraAngle[m_mcwpInfo.curSegment+1];
@@ -3437,9 +2993,6 @@ void W3DView::moveAlongWaypointPath(Real milliseconds)
 	normAngle(angle);
 	Real deltaAngle = angle-m_angle;
 	normAngle(deltaAngle);
-	if (fabs(deltaAngle) > PI/10) {
-		DEBUG_LOG(("Huh."));
-	}
 	View::setAngle(m_angle + (avgFactor*deltaAngle));
 
 	Real timeMultiplier = m_mcwpInfo.timeMultiplier[m_mcwpInfo.curSegment]*factor1 +
@@ -3492,9 +3045,7 @@ void W3DView::moveAlongWaypointPath(Real milliseconds)
 	m_cameraAreaConstraints.hi.x = std::max(result.x, m_cameraAreaConstraints.hi.x);
 	m_cameraAreaConstraints.lo.y = std::min(result.y, m_cameraAreaConstraints.lo.y);
 	m_cameraAreaConstraints.hi.y = std::max(result.y, m_cameraAreaConstraints.hi.y);
-
 }
-
 
 // ------------------------------------------------------------------------------------------------
 /** Add an impulse force to shake the camera.
@@ -3555,7 +3106,6 @@ void W3DView::shake( const Coord3D *epicenter, CameraShakeType shakeType )
 	// add intensity and clamp
 	m_shakeIntensity += intensity;
 
-	//const Real maxIntensity = 10.0f;
 	const Real maxIntensity = 3.0f;
 	if (m_shakeIntensity > TheGlobalData->m_maxShakeIntensity)
 		m_shakeIntensity = maxIntensity;
@@ -3609,7 +3159,6 @@ void W3DView::Add_Camera_Shake (const Coord3D & position,float radius,float dura
 	vpos.X = position.x;
 	vpos.Y = position.y;
 	vpos.Z = position.z;
-
 
 	CameraShakerSystem.Add_Camera_Shake(vpos,radius,duration,power);
 }

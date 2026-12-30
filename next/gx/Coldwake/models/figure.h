@@ -38,9 +38,8 @@ struct Figure : Plan
 	virtual RenderObjClass *make() override;
 
 	struct Part { std::string name; int bone; };
-	struct Level { float size; std::vector<Part> parts; }; // the largest size on the screen for which it is meant
 	std::string name, skeleton;
-	std::vector<Level> levels; // from coarse to fine
+	std::vector<std::vector<Part>> levels; // from coarse to fine
 	std::vector<Part> added;   // seen at every level
 };
 }
@@ -60,11 +59,10 @@ public:
 
 	// parts
 	int Get_Lod_Count() const { return (int)m_levels.size(); }
-	int Get_Lod_Model_Count(int level) const { return m_levels[level].end - begin(level); }
+	int Get_Lod_Model_Count(int level) const { return m_levels[level] - begin(level); }
 	virtual int Get_Num_Sub_Objects() const override { return (int)m_parts.size(); }
 	virtual RenderObjClass *Get_Sub_Object(int i) const override { m_parts[i].object->Add_Ref(); return m_parts[i].object; }
 	virtual int Remove_Sub_Object(RenderObjClass *object) override;
-	virtual int Get_Num_Sub_Objects_On_Bone(int bone) const override;
 	virtual RenderObjClass *Get_Sub_Object_On_Bone(int i, int bone) const override;
 	virtual int Get_Sub_Object_Bone_Index(RenderObjClass *object) const override;
 	virtual int Get_Sub_Object_Bone_Index(int level, int i) const override { return m_parts[begin(level) + i].bone; }
@@ -74,14 +72,11 @@ public:
 	// places
 	virtual void Set_Transform(const Matrix3D &m) override;
 	virtual void Set_Position(const Vector3 &v) override;
-	virtual void Notify_Added(SceneClass *scene) override;
-	virtual void Notify_Removed(SceneClass *scene) override;
-	virtual bool Cast_Ray(RayCollisionTestClass &ray) override;
+	virtual bool Cast_Ray(const LineSegClass &ray, CastResultStruct &result) override;
 	virtual const SphereClass &Get_Bounding_Sphere() const override;
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const override;
 	virtual void Get_Obj_Space_Bounding_Box(AABoxClass &box) const override;
 	virtual void Scale(float by) override;
-	virtual void Set_User_Data(void *data, bool all = false) override;
 
 	// bones and animation
 	virtual int Get_Num_Bones() override { return m_tree.Num_Pivots(); }
@@ -104,10 +99,7 @@ protected:
 
 private:
 	struct Part { RenderObjClass *object; int bone; };
-	struct Level { int end; float size; };
-	int begin(int level) const { return level ? m_levels[level - 1].end : 0; }
-	int firstAdded() const { return m_levels.back().end; }
-	bool shown(int part) const { return part >= firstAdded() || (part >= begin(m_level) && part < m_levels[m_level].end); } // at the present level
+	int begin(int level) const { return level ? m_levels[level - 1] : 0; }
 	void hang(int at, RenderObjClass *object, int bone);
 	void begun(); // after all parts are there
 	float frameNow(float *direction) const;
@@ -115,12 +107,11 @@ private:
 	std::string m_name;
 	HTreeClass m_tree;
 	std::vector<Part> m_parts; // of the levels, then those added
-	std::vector<Level> m_levels;
+	std::vector<int> m_levels; // where the parts of each end; all rays, sizes and pictures use the finest, the last
 	AABoxClass m_box;
 	HAnimClass *m_motion = nullptr;
 	float m_frame = 0, m_direction = 1, m_speed = 1;
 	int m_mode = ANIM_MODE_MANUAL, m_since = 0;
-	int m_level = 0; // the one that is seen; the rays always use the finest
 	int m_boxPart = -1; // the part that gives the box around all, or none
 	bool m_posed = false; // the bones are where they should be
 };

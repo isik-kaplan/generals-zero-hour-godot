@@ -23,7 +23,6 @@
 #include "WWMath/vector3.h"
 #include "Common/GameType.h"
 
-
 class W3DScorchInterface
 {
 public:

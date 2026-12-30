@@ -16,124 +16,43 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: W3DTruckDraw.h ////////////////////////////////////////////////////////////////////////////
-// Draw a tank
-// Author: John Ahlquist, March 2002
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
+// Coldwake: a vehicle on wheels, also with a cab and a trailer that turn. EA's W3DTruckDraw, shortened.
 #pragma once
 
-// INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
-#include "Common/DrawModule.h"
-#include "Common/AudioEventRTS.h"
-#include "GameClient/ParticleSys.h"
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
-#include "models/clip.h"
-#include "WW3D2/rendobj.h"
+#include "models/wheels.h"
 
-//-------------------------------------------------------------------------------------------------
 class W3DTruckDrawModuleData : public W3DModelDrawModuleData
 {
 public:
-	AsciiString m_dustEffectName;
-	AsciiString m_dirtEffectName;
-	AsciiString m_powerslideEffectName;
+	models::WheelSettings m_wheels;
+	AsciiString m_cabBoneName, m_trailerBoneName;
+	Real m_cabRotationFactor = 0.0f, m_trailerRotationFactor = 0.0f, m_rotationDampingFactor = 0.0f;
 
-	AsciiString m_frontLeftTireBoneName;
-	AsciiString m_frontRightTireBoneName;
-	AsciiString m_rearLeftTireBoneName;
-	AsciiString m_rearRightTireBoneName;
-	//4 extra tires to support up to 8 tires.
-	AsciiString m_midFrontLeftTireBoneName;
-	AsciiString m_midFrontRightTireBoneName;
-	AsciiString m_midRearLeftTireBoneName;
-	AsciiString m_midRearRightTireBoneName;
-	//And some more
-	AsciiString m_midMidLeftTireBoneName;
-	AsciiString m_midMidRightTireBoneName;
-
-	// Cab bone for a segmented truck.
-	AsciiString m_cabBoneName;
-	AsciiString m_trailerBoneName;
-	Real				m_cabRotationFactor;
-	Real				m_trailerRotationFactor;
-	Real				m_rotationDampingFactor;
-
-
-	Real				m_rotationSpeedMultiplier;
-	Real				m_powerslideRotationAddition;
-
-	W3DTruckDrawModuleData();
-	virtual ~W3DTruckDrawModuleData() override;
-	static void buildFieldParse(MultiIniFieldParse& p);
+	static void buildFieldParse(MultiIniFieldParse &p);
 };
 
-//-------------------------------------------------------------------------------------------------
 class W3DTruckDraw : public W3DModelDraw
 {
-
- 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DTruckDraw, "W3DTruckDraw" )
-	MAKE_STANDARD_MODULE_MACRO_WITH_MODULE_DATA( W3DTruckDraw, W3DTruckDrawModuleData )
+	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(W3DTruckDraw, "W3DTruckDraw")
+	MAKE_STANDARD_MODULE_MACRO_WITH_MODULE_DATA(W3DTruckDraw, W3DTruckDrawModuleData)
 
 public:
+	W3DTruckDraw(Thing *thing, const ModuleData *moduleData);
 
-	W3DTruckDraw( Thing *thing, const ModuleData* moduleData );
-	// virtual destructor prototype provided by memory pool declaration
-
-	virtual void setHidden(Bool h) override;
-	virtual void doDrawModule(const Matrix3D* transformMtx) override;
-	virtual void setFullyObscuredByShroud(Bool fullyObscured) override;
-	virtual void reactToGeometryChange() override { }
+	virtual void setHidden(Bool hidden) override;
+	virtual void setFullyObscuredByShroud(Bool obscured) override;
+	virtual void doDrawModule(const Matrix3D *transform) override;
+	virtual void reactToGeometryChange() override {}
 
 protected:
 	virtual void onRenderObjRecreated() override;
 
-protected:
-	Bool						m_effectsInitialized;
-	Bool						m_wasAirborne;
-	Bool						m_isPowersliding;
+private:
+	void turnCab(const Object *object);
 
-	/// debris emitters for when tank is moving
-	enum { DustEffect, DirtEffect, PowerslideEffect };
-	ParticleSystemID m_truckEffectIDs[3];
-
-	Real						m_frontWheelRotation;
-	Real						m_rearWheelRotation;
-	Real						m_midFrontWheelRotation;
-	Real						m_midRearWheelRotation;
-
-	Int							m_frontLeftTireBone;
-	Int							m_frontRightTireBone;
-	Int							m_rearLeftTireBone;
-	Int							m_rearRightTireBone;
-	//4 extra tires to support up to 8 tires
-	Int							m_midFrontLeftTireBone;
-	Int							m_midFrontRightTireBone;
-	Int							m_midRearLeftTireBone;
-	Int							m_midRearRightTireBone;
-	//And some more
-	Int							m_midMidLeftTireBone;
-	Int							m_midMidRightTireBone;
-
-	Int							m_cabBone;
-	Real						m_curCabRotation;
-	Int							m_trailerBone;
-	Real						m_curTrailerRotation;
-
-	Int							m_prevNumBones;
-	AudioEventRTS		m_powerslideSound;
-	AudioEventRTS		m_landingSound;
-
-	RenderObjClass *m_prevRenderObj;
-
-	void createWheelEmitters(); ///< Create particle effects for wheels.
-	void tossWheelEmitters(); ///< Destroy particle effects for wheels.
-	void enableWheelEmitters( Bool enable ); ///< Start or stop creating effects from the wheels.
-	void updateBones();
+	models::Wheels m_wheels;
+	Int m_cab = 0, m_trailer = 0; // bones
+	Real m_cabAngle = 0.0f, m_trailerAngle = 0.0f;
+	RenderObjClass *m_known = nullptr; // the model whose parts were found
 };

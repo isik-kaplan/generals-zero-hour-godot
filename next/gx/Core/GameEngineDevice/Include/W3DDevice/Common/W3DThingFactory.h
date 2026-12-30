@@ -38,7 +38,6 @@
 //-------------------------------------------------------------------------------------------------
 class W3DThingFactory : public ThingFactory
 {
-
 public:
 
 	W3DThingFactory();

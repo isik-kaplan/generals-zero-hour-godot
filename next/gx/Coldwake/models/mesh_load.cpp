@@ -23,9 +23,10 @@
 #include "flat/texture.h"
 #include "w3d_file.h"
 #include "ww3d.h"
-#include "WW3D2/coltest.h"
 #include "WWMath/aabox.h"
+#include "WWMath/castres.h"
 #include "WWMath/colmath.h"
+#include "WWMath/lineseg.h"
 #include "WWMath/sphere.h"
 #include "WWMath/tri.h"
 #include <map>
@@ -391,7 +392,7 @@ void MeshModelClass::paint(Reading &r)
 void MeshModelClass::Get_Bounding_Box(AABoxClass *box) const { box->Center = (m_high + m_low) * 0.5f; box->Extent = (m_high - m_low) * 0.5f; }
 void MeshModelClass::Get_Bounding_Sphere(SphereClass *sphere) const { sphere->Center = m_middle; sphere->Radius = m_radius; }
 
-bool MeshModelClass::Cast_Ray(RayCollisionTestClass &ray)
+bool MeshModelClass::Cast_Ray(const LineSegClass &ray, CastResultStruct &result)
 {
 	bool hit = false;
 	for (int i = 0; i < m_polygons; ++i)
@@ -399,8 +400,8 @@ bool MeshModelClass::Cast_Ray(RayCollisionTestClass &ray)
 		Vector3 normal; TriClass t; t.N = &normal;
 		t.V[0] = m_places + m_triangles[i].I; t.V[1] = m_places + m_triangles[i].J; t.V[2] = m_places + m_triangles[i].K;
 		t.Compute_Normal();
-		if (CollisionMath::Collide(ray.Ray, t, ray.Result)) hit = true;
-		if (ray.Result->StartBad) { hit = true; break; }
+		if (CollisionMath::Collide(ray, t, &result)) hit = true;
+		if (result.StartBad) { hit = true; break; }
 	}
 	return hit;
 }

@@ -42,7 +42,6 @@ class WorldHeightMap;
 //-------------------------------------------------------------------------------------------------
 class W3DTerrainVisual : public TerrainVisual
 {
-
 public:
 
 	W3DTerrainVisual();
@@ -61,7 +60,6 @@ public:
 
 	/** intersect the ray with the terrain, if a hit occurs TRUE is returned
 	and the result point on the terrain is returned in "result" */
-	virtual Bool intersectTerrain( Coord3D *rayStart, Coord3D *rayEnd, Coord3D *result ) override;
 
 	virtual void setTerrainTracksDetail() override;
 	virtual void setShoreLineDetail() override;
@@ -69,7 +67,6 @@ public:
 	/// Add a bib at location.
 	virtual void addFactionBib(Object *factionBuilding, Bool highlight, Real extra = 0) override;
 	/// Remove a bib.
-	virtual void removeFactionBib(Object *factionBuilding) override;
 
 	/// Add a bib at location.
 	virtual void addFactionBibDrawable(Drawable *factionBuilding, Bool highlight, Real extra = 0) override;
@@ -77,7 +74,6 @@ public:
 	virtual void removeFactionBibDrawable(Drawable *factionBuilding) override;
 
 	virtual void removeAllBibs() override;
-	virtual void removeBibHighlighting() override;
 
 	virtual void addProp(const ThingTemplate *tt, const Coord3D *pos, Real angle) override;
 
@@ -88,7 +84,6 @@ public:
 		const GeometryInfo& geom,
 		Real angle
 	) override;
-
 
 	//
 	// Modify height.
@@ -102,18 +97,7 @@ public:
   ////////////////////////////////////////////////////
   ////////////////////////////////////////////////////
   ////////////////////////////////////////////////////
-#ifdef DO_SEISMIC_SIMULATIONS
-  virtual void addSeismicSimulation( const SeismicSimulationNode& sim );
-#endif
   virtual WorldHeightMap* getLogicHeightMap() override {return m_logicHeightMap;};
-  virtual WorldHeightMap* getClientHeightMap() override
-  {
-#ifdef DO_SEISMIC_SIMULATIONS
-    return m_clientHeightMap;
-#else
-    return m_logicHeightMap;
-#endif
-  }
   ////////////////////////////////////////////////////
   ////////////////////////////////////////////////////
   ////////////////////////////////////////////////////
@@ -126,29 +110,10 @@ protected:
 	virtual void xfer( Xfer *xfer ) override;
 	virtual void loadPostProcess() override;
 
-#ifdef DO_SEISMIC_SIMULATIONS
-  ////////////////////////////////////////////////////
-  ////////////////////////////////////////////////////
-  ////////////////////////////////////////////////////
-  virtual void handleSeismicSimulations();
-  SeismicSimulationList m_seismicSimulationList;
-  virtual void updateSeismicSimulations(); /// walk the SeismicSimulationList and, well, do it.
-
-  ////////////////////////////////////////////////////
-  ////////////////////////////////////////////////////
-  ////////////////////////////////////////////////////
-#endif
-
 	BaseHeightMapRenderObjClass *m_terrainRenderObject;  ///< W3D render object for terrain
 
   WorldHeightMap *m_logicHeightMap;  ///< height map used for render obj building
 
-#ifdef DO_SEISMIC_SIMULATIONS
-  WorldHeightMap *m_clientHeightMap; ///< this is a workspace for animating the terrain elevations
-#endif
-
-
   AsciiString	m_currentSkyboxTexNames[NumSkyboxTextures];	///<store current texture names applied to skybox.
 	AsciiString m_initialSkyboxTexNames[NumSkyboxTextures];	///<store starting texture/default skybox textures.
-
 };

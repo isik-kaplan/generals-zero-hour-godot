@@ -34,19 +34,13 @@
 
 typedef UnsignedByte HeightSampleType;	//type of data to store in heightmap
 
-class W3DRoadBuffer;
-class W3DBridgeBuffer;
 class W3DTerrainLogic;
-class SimpleSceneClass;
+class LineSegClass;
+struct CastResultStruct;
 class W3DScorchInterface;
 class W3DPropDrawModuleData;
 class W3DTreeDrawModuleData;
 class GeometryInfo;
-
-
-class W3DDynamicLight;
-
-
 
 /// Custom render object that draws the heightmap and handles intersection tests.
 /**
@@ -54,34 +48,23 @@ Custom W3D render object that's used to process the terrain.  It handles
 virtually everything to do with the terrain, including: drawing, lighting,
 scorchmarks and intersection tests.
 */
-class BaseHeightMapRenderObjClass : public RenderObjClass, public Snapshot
+class BaseHeightMapRenderObjClass : public RefCountClass, public Snapshot
 {
-
 public:
 
 	BaseHeightMapRenderObjClass();
 	virtual ~BaseHeightMapRenderObjClass() override;
 
-
-	/////////////////////////////////////////////////////////////////////////////
-	// Render Object Interface (W3D methods)
-	/////////////////////////////////////////////////////////////////////////////
-	virtual RenderObjClass *	Clone() const override;
-	virtual int						Class_ID() const override;
-	virtual bool					Cast_Ray(RayCollisionTestClass & raytest) override; // This CANNOT be Bool, as it will not inherit properly if you make Bool == Int
-	virtual void					Get_Obj_Space_Bounding_Sphere(SphereClass & sphere) const override;
-	virtual void					Get_Obj_Space_Bounding_Box(AABoxClass & aabox) const override;
-
+	bool Cast_Ray(const LineSegClass &ray, CastResultStruct &found) const; ///< the point where the ray meets the ground
 
   // Other VIRTUAL methods. [3/20/2003]
 
 	///allocate resources needed to render heightmap
-	virtual int initHeightData(Int width, Int height, WorldHeightMap *pMap, RefRenderObjListIterator *pLightsIterator, Bool updateExtraPassTiles=TRUE);
+	virtual int initHeightData(Int width, Int height, WorldHeightMap *pMap, Bool updateExtraPassTiles=TRUE);
 	virtual void staticLightingChanged();
 	virtual void oversizeTerrain(Int tilesToOversize) = 0; ///< Oversize the visible terrain area.
 	virtual void setTerrainDrawSize(Int width, Int height) = 0; ///< Resize the visible terrain area. Always defaults to oversize dimensions when oversize is set.
 	virtual void reset();
-
 
 	UnsignedByte getClipHeight(Int x, Int y) const
 	{
@@ -111,10 +94,6 @@ public:
 
 	void addProp(Int id, Coord3D location, Real angle, Real scale, const AsciiString &modelName);
 
-
-	W3DBridgeBuffer *getBridgeBuffer() { return m_bridgeBuffer; }
-
-
 	void clearAllScorches();
 	void setTimeOfDay( TimeOfDay tod );
 	void loadRoadsAndBridges(W3DTerrainLogic *pTerrainLogic, Bool saveGame); ///< Load the roads from the map objects.
@@ -125,7 +104,6 @@ public:
 	Real getMaxCellHeight(Real x, Real y) const;	///< returns maximum height of the 4 cell corners.
 	WorldHeightMap *getMap() {return m_map;}	///< returns object holding the heightmap samples - need this for fast access.
 	Bool isClearLineOfSight(const Coord3D& pos, const Coord3D& posOther) const;
-
 
 protected:
 	void scheduleFullUpdate();
@@ -148,15 +126,11 @@ protected:
 	// STL is "smart." This is a variable sized bitset. Very memory efficient.
 	std::vector<bool> m_showAsVisibleCliff;
 
-
 	AsciiString m_macroTextureName; ///< Name for stage 3 texture.
 
-	W3DRoadBuffer *m_roadBuffer; ///< Class for drawing roads.
 public:
-	W3DRoadBuffer *getRoadBuffer() const { return m_roadBuffer; }
 	W3DScorchInterface *getScorches(Bool fixed) const { return fixed ? m_staticScorches : m_scorches; }
 protected:
-	W3DBridgeBuffer *m_bridgeBuffer;
 	W3DScorchInterface *m_scorches;
 	W3DScorchInterface *m_staticScorches;
 };

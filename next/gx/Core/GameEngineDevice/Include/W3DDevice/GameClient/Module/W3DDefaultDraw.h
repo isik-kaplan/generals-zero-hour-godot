@@ -46,7 +46,6 @@ class FXList;
 //-------------------------------------------------------------------------------------------------
 class W3DDefaultDraw : public DrawModule
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DDefaultDraw, "W3DDefaultDraw" )
 	MAKE_STANDARD_MODULE_MACRO( W3DDefaultDraw )
 
@@ -66,8 +65,4 @@ public:
 	virtual void reactToGeometryChange() override { }
 
 private:
-
-#ifdef LOAD_TEST_ASSETS
-	RenderObjClass*		m_renderObject;										///< W3D Render object for this drawable
-#endif
 };

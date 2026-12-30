@@ -34,7 +34,7 @@ public:
 	virtual RenderObjClass *Clone() const override { return new BoxPart(*this); }
 	virtual int Class_ID() const override { return m_turns ? CLASSID_OBBOX : CLASSID_AABOX; }
 	virtual const char *Get_Name() const override { return m_name; }
-	virtual bool Cast_Ray(RayCollisionTestClass &ray) override;
+	virtual bool Cast_Ray(const LineSegClass &ray, CastResultStruct &result) override;
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const override;
 	virtual void Get_Obj_Space_Bounding_Box(AABoxClass &box) const override { box.Init(center, extent); }
 };

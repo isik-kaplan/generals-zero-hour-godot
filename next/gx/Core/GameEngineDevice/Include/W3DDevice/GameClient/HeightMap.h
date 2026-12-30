@@ -32,15 +32,12 @@
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "W3DDevice/GameClient/BaseHeightMap.h"
 
-
 // Adjust the triangles to make cliff sides most attractive.  jba.
 #define FLIP_TRIANGLES 1
-
 
 /// The part of the terrain that is shown.
 class HeightMapRenderObjClass : public BaseHeightMapRenderObjClass
 {
-
 public:
 
 	HeightMapRenderObjClass();

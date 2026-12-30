@@ -1,16 +1,11 @@
 set(WW3D2_SRC
-    coltest.h
     coltype.h
-    light.cpp
-    light.h
     mesh.h
     rendobj.cpp
     rendobj.h
-    robjlist.h
     texturefilter.cpp
     texturefilter.h
     w3d_file.h
-    ww3d.cpp
     ww3d.h
 )
 

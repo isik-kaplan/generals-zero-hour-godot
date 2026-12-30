@@ -56,7 +56,6 @@ public:
 //-------------------------------------------------------------------------------------------------
 class W3DProjectileStreamDraw : public DrawModule
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DProjectileStreamDraw, "W3DProjectileStreamDraw" )
 	MAKE_STANDARD_MODULE_MACRO_WITH_MODULE_DATA( W3DProjectileStreamDraw, W3DProjectileStreamDrawModuleData )
 

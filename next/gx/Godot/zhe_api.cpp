@@ -148,7 +148,7 @@ uint32_t textureSlide(MeshModelClass *model, const RenderObjClass *robj)
 	int pass, stage;
 	Motion *motion = movingTexture(model, pass, stage);
 	if (!motion) return 0;
-	const RenderObjClass::Material_Override *own = (const RenderObjClass::Material_Override *)const_cast<RenderObjClass *>(robj)->Get_User_Data();
+	const RenderObjClass::Material_Override *own = (const RenderObjClass::Material_Override *)robj->Get_User_Data();
 	if (motion->kind() == Motion::LINEAR && own && own->Struct_ID == RenderObjClass::USER_DATA_MATERIAL_OVERRIDE) motion->put(own->customUVOffset);
 	const Vector2 at = motion->now().offset;
 	const auto part = [](float v) { return (uint32_t)((v - floorf(v)) * 4096.0f) & 4095; };
@@ -498,18 +498,16 @@ void zheWorld(float x, float z, float radius, ZheScene &out)
 	s_partsNow.clear();
 	if (!W3DDisplay::m_3DScene) return;
 	const Int player = rts::getObservedOrLocalPlayer()->getPlayerIndex();
-	SceneIterator *it = W3DDisplay::m_3DScene->Create_Iterator();
 	// Buildings that can cover units. The flags are from the engine's own check of what the camera sees.
 	std::vector<SphereClass> covers;
-	for (it->First(); !it->Is_Done(); it->Next())
+	for (RenderObjClass *robj = W3DDisplay::m_3DScene->first(); robj; robj = robj->nextInScene())
 	{
-		const DrawableInfo *info = (const DrawableInfo *)it->Current_Item()->Get_User_Data();
-		if (info && info->m_drawable && info->m_flags & DrawableInfo::ERF_POTENTIAL_OCCLUDER) covers.push_back(it->Current_Item()->Get_Bounding_Sphere());
+		const DrawableInfo *info = (const DrawableInfo *)robj->Get_User_Data();
+		if (info && info->m_drawable && info->m_flags & DrawableInfo::ERF_POTENTIAL_OCCLUDER) covers.push_back(robj->Get_Bounding_Sphere());
 	}
-	for (it->First(); !it->Is_Done(); it->Next())
+	for (RenderObjClass *robj = W3DDisplay::m_3DScene->first(); robj; robj = robj->nextInScene())
 	{
-		RenderObjClass *robj = it->Current_Item();
-		if (!robj || !robj->Is_Not_Hidden_At_All()) continue;
+		if (!robj->Is_Not_Hidden_At_All()) continue;
 		const SphereClass &sphere = robj->Get_Bounding_Sphere();
 		if (!g_view.has(sphere.Center.X, sphere.Center.Y, sphere.Radius)) continue;
 		const DrawableInfo *info = (const DrawableInfo *)robj->Get_User_Data();
@@ -560,7 +558,6 @@ void zheWorld(float x, float z, float radius, ZheScene &out)
 		if (covered) { s_kind = ZHE_KIND_COVERED; key = start + 512; collect(robj, coverColor, 0.5f, key, out); }
 		s_tint = ZHE_NO_TINT; s_infantry = false; s_kind = ZHE_KIND_PLAIN;
 	}
-	W3DDisplay::m_3DScene->Destroy_Iterator(it);
 	collectScenery(out);
 }
 

@@ -42,7 +42,6 @@
 //-------------------------------------------------------------------------------------------------
 class GameFileClass : public FileClass
 {
-
 public:
 
 	GameFileClass(char const *filename);
@@ -72,9 +71,7 @@ protected:
 	Bool					m_fileExists;		///< TRUE if the file exists
 	char					m_filePath[_MAX_PATH];  ///< the file name *and* path (relative)
 	char					m_filename[_MAX_PATH];	///< The file name only
-
 };
-
 
 /*
 ** W3DFileSystem is a derived FileFactoryClass which

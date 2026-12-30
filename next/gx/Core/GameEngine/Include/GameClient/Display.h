@@ -96,7 +96,6 @@ public:
 	virtual UnsignedInt getBitDepth() { return m_bitDepth; }
 	virtual void setWindowed( Bool windowed ) { m_windowed = windowed; }  ///< set windowed/fullscreen flag
 	virtual Bool getWindowed() { return m_windowed; }				///< return widowed/fullscreen flag
-	virtual Bool getViewportRect( Int& x, Int& y, Int& width, Int& height ) const { return FALSE; }  ///< pillarbox/letterbox viewport in logical pixels
 	virtual Bool setDisplayMode( UnsignedInt xres, UnsignedInt yres, UnsignedInt bitdepth, Bool windowed );	///<sets screen resolution/mode
 	virtual Int getDisplayModeCount() {return 0;}	///<return number of display modes/resolutions supported by video card.
 	virtual void getDisplayModeDescription(Int modeIndex, Int *xres, Int *yres, Int *bitDepth) {}	///<return description of mode
@@ -127,7 +126,6 @@ public:
 	//---------------------------------------------------------------------------------------
 	// Drawing management
 	virtual void setClipRegion( IRegion2D *region ) = 0;	///< Set clip rectangle for 2D draw operations.
-	virtual	Bool isClippingEnabled() = 0;
 	virtual	void enableClipping( Bool onoff ) = 0;
 
 	// TheSuperHackers @performance Batching 2D draw operations to reduce state changes and draw call overhead.
@@ -190,7 +188,6 @@ public:
 	virtual void toggleMovieCapture() = 0;							///< starts saving frames to an avi or frame sequence
 	virtual void toggleLetterBox() = 0;										///< enabled letter-boxed display
 	virtual void enableLetterBox(Bool enable) = 0;						///< forces letter-boxed display on/off
-	virtual Bool isLetterBoxFading() { return FALSE; }	///< returns true while letterbox fades in/out
 	virtual Bool isLetterBoxed() { return FALSE; }	//WST 10/2/2002. Added query interface
 
 	virtual void setCinematicText( AsciiString string ) { m_cinematicText = string; }
@@ -199,7 +196,6 @@ public:
 
 	virtual Real getAverageFPS() = 0;	///< returns the average FPS.
 	virtual Real getLow1PercentFPS() = 0;	///< returns the 1% low FPS.
-	virtual Real getCurrentFPS() = 0;	///< returns the current FPS.
 	virtual Int getLastFrameDrawCalls() = 0;  ///< returns the number of draw calls issued in the previous frame
 
 protected:

@@ -89,7 +89,6 @@ void W3DLogicalScreenToPixelScreen( Real logX, Real logY,
 {
 	*screenX = REAL_TO_INT((screenWidth  * (logX + 1.0f)) / 2.0f);
 	*screenY = REAL_TO_INT((screenHeight * (-logY + 1.0f)) / 2.0f);
-
 }
 
 //=============================================================================
@@ -103,8 +102,6 @@ void PixelScreenToW3DLogicalScreen( Int screenX, Int screenY,
 																		Real *logX, Real *logY,
 																		Int screenWidth, Int screenHeight )
 {
-
 	*logX = ((2.0f * screenX) / (Real)screenWidth) - 1.0f;
 	*logY = -(((2.0f * screenY) / (Real)screenHeight) - 1.0f);
-
 }

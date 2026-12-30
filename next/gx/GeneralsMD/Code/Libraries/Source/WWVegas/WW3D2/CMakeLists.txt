@@ -1,7 +1,6 @@
 set(WW3D2_SRC
     camera.cpp
     camera.h
-    scene.cpp
     scene.h
 )
 

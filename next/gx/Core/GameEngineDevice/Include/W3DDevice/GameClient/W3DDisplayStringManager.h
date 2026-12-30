@@ -40,7 +40,6 @@
 
 class W3DDisplayStringManager : public DisplayStringManager
 {
-
 public:
 
 	W3DDisplayStringManager();
@@ -63,5 +62,4 @@ public:
 protected:
 	DisplayString *m_groupNumeralStrings[ MAX_GROUPS ];
 	DisplayString *m_formationLetterDisplayString;
-
 };

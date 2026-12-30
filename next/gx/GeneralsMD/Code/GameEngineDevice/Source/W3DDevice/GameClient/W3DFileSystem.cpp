@@ -36,7 +36,6 @@
 
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 
-
 // for now we maintain old legacy files
 // #define MAINTAIN_LEGACY_FILES
 
@@ -77,7 +76,6 @@ typedef enum
 //-------------------------------------------------------------------------------------------------
 GameFileClass::GameFileClass( char const *filename )
 {
-
 	m_theFile = nullptr;
 	m_fileExists = FALSE;
 	m_filePath[0] = 0;
@@ -85,28 +83,23 @@ GameFileClass::GameFileClass( char const *filename )
 
 	if( filename )
 		Set_Name( filename );
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 GameFileClass::GameFileClass()
 {
-
 	m_fileExists = FALSE;
 	m_theFile = nullptr;
 	m_filePath[ 0 ] = 0;
 	m_filename[ 0 ] = 0;
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 GameFileClass::~GameFileClass()
 {
-
 	Close();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -114,9 +107,7 @@ GameFileClass::~GameFileClass()
 //-------------------------------------------------------------------------------------------------
 char const * GameFileClass::File_Name() const
 {
-
 	return m_filename;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -148,7 +139,6 @@ static GameFileType getFileType( char const *filename )
 /**
 	Sets the file name, and finds the GDI asset if present.
 
-
 	Well, that is the worst comment ever for the most important function there is.
 	Everything comes through this.  This builds the directory and tests for the file
 	in several different places.
@@ -164,7 +154,6 @@ static GameFileType getFileType( char const *filename )
 //-------------------------------------------------------------------------------------------------
 char const * GameFileClass::Set_Name( char const *filename )
 {
-
 	if( Is_Open() )
 		Close();
 
@@ -179,7 +168,6 @@ char const * GameFileClass::Set_Name( char const *filename )
 		static const char *localizedPathFormat = "Data/%s/Art/W3D/";
 		sprintf(m_filePath,localizedPathFormat, GetRegistryLanguage().str());
 		strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 	}
 	// We need to be able to grab images from a localization dir, because Art has a fetish for baked-in text.  Munkee.
 	else if( isImageFileType(fileType) )
@@ -187,12 +175,10 @@ char const * GameFileClass::Set_Name( char const *filename )
 		static const char *localizedPathFormat = "Data/%s/Art/Textures/";
 		sprintf(m_filePath,localizedPathFormat, GetRegistryLanguage().str());
 		strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 	}
 
 	// see if the file exists
 	m_fileExists = TheFileSystem->doesFileExist( m_filePath );
-
 
 	// Now try the main lookup of hitting local files and big files
 	if( m_fileExists == FALSE )
@@ -200,19 +186,15 @@ char const * GameFileClass::Set_Name( char const *filename )
 		// all .w3d files are in W3D_DIR_PATH, all .tga files are in TGA_DIR_PATH
 		if( fileType == FILE_TYPE_W3D )
 		{
-
 			static_assert(ARRAY_SIZE(m_filePath) >= ARRAY_SIZE(W3D_DIR_PATH), "Incorrect array size");
 			strcpy( m_filePath, W3D_DIR_PATH );
 			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 		}
 		else if( isImageFileType(fileType) )
 		{
-
 			static_assert(ARRAY_SIZE(m_filePath) >= ARRAY_SIZE(TGA_DIR_PATH), "Incorrect array size");
 			strcpy( m_filePath, TGA_DIR_PATH );
 			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 		}
 		else
 			strlcpy(m_filePath, filename, ARRAY_SIZE(m_filePath));
@@ -221,65 +203,29 @@ char const * GameFileClass::Set_Name( char const *filename )
 		m_fileExists = TheFileSystem->doesFileExist( m_filePath );
 	}
 
-
-
 	// maintain legacy compatibility directories for now
 	#ifdef MAINTAIN_LEGACY_FILES
 	if( m_fileExists == FALSE )
 	{
-
 		if( fileType == FILE_TYPE_W3D )
 		{
-
 			static_assert(ARRAY_SIZE(m_filePath) >= ARRAY_SIZE(LEGACY_W3D_DIR_PATH), "Incorrect array size");
 			strcpy( m_filePath, LEGACY_W3D_DIR_PATH );
 			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 		}
 		else if( isImageFileType(fileType) )
 		{
-
 			static_assert(ARRAY_SIZE(m_filePath) >= ARRAY_SIZE(LEGACY_TGA_DIR_PATH), "Incorrect array size");
 			strcpy( m_filePath, LEGACY_TGA_DIR_PATH );
 			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 		}
 
 		// see if the file exists
 		m_fileExists = TheFileSystem->doesFileExist( m_filePath );
-
 	}
 	#endif
-
-
 
 	// if file is still not found, try the test art folders
-	#ifdef LOAD_TEST_ASSETS
-	if( m_fileExists == FALSE )
-	{
-
-		if( fileType == FILE_TYPE_W3D )
-		{
-
-			static_assert(ARRAY_SIZE(m_filePath) >= ARRAY_SIZE(TEST_W3D_DIR_PATH), "Incorrect array size");
-			strcpy( m_filePath, TEST_W3D_DIR_PATH );
-			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
-		}
-		else if( isImageFileType(fileType) )
-		{
-
-			static_assert(ARRAY_SIZE(m_filePath) >= ARRAY_SIZE(TEST_TGA_DIR_PATH), "Incorrect array size");
-			strcpy( m_filePath, TEST_TGA_DIR_PATH );
-			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
-		}
-
-		// see if the file exists
-		m_fileExists = TheFileSystem->doesFileExist( m_filePath );
-
-	}
-	#endif
 
 	// We allow the user to load their own images for various assets (like the control bar)
 	if( m_fileExists == FALSE  && TheGlobalData)
@@ -288,20 +234,16 @@ char const * GameFileClass::Set_Name( char const *filename )
 		{
 			sprintf(m_filePath,USER_W3D_DIR_PATH, TheGlobalData->getPath_UserData().str());
 			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 		}
 		else if( isImageFileType(fileType) )
 		{
 			sprintf(m_filePath,USER_TGA_DIR_PATH, TheGlobalData->getPath_UserData().str());
 			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 		}
 
 		// see if the file exists
 		m_fileExists = TheFileSystem->doesFileExist( m_filePath );
-
 	}
-
 
 	// We need to be able to temporarily copy over the map preview for whichever directory it came from
 	if( m_fileExists == FALSE  && TheGlobalData)
@@ -310,12 +252,10 @@ char const * GameFileClass::Set_Name( char const *filename )
 		{
 			sprintf(m_filePath,MAP_PREVIEW_DIR_PATH, TheGlobalData->getPath_UserData().str());
 			strlcat(m_filePath, filename, ARRAY_SIZE(m_filePath));
-
 		}
 
 		// see if the file exists
 		m_fileExists = TheFileSystem->doesFileExist( m_filePath );
-
 	}
 
 	// GeneralsX @bugfix BenderAI 18/02/2026 - Cross-extension fallback for TGA/DDS mismatches.
@@ -365,7 +305,6 @@ char const * GameFileClass::Set_Name( char const *filename )
 	}
 
 	return m_filename;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -373,10 +312,8 @@ char const * GameFileClass::Set_Name( char const *filename )
 //-------------------------------------------------------------------------------------------------
 bool GameFileClass::Is_Available( int forced )
 {
-
 	// not maintaining any GDF compatibility, all files should be where the m_filePath says
 	return m_fileExists;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -459,8 +396,6 @@ int GameFileClass::Size()
 //-------------------------------------------------------------------------------------------------
 int GameFileClass::Write(void const *buffer, Int len)
 {
-#ifdef RTS_DEBUG
-#endif
 	return(0);
 }
 
@@ -474,7 +409,6 @@ void GameFileClass::Close()
 		m_theFile = nullptr;
 	}
 }
-
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // W3DFileSystem Class ////////////////////////////////////////////////////////////////////////////

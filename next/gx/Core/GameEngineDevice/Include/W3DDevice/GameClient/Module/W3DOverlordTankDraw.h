@@ -52,7 +52,6 @@ public:
 //-------------------------------------------------------------------------------------------------
 class W3DOverlordTankDraw : public W3DTankDraw
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( W3DOverlordTankDraw, "W3DOverlordTankDraw" )
 	MAKE_STANDARD_MODULE_MACRO_WITH_MODULE_DATA( W3DOverlordTankDraw, W3DOverlordTankDrawModuleData )
 
@@ -65,5 +64,4 @@ public:
 	virtual void doDrawModule(const Matrix3D* transformMtx) override;
 
 protected:
-
 };

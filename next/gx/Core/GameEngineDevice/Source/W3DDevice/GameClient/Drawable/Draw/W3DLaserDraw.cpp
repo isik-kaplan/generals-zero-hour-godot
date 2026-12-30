@@ -55,8 +55,6 @@
 
 #include <Utility/algorithm_adapter.h>
 
-
-
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////////////////////////
 
 //-------------------------------------------------------------------------------------------------
@@ -114,7 +112,6 @@ void W3DLaserDrawModuleData::buildFieldParse(MultiIniFieldParse& p)
 	};
   p.add(dataFieldParse);
 }
-
 
 //-------------------------------------------------------------------------------------------------
 // Width divided by height of a texture file. Godot loads the pictures, the engine only reads their headers.
@@ -231,17 +228,9 @@ W3DLaserDraw::W3DLaserDraw( Thing *thing, const ModuleData* moduleData ) :
 				// add to scene
 				if (W3DDisplay::m_3DScene != nullptr)
 					W3DDisplay::m_3DScene->Add_Render_Object( line );	//add it to our scene so it gets rendered with other objects.
-
-				// hide the render object until the first time we come to draw it and
-				// set the correct position
-				line->Set_Visible( 0 );
 			}
-
-
 		}
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -252,14 +241,12 @@ W3DLaserDraw::~W3DLaserDraw()
 
 	for( UnsignedInt i = 0; i < data->m_numBeams * data->m_segments; i++ )
 	{
-
 		// remove line from scene
 		if (W3DDisplay::m_3DScene != nullptr)
 			W3DDisplay::m_3DScene->Remove_Render_Object( m_line3D[ i ] );
 
 		// delete line
 		REF_PTR_RELEASE( m_line3D[ i ] );
-
 	}
 
 	delete [] m_line3D;
@@ -279,7 +266,6 @@ Real W3DLaserDraw::getLaserTemplateWidth() const
 //-------------------------------------------------------------------------------------------------
 void W3DLaserDraw::doDrawModule(const Matrix3D* transformMtx)
 {
-	//UnsignedInt currentFrame = TheGameClient->getFrame();
 	const W3DLaserDrawModuleData *data = getW3DLaserDrawModuleData();
 
 	//Get the updatemodule that drives it...
@@ -288,7 +274,6 @@ void W3DLaserDraw::doDrawModule(const Matrix3D* transformMtx)
 	LaserUpdate *update = (LaserUpdate*)draw->findClientUpdateModule( key_LaserUpdate );
 	if( !update )
 	{
-		DEBUG_CRASH( ("W3DLaserDraw::doDrawModule() expects its owner drawable %s to have a ClientUpdate = LaserUpdate module.", draw->getTemplate()->getName().str() ));
 		return;
 	}
 
@@ -314,8 +299,6 @@ void W3DLaserDraw::doDrawModule(const Matrix3D* transformMtx)
 				Coord3D lineStart, lineEnd, lineVector;
 				lineStart.set( *update->getStartPos() );
 				lineEnd.set( *update->getEndPos() );
-				//This is critical -- in the case we have sloped lines (at the end, we'll fix it)
-//				lineEnd.z = lineStart.z;
 
 				//Get the length of the line
 				lineVector.set( lineEnd );
@@ -389,7 +372,6 @@ void W3DLaserDraw::doDrawModule(const Matrix3D* transformMtx)
 					std::max(2.0f + TheTerrainLogic->getGroundHeight(segmentStart.x, segmentStart.y), segmentStart.z) );
 				laserPoints[ 1 ].Set( segmentEnd.x, segmentEnd.y,
 					std::max(2.0f + TheTerrainLogic->getGroundHeight(segmentEnd.x, segmentEnd.y), segmentEnd.z) );
-
 			}
 			else
 			{
@@ -405,7 +387,6 @@ void W3DLaserDraw::doDrawModule(const Matrix3D* transformMtx)
 
 			for( Int i = data->m_numBeams - 1; i >= 0; i-- )
 			{
-
 				Real alpha, width;
 				int index = segment * data->m_numBeams + i;
 
@@ -425,7 +406,6 @@ void W3DLaserDraw::doDrawModule(const Matrix3D* transformMtx)
 					width *= ultimateScale;
 					alpha		= innerAlpha							+ scale * (outerAlpha - innerAlpha);
 				}
-
 
 				//Calculate the number of times to tile the line based on the height of the texture used.
 				if( m_texture && data->m_tile )
@@ -454,10 +434,8 @@ void W3DLaserDraw::doDrawModule(const Matrix3D* transformMtx)
 // ------------------------------------------------------------------------------------------------
 void W3DLaserDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	DrawModule::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -467,7 +445,6 @@ void W3DLaserDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DLaserDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	const XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -478,7 +455,6 @@ void W3DLaserDraw::xfer( Xfer *xfer )
 
 	// Kris says there is no data to save for these, go ask him.
 	// m_selfDirty is not saved, is runtime only
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -486,10 +462,8 @@ void W3DLaserDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DLaserDraw::loadPostProcess()
 {
-
 	// extend base class
 	DrawModule::loadPostProcess();
 
 	m_selfDirty = true;	// so we update the first time after reload
-
 }

@@ -41,7 +41,6 @@
 //-------------------------------------------------------------------------------------------------
 class W3DGameWindowManager : public GameWindowManager
 {
-
 public:
 
 	W3DGameWindowManager();
@@ -76,7 +75,6 @@ public:
 	virtual GameWinDrawFunc getTextEntryDrawFunc() override;
 
 protected:
-
 };
 
 // INLINE //////////////////////////////////////////////////////////////////////////////////////////

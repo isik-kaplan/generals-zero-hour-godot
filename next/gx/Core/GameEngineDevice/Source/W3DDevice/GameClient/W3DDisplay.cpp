@@ -85,9 +85,7 @@
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "W3DDevice/GameClient/Scenery.h"
 #include "W3DDevice/GameClient/W3DScene.h"
-#include "W3DDevice/GameClient/W3DTerrainTracks.h"
 #include "W3DDevice/GameClient/W3DVideoBuffer.h"
-#include "W3DDevice/GameClient/W3DShaderManager.h"
 #include "W3DDevice/GameClient/W3DScreenshot.h"
 #include "WWMath/wwmath.h"
 #include "WWLib/Vector.h"
@@ -104,15 +102,11 @@
 
 #include "GameLogic/ScriptEngine.h"		// For TheScriptEngine - jkmcd
 #include "GameLogic/GameLogic.h"
-#ifdef DUMP_PERF_STATS
-#include "GameLogic/PartitionManager.h"
-#endif
 
 // Read by the error dialogs and by GameEngine.cpp. The command line sets it to false when there is no window.
 bool DX8Wrapper_IsWindowed = true;
 
 #include <Utility/algorithm_adapter.h>
-
 
 // DEFINE AND ENUMS ///////////////////////////////////////////////////////////
 
@@ -152,9 +146,6 @@ W3DDisplay::W3DDisplay()
 	m_3DScene = nullptr;
 	m_averageFPS = TheGlobalData->m_framesPerSecondLimit;
 	m_low1PercentFPS = TheGlobalData->m_framesPerSecondLimit;
-#if defined(RTS_DEBUG)
-	m_timerAtCumuFPSStart = 0;
-#endif
 	m_isClippedEnabled = FALSE;
 	m_clipRegion.lo.x = 0;
 	m_clipRegion.lo.y = 0;
@@ -174,7 +165,6 @@ W3DDisplay::W3DDisplay()
 	m_lastLow1PercentUpdateMs = 0;
 	m_currentFPS = 30.0f;
 	std::fill(m_durationHistory, m_durationHistory + FPS_HISTORY_SIZE, QuantizedUnsignedShort((UnsignedShort)(QuantizedTicksPerSecond / 30)));
-
 }
 
 // W3DDisplay::~W3DDisplay ====================================================
@@ -204,8 +194,8 @@ W3DDisplay::~W3DDisplay()
 	//
 	Display::deleteViews();
 
-	REF_PTR_RELEASE( m_3DScene );
-
+	delete m_3DScene;
+	m_3DScene = nullptr;
 
 	// shutdown
 	m_assetManager->Free_Assets();
@@ -213,7 +203,6 @@ W3DDisplay::~W3DDisplay()
 	WWMath::Shutdown();
 	delete TheW3DFileSystem;
 	TheW3DFileSystem = nullptr;
-
 }
 
 Int W3DDisplay::getDisplayModeCount()
@@ -243,17 +232,12 @@ Bool W3DDisplay::setDisplayMode( UnsignedInt xres, UnsignedInt yres, UnsignedInt
 	return TRUE;
 }
 
-Bool W3DDisplay::getViewportRect( Int& x, Int& y, Int& width, Int& height ) const
-{
-	return FALSE;
-}
 
 // W3DDisplay::initAssets =====================================================
 /** */
 //=============================================================================
 void W3DDisplay::initAssets()
 {
-
 }
 
 // W3DDisplay::init ===========================================================
@@ -262,7 +246,6 @@ void W3DDisplay::initAssets()
 //=============================================================================
 void W3DDisplay::init()
 {
-
 	//
 	// call our base class init, this method should be able to handle re-entry
 	// with its own logic
@@ -272,10 +255,8 @@ void W3DDisplay::init()
 	// handle re-entry for ourselves
 	if( m_initialized )
 	{
-
 		/// @todo W3DDisplay needs RE-init logic!
 		return;
-
 	}
 	// Override the W3D File system
 	TheW3DFileSystem = NEW W3DFileSystem;
@@ -285,7 +266,7 @@ void W3DDisplay::init()
 
 	if (TheHostApp.draws)
 	{
-		m_3DScene = NEW_REF( RTS3DScene, () ); // never rendered, the host reads what is in it
+		m_3DScene = NEW RTS3DScene; // never rendered, the host reads what is in it
 		if (TheHostApp.runsUi)
 		{
 			setWidth( TheGlobalData->m_xResolution );
@@ -297,9 +278,7 @@ void W3DDisplay::init()
 	// create a new asset manager
 	m_assetManager = NEW WW3DAssetManager;
 
-
 	initAssets();
-
 
 	// we're now online
 	m_initialized = true;
@@ -312,9 +291,7 @@ void W3DDisplay::init()
 //=============================================================================
 void W3DDisplay::reset()
 {
-
 	Display::reset();
-
 
 	// TheSuperHackers @tweak Discard the current glyphs and start with a clean slate.
 	// This can reduce the memory overhead from glyphs that are no longer needed from here on.
@@ -324,16 +301,7 @@ void W3DDisplay::reset()
 
 	if (m_3DScene != nullptr)
 	{
-		SceneIterator *sceneIter = m_3DScene->Create_Iterator();
-		sceneIter->First();
-		while(!sceneIter->Is_Done()) {
-			RenderObjClass * robj = sceneIter->Current_Item();
-			robj->Add_Ref();
-			m_3DScene->Remove_Render_Object(robj);
-			robj->Release_Ref();
-			sceneIter->Next();
-		}
-		m_3DScene->Destroy_Iterator(sceneIter);
+		m_3DScene->clear();
 	}
 
 	m_isClippedEnabled = FALSE;
@@ -380,7 +348,6 @@ Real W3DDisplay::calculateLow1PercentFPS(Real timeWindowSeconds)
 	return (Real)low1PercentSampleCount * QuantizedTicksPerSecond / (Real)durationUnitsSum;
 }
 
-
 Real W3DDisplay::getAverageFPS()
 {
 	return m_averageFPS;
@@ -398,10 +365,6 @@ Real W3DDisplay::getLow1PercentFPS()
 	return m_low1PercentFPS;
 }
 
-Real W3DDisplay::getCurrentFPS()
-{
-	return m_currentFPS;
-}
 
 Int W3DDisplay::getLastFrameDrawCalls()
 {
@@ -577,7 +540,6 @@ void W3DDisplay::renderLetterBox(UnsignedInt currentTime)
 				TheTacticalView->setOrigin(0, height);
 #else
 				drawFillRect( 0, 0, m_width, (m_height-(9.0f/16.0f * m_width))*0.5f, lbcolor );
-				//drawFillRect( 0, m_height-(m_height-(9.0f/16.0f * m_width))*0.5f, m_width, m_height, lbcolor );
 #endif
 			}
 			else
@@ -592,14 +554,6 @@ void W3DDisplay::renderLetterBox(UnsignedInt currentTime)
 		}
 }
 
-Bool W3DDisplay::isLetterBoxFading()
-{
-	if (m_letterBoxEnabled && m_letterBoxFadeLevel != 1.0f)
-		return TRUE;
-	if (!m_letterBoxEnabled && m_letterBoxFadeLevel != 0.0f)
-		return TRUE;
-	return FALSE;
-}
 
 //WST 10/2/2002 added query function.  JSC Integrated 5/20/03
 Bool W3DDisplay::isLetterBoxed()
@@ -622,20 +576,12 @@ void W3DDisplay::createLightPulse( const Coord3D *pos, const RGBColor *color,
 	if (innerRadius+attenuationWidth<2.0*PATHFIND_CELL_SIZE_F + 1.0f) {
 		return; // it basically won't make any visual difference.  jba.
 	}
-	W3DDynamicLight * theDynamicLight = m_3DScene->getADynamicLight();
-	// turn it on.
-	theDynamicLight->setEnabled(true);
-
-	theDynamicLight->Set_Ambient( Vector3( color->red, color->green, color->blue ) );
-	theDynamicLight->Set_Diffuse( Vector3( color->red, color->green, color->blue) );
-	theDynamicLight->Set_Position(Vector3(pos->x, pos->y, pos->z));
-	theDynamicLight->Set_Far_Attenuation_Range(innerRadius, innerRadius + attenuationWidth);
-	theDynamicLight->setFrameFade(increaseFrameTime, decayFrameTime);
-	theDynamicLight->setDecayRange();
-	theDynamicLight->setDecayColor();
-	//theDynamicLight->setDonut(donut);
-	// (gth) CNC3 enable far attenuation.  C&C3 defaults to disabled.  Must enable to match Generals. MW 8-06-03
-	theDynamicLight->Set_Flag(LightClass::FAR_ATTENUATION,true);
+	W3DDynamicLight *light = m_3DScene->getADynamicLight();
+	light->color.Set(color->red, color->green, color->blue);
+	light->at.Set(pos->x, pos->y, pos->z);
+	light->inner = innerRadius;
+	light->outer = innerRadius + attenuationWidth;
+	light->fade(increaseFrameTime, decayFrameTime);
 }
 
 void W3DDisplay::toggleLetterBox()
@@ -689,13 +635,6 @@ void W3DDisplay::enableLetterBox(Bool enable)
 //=============================================================================
 void W3DDisplay::setTimeOfDay( TimeOfDay tod )
 {
-	const GlobalData::TerrainLighting *ol=&TheGlobalData->m_terrainObjectsLighting[tod][0];
-
-	if( m_3DScene )
-	{
-		m_3DScene->Set_Ambient_Light( Vector3(ol->ambient.red, ol->ambient.green, ol->ambient.blue) );
-	}
-
 	if(TheTerrainRenderObject) {
 		TheTerrainRenderObject->setTimeOfDay(tod);
 		TheTacticalView->forceRedraw();
@@ -720,7 +659,6 @@ void W3DDisplay::drawLine( Int startX, Int startY, Int endX, Int endY, Real line
 void W3DDisplay::drawOpenRect( Int startX, Int startY, Int width, Int height,
 															 Real lineWidth, UnsignedInt lineColor )
 {
-
 	if (m_isClippedEnabled)
 	{
 		ICoord2D start, end, returnStart, returnEnd;
@@ -755,7 +693,6 @@ void W3DDisplay::drawOpenRect( Int startX, Int startY, Int width, Int height,
 	{
 		flat::outline( RectClass( startX, startY, startX + width, startY + height ), lineWidth, lineColor );
 	}
-
 }
 
 // W3DDisplay::drawFillRect ===================================================
@@ -804,7 +741,6 @@ void W3DDisplay::drawRemainingRectClock(Int startX, Int startY, Int width, Int h
 void W3DDisplay::drawImage( const Image *image, Int startX, Int startY,
 														Int endX, Int endY, Color color, DrawImageMode mode)
 {
-
 	// sanity
 	if( image == nullptr )
 		return;
@@ -912,7 +848,6 @@ void W3DDisplay::setClipRegion( IRegion2D *region )
 		// assign new region
 		m_clipRegion = *region;
 		m_isClippedEnabled = TRUE;
-
 }
 
 //=============================================================================
@@ -935,7 +870,6 @@ void W3DDisplay::setShroudLevel( Int x, Int y, CellShroudStatus setting )
 {
 }
 
-
 /** Start/Stop capturing an AVI movie*/
 void W3DDisplay::toggleMovieCapture()
 {
@@ -946,109 +880,18 @@ void W3DDisplay::takeScreenShot(ScreenshotFormat format, Int jpegQuality)
 	W3D_TakeCompressedScreenshot(format, jpegQuality);
 }
 
-
-#if defined(RTS_DEBUG)
-
-static FILE *AssetDumpFile=nullptr;
-
-void dumpMeshAssets(MeshClass *mesh)
-{
-	if (mesh)
-	{
-		TextureClass *texture;
-		//MaterialInfoClass	*material = mesh->Get_Material_Info();
-		MeshModelClass *model=mesh->Get_Model();
-		for (int stage=0;stage<MeshMatDescClass::MAX_TEX_STAGES;++stage)
-		{
-			for (int pass=0;pass<model->Get_Pass_Count();++pass)
-			{
-				if (model->Has_Texture_Array(pass,stage))
-				{
-					for (int i=0;i<model->Get_Polygon_Count();++i)
-					{
-						if ((texture=model->Peek_Texture(i,pass,stage)) != nullptr)
-						{
-							fprintf(AssetDumpFile,"\t%s\n",texture->Get_Texture_Name().str());
-						}
-					}
-				}
-				else
-				{
-					if ((texture=model->Peek_Single_Texture(pass,stage)) != nullptr)
-					{
-						fprintf(AssetDumpFile,"\t%s\n",texture->Get_Texture_Name().str());
-					}
-				}
-			}
-		}
-	}
-}
-
-void dumpHLODAssets(HLodClass *hlod)
-{
-	if (hlod)
-	{
-		//model composed of multiple meshes.
-		for (Int i=0; i<hlod->Get_Num_Sub_Objects(); i++)
-		{
-			RenderObjClass *subObj=hlod->Get_Sub_Object(i);
-			if (subObj->Class_ID() == RenderObjClass::CLASSID_HLOD)
-				dumpHLODAssets((HLodClass *)subObj);
-			else
-			if (subObj->Class_ID() == RenderObjClass::CLASSID_MESH)
-				dumpMeshAssets((MeshClass *)subObj);
-		}
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
-/**  dump all used models/textures to a file.*/
-//-------------------------------------------------------------------------------------------------
-void W3DDisplay::dumpModelAssets(const char *path)
-{
-	if (m_3DScene)
-	{
-		AssetDumpFile=fopen(path,"w");
-		if (AssetDumpFile)
-		{
-			fprintf(AssetDumpFile,"Models and Textures used on %s:\n\n",TheGlobalData->m_mapName.str());
-			SceneIterator *sceneIter = m_3DScene->Create_Iterator();
-			sceneIter->First();
-			while(!sceneIter->Is_Done())
-			{
-				RenderObjClass * robj = sceneIter->Current_Item();
-				if (robj->Class_ID() == RenderObjClass::CLASSID_HLOD)
-				{	fprintf(AssetDumpFile,"%s.W3D:\n",robj->Get_Name());
-					dumpHLODAssets((HLodClass *)robj);
-				}
-				else
-				if (robj->Class_ID() == RenderObjClass::CLASSID_MESH)
-				{	fprintf(AssetDumpFile,"%s.W3D:\n",robj->Get_Name());
-					dumpMeshAssets((MeshClass *)robj);
-				}
-				sceneIter->Next();
-			}
-			m_3DScene->Destroy_Iterator(sceneIter);
-			fclose(AssetDumpFile);
-		}
-	}
-}
-#endif	//only include above code in debug and internal
 //-------------------------------------------------------------------------------------------------
 /** Preload using the W3D asset manager the model referenced by the string parameter */
 //-------------------------------------------------------------------------------------------------
 void W3DDisplay::preloadModelAssets( AsciiString model )
 {
-
 	if( m_assetManager )
 	{
 		AsciiString nameWithExtension;
 
 		nameWithExtension.format( "%s.w3d", model.str() );
 		m_assetManager->Load_3D_Assets( nameWithExtension.str() );
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1056,13 +899,11 @@ void W3DDisplay::preloadModelAssets( AsciiString model )
 //-------------------------------------------------------------------------------------------------
 void W3DDisplay::preloadTextureAssets( AsciiString texture )
 {
-
 	if( m_assetManager )
 	{
 		TextureClass *theTexture = m_assetManager->Get_Texture( texture.str() );
 		theTexture->Release_Ref();//release reference
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1097,5 +938,4 @@ void W3DDisplay::doSmartAssetPurgeAndPreload(const char* usageFileName)
 	// just free everything if there's no exclusion list file (send in an empty list)
 	m_assetManager->Free_Assets_With_Exclusion_List(names);
 }
-
 

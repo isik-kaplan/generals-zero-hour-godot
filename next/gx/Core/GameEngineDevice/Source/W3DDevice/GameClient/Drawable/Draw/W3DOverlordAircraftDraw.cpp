@@ -42,9 +42,6 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "W3DDevice/GameClient/Module/W3DOverlordAircraftDraw.h"
 
-
-
-
 //-------------------------------------------------------------------------------------------------
 W3DOverlordAircraftDrawModuleData::W3DOverlordAircraftDrawModuleData()
 {
@@ -104,8 +101,6 @@ void W3DOverlordAircraftDraw::doDrawModule(const Matrix3D* transformMtx)
       riderDraw->notifyDrawableDependencyCleared();
       riderDraw->draw();
     }
-    DEBUG_ASSERTCRASH( riderDraw, ("OverlordAircraftDraw finds no rider's drawable") );
-
 	}
 }
 
@@ -132,10 +127,8 @@ void W3DOverlordAircraftDraw::setHidden(Bool h)
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordAircraftDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	W3DModelDraw::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -145,7 +138,6 @@ void W3DOverlordAircraftDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordAircraftDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -153,7 +145,6 @@ void W3DOverlordAircraftDraw::xfer( Xfer *xfer )
 
 	// extend base class
 	W3DModelDraw::xfer( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -161,8 +152,6 @@ void W3DOverlordAircraftDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordAircraftDraw::loadPostProcess()
 {
-
 	// extend base class
 	W3DModelDraw::loadPostProcess();
-
 }

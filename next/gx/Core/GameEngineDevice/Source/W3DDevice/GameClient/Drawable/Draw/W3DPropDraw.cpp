@@ -38,7 +38,6 @@
 #include "W3DDevice/GameClient/Module/W3DPropDraw.h"
 #include "W3DDevice/GameClient/BaseHeightMap.h"
 
-
 //-------------------------------------------------------------------------------------------------
 W3DPropDrawModuleData::W3DPropDrawModuleData()
 {
@@ -71,9 +70,7 @@ void W3DPropDrawModuleData::buildFieldParse(MultiIniFieldParse& p)
 W3DPropDraw::W3DPropDraw( Thing *thing, const ModuleData* moduleData ) : DrawModule( thing, moduleData ),
 m_propAdded(false)
 {
-
 }
-
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -101,14 +98,12 @@ void W3DPropDraw::reactToTransformChange( const Matrix3D *oldMtx,
 	Real scale = draw->getScale();
 	TheTerrainRenderObject->addProp((Int)draw->getID(), *draw->getPosition(),
 		draw->getOrientation(), scale, moduleData->m_modelName);
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 void W3DPropDraw::doDrawModule(const Matrix3D* transformMtx)
 {
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -116,10 +111,8 @@ void W3DPropDraw::doDrawModule(const Matrix3D* transformMtx)
 // ------------------------------------------------------------------------------------------------
 void W3DPropDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	DrawModule::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -129,7 +122,6 @@ void W3DPropDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DPropDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -139,7 +131,6 @@ void W3DPropDraw::xfer( Xfer *xfer )
 	DrawModule::xfer( xfer );
 
 	// no data to save here, nobody will ever notice
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -147,8 +138,6 @@ void W3DPropDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DPropDraw::loadPostProcess()
 {
-
 	// extend base class
 	DrawModule::loadPostProcess();
-
 }

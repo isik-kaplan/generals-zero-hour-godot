@@ -16,1230 +16,410 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: W3DGhostObject.cpp /////////////////////////////////////////////////////
-//
-// Placeholder for objects that have been deleted but need to be maintained because
-// a player can see them fogged.
-//
-// Author: Mark Wilczynski, August 2002
-///////////////////////////////////////////////////////////////////////////////
-
-#include "Common/Debug.h"
-#include "Common/HostApp.h"
-#include "Common/Player.h"
-#include "Common/PlayerList.h"
-#include "Common/ThingTemplate.h"
-#include "Common/Xfer.h"
+// Coldwake: EA's W3DGhostObject, shortened. What it writes into saved games is as before.
 #include "Common/GlobalData.h"
+#include "Common/HostApp.h"
+#include "Common/Xfer.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/GameClient.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
-#include "models/store.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameLogic/W3DGhostObject.h"
 #include "WW3D2/rendobj.h"
 #include "models/figure.h"
-#include "WW3D2/scene.h"
-#include "models/mesh_model.h"
 #include "models/material.h"
+#include "models/mesh_model.h"
+#include "models/store.h"
+#include <algorithm>
 
-
-
-/**This class will hold all information about a W3D RenderObject needed to
-reconstruct it if necessary*/
-class W3DRenderObjectSnapshot : public Snapshot
+namespace
 {
-	friend W3DGhostObject;
+RenderObjClass::Material_Override standsStill;
 
-	W3DRenderObjectSnapshot(RenderObjClass *m_parentRobj, DrawableInfo *drawInfo, Bool cloneParentRobj = TRUE);
-	~W3DRenderObjectSnapshot() {REF_PTR_RELEASE(m_robj);}
-
-	inline void update(RenderObjClass *robj, DrawableInfo *drawInfo, Bool cloneParentRobj = TRUE);	///<refresh the current snapshot with latest state
-	inline Bool addToScene(); ///< add this fogged render object to the scene.
-	inline Bool removeFromScene(); ///< remove this fogged render object from the scene.
-
-protected:
-
-	virtual void crc( Xfer *xfer ) override;
-	virtual void xfer( Xfer *xfer ) override;
-	virtual void loadPostProcess() override;
-
-#ifdef DEBUG_FOG_MEMORY
-	const char *m_robjName;		///<debug pointer so we know what this is a snapshot of.
-#endif
-	RenderObjClass *m_robj;		///<render object representing state at time of snapshot
-	W3DRenderObjectSnapshot *m_next;	///<snapshot of next render object belonging to same drawable
-};
-
-//Dummy material override which we assign to all ghost objects to disable their
-//texture animation.
-static RenderObjClass::Material_Override animationDisableOverride;
-
-//Helper function used to disable all UV mapper animations on a given model.
-//Also use this pass to disable muzzle effects.
-void disableUVAnimations(RenderObjClass *robj)
+// Nothing moves or flashes in what is only remembered.
+void freeze(RenderObjClass *model)
 {
-	if (robj && robj->Class_ID() == RenderObjClass::CLASSID_HLOD)
+	if (!model || model->Class_ID() != RenderObjClass::CLASSID_HLOD) return;
+	for (Int i = 0; i < model->Get_Num_Sub_Objects(); ++i)
 	{
-		//Also disable any animations that may be playing using mappers (texture scrolling)
-		for (Int i=0; i < robj->Get_Num_Sub_Objects(); i++)
+		RenderObjClass *part = model->Get_Sub_Object(i);
+		if (part && part->Class_ID() == RenderObjClass::CLASSID_MESH)
 		{
-			RenderObjClass *subObj = robj->Get_Sub_Object(i);
-			if (subObj && subObj->Class_ID() == RenderObjClass::CLASSID_MESH)
+			if (MaterialInfoClass *materials = part->Get_Material_Info())
 			{
-				//check if sub-object has the correct material to do texture scrolling.
-				MaterialInfoClass *mat = subObj->Get_Material_Info();
-				if (mat)
+				for (Int j = 0; j < materials->Vertex_Material_Count(); ++j)
 				{
-					for (Int j=0; j<mat->Vertex_Material_Count(); j++)
-					{
-						const models::Motion *motion = mat->Peek_Vertex_Material(j)->motion[0].get();
-						if (motion && motion->kind() == models::Motion::LINEAR)
-						{
-							subObj->Set_User_Data(&animationDisableOverride);	//tell W3D about custom material settings
-						}
-					}
-					REF_PTR_RELEASE(mat);
+					const models::Motion *motion = materials->Peek_Vertex_Material(j)->motion[0].get();
+					if (motion && motion->kind() == models::Motion::LINEAR) part->Set_User_Data(&standsStill);
 				}
-				//We don't want muzzle flashes visible inside fog, so turn them off.
-				if (subObj->Get_Name() && strstr(subObj->Get_Name(),"MUZZLEFX"))
-					subObj->Set_Hidden(true);
+				materials->Release_Ref();
 			}
-			REF_PTR_RELEASE(subObj);
+			if (part->Get_Name() && strstr(part->Get_Name(), "MUZZLEFX")) part->Set_Hidden(true);
 		}
+		if (part) part->Release_Ref();
 	}
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DRenderObjectSnapshot::update(RenderObjClass *robj, DrawableInfo *drawInfo,
-																		 Bool cloneParentRobj)
+RenderObjClass *copyOf(RenderObjClass *model)
 {
-	REF_PTR_RELEASE(m_robj);
-
-	if( cloneParentRobj == TRUE )
+	RenderObjClass *copy = model->Clone();
+	copy->Set_ObjectColor(model->Get_ObjectColor());
+	copy->Set_Transform(model->Get_Transform());
+	if (model->Class_ID() == RenderObjClass::CLASSID_HLOD)
 	{
-		m_robj = robj->Clone();
-		m_robj->Set_ObjectColor(robj->Get_ObjectColor());
-#ifdef DEBUG_FOG_MEMORY
-		m_robjName = m_robj->Get_Name();
-#endif
-		//Set cloned object to same state as original object.
-		m_robj->Set_Transform(robj->Get_Transform());
-		if (robj->Class_ID() == RenderObjClass::CLASSID_HLOD)
-		{
-			float frame,mult;
-			int mode,numFrames;
-
-			HAnimClass *hanim = ((HLodClass *)robj)->Peek_Animation_And_Info(frame,numFrames,mode,mult);
-			m_robj->Set_Animation(hanim,frame);
-			disableUVAnimations(m_robj);
-		}
+		float frame, speed;
+		int mode, frames;
+		HAnimClass *motion = ((HLodClass *)model)->Peek_Animation_And_Info(frame, frames, mode, speed);
+		copy->Set_Animation(motion, frame);
+		freeze(copy);
 	}
-	else
+	return copy;
+}
+
+// Where the model and its parts stand and which are hidden. Parts that the model no longer has are read and dropped.
+void xferModel(Xfer *xfer, RenderObjClass *model)
+{
+	const Bool loading = xfer->getXferMode() == XFER_LOAD;
+	XferVersion version = 1;
+	xfer->xferVersion(&version, 1);
+	Matrix3D place(true);
+	if (model) place = model->Get_Transform();
+	xfer->xferUser(&place, sizeof(Matrix3D));
+	if (loading && model) model->Set_Transform(place);
+	Int parts = model ? model->Get_Num_Sub_Objects() : 0;
+	xfer->xferInt(&parts);
+	for (Int i = 0; i < parts; ++i)
 	{
-		m_robj = robj;
-	}
-
-	m_robj->Set_User_Data(drawInfo);
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-Bool W3DRenderObjectSnapshot::addToScene()
-{
-	if (!m_robj->Is_In_Scene())
-	{
-		W3DDisplay::m_3DScene->Add_Render_Object(m_robj);
-		return true;
-	}
-	return false;
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-Bool W3DRenderObjectSnapshot::removeFromScene()
-{
-	return m_robj->Remove();
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-W3DRenderObjectSnapshot::W3DRenderObjectSnapshot(RenderObjClass *robj, DrawableInfo *drawInfo,
-																								 Bool cloneParentRobj)
-{
-	m_robj = nullptr;
-	m_next = nullptr;
-	update(robj, drawInfo, cloneParentRobj);
-}
-
-// ------------------------------------------------------------------------------------------------
-/** CRC */
-// ------------------------------------------------------------------------------------------------
-void W3DRenderObjectSnapshot::crc( Xfer *xfer )
-{
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Xfer method
-	* Version Info:
-	* 1: Initial version */
-// ------------------------------------------------------------------------------------------------
-void W3DRenderObjectSnapshot::xfer( Xfer *xfer )
-{
-	// version
-	XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xfer->xferVersion( &version, currentVersion );
-
-	// sanity
-	DEBUG_ASSERTCRASH( m_robj, ("W3DRenderObjectSnapshot::xfer - invalid m_robj") );
-
-	// transform on the main render object
-	Matrix3D transform;
-	transform = m_robj->Get_Transform();
-	xfer->xferUser( &transform, sizeof( Matrix3D ) );
-	if( xfer->getXferMode() == XFER_LOAD )
-		m_robj->Set_Transform( transform );
-
-	// how many sub objects of data will follow
-	Int subObjectCount = m_robj->Get_Num_Sub_Objects();
-	xfer->xferInt( &subObjectCount );
-
-	Bool visible;
-	RenderObjClass *subObject;
-	AsciiString subObjectName;
-
-	for( Int i = 0; i < subObjectCount; ++i )
-	{
-		//
-		// when saving we get sub objects by index and xfer their name, when loading
-		// we read the name and find that sub object
-		//
-		if( xfer->getXferMode() == XFER_SAVE )
+		AsciiString name;
+		RenderObjClass *part = loading ? nullptr : model->Get_Sub_Object(i);
+		if (part) name.set(part->Get_Name());
+		xfer->xferAsciiString(&name);
+		if (loading && model) part = model->Get_Sub_Object_By_Name(name.str());
+		Bool visible = part && part->Is_Not_Hidden_At_All();
+		xfer->xferBool(&visible);
+		if (part) place = part->Get_Transform();
+		xfer->xferUser(&place, sizeof(Matrix3D));
+		if (!part) continue;
+		if (loading)
 		{
-			// get sub object
-			subObject = m_robj->Get_Sub_Object( i );
-
-			// xfer sub object name which is unique among those in this render object
-			subObjectName.set( subObject->Get_Name() );
-			xfer->xferAsciiString( &subObjectName );
+			part->Set_Hidden(!visible);
+			part->Set_Transform(place);
 		}
-		else
-		{
-			// read sub object name
-			xfer->xferAsciiString( &subObjectName );
-
-			// find this sub object on the object
-			subObject = m_robj->Get_Sub_Object_By_Name( subObjectName.str() );
-
-		}
-
-		//
-		// NOTE that the remainder of this xfer code works on a sub object only *if*
-		// it is present.  It is possible that in future patches we change the artwork
-		// for some objects which could remove sub objects for which we have data saved
-		// for in the save game file.  If we encounter data in the save file for
-		// sub objects that are no longer in the artwork we just read the data and
-		// throw it away
-		//
-
-		// visible/hidden status of this sub object
-		if( subObject )
-			visible = subObject->Is_Not_Hidden_At_All();
-		xfer->xferBool( &visible );
-		if( subObject && xfer->getXferMode() == XFER_LOAD )
-			subObject->Set_Hidden( !visible );
-
-		// transform of this sub object
-		if( subObject )
-			transform = subObject->Get_Transform();
-		xfer->xferUser( &transform, sizeof( Matrix3D ) );
-		if( subObject && xfer->getXferMode() == XFER_LOAD )
-			subObject->Set_Transform( transform );
-
-		// need to tell W3D that this sub object transforms are ok
-		if( subObject )
-		{
-			// need to cast to HLod if we can to validate the hierarchy
-			if( subObject->Class_ID() == RenderObjClass::CLASSID_HLOD )
-				((HLodClass *)subObject)->Friend_Set_Hierarchy_Valid( TRUE );
-		}
-
-		// release reference to sub object
-		if( subObject )
-			REF_PTR_RELEASE( subObject );
+		if (part->Class_ID() == RenderObjClass::CLASSID_HLOD) ((HLodClass *)part)->Friend_Set_Hierarchy_Valid(TRUE);
+		part->Release_Ref();
 	}
-
-	// tell W3D that the transforms for our sub objects are all OK cause we've done them ourselves
-	m_robj->Set_Sub_Object_Transforms_Dirty( FALSE );
-
+	if (model) model->Set_Sub_Object_Transforms_Dirty(FALSE); // they stand where they should
 }
 
-// ------------------------------------------------------------------------------------------------
-/** Load post process */
-// ------------------------------------------------------------------------------------------------
-void W3DRenderObjectSnapshot::loadPostProcess()
+void dropObscured(Drawable *draw)
 {
-
+	draw->setFullyObscuredByShroud(true); // its shadow and particles too
+	draw->setShroudClearFrame(InvalidShroudClearFrame); // until the fog is gone again
+}
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-W3DGhostObject::W3DGhostObject()
+W3DGhostObject::W3DGhostObject(Object *object, PartitionData *place)
 {
-	for (Int i = 0; i < MAX_PLAYER_COUNT; i++)
-		m_parentSnapshots[i] = nullptr;
-
-	m_drawableInfo.m_drawable = nullptr;
-	m_drawableInfo.m_flags = 0;
-	m_drawableInfo.m_ghostObject = nullptr;
-	m_drawableInfo.m_shroudStatusObjectID = INVALID_ID;
-
-	m_nextSystem = nullptr;
-	m_prevSystem = nullptr;
+	updateParentObject(object, place);
+	m_parentGeometryType = (GeometryType)0;
+	m_info.m_ghostObject = this;
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
 W3DGhostObject::~W3DGhostObject()
 {
-#ifdef DEBUG_CRASHING
-	if (TheGhostObjectManager->trackAllPlayers())
-	{
-		for (Int i = 0; i < MAX_PLAYER_COUNT; i++)
+	for (auto &models : m_models)
+		for (RenderObjClass *model : models)
 		{
-			DEBUG_ASSERTCRASH(m_parentSnapshots[i] == nullptr, ("Delete of non-empty GhostObject"));
+			model->Remove();
+			model->Release_Ref();
 		}
-	}
-	else
-	{
-		DEBUG_ASSERTCRASH(m_parentSnapshots[TheGhostObjectManager->getLocalPlayerIndex()] == nullptr, ("Delete of non-empty GhostObject"));
-	}
-#endif
 }
 
-// ------------------------------------------------------------------------------------------------
-/** Record the current state of the render objects used by this parent object
-so we can display cached state when player is looking at fogged object.
-Should only be called when object enters the fogged state.*/
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObject::snapShot(int playerIndex)
+std::vector<RenderObjClass *> W3DGhostObject::realModels() const
 {
-	DEBUG_ASSERTCRASH(TheGhostObjectManager->trackAllPlayers() || playerIndex == TheGhostObjectManager->getLocalPlayerIndex(),
-		("We are supposed to only snapshot things for the initial local player because local player can't change in non-debug game."));
+	std::vector<RenderObjClass *> found;
+	Drawable *draw = m_parentObject ? m_parentObject->getDrawable() : nullptr;
+	if (draw)
+		for (DrawModule **module = draw->getDrawModules(); *module; ++module)
+			if (const ObjectDrawInterface *drawn = (*module)->getObjectDrawInterface())
+				if (RenderObjClass *model = ((W3DModelDraw *)drawn)->getRenderObject()) found.push_back(model); // none while a module is switched off
+	return found;
+}
 
+// The building has just gone into the fog.
+void W3DGhostObject::snapShot(int player)
+{
 	Drawable *draw = m_parentObject->getDrawable();
-
-	if (draw->isDrawableEffectivelyHidden())
-		return;	//don't bother to snapshot things which nobody can see.
-
-	//After we remove the unfogged object, we also disable
-	//anything that should be hidden inside fog - shadow, particles, etc.
-	draw->setFullyObscuredByShroud(true);
-
-	// TheSuperHackers @bugfix Definitely keep this shrouded from here on until the shroud becomes clear again.
-	draw->setShroudClearFrame(InvalidShroudClearFrame);
-
-	W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
-	W3DRenderObjectSnapshot *prevSnap = nullptr;
-
-	//walk through all W3D render objects used by this object
-	for (DrawModule ** dm = draw->getDrawModules(); *dm; ++dm)
+	if (draw->isDrawableEffectivelyHidden()) return;
+	dropObscured(draw);
+	const std::vector<RenderObjClass *> real = realModels();
+	std::vector<RenderObjClass *> &kept = m_models[player];
+	for (size_t i = 0; i < real.size(); ++i)
 	{
-		const ObjectDrawInterface* di = (*dm)->getObjectDrawInterface();
-		if (di)
+		RenderObjClass *copy = copyOf(real[i]);
+		copy->Set_User_Data(&m_info);
+		if (i < kept.size())
 		{
-			W3DModelDraw *w3dDraw = (W3DModelDraw *)di;
-			RenderObjClass *robj = w3dDraw->getRenderObject();
+			kept[i]->Remove();
+			kept[i]->Release_Ref();
+			kept[i] = copy;
+		}
+		else kept.push_back(copy);
+		if (player != TheGhostObjectManager->getLocalPlayerIndex()) continue;
+		real[i]->Remove();
+		W3DDisplay::m_3DScene->Add_Render_Object(copy);
+	}
+	if (real.empty()) return;
+	// in case the building goes; the same for all players, since only buildings that stand still are remembered
+	const GeometryInfo &shape = m_parentObject->getGeometryInfo();
+	m_parentGeometryType = shape.getGeomType();
+	m_parentGeometryIsSmall = shape.getIsSmall();
+	m_parentGeometryMajorRadius = shape.getMajorRadius();
+	m_parentGeometryminorRadius = shape.getMinorRadius();
+	m_parentPosition = *m_parentObject->getPosition();
+	m_parentAngle = m_parentObject->getOrientation();
+}
 
-			//robj may be null for modules which have no render objects such
-			//as for build-ups that are currently disabled.
-			if (robj)
+void W3DGhostObject::freeSnapShot(int player)
+{
+	if (m_models[player].empty()) return;
+	if (player == TheGhostObjectManager->getLocalPlayerIndex())
+	{
+		hide(player);
+		showReal();
+	}
+	for (RenderObjClass *model : m_models[player]) model->Release_Ref();
+	m_models[player].clear();
+}
+
+void W3DGhostObject::hideReal()
+{
+	if (!m_parentObject || !m_parentObject->getDrawable()) return;
+	dropObscured(m_parentObject->getDrawable());
+	for (RenderObjClass *model : realModels()) model->Remove();
+}
+
+void W3DGhostObject::showReal()
+{
+	if (interfaceIsOff(TheGlobalData->m_headless) || !m_parentObject || !m_parentObject->getDrawable()) return;
+	m_parentObject->getDrawable()->setFullyObscuredByShroud(false);
+	for (RenderObjClass *model : realModels())
+		if (!model->Is_In_Scene()) W3DDisplay::m_3DScene->Add_Render_Object(model); // it is there if the building got another model in the fog
+}
+
+Bool W3DGhostObject::show(int player)
+{
+	Bool changed = false;
+	for (RenderObjClass *model : m_models[player])
+		if (!model->Is_In_Scene())
+		{
+			W3DDisplay::m_3DScene->Add_Render_Object(model);
+			changed = true;
+		}
+	return changed;
+}
+
+Bool W3DGhostObject::hide(int player)
+{
+	Bool changed = false;
+	for (RenderObjClass *model : m_models[player]) changed |= model->Remove();
+	return changed;
+}
+
+void W3DGhostObject::xfer(Xfer *xfer)
+{
+	const Bool loading = xfer->getXferMode() == XFER_LOAD;
+	XferVersion version = 1;
+	xfer->xferVersion(&version, 1);
+	GhostObject::xfer(xfer);
+	xfer->xferObjectID(&m_info.m_shroudStatusObjectID);
+	xfer->xferInt(&m_info.m_flags);
+	DrawableID drawable = m_info.m_drawable ? m_info.m_drawable->getID() : INVALID_DRAWABLE_ID;
+	xfer->xferDrawableID(&drawable);
+	if (loading) m_info.m_drawable = TheGameClient->findDrawableByID(drawable);
+
+	UnsignedByte known = 0; // players who remember it
+	for (auto &models : m_models)
+	{
+		UnsignedByte count = (UnsignedByte)models.size();
+		xfer->xferUnsignedByte(&count);
+		for (Int i = 0; i < count; ++i)
+		{
+			RenderObjClass *model = loading ? nullptr : models[i];
+			AsciiString name;
+			Real scale = 1.0f;
+			UnsignedInt color = 0;
+			if (model)
 			{
-				if (snap == nullptr)
-				{
-					snap = NEW W3DRenderObjectSnapshot(robj, &m_drawableInfo);	// poolify
-					if (prevSnap)
-						prevSnap->m_next = snap;
-					else
-						m_parentSnapshots[playerIndex] = snap;
-				}
-				else
-				{
-					snap->update(robj, &m_drawableInfo);
-				}
-
-				//Adding and removing render objects to the scene is expensive
-				//so only do it for the real player watching the screen.  There is
-				//also no point in displaying the other player's ghost objects to
-				//the current player.
-				if (playerIndex == TheGhostObjectManager->getLocalPlayerIndex())
-				{
-					robj->Remove();	//remove normal object from scene
-					snap->addToScene();
-				}
-
-				prevSnap = snap;
-				snap = snap->m_next;
+				name.set(model->Get_Name());
+				scale = model->Get_ObjectScale();
+				color = model->Get_ObjectColor();
 			}
-		}
-	}
-
-	//Check if we captured at least one snapshot
-	if (snap != m_parentSnapshots[playerIndex])
-	{
-		//save off other info we may need in case the parent object is destroyed.
-		///@todo: We're going to ignore the case where each player index could be
-		//looking at a different geometry info/orientation because ghost objects
-		//are supposed to be used on immobile buildings.
-		m_parentGeometryType = m_parentObject->getGeometryInfo().getGeomType();
-		m_parentGeometryIsSmall = m_parentObject->getGeometryInfo().getIsSmall();
-		m_parentGeometryMajorRadius = m_parentObject->getGeometryInfo().getMajorRadius();
-		m_parentGeometryminorRadius = m_parentObject->getGeometryInfo().getMinorRadius();
-		m_parentPosition = *m_parentObject->getPosition();
-		m_parentAngle = m_parentObject->getOrientation();
-	}
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Remove the original object from our 3D scene*/
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObject::removeParentObject()
-{
-	// sanity
-	if( m_parentObject == nullptr )
-		return;
-
-	Drawable *draw = m_parentObject->getDrawable();
-	if (!draw)
-		return;
-
-	//After we remove the unfogged object, we also disable
-	//anything that should be hidden inside fog - shadow, particles, etc.
-	draw->setFullyObscuredByShroud(true);
-
-	// TheSuperHackers @bugfix Definitely keep this shrouded from here on until the shroud becomes clear again.
-	draw->setShroudClearFrame(InvalidShroudClearFrame);
-
-	//walk through all W3D render objects used by this object
-	for (DrawModule ** dm = draw->getDrawModules(); *dm; ++dm)
-	{
-		const ObjectDrawInterface* di = (*dm)->getObjectDrawInterface();
-		if (di)
-		{
-			W3DModelDraw *w3dDraw = (W3DModelDraw *)di;
-			RenderObjClass *robj = w3dDraw->getRenderObject();
-			if (robj)
+			xfer->xferAsciiString(&name);
+			xfer->xferReal(&scale);
+			xfer->xferUnsignedInt(&color);
+			if (loading && (model = W3DDisplay::m_assetManager->Create_Render_Obj(name.str(), scale, color)) != nullptr)
 			{
-				DEBUG_ASSERTCRASH(robj->Peek_Scene() != nullptr, ("Removing GhostObject parent not in scene"));
-				robj->Remove();
+				freeze(model);
+				model->Set_User_Data(&m_info);
+				models.push_back(model);
 			}
+			xferModel(xfer, model);
 		}
+		if (!models.empty()) ++known;
 	}
-}
 
-// ------------------------------------------------------------------------------------------------
-/** Reinsert the original object into our 3D scene*/
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObject::restoreParentObject()
-{
-	if (interfaceIsOff(TheGlobalData->m_headless))
-		return;
-
-	if (!m_parentObject)
-		return;
-
-	Drawable *draw = m_parentObject->getDrawable();
-	if (!draw)
-		return;
-
-	//Notify drawable that it's okay to render its render objects again.
-	draw->setFullyObscuredByShroud(false);
-
-	//walk through all W3D render objects used by this object
-	for (DrawModule ** dm = draw->getDrawModules(); *dm; ++dm)
+	xfer->xferUnsignedByte(&known);
+	UnsignedByte player = 0;
+	for (Int i = 0; i < known; ++i, ++player)
 	{
-		const ObjectDrawInterface* di = (*dm)->getObjectDrawInterface();
-		if (di)
+		ObjectShroudStatus before = OBJECTSHROUD_INVALID;
+		if (!loading)
 		{
-			W3DModelDraw *w3dDraw = (W3DModelDraw *)di;
-			RenderObjClass *robj = w3dDraw->getRenderObject();
-
-			//robj may be null for modules which have no render objects such
-			//as for build-ups that are currently disabled.
-			if (robj)
-			{
-				//if we have a render object that's not in the scene, it must have been
-				//removed by the ghost object manager, so restore it.  If we have a render
-				//object that is in the scene, then it was probably added because the model
-				//changed while the object was ghosted (for damage states, garrison, etc.).
-				if (!robj->Is_In_Scene())
-					W3DDisplay::m_3DScene->Add_Render_Object(robj);
-			}
+			while (m_models[player].empty()) ++player;
+			before = m_partitionData->friend_getShroudednessPrevious(player);
 		}
+		xfer->xferUnsignedByte(&player);
+		xfer->xferUser(&before, sizeof(ObjectShroudStatus));
+		if (!loading) continue;
+		if (player >= MAX_PLAYER_COUNT) throw INI_INVALID_DATA;
+		m_partitionData->friend_setShroudednessPrevious(player, before);
 	}
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObject::freeAllSnapShots()
-{
-	if (TheGhostObjectManager->trackAllPlayers())
-	{
-		for (Int playerIndex = 0; playerIndex < MAX_PLAYER_COUNT; playerIndex++)
-			freeSnapShot(playerIndex);
-	}
-	else
-	{
-		freeSnapShot(TheGhostObjectManager->getLocalPlayerIndex());
-	}
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Player has unfogged the object so he no longer needs the snapshot*/
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObject::freeSnapShot(int playerIndex)
-{
-	if (m_parentSnapshots[playerIndex])
-	{
-		//if we have a snapshot for this object, remove it from
-		//scene and put back the original object if it still exists.
-		if (playerIndex == TheGhostObjectManager->getLocalPlayerIndex())
-		{
-			//Adding and removing render objects to the scene is expensive
-			//so only do it for the real player watching the screen.  There is
-			//also no point in displaying the other player's objects to
-			//the current player.
-			removeFromScene(playerIndex);
-
-			//Restore actual objects assuming they are still alive.
-			restoreParentObject();
-		}
-
-		W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
-		W3DRenderObjectSnapshot *nextSnap;
-		while (snap)
-		{
-			nextSnap = snap->m_next;
-			delete snap;
-			snap = nextSnap;
-		}
-		m_parentSnapshots[playerIndex] = nullptr;
-	}
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObject::updateParentObject(Object *object, PartitionData *mod)
-{
-	m_parentObject = object;
-	m_partitionData = mod;
-}
-
-// ------------------------------------------------------------------------------------------------
-/**Remove the dummy render objects from scene that belong to given player*/
-// ------------------------------------------------------------------------------------------------
-Bool W3DGhostObject::removeFromScene(int playerIndex)
-{
-	W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
-
-	Bool removed = false;
-
-	while (snap)
-	{
-		removed |= snap->removeFromScene();
-		snap = snap->m_next;
-	}
-
-	return removed;
-}
-
-// ------------------------------------------------------------------------------------------------
-/**Add the dummy render objects to scene so player sees the correct version within the fog*/
-// ------------------------------------------------------------------------------------------------
-Bool W3DGhostObject::addToScene(int playerIndex)
-{
-	W3DRenderObjectSnapshot *snap = m_parentSnapshots[playerIndex];
-
-	Bool added = false;
-
-	while (snap)
-	{
-		added |= snap->addToScene();
-		snap = snap->m_next;
-	}
-
-	return added;
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-ObjectShroudStatus W3DGhostObject::getShroudStatus(int playerIndex)
-{
-	return m_partitionData->getShroudedStatus(playerIndex);
-}
-
-// ------------------------------------------------------------------------------------------------
-/** CRC */
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObject::crc( Xfer *xfer )
-{
-	// extend base class
-	GhostObject::crc( xfer );
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Xfer method
-	* Version Info:
-	* 1: Initial version */
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObject::xfer( Xfer *xfer )
-{
-	// version
-	XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xfer->xferVersion( &version, currentVersion );
-
-	// extend base class
-	GhostObject::xfer( xfer );
-
-	// xfer the drawable info object id
-	xfer->xferObjectID( &m_drawableInfo.m_shroudStatusObjectID );
-
-	// drawable info flags
-	xfer->xferInt( &m_drawableInfo.m_flags );
-
-	// drawable info drawable pointer
-	DrawableID drawableID = m_drawableInfo.m_drawable ? m_drawableInfo.m_drawable->getID() : INVALID_DRAWABLE_ID;
-	xfer->xferDrawableID( &drawableID );
-	if( xfer->getXferMode() == XFER_LOAD )
-	{
-		// reconnect the drawable pointer
-		m_drawableInfo.m_drawable = TheGameClient->findDrawableByID( drawableID );
-
-		// sanity
-		if( drawableID != INVALID_DRAWABLE_ID && m_drawableInfo.m_drawable == nullptr )
-			DEBUG_CRASH(( "W3DGhostObject::xfer - Unable to find drawable for ghost object" ));
-	}
-
-	//
-	// no need to mess with this "circular" back into itself pointer to the ghost object
-	// because it is already valid and assigned upon creation of this ghost object
-	//
-	// m_drawableInfo.m_ghostObject <--- no need to mess with this
-
-	// xfer snapshot array
-	UnsignedByte snapshotCount;
-	for( Int i = 0; i < MAX_PLAYER_COUNT; ++i )
-	{
-		// count the snapshots at this index
-		snapshotCount = 0;
-		W3DRenderObjectSnapshot *objectSnapshot = m_parentSnapshots[ i ];
-		while( objectSnapshot )
-		{
-			// increment count
-			snapshotCount++;
-
-			// on to the next snapshot
-			objectSnapshot = objectSnapshot->m_next;
-		}
-
-		// xfer the snapshot count at this index
-		xfer->xferUnsignedByte( &snapshotCount );
-
-		//
-		// sanity, this catches when we read from the file a count of zero, but our data
-		// structure already has something allocated in this snapshot index
-		//
-		if( snapshotCount == 0 && m_parentSnapshots[ i ] != nullptr )
-		{
-			DEBUG_CRASH(( "W3DGhostObject::xfer - m_parentSnapshots[ %d ] has data present but the count from the xfer stream is empty", i ));
-			throw INI_INVALID_DATA;
-		}
-
-		// xfer each of the snapshots at this index
-		Real scale;
-		UnsignedInt color;
-		AsciiString name;
-
-		if( xfer->getXferMode() == XFER_SAVE )
-		{
-			// iterate through list
-			objectSnapshot = m_parentSnapshots[ i ];
-			while( objectSnapshot )
-			{
-				// write name from render object
-				name.set( objectSnapshot->m_robj->Get_Name() );
-				xfer->xferAsciiString( &name );
-
-				// write scale from render object
-				scale = objectSnapshot->m_robj->Get_ObjectScale();
-				xfer->xferReal( &scale );
-
-				// write color from render object
-				color = objectSnapshot->m_robj->Get_ObjectColor();
-				xfer->xferUnsignedInt( &color );
-
-				// xfer data
-				xfer->xferSnapshot( objectSnapshot );
-
-				// onto the next
-				objectSnapshot = objectSnapshot->m_next;
-			}
-		}
-		else
-		{
-			RenderObjClass *renderObject;
-			W3DRenderObjectSnapshot *prevObjectSnapshot = nullptr;
-
-			for( UnsignedByte j = 0; j < snapshotCount; ++j )
-			{
-				// read render object name
-				xfer->xferAsciiString( &name );
-
-				// read scale
-				xfer->xferReal( &scale );
-
-				// read color
-				xfer->xferUnsignedInt( &color );
-
-				// create the render object
-				renderObject = W3DDisplay::m_assetManager->Create_Render_Obj( name.str(), scale, color );
-				disableUVAnimations(renderObject);
-
-				// we're loading, allocate new snapshot
-				objectSnapshot = NEW W3DRenderObjectSnapshot( renderObject, &m_drawableInfo, FALSE );
-
-				// attach to list
-				if( prevObjectSnapshot )
-					prevObjectSnapshot->m_next = objectSnapshot;
-				else
-					m_parentSnapshots[ i ] = objectSnapshot;
-				prevObjectSnapshot = objectSnapshot;
-
-				// xfer data
-				xfer->xferSnapshot( objectSnapshot );
-			}
-		}
-	}
-
-	// count of partition shroudedness info to follow
-	UnsignedByte shroudednessCount = 0;
-	UnsignedByte playerIndex;
-	for( playerIndex = 0; playerIndex < MAX_PLAYER_COUNT; ++playerIndex )
-		if( m_parentSnapshots[ playerIndex ] )
-			shroudednessCount++;
-	xfer->xferUnsignedByte( &shroudednessCount );
-
-	// shroudedness info
-	ObjectShroudStatus status;
-	if( xfer->getXferMode() == XFER_SAVE )
-	{
-		// iterate through all array points
-		for( playerIndex = 0; playerIndex < MAX_PLAYER_COUNT; ++playerIndex )
-		{
-			// is this a location with any info
-			if( m_parentSnapshots[ playerIndex ] )
-			{
-				// write this index
-				xfer->xferUnsignedByte( &playerIndex );
-
-				// write shroudedness
-//				status = m_partitionData->getShroudedStatus( playerIndex );
-//				xfer->xferUser( &status, sizeof( ObjectShroudStatus ) );
-
-				// write previous shroudedness
-				status = m_partitionData->friend_getShroudednessPrevious( playerIndex );
-				xfer->xferUser( &status, sizeof( ObjectShroudStatus ) );
-			}
-		}
-	}
-	else
-	{
-		UnsignedByte i;
-
-		// how much data is here
-		for( i = 0; i < shroudednessCount; ++i )
-		{
-
-			// which player index is this data for
-			xfer->xferUnsignedByte( &playerIndex );
-
-			// read shrouded status and set
-//			xfer->xferUser( &status, sizeof( ObjectShroudStatus ) );
-//			m_partitionData->friend_setShroudedness( playerIndex, status );
-
-			// read shroudedness previous and set
-			xfer->xferUser( &status, sizeof( ObjectShroudStatus ) );
-			m_partitionData->friend_setShroudednessPrevious( playerIndex, status );
-		}
-	}
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Load post process */
-// ------------------------------------------------------------------------------------------------
 void W3DGhostObject::loadPostProcess()
 {
-	// extend base class
 	GhostObject::loadPostProcess();
-
-	const Int playerIndex = TheGhostObjectManager->getLocalPlayerIndex();
-
-	// add snapshot to the scene
-	// TheSuperHackers @bugfix But only for the local player
-	if (addToScene(playerIndex))
-	{
-		// since there is a snapshot for this object, there cannot be a regular object/drawable
-		// in the world, we need to remove it
-		removeParentObject();
-	}
+	if (show(TheGhostObjectManager->getLocalPlayerIndex())) hideReal();
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-W3DGhostObjectManager::W3DGhostObjectManager()
-{
-	m_freeModules = nullptr;
-	m_usedModules = nullptr;
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-W3DGhostObjectManager::~W3DGhostObjectManager()
-{
-	reset();	//make sure it's empty
-
-	W3DGhostObject *mod = m_freeModules;
-	W3DGhostObject *nextmod;
-
-	while (mod)
-	{
-		nextmod = mod->m_nextSystem;
-		delete mod;
-		mod = nextmod;
-	}
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
 void W3DGhostObjectManager::reset()
 {
 	GhostObjectManager::reset();
-
-	W3DGhostObject *mod = m_usedModules;
-	W3DGhostObject *nextmod;
-
-	//Remove any orphaned modules that were not deleted with their parent object because player had fogged memory of them.
-	while (mod)
+	each([&](W3DGhostObject *ghost) // those whose building is gone have a place of their own
 	{
-		nextmod = mod->m_nextSystem;
-		if (!mod->m_parentObject)	//make sure it has no parent object
-		{
-			ThePartitionManager->unRegisterGhostObject(mod);
-			removeGhostObject(mod);
-		}
-		mod = nextmod;
-	}
-
-	DEBUG_ASSERTCRASH(m_usedModules == nullptr, ("Reset of Non-Empty GhostObjectManager"));
-
-	//Delete any remaining modules (should be none)
-	mod = m_usedModules;
-	while (mod)
-	{
-		nextmod = mod->m_nextSystem;
-		removeGhostObject(mod);
-		mod = nextmod;
-	}
+		if (ghost->m_parentObject) return;
+		ThePartitionManager->unRegisterGhostObject(ghost);
+		removeGhostObject(ghost);
+	});
+	each([&](W3DGhostObject *ghost) { removeGhostObject(ghost); });
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
+GhostObject *W3DGhostObjectManager::addGhostObject(Object *object, PartitionData *place)
+{
+	if (m_lockGhostObjects || m_saveLockGhostObjects) return nullptr;
+	m_ghosts.push_back(NEW W3DGhostObject(object, place));
+	return m_ghosts.back();
+}
+
 void W3DGhostObjectManager::removeGhostObject(GhostObject *object)
 {
-	if (!object)
-		return;
-
-	W3DGhostObject *mod = (W3DGhostObject *)object;
-
-	mod->freeAllSnapShots();
-
-	// remove module from used list
-	if( mod->m_nextSystem )
-		mod->m_nextSystem->m_prevSystem = mod->m_prevSystem;
-	if( mod->m_prevSystem )
-		mod->m_prevSystem->m_nextSystem = mod->m_nextSystem;
-	else
-		m_usedModules = mod->m_nextSystem;
-
-	// add module to free list
-	mod->m_prevSystem = nullptr;
-	mod->m_nextSystem = m_freeModules;
-	if( m_freeModules )
-		m_freeModules->m_prevSystem = mod;
-	m_freeModules = mod;
+	const auto it = std::find(m_ghosts.rbegin(), m_ghosts.rend(), object);
+	if (it == m_ghosts.rend()) return;
+	W3DGhostObject *ghost = *it;
+	ghost->freeSnapShot(m_localPlayer); // shows the building again
+	m_ghosts.erase(std::next(it).base());
+	delete ghost;
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-GhostObject *W3DGhostObjectManager::addGhostObject(Object *object, PartitionData *pd)
+void W3DGhostObjectManager::setLocalPlayerIndex(int player)
 {
-	// we disabled adding new ghost objects - used during map border resizing and loading
-	if (m_lockGhostObjects || m_saveLockGhostObjects )
-		return nullptr;
-
-#if defined(DEBUG_FOG_MEMORY) && defined(DEBUG_CRASHING)
-	// sanity
-	if( object != nullptr )
+	const int before = getLocalPlayerIndex();
+	if (player == before) return;
+	GhostObjectManager::setLocalPlayerIndex(player);
+	each([&](W3DGhostObject *ghost)
 	{
-		W3DGhostObject *sanity = m_usedModules;
-		while( sanity )
-		{
-			DEBUG_ASSERTCRASH( sanity->m_parentObject != object,
-				("W3DGhostObjectManager::addGhostObject - Duplicate ghost object detected") );
-			sanity = sanity->m_nextSystem;
-		}
-	}
-#endif
-
-	W3DGhostObject *mod = m_freeModules;
-	if( mod )
+		const Bool hidden = ghost->hide(before);
+		const Bool shown = ghost->m_partitionData->getShroudedStatus(player) >= OBJECTSHROUD_FOGGED && ghost->show(player);
+		if (hidden && !shown) ghost->showReal();
+		else if (!hidden && shown) ghost->hideReal();
+	});
+	for (Drawable *draw = TheGameClient->firstDrawable(); draw; draw = draw->getNextDrawable()) // at once, also while the game is paused
 	{
-		// take module off the free list
-		if( mod->m_nextSystem )
-			mod->m_nextSystem->m_prevSystem = mod->m_prevSystem;
-		if( mod->m_prevSystem )
-			mod->m_prevSystem->m_nextSystem = mod->m_nextSystem;
-		else
-			m_freeModules = mod->m_nextSystem;
+		const Object *object = draw->getObject();
+		if (!object) continue;
+		if (object->getShroudedStatus(player) >= OBJECTSHROUD_FOGGED) dropObscured(draw);
+		else draw->setFullyObscuredByShroud(false);
 	}
-	else
-	{
-		mod = NEW W3DGhostObject;	// poolify
-	}
-
-	mod->m_prevSystem = nullptr;
-	mod->m_nextSystem = m_usedModules;
-	if( m_usedModules )
-		m_usedModules->m_prevSystem = mod;
-	m_usedModules = mod;
-
-	//Copy settings from parent object
-	mod->m_parentObject = object;
-	mod->m_drawableInfo.m_drawable = nullptr;	//these dummy render objects don't have drawables.
-	mod->m_drawableInfo.m_ghostObject = mod;
-	mod->m_partitionData = pd;
-
-	return mod;
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObjectManager::setLocalPlayerIndex(int playerIndex)
+// Whoever sees the place of a building that is gone forgets it; asking for the fog there does that.
+void W3DGhostObjectManager::updateOrphanedObjects(int *players, int count)
 {
-	const int oldPlayerIndex = getLocalPlayerIndex();
-
-	if (playerIndex == oldPlayerIndex)
-		return;
-
-	GhostObjectManager::setLocalPlayerIndex(playerIndex);
-
-	//Whenever we switch local players, we need to remove all ghost objects belonging
-	//to another player from the map.  We then insert the current local player's
-	//ghost objects into the map.
-	// TheSuperHackers @bugfix xezon 06/09/2025 This function now properly
-	// updates ghost objects and real objects when changing players.
-
-	W3DGhostObject *mod = m_usedModules;
-
-	while (mod)
+	each([&](W3DGhostObject *ghost)
 	{
-		const Bool oldGhostRemoved = mod->removeFromScene(oldPlayerIndex);
-		const ObjectShroudStatus newShroudStatus = mod->getShroudStatus(playerIndex);
-		Bool newGhostAdded = false;
-
-		if (newShroudStatus >= OBJECTSHROUD_FOGGED)
+		if (ghost->m_parentObject) return;
+		Bool remembered = false;
+		for (int i = 0; players && i < count; ++i)
 		{
-			newGhostAdded = mod->addToScene(playerIndex);
+			if (!ghost->m_models[players[i]].empty()) ghost->m_partitionData->getShroudedStatus(players[i]);
+			remembered |= !ghost->m_models[players[i]].empty();
 		}
-
-		if (oldGhostRemoved && !newGhostAdded)
-		{
-			mod->restoreParentObject();
-		}
-		else if (!oldGhostRemoved && newGhostAdded)
-		{
-			mod->removeParentObject();
-		}
-
-		mod = mod->m_nextSystem;
-	}
-
-	// TheSuperHackers @bugfix xezon 06/09/2025 This function now properly updates
-	// all real objects when changing players without waiting for another logic step.
-	// This is particularly noticeable when changing the player while the game is paused.
-	for (Drawable* draw = TheGameClient->firstDrawable(); draw != nullptr; draw = draw->getNextDrawable())
-	{
-		Object* obj = draw->getObject();
-		if (obj == nullptr)
-			continue;
-
-		const ObjectShroudStatus shroudStatus = obj->getShroudedStatus(playerIndex);
-		const Bool shrouded = shroudStatus >= OBJECTSHROUD_FOGGED;
-		draw->setFullyObscuredByShroud(shrouded);
-
-		if (shrouded)
-		{
-			// TheSuperHackers @bugfix Definitely keep this shrouded from here on until the shroud becomes clear again.
-			draw->setShroudClearFrame(InvalidShroudClearFrame);
-		}
-	}
+		ghost->m_partitionData->getShroudedStatus(m_localPlayer);
+		if (remembered || !ghost->m_models[m_localPlayer].empty()) return;
+		ThePartitionManager->unRegisterGhostObject(ghost);
+		ghost->m_partitionData = nullptr;
+		removeGhostObject(ghost);
+	});
 }
 
-// ------------------------------------------------------------------------------------------------
-/** When a game object/drawable dies, it is removed from the rest of the engine.  It leaves behind
-a GhostObject in case any players didn't see the death and have a fogged view of the pre-death object.
-We need to manually determine if these orphaned GhostObjects ever become visible and are no longer
-needed*/
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObjectManager::updateOrphanedObjects(int *playerIndexList, int playerIndexCount)
-{
-	W3DGhostObject *mod = m_usedModules, *nextmod;
-	int numStoredSnapshots;
-
-	while (mod)
-	{
-		//updating the shroud status of this ghost object could remove
-		//it from the scene if it becomes visible but parent object is gone.
-		nextmod = mod->m_nextSystem;
-		if (!mod->m_parentObject)
-		{
-			numStoredSnapshots = 0;
-
-			if (playerIndexList != nullptr && playerIndexCount > 0)
-			{
-				int* playerIndex = playerIndexList;
-				int* const playerIndexEnd = playerIndexList + playerIndexCount;
-				for (; playerIndex < playerIndexEnd; ++playerIndex)
-				{
-					if (mod->m_parentSnapshots[*playerIndex])
-						mod->getShroudStatus(*playerIndex);
-
-					if (mod->m_parentSnapshots[*playerIndex])
-						numStoredSnapshots++;
-				}
-			}
-
-			mod->getShroudStatus(m_localPlayer);
-
-			if (mod->m_parentSnapshots[m_localPlayer])
-					numStoredSnapshots++;
-
-			if (!numStoredSnapshots)
-			{
-				ThePartitionManager->unRegisterGhostObject(mod);
-				mod->m_partitionData = nullptr;
-				removeGhostObject(mod);
-			}
-		}
-
-		mod = nextmod;
-	}
-}
-
-// ------------------------------------------------------------------------------------------------
-/*When a map border changes (via script) we reset the partition manager.  Since ghost objects are
-stored inside the partition manager, we need to save and restore them.  This function will save
-enough data to restore the state of the partition manager.*/
-// ------------------------------------------------------------------------------------------------
+// A script moves the border of the map: the grid is made anew, and what is remembered goes through that.
 void W3DGhostObjectManager::releasePartitionData()
 {
-	W3DGhostObject *mod = m_usedModules;
-	W3DGhostObject *nextmod;
-
-	while (mod)
+	each([&](W3DGhostObject *ghost)
 	{
-		nextmod = mod->m_nextSystem;
-
-		//if module has no parent object, then its holding a ghost object which
-		//needs to have it's own partition data.
-		if (!mod->m_parentObject)
-		{
-			ThePartitionManager->unRegisterGhostObject(mod);
-			mod->m_partitionData = nullptr;
-		}
-		else
-		{
-			//The parent object will handle unregistering so just tell to break the
-			//ghost object link.
-			mod->friend_getPartitionData()->friend_setGhostObject(nullptr);
-			mod->m_partitionData = nullptr;
-		}
-		mod=nextmod;
-	}
+		if (!ghost->m_parentObject) ThePartitionManager->unRegisterGhostObject(ghost);
+		else ghost->m_partitionData->friend_setGhostObject(nullptr);
+		ghost->m_partitionData = nullptr;
+	});
 }
 
-// ------------------------------------------------------------------------------------------------
-/*Insert ghost objects back into the partition manager*/
-// ------------------------------------------------------------------------------------------------
 void W3DGhostObjectManager::restorePartitionData()
 {
-	W3DGhostObject *mod = m_usedModules;
-	W3DGhostObject *nextmod;
-
-	while (mod)
+	each([&](W3DGhostObject *ghost)
 	{
-		nextmod=mod->m_nextSystem;
-
-		//if module has no parent object, then its holding a ghost object which
-		//needs to have it's own partition data.
-		if (mod->m_parentObject)
+		if (ghost->m_parentObject)
 		{
-			//restore into parent's partition data
-			mod->m_parentObject->friend_getPartitionData()->friend_setGhostObject(mod);
-			mod->m_partitionData = mod->m_parentObject->friend_getPartitionData();
+			ghost->m_partitionData = ghost->m_parentObject->friend_getPartitionData();
+			ghost->m_partitionData->friend_setGhostObject(ghost);
 		}
-		else
-		{
-			//restore into our own partition data
-			ThePartitionManager->registerGhostObject(mod);
-		}
-
-		//set partition data to reflect that we've seen a fogged version
-		//of this object if one exists.
-		for (Int i = 0; i < MAX_PLAYER_COUNT; i++)
-		{
-			if (mod->m_parentSnapshots[i])
-				mod->m_partitionData->friend_setShroudednessPrevious(i,OBJECTSHROUD_FOGGED);
-		}
-
-		mod = nextmod;
-	}
+		else ThePartitionManager->registerGhostObject(ghost);
+		for (Int i = 0; i < MAX_PLAYER_COUNT; ++i)
+			if (!ghost->m_models[i].empty()) ghost->m_partitionData->friend_setShroudednessPrevious(i, OBJECTSHROUD_FOGGED);
+	});
 }
 
-// ------------------------------------------------------------------------------------------------
-/** CRC */
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObjectManager::crc( Xfer *xfer )
+void W3DGhostObjectManager::xfer(Xfer *xfer)
 {
-	// extend base class
-	GhostObjectManager::crc( xfer );
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Xfer Method
-	* Version Info:
-	* 1: Initial version */
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObjectManager::xfer( Xfer *xfer )
-{
-	// version
-	XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xfer->xferVersion( &version, currentVersion );
-
-	// extend base class
-	GhostObjectManager::xfer( xfer );
-
-	// count the number of used modules we have
-	UnsignedShort count = 0;
-	W3DGhostObject *w3dGhostObject;
-	for( w3dGhostObject = m_usedModules; w3dGhostObject; w3dGhostObject = w3dGhostObject->m_nextSystem )
-		count++;
-
-	// xfer count
-	xfer->xferUnsignedShort( &count );
-
-	// ghost object themselves
-	ObjectID objectID;
-	if( xfer->getXferMode() == XFER_SAVE )
+	XferVersion version = 1;
+	xfer->xferVersion(&version, 1);
+	GhostObjectManager::xfer(xfer);
+	UnsignedShort count = (UnsignedShort)m_ghosts.size();
+	xfer->xferUnsignedShort(&count);
+	if (xfer->getXferMode() == XFER_SAVE)
 	{
-		// iterate all ghost objects
-		for( w3dGhostObject = m_usedModules; w3dGhostObject; w3dGhostObject = w3dGhostObject->m_nextSystem )
+		each([&](W3DGhostObject *ghost)
 		{
-			// write out object ID
-			if( w3dGhostObject->m_parentObject )
-				objectID = w3dGhostObject->m_parentObject->getID();
-			else
-				objectID = INVALID_ID;
-			xfer->xferObjectID( &objectID );
-
-			// write out ghost object data
-			xfer->xferSnapshot( w3dGhostObject );
-		}
+			ObjectID id = ghost->m_parentObject ? ghost->m_parentObject->getID() : INVALID_ID;
+			xfer->xferObjectID(&id);
+			xfer->xferSnapshot(ghost);
+		});
+		return;
 	}
-	else
+	TheGhostObjectManager->saveLockGhostObjects(FALSE);
+	for (Int i = 0; i < count; ++i)
 	{
-		// sanity, there should be no ghost objects loaded at this time
-		DEBUG_ASSERTCRASH( m_usedModules == nullptr,
-			("W3DGhostObjectManager::xfer - The used module list is not null upon load, but should be!") );
-
-		// now it's time to unlock the ghost objects for loading
-		DEBUG_ASSERTCRASH( m_saveLockGhostObjects == TRUE,
-			("W3DGhostObjectManager::xfer - Ghost object manager is not save locked, but should be") );
-
-		TheGhostObjectManager->saveLockGhostObjects( FALSE );
-
-		// read all ghost objects
-		GhostObject *ghostObject;
-		Object *object;
-
-		for( UnsignedShort i = 0; i < count; ++i )
-		{
-			// read object id
-			xfer->xferObjectID( &objectID );
-
-			// get object from id
-			object = TheGameLogic->findObjectByID( objectID );
-
-			// create ghost object data
-			if( object )
-			{
-				// create ghost object
-				ghostObject = addGhostObject( object, object->friend_getPartitionData() );
-
-				// sanity
-				DEBUG_ASSERTCRASH( ghostObject != nullptr,
-					("W3DGhostObjectManager::xfer - Could not create ghost object for object '%s'", object->getTemplate()->getName().str()) );
-
-				// link the ghost object and logical object together through partition/ghostObject dat
-				DEBUG_ASSERTCRASH( object->friend_getPartitionData()->getGhostObject() == nullptr,
-					("W3DGhostObjectManager::xfer - Ghost object already on object '%s'", object->getTemplate()->getName().str()) );
-
-				object->friend_getPartitionData()->friend_setGhostObject( ghostObject );
-			}
-			else
-			{
-				// create object with no object or partition data
-				ghostObject = addGhostObject( nullptr, nullptr );
-
-				// register ghost object object with partition system and fill out partition data
-				ThePartitionManager->registerGhostObject( ghostObject );
-			}
-
-			// read ghost object data
-			xfer->xferSnapshot( ghostObject );
-		}
+		ObjectID id;
+		xfer->xferObjectID(&id);
+		Object *object = TheGameLogic->findObjectByID(id);
+		PartitionData *place = object ? object->friend_getPartitionData() : nullptr;
+		GhostObject *ghost = addGhostObject(object, place);
+		if (place) place->friend_setGhostObject(ghost);
+		else ThePartitionManager->registerGhostObject(ghost);
+		xfer->xferSnapshot(ghost);
 	}
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Load post process */
-// ------------------------------------------------------------------------------------------------
-void W3DGhostObjectManager::loadPostProcess()
-{
-	// extend base class
-	GhostObjectManager::loadPostProcess();
 }

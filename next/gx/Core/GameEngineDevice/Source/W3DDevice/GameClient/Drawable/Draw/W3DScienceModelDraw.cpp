@@ -78,7 +78,6 @@ void W3DScienceModelDraw::doDrawModule(const Matrix3D* transformMtx)
 	ScienceType science = getW3DScienceModelDrawModuleData()->m_requiredScience;
 	if( science == SCIENCE_INVALID )
 	{
-		DEBUG_ASSERTCRASH(science != SCIENCE_INVALID, ("ScienceModelDraw has invalid science as condition.") );
 		setHidden( TRUE );
 		return;
 	}
@@ -100,10 +99,8 @@ void W3DScienceModelDraw::doDrawModule(const Matrix3D* transformMtx)
 // ------------------------------------------------------------------------------------------------
 void W3DScienceModelDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	W3DModelDraw::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -113,7 +110,6 @@ void W3DScienceModelDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DScienceModelDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -121,7 +117,6 @@ void W3DScienceModelDraw::xfer( Xfer *xfer )
 
 	// extend base class
 	W3DModelDraw::xfer( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -129,10 +124,7 @@ void W3DScienceModelDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DScienceModelDraw::loadPostProcess()
 {
-
 	// extend base class
 	W3DModelDraw::loadPostProcess();
-
 }
-
 

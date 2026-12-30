@@ -17,13 +17,12 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/TerrainLogic.h"
 #include "W3DDevice/GameClient/BaseHeightMap.h"
-#include "W3DDevice/GameClient/W3DBridgeBuffer.h"
+#include "models/bridges.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
-#include "W3DDevice/GameClient/W3DDynamicLight.h"
-#include "W3DDevice/GameClient/W3DRoadBuffer.h"
+#include "models/roads.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/W3DScorch.h"
-#include "W3DDevice/GameClient/W3DTerrainTracks.h"
+#include "models/tracks.h"
 #include "W3DDevice/GameClient/W3DView.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "WW3D2/camera.h"
@@ -189,12 +188,10 @@ void collectParticles(ZheEffects &out, Lines &lines)
 
 void collectLines(Lines &lines)
 {
-	SceneIterator *it = W3DDisplay::m_3DScene->Create_Iterator();
 	const float seconds = WW3D::Get_Logic_Time_Milliseconds() / 1000.0f;
-	for (it->First(); !it->Is_Done(); it->Next())
+	for (RenderObjClass *robj = W3DDisplay::m_3DScene->first(); robj; robj = robj->nextInScene())
 	{
-		RenderObjClass *robj = it->Current_Item();
-		if (!robj || !robj->Is_Not_Hidden_At_All()) continue;
+		if (!robj->Is_Not_Hidden_At_All()) continue;
 		std::vector<LinePoint> points;
 		if (robj->Class_ID() == RenderObjClass::CLASSID_LINE3D)
 		{
@@ -220,7 +217,6 @@ void collectLines(Lines &lines)
 			if (seen) addRibbon(lineBatch(lines, line->texture() ? line->texture()->Get_Texture_Name().str() : "", ZHE_ADD), points);
 		}
 	}
-	W3DDisplay::m_3DScene->Destroy_Iterator(it);
 }
 
 // The way of selected units while Alt is held, else the way from a selected building to where its units gather.
@@ -343,12 +339,11 @@ void collectPaths(Lines &lines)
 // What tanks and trucks leave on the ground.
 void collectTracks(Lines &lines)
 {
-	if (!TheTerrainTracksRenderObjClassSystem) return;
-	TheTerrainTracksRenderObjClassSystem->update();
+	models::theTracks.update();
 	const RGBColor &a = TheGlobalData->m_terrainAmbient[0], &d = TheGlobalData->m_terrainDiffuse[0];
 	const float light[3] = {std::min(a.red + d.red / 2, 1.0f), std::min(a.green + d.green / 2, 1.0f), std::min(a.blue + d.blue / 2, 1.0f)};
 	bool joined = false;
-	TheTerrainTracksRenderObjClassSystem->forEachEdge([&](TextureClass *texture, const Vector3 *at, const Vector2 *uv, Real alpha, bool starts)
+	models::theTracks.each([&](TextureClass *texture, const Vector3 *at, const Vector2 *uv, Real alpha, bool starts)
 	{
 		if (!g_view.has(at[0].X, at[0].Y, 60)) { joined = false; return; }
 		ZheGeometry &g = lineBatch(lines, texture->Get_Texture_Name().str(), ZHE_TRACK);
@@ -499,23 +494,15 @@ void addTriangles(ZheGeometry &g, int32_t first, const UnsignedShort *index, int
 
 void roads(std::vector<ZheGeometry> &out)
 {
-	W3DRoadBuffer *buffer = TheTerrainRenderObject->getRoadBuffer();
-	if (!buffer) return;
-	std::vector<RoadPoint> vertices;
-	std::vector<UnsignedShort> indices;
-	for (int corner = SEGMENT; corner < NUM_JOINS; ++corner)
-		for (int i = 0; i < buffer->getNumRoads(); ++i)
-		{
-			RoadSegment &road = buffer->getRoad(i);
-			if (road.m_type != corner || road.GetNumVertex() <= 0) continue;
-			vertices.resize(road.GetNumVertex()); indices.resize(road.GetNumIndex());
-			road.GetVertices(vertices.data(), (Int)vertices.size());
-			road.GetIndices(indices.data(), (Int)indices.size(), 0);
-			ZheGeometry &g = geometry(out, buffer->getTextureName(road.m_uniqueID).str());
-			const int32_t first = (int32_t)(g.positions.size() / 3);
-			for (const RoadPoint &v : vertices) { addPoint(g, v.x, v.y, v.z, v.u, v.v); addGroundNormal(g, v.x, v.y); }
-			addTriangles(g, first, indices.data(), (int)indices.size());
-		}
+	using models::Road;
+	for (int shape = 0; shape < Road::SHAPES; ++shape) for (const Road &road : models::theRoads.all())
+	{
+		if (road.shape != shape || road.points.empty()) continue;
+		ZheGeometry &g = geometry(out, road.texture.str());
+		const int32_t first = (int32_t)(g.positions.size() / 3), end = first + (int32_t)road.points.size();
+		for (const RoadPoint &v : road.points) { addPoint(g, v.x, v.y, v.z, v.u, v.v); addGroundNormal(g, v.x, v.y); }
+		for (int32_t p = first; p + 3 < end; p += 2) g.indices.insert(g.indices.end(), {p + 1, p + 2, p, p + 1, p + 3, p + 2});
+	}
 }
 
 W3DScorch *scorches(bool fixed) { return dynamic_cast<W3DScorch *>(TheTerrainRenderObject->getScorches(fixed)); }
@@ -557,18 +544,17 @@ void scorchMarks(std::vector<ZheGeometry> &out)
 uint32_t s_bridgeVersion = 1;
 uint32_t bridgeVersion()
 {
-	W3DBridgeBuffer *buffer = TheTerrainRenderObject->getBridgeBuffer();
-	if (!buffer) return 0;
+	std::vector<models::Bridge> &all = models::theBridges.all();
 	for (Bridge *bridge = TheTerrainLogic->getFirstBridge(); bridge; bridge = bridge->getNext())
 	{
 		BridgeInfo info;
 		bridge->getBridgeInfo(&info);
-		if (info.bridgeIndex < 0 || info.bridgeIndex >= buffer->getNumBridges()) continue;
-		W3DBridge &shown = buffer->getBridge(info.bridgeIndex);
-		if (shown.getDamageState() == info.curDamageState) continue;
-		const BodyDamageType old = shown.getDamageState();
+		if (info.bridgeIndex < 0 || info.bridgeIndex >= (Int)all.size()) continue;
+		models::Bridge &shown = all[info.bridgeIndex];
+		if (shown.damage == info.curDamageState) continue;
+		const BodyDamageType old = shown.damage;
 		if (!shown.load(info.curDamageState)) shown.load(old);
-		shown.setDamageState(info.curDamageState);
+		shown.damage = info.curDamageState;
 		++s_bridgeVersion;
 	}
 	return s_bridgeVersion;
@@ -576,21 +562,16 @@ uint32_t bridgeVersion()
 
 void bridges(std::vector<ZheGeometry> &out)
 {
-	W3DBridgeBuffer *buffer = TheTerrainRenderObject->getBridgeBuffer();
-	if (!buffer) return;
-	std::vector<BridgePoint> vertices(W3DBridgeBuffer::MAX_BRIDGE_VERTEX + 4);
-	std::vector<UnsignedShort> indices(W3DBridgeBuffer::MAX_BRIDGE_INDEX + 4);
-	for (int i = 0; i < buffer->getNumBridges(); ++i) // their colour is the light on them
+	for (const models::Bridge &bridge : models::theBridges.all()) // their colour is the light on them
 	{
-		W3DBridge &bridge = buffer->getBridge(i);
-		Int numIndex = 0, numVertex = 0;
-		bridge.getIndicesNVertices(indices.data(), vertices.data(), &numIndex, &numVertex, nullptr);
-		if (!numVertex || !bridge.getTexture()) continue;
-		ZheGeometry &g = geometry(out, bridge.getTexture()->Get_Texture_Name().str());
+		std::vector<BridgePoint> points; std::vector<unsigned short> corners;
+		bridge.build(points, corners);
+		if (points.empty() || bridge.texture().isEmpty()) continue;
+		ZheGeometry &g = geometry(out, bridge.texture().str());
 		g.blend = ZHE_CUTOUT;
 		const int32_t first = (int32_t)(g.positions.size() / 3);
-		for (int v = 0; v < numVertex; ++v) { addPoint(g, vertices[v].x, vertices[v].y, vertices[v].z, vertices[v].u, vertices[v].v); const uint32_t c = vertices[v].light; g.colors.insert(g.colors.end(), {(c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f, 1}); }
-		addTriangles(g, first, indices.data(), numIndex);
+		for (const BridgePoint &p : points) { addPoint(g, p.x, p.y, p.z, p.u, p.v); g.colors.insert(g.colors.end(), {(p.light >> 16 & 255) / 255.0f, (p.light >> 8 & 255) / 255.0f, (p.light & 255) / 255.0f, 1}); }
+		addTriangles(g, first, corners.data(), (int)corners.size());
 	}
 }
 } // namespace
@@ -613,17 +594,13 @@ void zheFlashes(std::vector<float> &out)
 {
 	out.clear();
 	if (!W3DDisplay::m_3DScene) return;
-	RefRenderObjListIterator it(W3DDisplay::m_3DScene->getDynamicLights());
-	for (it.First(); !it.Is_Done(); it.Next())
+	for (W3DDynamicLight &light : W3DDisplay::m_3DScene->getDynamicLights())
 	{
-		W3DDynamicLight *light = (W3DDynamicLight *)it.Peek_Obj();
-		if (!light->isEnabled()) continue;
-		const Vector3 at = light->Get_Position();
-		double inner, outer; light->Get_Far_Attenuation_Range(inner, outer);
-		Vector3 color; light->Get_Diffuse(&color);
-		if (light->Get_Type() != LightClass::DIRECTIONAL && outer > 0.1 && outer > inner && g_view.has(at.X, at.Y, (float)outer))
-			out.insert(out.end(), {at.X, at.Z, -at.Y, (float)std::max(inner, 0.0), color.X, color.Y, color.Z, (float)outer});
-		for (int i = WW3D::Get_Sync_Steps(); i > 0; --i) light->On_Frame_Update(); // grows, fades and ends
+		if (!light.isEnabled()) continue;
+		const Vector3 at = light.at, color = light.color;
+		if (light.outer > 0.1f && light.outer > light.inner && g_view.has(at.X, at.Y, light.outer))
+			out.insert(out.end(), {at.X, at.Z, -at.Y, std::max(light.inner, 0.0f), color.X, color.Y, color.Z, light.outer});
+		for (int i = WW3D::Get_Sync_Steps(); i > 0; --i) light.step();
 	}
 }
 

@@ -116,10 +116,8 @@ void W3DOverlordTankDraw::setHidden(Bool h)
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordTankDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	W3DTankDraw::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -129,7 +127,6 @@ void W3DOverlordTankDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordTankDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -137,7 +134,6 @@ void W3DOverlordTankDraw::xfer( Xfer *xfer )
 
 	// extend base class
 	W3DTankDraw::xfer( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -145,8 +141,6 @@ void W3DOverlordTankDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DOverlordTankDraw::loadPostProcess()
 {
-
 	// extend base class
 	W3DTankDraw::loadPostProcess();
-
 }

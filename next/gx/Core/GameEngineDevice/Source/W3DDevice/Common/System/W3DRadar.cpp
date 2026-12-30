@@ -16,1313 +16,395 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: W3DRadar.cpp /////////////////////////////////////////////////////////////////////////////
-// Author: Colin Day, January 2002
-// Desc:   W3D radar implementation, this has the necessary device dependent drawing
-//				 necessary for the radar
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-// INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
+// Coldwake: EA's W3DRadar, shortened: the ground takes each cell's colour once instead of nine times.
 #include "Common/AudioEventRTS.h"
-#include "Common/Debug.h"
-#include "Common/GlobalData.h"
 #include "Common/GameUtility.h"
+#include "Common/GlobalData.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
-
-#include "GameLogic/TerrainLogic.h"
-#include "GameLogic/GameLogic.h"
-#include "GameLogic/Object.h"
-#include "GameLogic/PartitionManager.h"
-
 #include "GameClient/Color.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/Display.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/GameWindow.h"
-#include "GameClient/Image.h"
 #include "GameClient/Line2D.h"
 #include "GameClient/TerrainVisual.h"
+#include "GameClient/View.h"
 #include "GameClient/Water.h"
+#include "GameLogic/GameLogic.h"
+#include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/TerrainLogic.h"
 #include "W3DDevice/Common/W3DRadar.h"
-#include "W3DDevice/GameClient/HeightMap.h"
-#include "flat/texture.h"
-#include "WWMath/vector2i.h"
+#include <algorithm>
+#include <vector>
 
-
-// PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
-enum { OVERLAY_REFRESH_RATE = 6 };  ///< over updates once this many frames
-
-//-------------------------------------------------------------------------------------------------
-/** Is the point legal, that is, inside the resolution of the radar cells */
-//-------------------------------------------------------------------------------------------------
-inline Bool legalRadarPoint( Int px, Int py )
+namespace
 {
+enum { W = RADAR_CELL_WIDTH, H = RADAR_CELL_HEIGHT, DOTS_EVERY = 6 }; // frames
 
-	if( px < 0 || py < 0 || px >= RADAR_CELL_WIDTH || py >= RADAR_CELL_HEIGHT )
-		return FALSE;
-
-	return TRUE;
-
+void line(ICoord2D from, ICoord2D to, IRegion2D inside, Color first, Color second)
+{
+	ICoord2D a, b;
+	if (ClipLine2D(&from, &to, &a, &b, &inside)) TheDisplay->drawLine(a.x, a.y, b.x, b.y, 1.0f, first, second);
 }
 
-//-------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-/** Delete resources used specifically in this W3D radar implementation */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::deleteResources()
+Bool isShown(const RadarObject *dot, const Player *viewer)
 {
-
-	//
-	// delete terrain resources used
-	//
-	if( m_terrainTexture )
-		m_terrainTexture->Release_Ref();
-	m_terrainTexture = nullptr;
-
-	deleteInstance(m_terrainImage);
-	m_terrainImage = nullptr;
-
-	//
-	// delete overlay resources used
-	//
-	if( m_overlayTexture )
-		m_overlayTexture->Release_Ref();
-	m_overlayTexture = nullptr;
-
-	deleteInstance(m_overlayImage);
-	m_overlayImage = nullptr;
-
-	//
-	// delete shroud resources used
-	//
-	if( m_shroudTexture )
-		m_shroudTexture->Release_Ref();
-	m_shroudTexture = nullptr;
-
-	deleteInstance(m_shroudImage);
-	m_shroudImage = nullptr;
-
-
+	const Object *obj = dot->friend_getObject();
+	if (dot->isTemporarilyHidden() || obj->getShroudedStatus(viewer->getPlayerIndex()) > OBJECTSHROUD_PARTIAL_CLEAR) return FALSE;
+	// some only their owner sees, and whoever watches or has lost
+	if (obj->getRadarPriority() == RADAR_PRIORITY_LOCAL_UNIT_ONLY && obj->getControllingPlayer() != viewer && viewer->isPlayerActive()) return FALSE;
+	return TheControlBar->getCurrentlyViewedPlayerRelationship(obj->getTeam()) != ENEMIES || !obj->testStatus(OBJECT_STATUS_STEALTHED)
+		|| obj->testStatus(OBJECT_STATUS_DETECTED) || obj->testStatus(OBJECT_STATUS_DISGUISED);
+}
 }
 
-//-------------------------------------------------------------------------------------------------
-/** Reconstruct the view box given the current camera settings */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::reconstructViewBox()
-{
-	m_reconstructViewBox = FALSE;
+W3DRadar::W3DRadar() {}
 
-	Coord3D world[ 4 ];
-	ICoord2D radar[ 4 ];
-	Int i;
-
-	// Get the 4 points of the view corners in the 3D world at the average Z height in the map
-	//
-	//  1-------2
-	//   \     /
-	//    4---3
-	if( TheTacticalView->getScreenCornerWorldPointsAtZ(&world[0], &world[1], &world[2], &world[3], getTerrainAverageZ()) == PlaneClass::NO_INTERSECTION )
-		return;
-
-	// convert each of the 4 points in the world to radar cell positions
-	for( i = 0; i < 4; i++ )
-	{
-
-		// first convert to radar cells
- 		radar[ i ].x = world[ i ].x / (m_mapExtent.width() / static_cast<float>(RADAR_CELL_WIDTH));
- 		radar[ i ].y = world[ i ].y / (m_mapExtent.height() / static_cast<float>(RADAR_CELL_HEIGHT));
-
-		//
-		// store these points in the view box array which contains a first position
-		// of (0,0) and then offsets for each additional entry point
-		//
-		if( i == 0 )
-		{
-
-			m_viewBox[ i ].x = 0;
-			m_viewBox[ i ].y = 0;
-
-		}
-		else
-		{
-
-			m_viewBox[ i ].x = radar[ i ].x - radar[ i - 1 ].x;
-			m_viewBox[ i ].y = radar[ i ].y - radar[ i - 1 ].y;
-
-		}
-
-	}
-
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Convert radar position to actual pixel coord */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::radarToPixel( const ICoord2D *radar, ICoord2D *pixel,
-														 Int radarUpperLeftX, Int radarUpperLeftY,
-														 Int radarWidth, Int radarHeight )
-{
-
-	// sanity
-	if( radar == nullptr || pixel == nullptr )
-		return;
-
-	pixel->x = (radar->x * radarWidth / static_cast<float>(RADAR_CELL_WIDTH)) + radarUpperLeftX;
-	// note the "inverted" y here to orient the way our world looks with +x=right and -y=down
-	pixel->y = ((static_cast<float>(RADAR_CELL_HEIGHT) - 1 - radar->y) * radarHeight / static_cast<float>(RADAR_CELL_HEIGHT)) + radarUpperLeftY;
-
-}
-
-
-//-------------------------------------------------------------------------------------------------
-/** Draw a hero icon at a position, given radar box upper left location and dimensions.  */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::drawHeroIcon( Int pixelX, Int pixelY, Int width, Int height, const Coord3D *pos )
-{
-	// get the hero icon image
-	static const Image *image = (Image *)TheMappedImageCollection->findImageByName("HeroReticle");
-	if (image != nullptr)
-	{
-		// convert world to radar coords
-		ICoord2D ulRadar;
-		ulRadar.x = pos->x / (m_mapExtent.width() / static_cast<float>(RADAR_CELL_WIDTH));
-		ulRadar.y = pos->y / (m_mapExtent.height() / static_cast<float>(RADAR_CELL_HEIGHT));
-
-		// convert radar to screen coords
-		ICoord2D offsetScreen;
-		radarToPixel( &ulRadar, &offsetScreen, pixelX, pixelY, width, height );
-
-		// shift from an upper left to a center focus for the icon
-		int iconWidth = image->getImageWidth();
-		int iconHeight = image->getImageHeight();
-		offsetScreen.x -= (iconWidth / 2) - 1;
-		offsetScreen.y -= iconHeight / 2;
-
-		// draw the icon
-		TheDisplay->drawImage( image, offsetScreen.x , offsetScreen.y, offsetScreen.x + iconWidth, offsetScreen.y + iconHeight );
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Draw a "box" into the texture passed in that represents the viewable area for
-	* the tactical display into the game world */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::drawViewBox( Int pixelX, Int pixelY, Int width, Int height )
-{
-	ICoord2D ulScreen;
-	ICoord2D ulRadar;
-	Coord3D ulWorld;
-	ICoord2D ulPixel;
-	ICoord2D pixelStart, pixelEnd;
-	ICoord2D clipStart, clipEnd;
-	Real lineWidth = 1.0f;
-	Color topColor = GameMakeColor( 225, 225, 0, 255 );
-	Color bottomColor = GameMakeColor( 158, 158, 0, 255 );
-
-	//
-	// setup the clipping region ... note that this clipping region is not over just the
-	// radar image area ... it's in the WHOLE window available for the radar
-	//
-	IRegion2D clipRegion;
-	ICoord2D radarWindowSize, radarWindowScreenPos;
-	m_radarWindow->winGetSize( &radarWindowSize.x, &radarWindowSize.y );
-	m_radarWindow->winGetScreenPosition( &radarWindowScreenPos.x, &radarWindowScreenPos.y );
-	clipRegion.lo.x = radarWindowScreenPos.x;
-	clipRegion.lo.y = radarWindowScreenPos.y;
-	clipRegion.hi.x = radarWindowScreenPos.x + radarWindowSize.x;
-	clipRegion.hi.y = radarWindowScreenPos.y + radarWindowSize.y;
-
-	// convert top left of screen into world position
-	TheTacticalView->getOrigin( &ulScreen.x, &ulScreen.y );
-	if( TheTacticalView->screenToWorldAtZ( &ulScreen, &ulWorld, getTerrainAverageZ() ) == PlaneClass::NO_INTERSECTION )
-		return;
-
-	// convert world to radar coords
- 	ulRadar.x = ulWorld.x / (m_mapExtent.width() / static_cast<float>(RADAR_CELL_WIDTH));
- 	ulRadar.y = ulWorld.y / (m_mapExtent.height() / static_cast<float>(RADAR_CELL_HEIGHT));
-
-	//
-	// convert radar point to actual pixel coords on the screen, shifted
-	// into position on the radar for where the radar is drawn and the size of the
-	// area that the radar is drawn in
-	//
-	radarToPixel( &ulRadar, &ulPixel, pixelX, pixelY, width, height );
-
-	//
-	// using our view box offset array, convert each of those radar cell offset points
-	// into screen pixels and draw the box.  The view box array is setup with the
-	// first index containing (0,0) (the point we just converted in theory), with cell
-	// offsets to each of the other corners in the following order
-	// (upper left, upper right, lower right, lower left)
-	//
-	ICoord2D radar;
-
-	// top line
-	pixelStart = ulPixel;
-	radar.x = ulRadar.x + m_viewBox[ 1 ].x;
-	radar.y = ulRadar.y + m_viewBox[ 1 ].y;
-	radarToPixel( &radar, &pixelEnd, pixelX, pixelY, width, height );
-	if( ClipLine2D( &pixelStart, &pixelEnd, &clipStart, &clipEnd, &clipRegion ) )
-		TheDisplay->drawLine( clipStart.x, clipStart.y, clipEnd.x, clipEnd.y,
-													lineWidth, topColor );
-
-  // right line
-	pixelStart = pixelEnd;
-	radar.x += m_viewBox[ 2 ].x;
-	radar.y += m_viewBox[ 2 ].y;
-	radarToPixel( &radar, &pixelEnd, pixelX, pixelY, width, height );
-	if( ClipLine2D( &pixelStart, &pixelEnd, &clipStart, &clipEnd, &clipRegion ) )
-		TheDisplay->drawLine( clipStart.x, clipStart.y, clipEnd.x, clipEnd.y,
-													lineWidth, topColor, bottomColor );
-
-  // bottom line
-	pixelStart = pixelEnd;
-	radar.x += m_viewBox[ 3 ].x;
-	radar.y += m_viewBox[ 3 ].y;
-	radarToPixel( &radar, &pixelEnd, pixelX, pixelY, width, height );
-	if( ClipLine2D( &pixelStart, &pixelEnd, &clipStart, &clipEnd, &clipRegion ) )
-		TheDisplay->drawLine( clipStart.x, clipStart.y, clipEnd.x, clipEnd.y,
-													lineWidth, bottomColor );
-
-  // left line
-	pixelStart = pixelEnd;
-	pixelEnd = ulPixel;
-	if( ClipLine2D( &pixelStart, &pixelEnd, &clipStart, &clipEnd, &clipRegion ) )
-		TheDisplay->drawLine( clipStart.x, clipStart.y, clipEnd.x, clipEnd.y,
-													lineWidth, bottomColor, topColor );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DRadar::drawSingleBeaconEvent( Int pixelX, Int pixelY, Int width, Int height, Int index )
-{
-	RadarEvent *event = &(m_event[index]);
-	ICoord2D tri[ 3 ];
-	ICoord2D start, end;
-	Real angle, addAngle;
-	Color startColor, endColor;
-	Real lineWidth = 1.0f;
-	UnsignedInt currentFrame = TheGameLogic->getFrame();
-	UnsignedInt frameDiff;							// frames the event has been alive for
-	Real maxEventSize = width / 10.0f;   // max size of the event marker
-	Int minEventSize = 6;     // min size of the event marker
-	Int eventSize;									 // current size of a marker to draw
-	const Real TIME_FROM_FULL_SIZE_TO_SMALL_SIZE = static_cast<float>(LOGICFRAMES_PER_SECOND) * 1.5;
-	Real totalAnglesToSpin = 2.0f * PI;  ///< spin around this many angles going from big to small
-	UnsignedByte r, g, b, a;
-
-	// setup screen clipping region
-	IRegion2D clipRegion;
-	clipRegion.lo.x = pixelX;
-	clipRegion.lo.y = pixelY;
-	clipRegion.hi.x = pixelX + width;
-	clipRegion.hi.y = pixelY + height;
-
-	// get the difference in frame from the current frame to the frame we were created on
-	frameDiff = currentFrame - event->createFrame;
-
-	// compute the size of the event marker, it is largest when it starts and smallest at the end
-	eventSize = REAL_TO_INT( maxEventSize * ( 1.0f - frameDiff / TIME_FROM_FULL_SIZE_TO_SMALL_SIZE) );
-
-	// we never let the event size get too small
-	if( eventSize < minEventSize )
-		eventSize = minEventSize;
-
-	// compute how much "angle" we will add to each point to make it rotate as it's getting small
-	addAngle = -totalAnglesToSpin * (frameDiff / TIME_FROM_FULL_SIZE_TO_SMALL_SIZE);
-
-	// create a triangle around the event
-	angle = 0.0f - addAngle;
-	tri[ 0 ].x = REAL_TO_INT( (DOUBLE_TO_REAL( Cos( angle ) ) * eventSize) + event->radarLoc.x );
-	tri[ 0 ].y = REAL_TO_INT( (DOUBLE_TO_REAL( Sin( angle ) ) * eventSize) + event->radarLoc.y );
-
-	angle = 2.0f * PI / 3.0f - addAngle;
-	tri[ 1 ].x = REAL_TO_INT( (DOUBLE_TO_REAL( Cos( angle ) ) * eventSize) + event->radarLoc.x );
-	tri[ 1 ].y = REAL_TO_INT( (DOUBLE_TO_REAL( Sin( angle ) ) * eventSize) + event->radarLoc.y );
-
-	angle = -2.0f * PI / 3.0f - addAngle;
-	tri[ 2 ].x = REAL_TO_INT( (DOUBLE_TO_REAL( Cos( angle ) ) * eventSize) + event->radarLoc.x );
-	tri[ 2 ].y = REAL_TO_INT( (DOUBLE_TO_REAL( Sin( angle ) ) * eventSize) + event->radarLoc.y );
-
-	// translate radar coords to screen coords
-	radarToPixel( &tri[ 0 ], &tri[ 0 ], pixelX, pixelY, width, height );
-	radarToPixel( &tri[ 1 ], &tri[ 1 ], pixelX, pixelY, width, height );
-	radarToPixel( &tri[ 2 ], &tri[ 2 ], pixelX, pixelY, width, height );
-
-	//
-	// make the colors we're going to use, when we're at our smallest size we will start to
-	// fade the alpha away to transparent so that at our lifetime frame we are completely gone
-	//
-
-	// color 1 ------------------
-	r = event->color1.red;
-	g = event->color1.green;
-	b = event->color1.blue;
-	a = event->color1.alpha;
-	if( currentFrame > event->fadeFrame )
-	{
-
-		a = REAL_TO_UNSIGNEDBYTE( (Real)a * (1.0f - (Real)(currentFrame - event->fadeFrame) /
-																								(Real)(event->dieFrame - event->fadeFrame) ) );
-
-	}
-	startColor = GameMakeColor( r, g, b, a );
-
-	// color 2 ------------------
-	r = event->color2.red;
-	g = event->color2.green;
-	b = event->color2.blue;
-	a = event->color2.alpha;
-	if( currentFrame > event->fadeFrame )
-	{
-
-		a = REAL_TO_UNSIGNEDBYTE( (Real)a * (1.0f - (Real)(currentFrame - event->fadeFrame) /
-																								(Real)(event->dieFrame - event->fadeFrame) ) );
-
-	}
-	endColor = GameMakeColor( r, g, b, a );
-
-	// draw the lines
-	if( ClipLine2D( &tri[ 0 ], &tri[ 1 ], &start, &end, &clipRegion ) )
-		TheDisplay->drawLine( start.x, start.y, end.x, end.y, lineWidth, startColor, endColor );
-	if( ClipLine2D( &tri[ 1 ], &tri[ 2 ], &start, &end, &clipRegion ) )
-		TheDisplay->drawLine( start.x, start.y, end.x, end.y, lineWidth, startColor, endColor );
-	if( ClipLine2D( &tri[ 2 ], &tri[ 0 ], &start, &end, &clipRegion ) )
-		TheDisplay->drawLine( start.x, start.y, end.x, end.y, lineWidth, startColor, endColor );
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DRadar::drawSingleGenericEvent( Int pixelX, Int pixelY, Int width, Int height, Int index )
-{
-	RadarEvent *event = &(m_event[index]);
-	ICoord2D tri[ 3 ];
-	ICoord2D start, end;
-	Real angle, addAngle;
-	Color startColor, endColor;
-	Real lineWidth = 1.0f;
-	UnsignedInt currentFrame = TheGameLogic->getFrame();
-	UnsignedInt frameDiff;							// frames the event has been alive for
-	Real maxEventSize = width / 2.0f;   // max size of the event marker
-	Int minEventSize = 6;     // min size of the event marker
-	Int eventSize;									 // current size of a marker to draw
-	const Real TIME_FROM_FULL_SIZE_TO_SMALL_SIZE = static_cast<float>(LOGICFRAMES_PER_SECOND) * 1.5;
-	Real totalAnglesToSpin = 2.0f * PI;  ///< spin around this many angles going from big to small
-	UnsignedByte r, g, b, a;
-
-	// setup screen clipping region
-	IRegion2D clipRegion;
-	clipRegion.lo.x = pixelX;
-	clipRegion.lo.y = pixelY;
-	clipRegion.hi.x = pixelX + width;
-	clipRegion.hi.y = pixelY + height;
-
-	// get the difference in frame from the current frame to the frame we were created on
-	frameDiff = currentFrame - event->createFrame;
-
-	// compute the size of the event marker, it is largest when it starts and smallest at the end
-	eventSize = REAL_TO_INT( maxEventSize * ( 1.0f - frameDiff / TIME_FROM_FULL_SIZE_TO_SMALL_SIZE) );
-
-	// we never let the event size get too small
-	if( eventSize < minEventSize )
-		eventSize = minEventSize;
-
-	// compute how much "angle" we will add to each point to make it rotate as it's getting small
-	addAngle = totalAnglesToSpin * (frameDiff / TIME_FROM_FULL_SIZE_TO_SMALL_SIZE);
-
-	// create a triangle around the event
-	angle = 0.0f - addAngle;
-	tri[ 0 ].x = REAL_TO_INT( (DOUBLE_TO_REAL( Cos( angle ) ) * eventSize) + event->radarLoc.x );
-	tri[ 0 ].y = REAL_TO_INT( (DOUBLE_TO_REAL( Sin( angle ) ) * eventSize) + event->radarLoc.y );
-
-	angle = 2.0f * PI / 3.0f - addAngle;
-	tri[ 1 ].x = REAL_TO_INT( (DOUBLE_TO_REAL( Cos( angle ) ) * eventSize) + event->radarLoc.x );
-	tri[ 1 ].y = REAL_TO_INT( (DOUBLE_TO_REAL( Sin( angle ) ) * eventSize) + event->radarLoc.y );
-
-	angle = -2.0f * PI / 3.0f - addAngle;
-	tri[ 2 ].x = REAL_TO_INT( (DOUBLE_TO_REAL( Cos( angle ) ) * eventSize) + event->radarLoc.x );
-	tri[ 2 ].y = REAL_TO_INT( (DOUBLE_TO_REAL( Sin( angle ) ) * eventSize) + event->radarLoc.y );
-
-	// translate radar coords to screen coords
-	radarToPixel( &tri[ 0 ], &tri[ 0 ], pixelX, pixelY, width, height );
-	radarToPixel( &tri[ 1 ], &tri[ 1 ], pixelX, pixelY, width, height );
-	radarToPixel( &tri[ 2 ], &tri[ 2 ], pixelX, pixelY, width, height );
-
-	//
-	// make the colors we're going to use, when we're at our smallest size we will start to
-	// fade the alpha away to transparent so that at our lifetime frame we are completely gone
-	//
-
-	// color 1 ------------------
-	r = event->color1.red;
-	g = event->color1.green;
-	b = event->color1.blue;
-	a = event->color1.alpha;
-	if( currentFrame > event->fadeFrame )
-	{
-
-		a = REAL_TO_UNSIGNEDBYTE( (Real)a * (1.0f - (Real)(currentFrame - event->fadeFrame) /
-																								(Real)(event->dieFrame - event->fadeFrame) ) );
-
-	}
-	startColor = GameMakeColor( r, g, b, a );
-
-	// color 2 ------------------
-	r = event->color2.red;
-	g = event->color2.green;
-	b = event->color2.blue;
-	a = event->color2.alpha;
-	if( currentFrame > event->fadeFrame )
-	{
-
-		a = REAL_TO_UNSIGNEDBYTE( (Real)a * (1.0f - (Real)(currentFrame - event->fadeFrame) /
-																								(Real)(event->dieFrame - event->fadeFrame) ) );
-
-	}
-	endColor = GameMakeColor( r, g, b, a );
-
-	// draw the lines
-	if( ClipLine2D( &tri[ 0 ], &tri[ 1 ], &start, &end, &clipRegion ) )
-		TheDisplay->drawLine( start.x, start.y, end.x, end.y, lineWidth, startColor, endColor );
-	if( ClipLine2D( &tri[ 1 ], &tri[ 2 ], &start, &end, &clipRegion ) )
-		TheDisplay->drawLine( start.x, start.y, end.x, end.y, lineWidth, startColor, endColor );
-	if( ClipLine2D( &tri[ 2 ], &tri[ 0 ], &start, &end, &clipRegion ) )
-		TheDisplay->drawLine( start.x, start.y, end.x, end.y, lineWidth, startColor, endColor );
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Draw all the radar events */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::drawEvents( Int pixelX, Int pixelY, Int width, Int height )
-{
-	Int i;
-
-	for( i = 0;  i < MAX_RADAR_EVENTS; i++ )
-	{
-
-		// only 'active' events actually have something to draw
-		if( m_event[ i ].active == TRUE && m_event[ i ].type != RADAR_EVENT_FAKE )
-		{
-
-			// if we haven't played the sound for this event, do it now that we can see it
-			if( m_event[ i ].soundPlayed == FALSE && m_event[i].type != RADAR_EVENT_BEACON_PULSE )
-			{
-				static AudioEventRTS eventSound("RadarEvent");
-				TheAudio->addAudioEvent( &eventSound );
-
-			}
-
-			m_event[ i ].soundPlayed = TRUE;
-
-			if ( m_event[ i ].type == RADAR_EVENT_BEACON_PULSE )
-				drawSingleBeaconEvent( pixelX, pixelY, width, height, i );
-			else
-				drawSingleGenericEvent( pixelX, pixelY, width, height, i );
-
-		}
-
-	}
-
-}
-
-
-//-------------------------------------------------------------------------------------------------
-/** Draw all the radar icons */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::drawIcons( Int pixelX, Int pixelY, Int width, Int height )
-{
-	Player *player = rts::getObservedOrLocalPlayer();
-	for (RadarObject *heroObj = m_localObjectList; heroObj; heroObj = heroObj->friend_getNext())
-	{
-		const Object *obj = heroObj->friend_getObject();
-
-		if (!obj->isHero())
-			continue;
-
-		if (!canRenderObject(heroObj, player))
-			continue;
-
-		drawHeroIcon(pixelX, pixelY, width, height, obj->getPosition());
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::updateObjectTexture(TextureClass *texture)
-{
-	texture->clear();
-
-	// rebuild the object overlay
-	renderObjectList( m_objectList, texture );
-	renderObjectList( m_localObjectList, texture );
-}
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-Bool W3DRadar::canRenderObject( const RadarObject *rObj, const Player *localPlayer )
-{
-	if (rObj->isTemporarilyHidden())
-	{
-		return false;
-	}
-
-	const Int playerIndex = localPlayer->getPlayerIndex();
-	const Object *obj = rObj->friend_getObject();
-
-	//
-	// check for shrouded status
-	// if object is fogged or shrouded, don't render it
-	//
-	if (obj->getShroudedStatus(playerIndex) > OBJECTSHROUD_PARTIAL_CLEAR)
-	{
-		return false;
-	}
-
-	//
-	// objects with a local only unit priority will only appear on the radar if they
-	// are controlled by the local player, or if the local player is an observer (cause
-	// they are godlike and can see everything)
-	//
-	if (obj->getRadarPriority() == RADAR_PRIORITY_LOCAL_UNIT_ONLY &&
-		obj->getControllingPlayer() != localPlayer &&
-		localPlayer->isPlayerActive() )
-	{
-		return false;
-	}
-
-	//
-	// ML-- What the heck is this? local-only and neutral-observer-viewed units are stealthy?? Since when?
-	// Now it twinkles for any stealthed object, whether locally controlled or neutral-observer-viewed
-	//
-	if (TheControlBar->getCurrentlyViewedPlayerRelationship(obj->getTeam()) == ENEMIES &&
-		obj->testStatus( OBJECT_STATUS_STEALTHED ) &&
-		!obj->testStatus( OBJECT_STATUS_DETECTED ) &&
-		!obj->testStatus( OBJECT_STATUS_DISGUISED ) )
-	{
-		return false;
-	}
-
-	return true;
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Render an object list into the texture passed in */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::renderObjectList( const RadarObject *listHead, TextureClass *texture )
-{
-
-	// sanity
-	if( listHead == nullptr || texture == nullptr )
-		return;
-
-	// loop through all objects and draw
-	ICoord2D radarPoint;
-
-	Player *player = rts::getObservedOrLocalPlayer();
-
-	for( const RadarObject *rObj = listHead; rObj; rObj = rObj->friend_getNext() )
-	{
-		if (!canRenderObject(rObj, player))
-			continue;
-
-		// get object position
-		const Object *obj = rObj->friend_getObject();
-		const Coord3D *pos = obj->getPosition();
-
-		// compute object position as a radar blip
-		radarPoint.x = pos->x / (m_mapExtent.width() / static_cast<float>(RADAR_CELL_WIDTH));
-		radarPoint.y = pos->y / (m_mapExtent.height() / static_cast<float>(RADAR_CELL_HEIGHT));
-
-		// get the color we're going to draw in
-		Color argbColor = rObj->getColor();
-
-		// adjust the alpha for stealth units so they "fade/blink" on the radar for the controller
-		// if( obj->getRadarPriority() == RADAR_PRIORITY_LOCAL_UNIT_ONLY )
-		// ML-- What the heck is this? local-only and neutral-observer-viewed units are stealthy?? Since when?
-		// Now it twinkles for any stealthed object, whether locally controlled or neutral-observer-viewed
-		if( obj->testStatus( OBJECT_STATUS_STEALTHED ) )
-		{
-			UnsignedByte r, g, b, a;
-			GameGetColorComponents( argbColor, &r, &g, &b, &a );
-
-			const UnsignedInt framesForTransition = LOGICFRAMES_PER_SECOND;
-			const UnsignedByte minAlpha = 32;
-
-			Real alphaScale = INT_TO_REAL(TheGameLogic->getFrame() % framesForTransition) / (framesForTransition / 2.0f);
-			if( alphaScale > 0.0f )
-				a = REAL_TO_UNSIGNEDBYTE( ((alphaScale - 1.0f) * (255.0f - minAlpha)) + minAlpha );
-			else
-				a = REAL_TO_UNSIGNEDBYTE( (alphaScale * (255.0f - minAlpha)) + minAlpha );
-			argbColor = GameMakeColor( r, g, b, a );
-
-		}
-
-		// draw the blip
-		for( Int y = 0; y < 2; ++y )
-			for( Int x = 0; x < 2; ++x )
-				texture->set( radarPoint.x + x, radarPoint.y + y, argbColor );
-	}
-	texture->changed();
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Shade the color passed in using the height parameter to lighten and darken it.  Colors
-	* will be interpolated using the value "height" across the range from loZ to hiZ.  The
-	* midZ is the "middle" point, height values above it will be lightened, while
-	* lower ones are darkened. */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::interpolateColorForHeight( RGBColor *color,
-																					Real height,
-																					Real hiZ,
-																					Real midZ,
-																					Real loZ )
-{
-	const Real howBright = 0.95f;  // bigger is brighter (0.0 to 1.0)
-	const Real howDark   = 0.60f;  // bigger is darker (0.0 to 1.0)
-
-	// sanity on map height (flat maps bomb)
-	if (hiZ == midZ)
-		hiZ = midZ+0.1f;
-	if (midZ == loZ)
-		loZ = midZ-0.1f;
-	if (hiZ == loZ)
-		hiZ = loZ+0.2f;
-
-	Real t;
-	RGBColor colorTarget;
-
-	// if "over" the middle height, interpolate lighter
-	if( height >= midZ )
-	{
-
-		// how far are we from the middleZ towards the hi Z
-		t = (height - midZ) / (hiZ - midZ);
-
-		// compute what our "lightest" color possible we want to use is
-		colorTarget.red = color->red + (1.0f - color->red) * howBright;
-		colorTarget.green = color->green + (1.0f - color->green) * howBright;
-		colorTarget.blue = color->blue + (1.0f - color->blue) * howBright;
-
-	}
-	else  // interpolate darker
-	{
-
-		// how far are we from the middleZ towards the low Z
-		t = (midZ - height) / (midZ - loZ);
-
-		// compute what the "darkest" color possible we want to use is
-		colorTarget.red = color->red + (0.0f - color->red) * howDark;
-		colorTarget.green = color->green + (0.0f - color->green) * howDark;
-		colorTarget.blue = color->blue + (0.0f - color->blue) * howDark;
-
-	}
-
-	// interpolate toward the target color
-	color->red = color->red + (colorTarget.red - color->red) * t;
-	color->green = color->green + (colorTarget.green - color->green) * t;
-	color->blue = color->blue + (colorTarget.blue - color->blue) * t;
-
-	// keep the color real
-	if( color->red < 0.0f )
-		color->red = 0.0f;
-	if( color->red > 1.0f )
-		color->red = 1.0f;
-	if( color->green < 0.0f )
-		color->green = 0.0f;
-	if( color->green > 1.0f )
-		color->green = 1.0f;
-	if( color->blue < 0.0f )
-		color->blue = 0.0f;
-	if( color->blue > 1.0f )
-		color->blue = 1.0f;
-
-}
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
-// PUBLIC METHODS /////////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-W3DRadar::W3DRadar()
-{
-
-	m_terrainImage = nullptr;
-	m_terrainTexture = nullptr;
-
-	m_overlayImage = nullptr;
-	m_overlayTexture = nullptr;
-
-	m_shroudImage = nullptr;
-	m_shroudTexture = nullptr;
-	m_manyCells = FALSE;
-
-	m_textureWidth = RADAR_CELL_WIDTH;
-	m_textureHeight = RADAR_CELL_HEIGHT;
-
-	m_reconstructViewBox = TRUE;
-	m_lastOverlayRefreshFrame = 0xffffffffu;
-
-	for( Int i = 0; i < 4; i++ )
-	{
-		m_viewBox[ i ].zero();
-	}
-
-}
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
 W3DRadar::~W3DRadar()
 {
-
-	// delete resources used for the W3D radar
-	deleteResources();
-
+	for (Layer *layer : {&m_ground, &m_dots, &m_fog})
+	{
+		if (layer->picture) layer->picture->Release_Ref();
+		deleteInstance(layer->image);
+	}
 }
 
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::xfer( Xfer *xfer )
-{
-	Radar::xfer(xfer);
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Radar initialization */
-//-------------------------------------------------------------------------------------------------
 void W3DRadar::init()
 {
-	ICoord2D size;
-	Region2D uv;
-
-	// extending functionality
 	Radar::init();
-
-	m_terrainTexture = NEW_REF(TextureClass, (m_textureWidth, m_textureHeight, TextureClass::XRGB));
-	m_overlayTexture = NEW_REF(TextureClass, (m_textureWidth, m_textureHeight, TextureClass::ARGB));
-	m_shroudTexture = NEW_REF(TextureClass, (m_textureWidth, m_textureHeight, TextureClass::ARGB));
-
-	//
-	// create images used for rendering and set them up with the textures
-	//
-
-	//
-	// the terrain image, note the UV coords change it from (0,0) in the upper left
-	// to (0,0) in the lower left cause that's how we are initially oriented in the
-	// world (positive X to the right and positive Y up)
-	//
-	m_terrainImage = newInstance(Image);
-	uv.lo.x = 0.0f;
-	uv.lo.y = 1.0f;
-	uv.hi.x = 1.0f;
-	uv.hi.y = 0.0f;
-	m_terrainImage->setStatus( IMAGE_STATUS_RAW_TEXTURE );
-	m_terrainImage->setRawTextureData( m_terrainTexture );
-	m_terrainImage->setUV( &uv );
-	m_terrainImage->setTextureWidth( m_textureWidth );
-	m_terrainImage->setTextureHeight( m_textureHeight );
-	size.x = m_textureWidth;
-	size.y = m_textureHeight;
-	m_terrainImage->setImageSize( &size );
-
-	// the overlay image
-	m_overlayImage = newInstance(Image);
-	uv.lo.x = 0.0f;
-	uv.lo.y = 1.0f;
-	uv.hi.x = 1.0f;
-	uv.hi.y = 0.0f;
-	m_overlayImage->setStatus( IMAGE_STATUS_RAW_TEXTURE );
-	m_overlayImage->setRawTextureData( m_overlayTexture );
-	m_overlayImage->setUV( &uv );
-	m_overlayImage->setTextureWidth( m_textureWidth );
-	m_overlayImage->setTextureHeight( m_textureHeight );
-	size.x = m_textureWidth;
-	size.y = m_textureHeight;
-	m_overlayImage->setImageSize( &size );
-
-	// the shroud image
-	m_shroudImage = newInstance(Image);
-	uv.lo.x = 0.0f;
-	uv.lo.y = 1.0f;
-	uv.hi.x = 1.0f;
-	uv.hi.y = 0.0f;
-	m_shroudImage->setStatus( IMAGE_STATUS_RAW_TEXTURE );
-	m_shroudImage->setRawTextureData( m_shroudTexture );
-	m_shroudImage->setUV( &uv );
-	m_shroudImage->setTextureWidth( m_textureWidth );
-	m_shroudImage->setTextureHeight( m_textureHeight );
-	size.x = m_textureWidth;
-	size.y = m_textureHeight;
-	m_shroudImage->setImageSize( &size );
-
+	for (Layer *layer : {&m_ground, &m_dots, &m_fog})
+	{
+		layer->picture = NEW_REF(TextureClass, (W, H, layer == &m_ground ? TextureClass::XRGB : TextureClass::ARGB));
+		layer->image = newInstance(Image);
+		Region2D upright;
+		upright.lo.x = 0.0f; upright.lo.y = 1.0f; upright.hi.x = 1.0f; upright.hi.y = 0.0f;
+		ICoord2D size;
+		size.x = W; size.y = H;
+		layer->image->setStatus(IMAGE_STATUS_RAW_TEXTURE);
+		layer->image->setRawTextureData(layer->picture);
+		layer->image->setUV(&upright);
+		layer->image->setTextureWidth(W);
+		layer->image->setTextureHeight(H);
+		layer->image->setImageSize(&size);
+	}
 }
 
-//-------------------------------------------------------------------------------------------------
-/** Reset the radar to the initial empty state ready for new data */
-//-------------------------------------------------------------------------------------------------
 void W3DRadar::reset()
 {
-
-	// extending functionality, call base class
 	Radar::reset();
-
-	// clear our texture data, but do not delete the resources
-	m_terrainTexture->clear();
-	m_overlayTexture->clear();
-
-	// don't call Clear(); that wips to transparent. do this instead.
-	//gs Dude, it's called CLEARshroud.  It needs to clear the shroud.
+	m_ground.picture->clear();
+	m_dots.picture->clear();
 	clearShroud();
-	m_lastOverlayRefreshFrame = 0xffffffffu;
-
+	m_dotsFrame = 0xffffffffu;
 }
 
-//-------------------------------------------------------------------------------------------------
-/** Update */
-//-------------------------------------------------------------------------------------------------
 void W3DRadar::update()
 {
-
-	// extend base class
 	Radar::update();
-
-	// GeneralsX @performance Mr. Meeseeks 24/12/2026 Refresh radar overlay texture pre-pass and at most once per game frame.
-	if (m_overlayTexture != nullptr && TheGameClient && rts::localPlayerHasRadar())
-	{
-		const UnsignedInt curFrame = TheGameClient->getFrame();
-		if (m_lastOverlayRefreshFrame == 0xffffffffu ||
-			(curFrame != m_lastOverlayRefreshFrame && (curFrame % OVERLAY_REFRESH_RATE) == 0))
-		{
-			updateObjectTexture(m_overlayTexture);
-			m_lastOverlayRefreshFrame = curFrame;
-		}
-	}
-
+	if (!m_dots.picture || !TheGameClient || !rts::localPlayerHasRadar()) return;
+	const UnsignedInt now = TheGameClient->getFrame();
+	if (m_dotsFrame == 0xffffffffu || (now != m_dotsFrame && now % DOTS_EVERY == 0)) refreshObjects();
 }
 
-//-------------------------------------------------------------------------------------------------
-/** Reset the radar for the new map data being given to it */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::newMap( TerrainLogic *terrain )
+void W3DRadar::newMap(TerrainLogic *terrain)
 {
-
-	//
-	// extending functionality, call the base class ... this will cause a reset of the
-	// system which will clear out our textures but not free them
-	//
-	Radar::newMap( terrain );
-
-	// sanity
-	if( terrain == nullptr )
-		return;
-
-	// build terrain texture
-	buildTerrainTexture( terrain );
-	m_lastOverlayRefreshFrame = 0xffffffffu;
-
+	Radar::newMap(terrain);
+	if (!terrain) return;
+	paintGround(terrain);
+	m_dotsFrame = 0xffffffffu;
 }
 
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DRadar::buildTerrainTexture( TerrainLogic *terrain )
+void W3DRadar::refreshTerrain(TerrainLogic *terrain)
 {
-	RGBColor waterColor;
-
-	// we will want to reconstruct our new view box now
-	m_reconstructViewBox = TRUE;
-
-	// setup our water color
-	waterColor.red = TheWaterTransparency->m_radarColor.red;
-	waterColor.green = TheWaterTransparency->m_radarColor.green;
-	waterColor.blue = TheWaterTransparency->m_radarColor.blue;
-
-	// build the terrain
-	RGBColor sampleColor;
-	RGBColor color;
-	Int i, j, samples;
-	Int x, y;
-	ICoord2D radarPoint;
-	Coord3D worldPoint;
-	Bridge *bridge;
-
-	for( y = 0; y < m_textureHeight; y++ )
-	{
-
-		for( x = 0; x < m_textureWidth; x++ )
-		{
-
-			// what point are we inspecting
-			radarPoint.x = x;
-			radarPoint.y = y;
-			radarToWorld2D( &radarPoint, &worldPoint );
-
-			// check to see if this point is part of a working bridge
-			Bool workingBridge = FALSE;
-			bridge = TheTerrainLogic->findBridgeAt( &worldPoint );
-			if( bridge != nullptr )
-			{
-				Object *obj = TheGameLogic->findObjectByID( bridge->peekBridgeInfo()->bridgeObjectID );
-
-				if( obj )
-				{
-					BodyModuleInterface *body = obj->getBodyModule();
-
-					if( body->getDamageState() != BODY_RUBBLE )
-						workingBridge = TRUE;
-
-				}
-
-			}
-
-			// create a color based on the Z height of the map
-			Real waterZ;
-			if( workingBridge == FALSE && terrain->isUnderwater( worldPoint.x, worldPoint.y, &waterZ ) )
-			{
-				const Int waterSamplesAway = 1;		// how many "tiles" from the center tile we will sample away
-																					// to average a color for the tile color
-
-				sampleColor.red = sampleColor.green = sampleColor.blue = 0.0f;
-				samples = 0;
-
-				for( j = y - waterSamplesAway; j <= y + waterSamplesAway; j++ )
-				{
-
-					if( j >= 0 && j < m_textureHeight )
-					{
-
-						for( i = x - waterSamplesAway; i <= x + waterSamplesAway; i++ )
-						{
-
-							if( i >= 0 && i < m_textureWidth )
-							{
-
-								// the the world point we are concerned with
-								radarPoint.x = i;
-								radarPoint.y = j;
-								radarToWorld2D( &radarPoint, &worldPoint );
-
-								// get color for this Z and add to our sample color
-								Real underwaterZ;
-								if( terrain->isUnderwater( worldPoint.x, worldPoint.y, nullptr, &underwaterZ ) )
-								{
-									// this is our "color" for water
-									color = waterColor;
-
-									// interpolate the water color for height in the water table
-									interpolateColorForHeight( &color, underwaterZ, waterZ,
-																						 waterZ,
-																						 m_mapExtent.lo.z );
-
-									// add color to our samples
-									sampleColor.red += color.red;
-									sampleColor.green += color.green;
-									sampleColor.blue += color.blue;
-									samples++;
-
-								}
-
-							}
-
-						}
-
-					}
-
-				}
-
-				// prevent divide by zeros
-				if( samples == 0 )
-					samples = 1;
-
-				// set the color to an average of the colors read
-				color.red = sampleColor.red / (Real)samples;
-				color.green = sampleColor.green / (Real)samples;
-				color.blue = sampleColor.blue / (Real)samples;
-
-			}
-			else  // regular terrain ...
-			{
-				const Int samplesAway = 1;  // how many "tiles" from the center tile we will sample away
-																		// to average a color for the tile color
-
-				sampleColor.red = sampleColor.green = sampleColor.blue = 0.0f;
-				samples = 0;
-
-				for( j = y - samplesAway; j <= y + samplesAway; j++ )
-				{
-
-					if( j >= 0 && j < m_textureHeight )
-					{
-
-						for( i = x - samplesAway; i <= x + samplesAway; i++ )
-						{
-
-							if( i >= 0 && i < m_textureWidth )
-							{
-
-								// the the world point we are concerned with
-								radarPoint.x = i;
-								radarPoint.y = j;
-								radarToWorld( &radarPoint, &worldPoint );
-
-								// get the color we're going to use here
-								if( workingBridge )
-								{
-									AsciiString bridgeTName = bridge->getBridgeTemplateName();
-									TerrainRoadType *bridgeTemplate = TheTerrainRoads->findBridge( bridgeTName );
-
-									// sanity
-									DEBUG_ASSERTCRASH( bridgeTemplate, ("W3DRadar::buildTerrainTexture - Can't find bridge template for '%s'", bridgeTName.str()) );
-
-									// use bridge color
-									if ( bridgeTemplate )
-										color = bridgeTemplate->getRadarColor();
-									else
-										color.setFromInt(0xffffffff);
-									//
-									// we won't use the height of the terrain at this sample point, we will
-									// instead use the height for the entire bridge
-									//
-									Real bridgeHeight = (bridge->peekBridgeInfo()->fromLeft.z +
-																			 bridge->peekBridgeInfo()->fromRight.z +
-																			 bridge->peekBridgeInfo()->toLeft.z +
-																			 bridge->peekBridgeInfo()->toRight.z) / 4.0f;
-
-									// interpolate the color, but use the bridge height, not the terrain height
-									interpolateColorForHeight( &color, bridgeHeight,
-																						 getTerrainAverageZ(),
-																						 m_mapExtent.hi.z, m_mapExtent.lo.z );
-
-								}
-								else
-								{
-
-									// get the color at this point
-									TheTerrainVisual->getTerrainColorAt( worldPoint.x, worldPoint.y, &color );
-
-									// interpolate the color for height
-									interpolateColorForHeight( &color, worldPoint.z, getTerrainAverageZ(),
-																						 m_mapExtent.hi.z, m_mapExtent.lo.z );
-
-								}
-
-								// add color to our samples
-								sampleColor.red += color.red;
-								sampleColor.green += color.green;
-								sampleColor.blue += color.blue;
-								samples++;
-
-							}
-
-						}
-
-					}
-
-				}
-
-				// prevent divide by zeros
-				if( samples == 0 )
-					samples = 1;
-
-				// set the color to an average of the colors read
-				color.red = sampleColor.red / (Real)samples;
-				color.green = sampleColor.green / (Real)samples;
-				color.blue = sampleColor.blue / (Real)samples;
-
-			}
-
-			// draw the pixel for the terrain at this point, note that because of the orientation
-			// of our world we draw it with positive y in the "up" direction
-			m_terrainTexture->set( x, y, GameMakeColor( color.red * 255, color.green * 255, color.blue * 255, 255 ) );
-
-		}
-
-	}
-
-	m_terrainTexture->changed();
-
+	Radar::refreshTerrain(terrain);
+	paintGround(terrain);
 }
 
-// ------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
+void W3DRadar::refreshObjects()
+{
+	if (!m_dots.picture) return;
+	paintDots();
+	m_dotsFrame = TheGameClient ? TheGameClient->getFrame() : 0u;
+}
+
 void W3DRadar::clearShroud()
 {
-#if ENABLE_CONFIGURABLE_SHROUD
-	if (!TheGlobalData->m_shroudOn)
-		return;
-#endif
-
-	if (m_shroudTexture)
-		m_shroudTexture->clear(); // nothing is dark, as the rules may never clear it
+	if (TheGlobalData->m_shroudOn && m_fog.picture) m_fog.picture->clear(); // nothing is dark, as the rules may never clear it
 }
 
-// ------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::setShroudLevel(Int shroudX, Int shroudY, CellShroudStatus setting)
+void W3DRadar::setShroudLevel(Int cellX, Int cellY, CellShroudStatus setting)
 {
-#if ENABLE_CONFIGURABLE_SHROUD
-	if (!TheGlobalData->m_shroudOn)
-		return;
-#endif
-	if (!m_shroudTexture)
-		return;
-
-	// Coldwake: the size of a cell comes from the game's own grid; there is no old terrain renderer to ask.
-	const Real cell = ThePartitionManager->getCellSize();
+	if (!TheGlobalData->m_shroudOn || !m_fog.picture) return;
+	const Real cell = ThePartitionManager->getCellSize(); // from the game's own grid
 	Coord3D world;
 	ICoord2D lo, hi;
-	world.set( shroudX * cell, shroudY * cell, 0 );
-	worldToRadar( &world, &lo );
-	world.set( (shroudX + 1) * cell, (shroudY + 1) * cell, 0 );
-	worldToRadar( &world, &hi );
-
-	const Color color = GameMakeColor( 0, 0, 0, setting == CELLSHROUD_SHROUDED ? 255 : setting == CELLSHROUD_FOGGED ? 127 : 0 );
+	world.set(cellX * cell, cellY * cell, 0);
+	worldToRadar(&world, &lo);
+	world.set((cellX + 1) * cell, (cellY + 1) * cell, 0);
+	worldToRadar(&world, &hi);
+	const Color color = GameMakeColor(0, 0, 0, setting == CELLSHROUD_SHROUDED ? 255 : setting == CELLSHROUD_FOGGED ? 127 : 0);
 	for (Int y = lo.y; y <= hi.y; ++y)
-		for (Int x = lo.x; x <= hi.x; ++x)
-			m_shroudTexture->set( x, y, color );
-	if (!m_manyCells)
-		m_shroudTexture->changed();
+		for (Int x = lo.x; x <= hi.x; ++x) m_fog.picture->set(x, y, color);
+	if (!m_manyCells) m_fog.picture->changed();
 }
 
-void W3DRadar::beginSetShroudLevel()
+ICoord2D W3DRadar::cellOf(const Coord3D &world) const
 {
-	m_manyCells = TRUE;
+	ICoord2D cell;
+	cell.x = world.x / (m_mapExtent.width() / static_cast<float>(W));
+	cell.y = world.y / (m_mapExtent.height() / static_cast<float>(H));
+	return cell;
 }
 
-void W3DRadar::endSetShroudLevel()
+ICoord2D W3DRadar::pixelOf(const ICoord2D &cell, const Place &place)
 {
-	m_manyCells = FALSE;
-	m_shroudTexture->changed();
+	ICoord2D pixel;
+	pixel.x = (cell.x * place.size.x / static_cast<float>(W)) + place.at.x;
+	pixel.y = ((static_cast<float>(H) - 1 - cell.y) * place.size.y / static_cast<float>(H)) + place.at.y;
+	return pixel;
 }
 
-//-------------------------------------------------------------------------------------------------
-/** Actually draw the radar at the screen coordinates provided
-	* NOTE about how drawing works: The radar images are computed at samples across the
-	* map and are built into a "square" texture area.  At the time of drawing and computing
-	* radar<->world coords we consider the "ratio" of width to height of the map dimensions
-	* so that when we draw we preserve the aspect ratio of the map and don't squish it in
-	* any direction that would cause the map to be distorted.  Extra blank space is drawn
-	* around the radar images to keep the whole radar area covered when the map displayed
-	* is "long" or "tall" */
-//-------------------------------------------------------------------------------------------------
-void W3DRadar::draw( Int pixelX, Int pixelY, Int width, Int height )
+RGBColor W3DRadar::shaded(RGBColor color, Real height, Real hiZ, Real midZ, Real loZ) const
 {
-	// if the local player does not have a radar then we can't draw anything
-	if( !rts::localPlayerHasRadar() )
-		return;
-
-	//
-	// given a upper left corner at pixelX|Y and a width and height to draw into, figure out
-	// where we should start and end the image so that the final drawn image has the
-	// same ratio as the map and isn't stretched or distorted
-	//
-	ICoord2D ul, lr;
-	findDrawPositions( pixelX, pixelY, width, height, &ul, &lr );
-
-	Int scaledWidth = lr.x - ul.x;
-	Int scaledHeight = lr.y - ul.y;
-
-	// draw black border areas where we need map
-	Color fillColor = GameMakeColor( 0, 0, 0, 255 );
-	Color lineColor = GameMakeColor( 50, 50, 50, 255 );
-	if( m_mapExtent.width()/width >= m_mapExtent.height()/height )
+	if (hiZ == midZ) hiZ = midZ + 0.1f; // flat maps
+	if (midZ == loZ) loZ = midZ - 0.1f;
+	if (hiZ == loZ) hiZ = loZ + 0.2f;
+	const Bool above = height >= midZ;
+	const Real t = above ? (height - midZ) / (hiZ - midZ) : (midZ - height) / (midZ - loZ);
+	const Real most = above ? 0.95f : 0.60f, towards = above ? 1.0f : 0.0f;
+	for (Real *c : {&color.red, &color.green, &color.blue})
 	{
+		const Real target = *c + (towards - *c) * most;
+		*c = *c + (target - *c) * t;
+		*c = *c < 0.0f ? 0.0f : *c > 1.0f ? 1.0f : *c;
+	}
+	return color;
+}
 
-		// draw horizontal bars at top and bottom
-		TheDisplay->drawFillRect( pixelX, pixelY, width, ul.y - pixelY - 1, fillColor );
-		TheDisplay->drawFillRect( pixelX, lr.y + 1, width, pixelY + height - lr.y - 1, fillColor);
-		TheDisplay->drawLine(pixelX, ul.y, pixelX + width, ul.y, 1, lineColor);
-		TheDisplay->drawLine(pixelX, lr.y + 1, pixelX + width, lr.y + 1, 1, lineColor);
+// Each point is the average of a cell and its neighbours, in water only of those that are under water too.
+void W3DRadar::paintGround(TerrainLogic *terrain)
+{
+	m_viewMoved = TRUE;
+	struct Cell { RGBColor land; Real surface, bottom; Bool wet; };
+	std::vector<Cell> cells(W * H);
+	Coord3D world;
+	ICoord2D at;
+	for (at.y = 0; at.y < H; ++at.y)
+		for (at.x = 0; at.x < W; ++at.x)
+		{
+			Cell &c = cells[at.y * W + at.x];
+			radarToWorld(&at, &world);
+			c.surface = c.bottom = 0.0f;
+			c.wet = terrain->isUnderwater(world.x, world.y, &c.surface, &c.bottom);
+			TheTerrainVisual->getTerrainColorAt(world.x, world.y, &c.land);
+			c.land = shaded(c.land, world.z, getTerrainAverageZ(), m_mapExtent.hi.z, m_mapExtent.lo.z);
+		}
 
+	RGBColor water;
+	water.red = TheWaterTransparency->m_radarColor.red;
+	water.green = TheWaterTransparency->m_radarColor.green;
+	water.blue = TheWaterTransparency->m_radarColor.blue;
+	for (at.y = 0; at.y < H; ++at.y)
+		for (at.x = 0; at.x < W; ++at.x)
+		{
+			const Cell &here = cells[at.y * W + at.x];
+			radarToWorld2D(&at, &world);
+			Bridge *bridge = TheTerrainLogic->findBridgeAt(&world);
+			Object *built = bridge ? TheGameLogic->findObjectByID(bridge->peekBridgeInfo()->bridgeObjectID) : nullptr;
+			RGBColor deck;
+			if (built && built->getBodyModule()->getDamageState() != BODY_RUBBLE)
+			{
+				TerrainRoadType *kind = TheTerrainRoads->findBridge(bridge->getBridgeTemplateName());
+				if (kind) deck = kind->getRadarColor();
+				else deck.setFromInt(0xffffffff);
+				const BridgeInfo &info = *bridge->peekBridgeInfo();
+				deck = shaded(deck, (info.fromLeft.z + info.fromRight.z + info.toLeft.z + info.toRight.z) / 4.0f, getTerrainAverageZ(), m_mapExtent.hi.z, m_mapExtent.lo.z);
+			}
+			else built = nullptr;
+
+			RGBColor sum;
+			sum.red = sum.green = sum.blue = 0.0f;
+			Int samples = 0;
+			for (Int y = std::max(at.y - 1, 0); y <= std::min<Int>(at.y + 1, H - 1); ++y)
+				for (Int x = std::max(at.x - 1, 0); x <= std::min<Int>(at.x + 1, W - 1); ++x)
+				{
+					const Cell &c = cells[y * W + x];
+					if (!built && here.wet && !c.wet) continue;
+					const RGBColor add = built ? deck : here.wet ? shaded(water, c.bottom, here.surface, here.surface, m_mapExtent.lo.z) : c.land;
+					sum.red += add.red;
+					sum.green += add.green;
+					sum.blue += add.blue;
+					++samples;
+				}
+			if (!samples) samples = 1;
+			sum.red = sum.red / (Real)samples;
+			sum.green = sum.green / (Real)samples;
+			sum.blue = sum.blue / (Real)samples;
+			m_ground.picture->set(at.x, at.y, GameMakeColor(sum.red * 255, sum.green * 255, sum.blue * 255, 255));
+		}
+	m_ground.picture->changed();
+}
+
+void W3DRadar::paintDots()
+{
+	m_dots.picture->clear();
+	const Player *viewer = rts::getObservedOrLocalPlayer();
+	for (const RadarObject *list : {m_objectList, m_localObjectList})
+		for (const RadarObject *dot = list; dot; dot = dot->friend_getNext())
+		{
+			if (!isShown(dot, viewer)) continue;
+			const Object *obj = dot->friend_getObject();
+			Color color = dot->getColor();
+			if (obj->testStatus(OBJECT_STATUS_STEALTHED)) // twinkles
+			{
+				const Real least = 32, phase = INT_TO_REAL(TheGameLogic->getFrame() % LOGICFRAMES_PER_SECOND) / (LOGICFRAMES_PER_SECOND / 2.0f);
+				UnsignedByte r, g, b, a;
+				GameGetColorComponents(color, &r, &g, &b, &a);
+				a = REAL_TO_UNSIGNEDBYTE(((phase > 0.0f ? phase - 1.0f : phase) * (255.0f - least)) + least);
+				color = GameMakeColor(r, g, b, a);
+			}
+			const ICoord2D cell = cellOf(*obj->getPosition());
+			for (Int y = 0; y < 2; ++y)
+				for (Int x = 0; x < 2; ++x) m_dots.picture->set(cell.x + x, cell.y + y, color);
+		}
+	m_dots.picture->changed();
+}
+
+void W3DRadar::drawHeroes(const Place &place)
+{
+	static const Image *image = TheMappedImageCollection->findImageByName("HeroReticle");
+	if (!image) return;
+	const Player *viewer = rts::getObservedOrLocalPlayer();
+	const Int width = image->getImageWidth(), height = image->getImageHeight();
+	for (const RadarObject *dot = m_localObjectList; dot; dot = dot->friend_getNext())
+	{
+		if (!dot->friend_getObject()->isHero() || !isShown(dot, viewer)) continue;
+		ICoord2D at = pixelOf(cellOf(*dot->friend_getObject()->getPosition()), place);
+		at.x -= (width / 2) - 1;
+		at.y -= height / 2;
+		TheDisplay->drawImage(image, at.x, at.y, at.x + width, at.y + height);
+	}
+}
+
+// A triangle that turns while it shrinks, then stays small and fades.
+void W3DRadar::drawEvent(const Place &place, const RadarEvent &event)
+{
+	const Bool beacon = event.type == RADAR_EVENT_BEACON_PULSE;
+	const Real shrinking = static_cast<float>(LOGICFRAMES_PER_SECOND) * 1.5;
+	const UnsignedInt now = TheGameLogic->getFrame(), age = now - event.createFrame;
+	const Int size = std::max(REAL_TO_INT((place.size.x / (beacon ? 10.0f : 2.0f)) * (1.0f - age / shrinking)), 6);
+	const Real turned = (beacon ? -(2.0f * PI) : 2.0f * PI) * (age / shrinking);
+
+	ICoord2D corner[3];
+	const Real start[3] = {0.0f, 2.0f * PI / 3.0f, -2.0f * PI / 3.0f};
+	for (Int i = 0; i < 3; ++i)
+	{
+		const Real angle = start[i] - turned;
+		corner[i].x = REAL_TO_INT((DOUBLE_TO_REAL(Cos(angle)) * size) + event.radarLoc.x);
+		corner[i].y = REAL_TO_INT((DOUBLE_TO_REAL(Sin(angle)) * size) + event.radarLoc.y);
+		corner[i] = pixelOf(corner[i], place);
+	}
+
+	Color colors[2];
+	for (Int i = 0; i < 2; ++i)
+	{
+		const RGBAColorInt &c = i ? event.color2 : event.color1;
+		UnsignedByte a = c.alpha;
+		if (now > event.fadeFrame) a = REAL_TO_UNSIGNEDBYTE((Real)a * (1.0f - (Real)(now - event.fadeFrame) / (Real)(event.dieFrame - event.fadeFrame)));
+		colors[i] = GameMakeColor(c.red, c.green, c.blue, a);
+	}
+
+	IRegion2D inside;
+	inside.lo = place.at;
+	inside.hi.x = place.at.x + place.size.x;
+	inside.hi.y = place.at.y + place.size.y;
+	for (Int i = 0; i < 3; ++i) line(corner[i], corner[(i + 1) % 3], inside, colors[0], colors[1]);
+}
+
+// The part of the map that the camera sees; its corners from upper left clockwise.
+void W3DRadar::drawView(const Place &place)
+{
+	if (m_viewMoved)
+	{
+		m_viewMoved = FALSE;
+		Coord3D world[4];
+		if (TheTacticalView->getScreenCornerWorldPointsAtZ(&world[0], &world[1], &world[2], &world[3], getTerrainAverageZ()) != PlaneClass::NO_INTERSECTION)
+			for (Int i = 1; i < 4; ++i)
+			{
+				const ICoord2D here = cellOf(world[i]), before = cellOf(world[i - 1]);
+				m_corners[i].x = here.x - before.x;
+				m_corners[i].y = here.y - before.y;
+			}
+	}
+
+	ICoord2D origin;
+	Coord3D world;
+	TheTacticalView->getOrigin(&origin.x, &origin.y);
+	if (TheTacticalView->screenToWorldAtZ(&origin, &world, getTerrainAverageZ()) == PlaneClass::NO_INTERSECTION) return;
+
+	IRegion2D window; // all of it, not only where the map is
+	ICoord2D size;
+	m_radarWindow->winGetSize(&size.x, &size.y);
+	m_radarWindow->winGetScreenPosition(&window.lo.x, &window.lo.y);
+	window.hi.x = window.lo.x + size.x;
+	window.hi.y = window.lo.y + size.y;
+
+	ICoord2D cell = cellOf(world), corner[4];
+	for (Int i = 0; i < 4; ++i)
+	{
+		cell.x += m_corners[i].x;
+		cell.y += m_corners[i].y;
+		corner[i] = pixelOf(cell, place);
+	}
+	const Color top = GameMakeColor(225, 225, 0, 255), bottom = GameMakeColor(158, 158, 0, 255);
+	const Color colors[5] = {top, top, bottom, bottom, top};
+	for (Int i = 0; i < 4; ++i) line(corner[i], corner[(i + 1) % 4], window, colors[i], colors[i + 1]);
+}
+
+// The map keeps its shape; what it leaves free above and below or beside it is black.
+void W3DRadar::draw(Int x, Int y, Int width, Int height)
+{
+	if (!rts::localPlayerHasRadar()) return;
+	ICoord2D ul, lr;
+	findDrawPositions(x, y, width, height, &ul, &lr);
+	Place place;
+	place.at = ul;
+	place.size.x = lr.x - ul.x;
+	place.size.y = lr.y - ul.y;
+
+	const Color black = GameMakeColor(0, 0, 0, 255), grey = GameMakeColor(50, 50, 50, 255);
+	if (m_mapExtent.width() / width >= m_mapExtent.height() / height)
+	{
+		TheDisplay->drawFillRect(x, y, width, ul.y - y - 1, black);
+		TheDisplay->drawFillRect(x, lr.y + 1, width, y + height - lr.y - 1, black);
+		TheDisplay->drawLine(x, ul.y, x + width, ul.y, 1, grey);
+		TheDisplay->drawLine(x, lr.y + 1, x + width, lr.y + 1, 1, grey);
 	}
 	else
 	{
-
-		// draw vertical bars to the left and right
-		TheDisplay->drawFillRect( pixelX, pixelY, ul.x - pixelX - 1, height, fillColor );
-		TheDisplay->drawFillRect( lr.x + 1, pixelY, width - (lr.x - pixelX) - 1, height, fillColor );
-		TheDisplay->drawLine(ul.x, pixelY, ul.x, pixelY + height, 1, lineColor);
-		TheDisplay->drawLine(lr.x + 1, pixelY, lr.x + 1, pixelY + height, 1, lineColor);
-
+		TheDisplay->drawFillRect(x, y, ul.x - x - 1, height, black);
+		TheDisplay->drawFillRect(lr.x + 1, y, width - (lr.x - x) - 1, height, black);
+		TheDisplay->drawLine(ul.x, y, ul.x, y + height, 1, grey);
+		TheDisplay->drawLine(lr.x + 1, y, lr.x + 1, y + height, 1, grey);
 	}
 
-	// draw the terrain texture
-	TheDisplay->drawImage( m_terrainImage, ul.x, ul.y, lr.x, lr.y );
-
-	// refresh the overlay texture only as fallback if draw runs before any update
-	if (m_lastOverlayRefreshFrame == 0xffffffffu && m_overlayTexture != nullptr)
+	if (m_dotsFrame == 0xffffffffu) refreshObjects(); // drawn before the first update
+	TheDisplay->drawImage(m_ground.image, ul.x, ul.y, lr.x, lr.y);
+	TheDisplay->drawImage(m_dots.image, ul.x, ul.y, lr.x, lr.y);
+	if (TheGlobalData->m_shroudOn) TheDisplay->drawImage(m_fog.image, ul.x, ul.y, lr.x, lr.y);
+	drawHeroes(place);
+	for (RadarEvent &event : m_event)
 	{
-		updateObjectTexture(m_overlayTexture);
-		m_lastOverlayRefreshFrame = TheGameClient ? TheGameClient->getFrame() : 0u;
-	}
-
-	// draw the overlay image
- 	TheDisplay->drawImage( m_overlayImage, ul.x, ul.y, lr.x, lr.y );
-
-	// draw the shroud image
-#if ENABLE_CONFIGURABLE_SHROUD
-	if( TheGlobalData->m_shroudOn )
-#else
-	if (true)
-#endif
-	{
-		TheDisplay->drawImage( m_shroudImage, ul.x, ul.y, lr.x, lr.y );
-	}
-
-	// draw any icons
-	drawIcons( ul.x, ul.y, scaledWidth, scaledHeight );
-
-	// draw any radar events
-	drawEvents( ul.x, ul.y, scaledWidth, scaledHeight );
-
-	if( m_reconstructViewBox )
-	{
-		reconstructViewBox();
-	}
-
-	// draw the view region on top of the radar reconstructing if necessary
-	drawViewBox( ul.x, ul.y, scaledWidth, scaledHeight );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DRadar::refreshTerrain( TerrainLogic *terrain )
-{
-
-	// extend base class
-	Radar::refreshTerrain( terrain );
-
-	// rebuild the entire terrain texture
-	buildTerrainTexture( terrain );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DRadar::refreshObjects()
-{
-	if constexpr (OVERLAY_REFRESH_RATE > 1)
-	{
-		if (m_overlayTexture != nullptr)
+		if (!event.active || event.type == RADAR_EVENT_FAKE) continue;
+		if (!event.soundPlayed && event.type != RADAR_EVENT_BEACON_PULSE)
 		{
-			updateObjectTexture(m_overlayTexture);
-			m_lastOverlayRefreshFrame = TheGameClient ? TheGameClient->getFrame() : 0u;
+			static AudioEventRTS sound("RadarEvent");
+			TheAudio->addAudioEvent(&sound);
 		}
+		event.soundPlayed = TRUE;
+		drawEvent(place, event);
 	}
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void W3DRadar::notifyViewChanged()
-{
-	m_reconstructViewBox = TRUE;
+	drawView(place);
 }

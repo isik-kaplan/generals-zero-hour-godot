@@ -22,7 +22,6 @@
 //																																						//
 ////////////////////////////////////////////////////////////////////////////////
 
-
 // WorldHeightMap.h
 // Class to encapsulate height map.
 // Author: John Ahlquist, April 2001
@@ -37,7 +36,6 @@
 
 #include "Common/STLTypedefs.h"
 typedef std::vector<ICoord2D> VecICoord2D;
-
 
 /** MapObject class
 Not ref counted.  Do not store pointers to this class.  */
@@ -57,7 +55,6 @@ Not ref counted.  Do not store pointers to this class.  */
 
 // For backwards compatiblity.
 #define TEX_PATH_LEN 256
-
 
 /// Struct in memory.
 typedef struct {
@@ -84,7 +81,6 @@ typedef struct {
 
 #define NUM_TEXTURE_CLASSES 256
 
-
 class ChunkInputStream;
 class InputStream;
 class DataChunkInput;
@@ -94,10 +90,8 @@ struct DataChunkInfo;
 
 #define TILE_OFFSET 8 // border around every tile in the ground picture
 
-class WorldHeightMap : public RefCountClass,
-                       public WorldHeightMapInterfaceClass
+class WorldHeightMap : public RefCountClass
 {
-
 #define NO_EVAL_TILING_MODES
 
 public:
@@ -128,21 +122,15 @@ protected:
 	Int m_dataSize;			///< size of m_data.
 	UnsignedByte *m_data;	///< array of z(height) values in the height map.
 
-  UnsignedByte *m_seismicUpdateFlag;  ///< array of bits to prevent ovelapping physics-update regions from doubling effects on shared cells
-  UnsignedInt   m_seismicUpdateWidth; ///< width of the array holding SeismicUpdateFlags
-  Real         *m_seismicZVelocities; ///< how fast is the dirt rising/falling at this location
-
   UnsignedByte *m_cellFlipState;	///< array of bits to indicate the flip state of each cell.
 	Int m_flipStateWidth;			///< with of the array holding cellFlipState
 	UnsignedByte *m_cellCliffState;	///< array of bits to indicate the cliff state of each cell.
-
 
 	/// Texture indices.
 	Short  *m_tileNdxes;  ///< matches m_Data, indexes into m_SourceTiles.
 	Short  *m_blendTileNdxes;  ///< matches m_Data, indexes into m_blendedTiles.  0 means no blend info.
 	Short  *m_cliffInfoNdxes;  ///< matches m_Data, indexes into m_cliffInfo.	 0 means no cliff info.
 	Short  *m_extraBlendTileNdxes;  ///< matches m_Data, indexes into m_extraBlendedTiles.  0 means no blend info.
-
 
 	Int m_numBitmapTiles;	// Number of tiles initialized from bitmaps in m_SourceTiles.
 	Int m_numEdgeTiles;	// Number of tiles initialized from bitmaps in m_SourceTiles.
@@ -189,7 +177,6 @@ protected:
 	/// Tiles that hold the alpha channel info.
 	static TileData *m_alphaTiles[NUM_ALPHA_TILES];
 
-
 protected:
 	TileData *getSourceTile(UnsignedInt ndx) { if (ndx<NUM_SOURCE_TILES) return(m_sourceTiles[ndx]); return(nullptr); };
 	/// UV mapping data for a cell to map into the terrain texture.
@@ -230,7 +217,6 @@ public:  // height map info.
 
 	UnsignedByte *getDataPtr() {return m_data;}
 
-
 	Int getXExtent() const {return m_width;}	///<number of vertices in x
 	Int getYExtent() const {return m_height;}	///<number of vertices in y
 
@@ -241,9 +227,9 @@ public:  // height map info.
 
 	Int getDrawWidth() {return m_drawWidthX;}
 	Int getDrawHeight() {return m_drawHeightY;}
-	void setDrawWidth(Int width) {DEBUG_ASSERTCRASH(width <= m_width, ("Draw width must not exceed map width")); m_drawWidthX = width;}
-	void setDrawHeight(Int height) {DEBUG_ASSERTCRASH(height <= m_height, ("Draw height must not exceed map height")); m_drawHeightY = height;}
-	virtual Int getBorderSize() override {return m_borderSize;}
+	void setDrawWidth(Int width) { m_drawWidthX = width;}
+	void setDrawHeight(Int height) { m_drawHeightY = height;}
+	Int getBorderSize() const {return m_borderSize;}
   Int getBorderSizeInline() const { return m_borderSize; }
 
 	/// Get height in normal coordinates.
@@ -262,7 +248,6 @@ public:  // height map info.
 
 	static void freeListOfMapObjects();
 
-
 public:  // tile and texture info.
 	/// UV mapping data for a cell to map into the terrain texture.  Returns true if the textures had to be stretched for cliffs.
 	Bool getUVData(Int xIndex, Int yIndex, float U[4], float V[4]);
@@ -274,14 +259,6 @@ public:  // tile and texture info.
 	void getAlphaUVData(Int xIndex, Int yIndex, float U[4], float V[4], UnsignedByte alpha[4], Bool *flip);
 	void getTerrainColorAt(Real x, Real y, RGBColor *pColor);
 	AsciiString getTerrainNameAt(Real x, Real y);
-
-
-  void clearSeismicUpdateFlags() ;
-  virtual Real getSeismicZVelocity(Int xIndex, Int yIndex) const override;
-  virtual void setSeismicZVelocity(Int xIndex, Int yIndex, Real value) override;
-  void fillSeismicZVelocities( Real value );
-  virtual Real getBilinearSampleSeismicZVelocity( Int x, Int y) override;
-
 
 public:  // Flat tile texture info.
 
@@ -305,5 +282,4 @@ public: // Read tile utilities. jba [7/9/2003]
 
 protected:
 	void setCliffState(Int xIndex, Int yIndex, Bool state);
-
 };

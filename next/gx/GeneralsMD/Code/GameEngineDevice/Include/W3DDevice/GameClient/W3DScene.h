@@ -16,69 +16,25 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: W3DScene.h ///////////////////////////////////////////////////////////
-//
-// Scene manger for display using W3DDispaly.  A scene manager can customize
-// the rendering process, culling, material passes ...
-//
-// Author: Colin Day, April 2001
-//
-///////////////////////////////////////////////////////////////////////////////
-
+// Coldwake: what is shown of a battle: things, and lights that are there for a while. Derived from EA's W3DScene.
 #pragma once
 
-// SYSTEM INCLUDES ////////////////////////////////////////////////////////////
-
-// USER INCLUDES //////////////////////////////////////////////////////////////
+#include "W3DDevice/GameClient/W3DDynamicLight.h"
 #include "WW3D2/scene.h"
-#include "WW3D2/coltest.h"
+#include <list>
 
-///////////////////////////////////////////////////////////////////////////////
-// PROTOTYPES /////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
-class W3DDynamicLight;
-class LightClass;
-class Drawable;
-//-----------------------------------------------------------------------------
-// RTS3DScene
-//-----------------------------------------------------------------------------
-/** Scene management for 3D RTS game */
-//-----------------------------------------------------------------------------
-class RTS3DScene : public SimpleSceneClass, public SubsystemInterface
+class CameraClass;
+class LineSegClass;
+
+class RTS3DScene : public SceneClass
 {
-
 public:
+	RenderObjClass *castRay(const LineSegClass &ray, int kinds) const; // the first thing of these kinds that the ray meets, among those the camera sees
+	void Visibility_Check(const CameraClass *camera); // which things it sees, which could cover others and which could be covered
 
-	RTS3DScene();  ///< RTSScene constructor
+	W3DDynamicLight *getADynamicLight(); // one that is out, or a new one; it stays as long as the scene
+	std::list<W3DDynamicLight> &getDynamicLights() { return m_lights; }
 
-	/// ray picking against objects in scene
-	Bool castRay(RayCollisionTestClass & raytest, Bool testAll, Int collisionType);
-
-	void	Visibility_Check(CameraClass * camera);
-
-
-	/// Lighting methods
-	void addDynamicLight(W3DDynamicLight * obj);
-	RefRenderObjListClass *getDynamicLights() {return &m_dynamicLightList;};
-	W3DDynamicLight *getADynamicLight();
-	RefRenderObjListClass* getLightList() { return &LightList; }
-
-	virtual void init() override {}
-	virtual void update() override {}
-	virtual void reset() override {}
-
-protected:
-	RefRenderObjListClass	m_dynamicLightList;
-	Int m_translucentObjectsCount;	///< number of translucent objects to render this frame.
-	Int m_numPotentialOccluders;
-	Int m_numPotentialOccludees;
-	Int m_numNonOccluderOrOccludee;
-
+private:
+	std::list<W3DDynamicLight> m_lights;
 };
-

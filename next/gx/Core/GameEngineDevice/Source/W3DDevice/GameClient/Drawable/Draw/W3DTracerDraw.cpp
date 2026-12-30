@@ -41,7 +41,6 @@
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "WW3D2/ww3d.h"
 
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -50,7 +49,6 @@
 //-------------------------------------------------------------------------------------------------
 W3DTracerDraw::W3DTracerDraw( Thing *thing, const ModuleData* moduleData ) : DrawModule( thing, moduleData )
 {
-
 	// set opacity
 	m_opacity = 1.0f;
 	m_length = 20.0f;
@@ -60,7 +58,6 @@ W3DTracerDraw::W3DTracerDraw( Thing *thing, const ModuleData* moduleData ) : Dra
 	m_color.blue = 0.7f;
 	m_speedInDistPerFrame = 1.0f;
 	m_theTracer = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -109,11 +106,9 @@ void W3DTracerDraw::reactToTransformChange( const Matrix3D *oldMtx,
 //-------------------------------------------------------------------------------------------------
 void W3DTracerDraw::doDrawModule(const Matrix3D* transformMtx)
 {
-
 	// create tracer
 	if( m_theTracer == nullptr )
 	{
-
 		Vector3 start( 0.0f, 0.0f, 0.0f );
 		Vector3 stop( m_length, 0.0f, 0.0f );
 
@@ -127,7 +122,6 @@ void W3DTracerDraw::doDrawModule(const Matrix3D* transformMtx)
 
 		// set the transform for the tracer to that of the drawable
 		m_theTracer->Set_Transform( *transformMtx );
-
 	}
 
 	UnsignedInt expDate = getDrawable()->getExpirationDate();
@@ -145,7 +139,6 @@ void W3DTracerDraw::doDrawModule(const Matrix3D* transformMtx)
 		pos.Translate( Vector3( m_speedInDistPerFrame * WW3D::Get_Sync_Steps(), 0.0f, 0.0 ) );
 		m_theTracer->Set_Transform( pos );
 	}
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -153,10 +146,8 @@ void W3DTracerDraw::doDrawModule(const Matrix3D* transformMtx)
 // ------------------------------------------------------------------------------------------------
 void W3DTracerDraw::crc( Xfer *xfer )
 {
-
 	// extend base class
 	DrawModule::crc( xfer );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -166,7 +157,6 @@ void W3DTracerDraw::crc( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DTracerDraw::xfer( Xfer *xfer )
 {
-
 	// version
 	XferVersion currentVersion = 1;
 	XferVersion version = currentVersion;
@@ -176,7 +166,6 @@ void W3DTracerDraw::xfer( Xfer *xfer )
 	DrawModule::xfer( xfer );
 
 	// no data to save here, nobody will ever notice
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -184,8 +173,6 @@ void W3DTracerDraw::xfer( Xfer *xfer )
 // ------------------------------------------------------------------------------------------------
 void W3DTracerDraw::loadPostProcess()
 {
-
 	// extend base class
 	DrawModule::loadPostProcess();
-
 }
