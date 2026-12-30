@@ -259,6 +259,7 @@ public:
 
 	AsciiString getFilename() const { return m_filename; }
 	INILoadType getLoadType() const { return m_loadType; }
+	void setFromOtherPlayer(Bool yes) { m_fromOtherPlayer = yes; } ///< refuses modules that would work without a special power
 	UnsignedInt getLineNum() const { return m_lineNum; }
 	Bool isEOF() const { return m_endOfFile; }
 	static const char *getSeps()        { return " \n\r\t="; }   ///< default delimiters for strtok parsing
@@ -410,6 +411,7 @@ protected:
 
 	AsciiString m_filename;										///< filename of file currently loading
 	INILoadType m_loadType;										///< load type for current file
+	Bool m_fromOtherPlayer = FALSE;
 	UnsignedInt m_lineNum;										///< current line number that's been read
 	char m_buffer[ INI_MAX_CHARS_PER_LINE+1 ];///< buffer to read file contents into
 	Bool m_endOfFile;													///< TRUE when we've hit EOF

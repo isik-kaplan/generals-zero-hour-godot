@@ -1556,6 +1556,12 @@ void INI::initFromINIMultiProc( void *what, BuildMultiIniFieldProc proc )
 	MultiIniFieldParse p;
 	(*proc)(p);
 	initFromINIMulti(what, p);
+
+	// A module that works a special power needs one. It is not looked for again when an object with it is made.
+	for (Int i = 0; m_fromOtherPlayer && i < p.getCount(); ++i)
+		for (const FieldParse *f = p.getNthFieldParse(i); f->token; ++f)
+			if (f->parse == INI::parseSpecialPowerTemplate && !*(const SpecialPowerTemplate **)((char *)what + f->offset + p.getNthExtraOffset(i)))
+				throw INI_INVALID_DATA;
 }
 
 //-------------------------------------------------------------------------------------------------

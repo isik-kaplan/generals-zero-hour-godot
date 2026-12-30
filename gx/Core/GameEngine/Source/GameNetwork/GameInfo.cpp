@@ -38,6 +38,8 @@
 #include "Common/PlayerTemplate.h"
 #include "Common/Xfer.h"
 #include "GameNetwork/FileTransfer.h"
+
+Bool hasValidTransferFileContent(const AsciiString& filePath, const UnsignedByte* data, UnsignedInt dataSize); // ConnectionManager.cpp
 #include "GameNetwork/GameInfo.h"
 #include "GeneralsX/AI/AIStrategyRegistry.h"
 #include "GameNetwork/GameSpy/ThreadUtils.h"
@@ -531,8 +533,11 @@ void GameInfo::setMap( AsciiString mapName )
 			File *fp = TheFileSystem->openFile(path.str());
 			if (fp)
 			{
-				m_mapMask |= 2;
-				fp->close();
+				const Int size = fp->size();
+				char *data = fp->readEntireAndClose();
+				if (hasValidTransferFileContent(path, reinterpret_cast<const UnsignedByte *>(data), size))
+					m_mapMask |= 2;
+				delete[] data;
 				fp = nullptr;
 			}
 
@@ -586,25 +591,9 @@ void GameInfo::setMap( AsciiString mapName )
 				fp = nullptr;
 			}
 
-			path = GetAssetUsageFromMap(m_mapName);
-			DEBUG_LOG(("GameInfo::setMap() - Looking for '%s'", path.str()));
-			fp = TheFileSystem->openFile(path.str());
-			if (fp)
-			{
-				m_mapMask |= 32;
-				fp->close();
-				fp = nullptr;
-			}
-
-			path = GetReadmeFromMap(m_mapName);
-			DEBUG_LOG(("GameInfo::setMap() - Looking for '%s'", path.str()));
-			fp = TheFileSystem->openFile(path.str());
-			if (fp)
-			{
-				m_mapMask |= 64;
-				fp->close();
-				fp = nullptr;
-			}
+			// Coldwake: 128 for rules that cannot be sent, see CanSendMap. Other files stay with the host.
+			if ((m_mapMask & (4 | 16)) && !WhyMapRulesDoNotFit(m_mapName).isEmpty())
+				m_mapMask |= 128;
 		}
 		else
 		{

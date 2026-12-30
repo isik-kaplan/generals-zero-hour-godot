@@ -30,11 +30,15 @@
 
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include "Common/file.h"
 #include "Common/FileSystem.h"
 #include "GameClient/GameText.h"
+#include "Common/HostApp.h"
 #include "GameClient/LoadScreen.h"
+#include "GameClient/MessageBox.h"
 #include "GameClient/Shell.h"
 #include "GameNetwork/FileTransfer.h"
+#include "GameNetwork/MapRulesCheck.h"
 #include "GameNetwork/networkutil.h"
 
 #include <Utility/algorithm_adapter.h>
@@ -205,14 +209,42 @@ AsciiString GetReadmeFromMap( const AsciiString &path )
 
 Bool CanSendMap(const GameInfo *game)
 {
-	return !(game->getMapContentsMask() & (4 | 16));
+	return !(game->getMapContentsMask() & 128);
 }
 
-UnicodeString MapRulesDifferText(const UnicodeString &player, const UnicodeString &map)
+AsciiString WhyMapRulesDoNotFit(const AsciiString &map)
 {
+	for (const AsciiString &path : { GetINIFromMap(map), GetSoloINIFromMap(map) })
+	{
+		File *file = TheFileSystem->doesFileExist(path.str()) ? TheFileSystem->openFile(path.str(), File::READ | File::BINARY) : nullptr;
+		if (!file)
+			continue;
+		const Int size = file->size();
+		char *text = file->readEntireAndClose();
+		std::string why;
+		const Bool fits = MapRulesFit(text, size, why);
+		delete[] text;
+		if (!fits)
+			return AsciiString((std::string(getFileName(path.str())) + ", " + why).c_str());
+	}
+	return AsciiString::TheEmptyString;
+}
+
+void ShowMapRulesUnusable(const AsciiString &why)
+{
+	fprintf(stderr, "ZHE the rules of the received map cannot be used: %s\n", why.str());
+	if (!interfaceIsOff(TheGlobalData->m_headless))
+		MessageBoxOk(TheGameText->FETCH_OR_SUBSTITUTE("GUI:MapRulesUnusableTitle", L"MATCH ENDED"),
+			TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:MapRulesUnusable", L"The rules (map.ini) that came with this map cannot be used: %hs.", why.str()), nullptr);
+}
+
+UnicodeString MapRulesDifferText(const UnicodeString &player, const UnicodeString &map, const GameInfo *game)
+{
+	if (game->amIHost()) // only the host has the file and can say what it is
+		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:HostMapRulesDiffer", L"%ls does not have your version of the map \"%ls\". It has rules of its own that cannot be sent: %hs", player.str(), map.str(), WhyMapRulesDoNotFit(game->getMap()).str());
 	if (player.isEmpty())
-		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:LocalPlayerMapRulesDiffer", L"You need the same version of the map \"%ls\" as the host. It has rules of its own (map.ini) and cannot be sent.", map.str());
-	return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:PlayerMapRulesDiffer", L"%ls does not have your version of the map \"%ls\". It has rules of its own (map.ini) and cannot be sent.", player.str(), map.str());
+		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:LocalPlayerMapRulesDiffer", L"You need the same version of the map \"%ls\" as the host. It has rules of its own (map.ini) that cannot be sent.", map.str());
+	return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:PlayerMapRulesDiffer", L"%ls does not have the host's version of the map \"%ls\". It has rules of its own (map.ini) that cannot be sent.", player.str(), map.str());
 }
 
 Bool DoAnyMapTransfers(GameInfo *game)
@@ -231,8 +263,8 @@ Bool DoAnyMapTransfers(GameInfo *game)
 	if (!mask)
 		return TRUE;
 
-	// Coldwake: rules (map.ini, solo.ini) and pictures of a stranger's map are not read, because their readers are not proven against damaged files.
-	// Without its rules such a map would play differently, so everybody goes back to the lobby.
+	// Coldwake: rules (map.ini, solo.ini) of a stranger's map have to pass MapRulesFit. Without its rules such a map would play differently,
+	// so everybody goes back to the lobby.
 	if (!CanSendMap(game))
 		return FALSE;
 
@@ -240,12 +272,14 @@ Bool DoAnyMapTransfers(GameInfo *game)
 	MapTransferLoadScreen *ls = NEW MapTransferLoadScreen;
 	ls->init(TheGameInfo);
 	Bool ok = TRUE;
-	if (TheGameInfo->getMapContentsMask() & 8)
+	if (TheGameInfo->getMapContentsMask() & 2)
+		ok = doFileTransfer(GetPreviewFromMap(game->getMap()), ls, mask);
+	if (ok && TheGameInfo->getMapContentsMask() & 4)
+		ok = doFileTransfer(GetINIFromMap(game->getMap()), ls, mask);
+	if (ok && TheGameInfo->getMapContentsMask() & 16)
+		ok = doFileTransfer(GetSoloINIFromMap(game->getMap()), ls, mask);
+	if (ok && TheGameInfo->getMapContentsMask() & 8)
 		ok = doFileTransfer(GetStrFileFromMap(game->getMap()), ls, mask);
-	if (ok && TheGameInfo->getMapContentsMask() & 32)
-		ok = doFileTransfer(GetAssetUsageFromMap(game->getMap()), ls, mask);
-	if (ok && TheGameInfo->getMapContentsMask() & 64)
-		ok = doFileTransfer(GetReadmeFromMap(game->getMap()), ls, mask);
 	if (ok)
 		ok = doFileTransfer(game->getMap(), ls, mask);
 	delete ls;

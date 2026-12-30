@@ -54,6 +54,7 @@
 #include "GameClient/DisconnectMenu.h"
 #include "GameClient/InGameUI.h"
 #include "WWLib/TARGA.h"
+#include "GameNetwork/MapRulesCheck.h"
 
 #include <Utility/algorithm_adapter.h>
 
@@ -161,14 +162,9 @@ Bool hasValidTransferFileContent(const AsciiString& filePath, const UnsignedByte
 
 	case TransferFileType_Ini:
 	{
-		for (UnsignedInt i = 0; i < dataSize; ++i)
-		{
-			if (data[i] == 0)
-			{
-				DEBUG_LOG(("INI file '%s' contains null bytes (likely binary).", filePath.str()));
-				return false;
-			}
-		}
+		std::string why;
+		if (!MapRulesFit(reinterpret_cast<const char *>(data), dataSize, why))
+			return false;
 		break;
 	}
 
@@ -189,6 +185,11 @@ Bool hasValidTransferFileContent(const AsciiString& filePath, const UnsignedByte
 			DEBUG_LOG(("TGA file '%s' is missing TRUEVISION-XFILE footer signature.", filePath.str()));
 			return false;
 		}
+		// Only the plain form that nearly all maps have: no comment, no palette, not packed, 24 or 32 bits, all points there.
+		const UnsignedInt width = data[12] | data[13] << 8, height = data[14] | data[15] << 8, bits = data[16];
+		if (data[0] != 0 || data[1] != 0 || data[2] != 2 || (bits != 24 && bits != 32) || width == 0 || height == 0 || width > 512 || height > 512 ||
+			dataSize < sizeof(TGAHeader) + width * height * (bits / 8) + sizeof(TGA2Footer))
+			return false;
 		break;
 	}
 

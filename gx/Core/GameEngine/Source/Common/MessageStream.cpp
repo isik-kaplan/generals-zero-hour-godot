@@ -99,6 +99,29 @@ GameMessageArgumentDataType GameMessage::getArgumentDataType( Int argIndex ) con
 	return ARGUMENTDATATYPE_UNKNOWN;
 }
 
+GameMessage *GameMessage::takeObjectsTooMany()
+{
+	if (m_argList.size() <= 255)
+		return nullptr;
+
+	const Bool select = m_type == MSG_CREATE_SELECTED_GROUP || m_type == MSG_CREATE_SELECTED_GROUP_NO_SOUND;
+	const Bool team = m_type >= MSG_CREATE_TEAM0 && m_type <= MSG_CREATE_TEAM9;
+	if (!select && !team && m_type != MSG_REMOVE_FROM_SELECTED_GROUP)
+		return nullptr;
+
+	GameMessage *rest = newInstance(GameMessage)(m_type);
+	rest->m_playerIndex = m_playerIndex;
+	if (select)
+		rest->appendBooleanArgument(FALSE); // added to the first part
+	else if (team)
+		rest->appendObjectIDArgument(INVALID_ID); // the same, see Player::processCreateTeamGameMessage
+
+	const size_t kept = 200; // all fit into one packet of the network
+	rest->m_argList.insert(rest->m_argList.end(), m_argList.begin() + kept, m_argList.end());
+	m_argList.resize(kept);
+	return rest;
+}
+
 /**
  * Allocate a new argument, add it to the argument list, and increment the total arg count
  */
@@ -1100,6 +1123,13 @@ void MessageStream::propagateMessages()
 
 			next = msg->next();
 		}
+	}
+
+	// A selection of more than 254 objects continues in further messages.
+	for( msg=m_firstMessage; msg; msg=msg->next() )
+	{
+		if (GameMessage *rest = msg->takeObjectsTooMany())
+			GameMessageList::insertMessage(rest, msg);
 	}
 
 	// Transfer all messages that reached the end of the stream to TheCommandList.

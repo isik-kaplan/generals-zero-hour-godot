@@ -359,7 +359,7 @@ void StartPressed()
 					if (CanSendMap(myGame))
 						msg.format(TheGameText->fetch("GUI:PlayerNoMap"), slot->getName().str(), mapDisplayName.str());
 					else
-						msg = MapRulesDifferText(slot->getName(), mapDisplayName);
+						msg = MapRulesDifferText(slot->getName(), mapDisplayName, myGame);
 					GadgetListBoxAddEntryText(listboxChatWindowLanGame, msg , chatSystemColor, -1, 0);
 					allHaveMap = false;
 				}

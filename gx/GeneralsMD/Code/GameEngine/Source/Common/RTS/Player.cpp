@@ -3737,9 +3737,11 @@ void Player::processCreateTeamGameMessage(Int hotkeyNum, const GameMessage *msg)
 		return;
 	}
 
-	m_squads[hotkeyNum]->clearSquad();
-
 	UnsignedByte numArgs = msg->getArgumentCount();
+	// With no object in the first place the message continues the one before, see GameMessage::takeObjectsTooMany.
+	if (numArgs == 0 || msg->getArgument(0)->objectID != INVALID_ID)
+		m_squads[hotkeyNum]->clearSquad();
+
 	for (UnsignedByte i = 0; i < numArgs; ++i) {
 		ObjectID objID = msg->getArgument(i)->objectID;
 		Object *obj = TheGameLogic->findObjectByID(objID);

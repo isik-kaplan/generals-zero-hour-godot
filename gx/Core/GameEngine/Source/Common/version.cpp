@@ -35,7 +35,7 @@
 #include <ctype.h>
 #include <stdio.h>
 
-#define COLDWAKE_VERSION "0.4.1" // the release tag must be v and this
+#define COLDWAKE_VERSION "0.5.0" // the release tag must be v and this
 
 Version *TheVersion = nullptr;	///< The Version singleton
 

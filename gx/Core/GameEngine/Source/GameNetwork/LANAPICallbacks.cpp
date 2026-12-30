@@ -203,7 +203,7 @@ void LANAPI::OnHasMap( UnsignedInt playerIP, Bool status )
 			{
 				UnicodeString text;
 				if (!CanSendMap(m_currentGame))
-					text = MapRulesDifferText(m_currentGame->getLANSlot(i)->getName(), mapDisplayName);
+					text = MapRulesDifferText(m_currentGame->getLANSlot(i)->getName(), mapDisplayName, m_currentGame);
 				else if (willTransfer)
 					text.format(TheGameText->fetch("GUI:PlayerNoMapWillTransfer"), m_currentGame->getLANSlot(i)->getName().str(), mapDisplayName.str());
 				else

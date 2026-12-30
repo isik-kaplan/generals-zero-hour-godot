@@ -136,6 +136,7 @@ int GeneralsXBrowserShouldHoldMatch(void);
 #include "GameNetwork/GameSpy/PersistentStorageThread.h"
 #endif
 #include "GameNetwork/GameSpy/ThreadUtils.h"
+#include "GameNetwork/FileTransfer.h"
 #include "GameNetwork/LANAPICallbacks.h"
 #include "GameNetwork/NetworkInterface.h"
 #include "GeneralsX/Online/OnlineLifecycle.h"
@@ -144,6 +145,7 @@ int GeneralsXBrowserShouldHoldMatch(void);
 #include "Lib/Profile.h"
 
 struct QuitGameException {};
+struct MapRulesException { AsciiString why; }; // the rules of a received map cannot be used
 
 DECLARE_PERF_TIMER(SleepyMaintenance)
 
@@ -1256,6 +1258,19 @@ void GameLogic::startNewGame( Bool loadingSaveGame )
 		{
 			TheGameEngine->setQuitting(TRUE);
 		}
+	}
+	catch (const MapRulesException &e)
+	{
+		if (loadingSaveGame)
+			throw; // GameState::loadGame
+		// Nothing of the match is there yet. It ends here, or things would be made from half of the rules.
+		TheWritableGlobalData->m_loadScreenRender = FALSE;
+		deleteLoadScreen();
+		setLoadingMap( FALSE );
+		clearGameData( FALSE );
+		TheShell->showShell( FALSE ); // the room of the match closes itself, and the lobby behind it opens only in an active shell
+		TheShell->showShell();
+		ShowMapRulesUnusable( e.why );
 	}
 }
 
@@ -2709,11 +2724,17 @@ void GameLogic::loadMapINI( AsciiString mapName )
 	}
 
 
+	// The rules of another player's map are checked again before they are read. If they cannot be used, the match ends.
+	const Bool received = AsciiString(pristineMapName).startsWithNoCase(getReceivedMapDir());
+	AsciiString why = received ? WhyMapRulesDoNotFit(pristineMapName) : AsciiString::TheEmptyString;
+
 	char fullFledgeFilename[_MAX_PATH];
+	try {
 	snprintf(fullFledgeFilename, ARRAY_SIZE(fullFledgeFilename), "%s/map.ini", filename);
-	if (TheFileSystem->doesFileExist(fullFledgeFilename)) {
+	if (why.isEmpty() && TheFileSystem->doesFileExist(fullFledgeFilename)) {
 		DEBUG_LOG(("Loading map.ini"));
 		INI ini;
+		ini.setFromOtherPlayer( received );
 		ini.load( AsciiString(fullFledgeFilename), INI_LOAD_CREATE_OVERRIDES, nullptr );
 	}
 
@@ -2721,11 +2742,19 @@ void GameLogic::loadMapINI( AsciiString mapName )
 	// Requires adjustments in map transfer.
 
 	snprintf(fullFledgeFilename, ARRAY_SIZE(fullFledgeFilename), "%s/solo.ini", filename);
-	if (TheFileSystem->doesFileExist(fullFledgeFilename)) {
+	if (why.isEmpty() && TheFileSystem->doesFileExist(fullFledgeFilename)) {
 		DEBUG_LOG(("Loading solo.ini"));
 		INI ini;
+		ini.setFromOtherPlayer( received );
 		ini.load( AsciiString(fullFledgeFilename), INI_LOAD_CREATE_OVERRIDES, nullptr );
 	}
+	} catch (...) {
+		if (!received)
+			throw;
+		why = "the game cannot read it";
+	}
+	if (!why.isEmpty())
+		throw MapRulesException{ why };
 
 	// No error here. There could've just *not* been a map.ini file.
 
@@ -4030,6 +4059,8 @@ void GameLogic::update()
 
 		startNewGame( FALSE );
 		m_startNewGame = FALSE;
+		if (!isInGame())
+			return; // MapRulesException
 
 	#ifdef DUMP_PERF_STATS
 		__int64 freq64;

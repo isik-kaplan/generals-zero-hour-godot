@@ -704,12 +704,12 @@ private:
 		if (!r.ok || from != 0 || from == m_local || size == 0 || size > kMaxFile || (!m_files.count(id) && m_files.size() >= kMaxFiles)) return; // only the host sends maps
 		AsciiString portable;
 		for (; r.at < r.b.size(); ++r.at) portable.concat((char)r.b[r.at]);
-		// Only which of the files of this match's map it is comes from the host, never the place. No map.ini, solo.ini or picture: see DoAnyMapTransfers.
+		// Only which of the files of this match's map it is comes from the host, never the place. Their content is looked at in save.
 		AsciiString path;
 		if (TheGameInfo)
 		{
 			const AsciiString map = TheGameInfo->getMap(), leaf = TheGameState->getMapLeafName(portable);
-			for (const AsciiString &file : {map, GetStrFileFromMap(map), GetAssetUsageFromMap(map), GetReadmeFromMap(map)})
+			for (const AsciiString &file : {map, GetPreviewFromMap(map), GetINIFromMap(map), GetSoloINIFromMap(map), GetStrFileFromMap(map)})
 				if (TheGameState->getMapLeafName(file).compareNoCase(leaf) == 0) path = file;
 		}
 		Transfer &t = m_files[id];

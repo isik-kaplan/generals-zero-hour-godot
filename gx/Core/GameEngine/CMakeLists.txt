@@ -523,6 +523,7 @@ set(GAMEENGINE_SRC
     Include/GameNetwork/DisconnectManager.h
     Include/GameNetwork/DownloadManager.h
     Include/GameNetwork/FileTransfer.h
+    Include/GameNetwork/MapRulesCheck.h
     Include/GameNetwork/FirewallHelper.h
     Include/GameNetwork/FrameData.h
     Include/GameNetwork/FrameDataManager.h
@@ -1137,6 +1138,7 @@ set(GAMEENGINE_SRC
     Source/GameNetwork/DisconnectManager.cpp
     Source/GameNetwork/DownloadManager.cpp
     Source/GameNetwork/FileTransfer.cpp
+    Source/GameNetwork/MapRulesCheck.cpp
     Source/GameNetwork/FirewallHelper.cpp
     Source/GameNetwork/FrameData.cpp
     Source/GameNetwork/FrameDataManager.cpp
