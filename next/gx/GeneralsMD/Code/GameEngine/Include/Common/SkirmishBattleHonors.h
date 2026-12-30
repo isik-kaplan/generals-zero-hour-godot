@@ -1,107 +1,74 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-///////////////////////////////////////////////////////////////////////////////////////
-// FILE: SkirmishBattleHonors.h
-// Author: Matthew D. Campbell, November 2002
-// Description: Saving/Loading of skirmish battle honors info
-///////////////////////////////////////////////////////////////////////////////////////
-
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-
-//-----------------------------------------------------------------------------
-// USER INCLUDES //////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
 #include "Common/UnicodeString.h"
 #include "Common/UserPreferences.h"
+#include "GameClient/ClientInstance.h"
 
-class Image;
 class GameWindow;
+class Image;
 class WinInstanceData;
 
-//-----------------------------------------------------------------------------
-// CustomMatchPreferences base class
-//-----------------------------------------------------------------------------
-class SkirmishBattleHonors : public UserPreferences
+class SkirmishBattleHonors : public UserPreferences ///< SkirmishStats.ini: what the player achieved against the computer
 {
 public:
-	SkirmishBattleHonors();
-	virtual ~SkirmishBattleHonors() override;
+	SkirmishBattleHonors()
+	{
+		const UnsignedInt instance = rts::ClientInstance::getInstanceId();
+		AsciiString name = "SkirmishStats.ini";
+		if (instance > 1u) name.format("SkirmishStats_Instance%.2u.ini", instance);
+		load(name);
+	}
 
-	Bool loadFromIniFile();
+	Int getWins() const { return getInt("Wins", 0); }
+	void setWins(Int n) { setInt("Wins", n); }
+	Int getLosses() const { return getInt("Losses", 0); }
+	void setLosses(Int n) { setInt("Losses", n); }
+	Int getWinStreak() const { return getInt("WinStreak", 0); }
+	void setWinStreak(Int n) { setInt("WinStreak", n); }
+	Int getBestWinStreak() const { return getInt("BestWinStreak", 0); }
+	void setBestWinStreak(Int n) { setInt("BestWinStreak", n); }
+	Int getChallengeMedals() const { return getInt("Challenge", 0); }
+	void setChallengeMedals(Int bits) { setInt("Challenge", bits); }
+	Int getHonors() const { return getInt("Honors", 0); }
+	void setHonors(Int bits) { setInt("Honors", getHonors() | bits); }
+	Int getNumGamesLoyal() const { return getInt("LoyalGames", 0); }
+	void setNumGamesLoyal(Int n) { setInt("LoyalGames", n); }
+	AsciiString getLastGeneral() const { return getAsciiString("LastHouse", ""); }
+	void setLastGeneral(AsciiString name) { setAsciiString("LastHouse", name); }
 
-	void setWins(Int val);
-	Int getWins() const;
+	Bool builtSCUD() const { return getBool("SCUD", FALSE); }
+	void setBuiltSCUD() { setBool("SCUD", TRUE); }
+	Bool builtParticleCannon() const { return getBool("PPC", FALSE); }
+	void setBuiltParticleCannon() { setBool("PPC", TRUE); }
+	Bool builtNuke() const { return getBool("Nuke", FALSE); }
+	void setBuiltNuke() { setBool("Nuke", TRUE); }
 
-	void setLosses(Int val);
-	Int getLosses() const;
+	Int getEnduranceMedal(AsciiString map, Int difficulty) const { return getInt(medal(map, difficulty), 0); }
+	void setEnduranceMedal(AsciiString map, Int difficulty, Int computers) { setInt(medal(map, difficulty), computers); }
 
-	void setWinStreak(Int val);
-	Int getWinStreak() const;
+	Bool getUSACampaignComplete(GameDifficulty d) const { return getInt(campaign("USACampaign", d), 0) != 0; }
+	void setUSACampaignComplete(GameDifficulty d) { setInt(campaign("USACampaign", d), 1); }
+	Bool getCHINACampaignComplete(GameDifficulty d) const { return getInt(campaign("CHINACampaign", d), 0) != 0; }
+	void setCHINACampaignComplete(GameDifficulty d) { setInt(campaign("CHINACampaign", d), 1); }
+	Bool getGLACampaignComplete(GameDifficulty d) const { return getInt(campaign("GLACampaign", d), 0) != 0; }
+	void setGLACampaignComplete(GameDifficulty d) { setInt(campaign("GLACampaign", d), 1); }
+	Bool getChallengeCampaignComplete(Int general, GameDifficulty d) const { return getInt(challenge(general, d), 0) != 0; }
+	void setChallengeCampaignComplete(Int general, GameDifficulty d) { setInt(challenge(general, d), 1); }
 
-	void setBestWinStreak(Int val);
-	Int getBestWinStreak() const;
-
-	void setChallengeMedals(Int val);
-	Int getChallengeMedals() const;
-
-	void setBuiltSCUD();
-	Bool builtSCUD() const;
-
-	void setBuiltParticleCannon();
-	Bool builtParticleCannon() const;
-
-	void setBuiltNuke();
-	Bool builtNuke() const;
-
-	void setHonors(Int mask);
-	Int getHonors() const;
-
-	void setEnduranceMedal(AsciiString mapName, Int difficulty, int numAIs);
-	Int getEnduranceMedal(AsciiString mapName, Int difficulty) const;
-
-	void setLastGeneral(AsciiString val);
-	AsciiString getLastGeneral() const;
-
-	void setNumGamesLoyal(Int val);
-	Int getNumGamesLoyal() const;
-
-	void setUSACampaignComplete(GameDifficulty difficulty);
-	Bool getUSACampaignComplete(GameDifficulty difficulty) const;
-
-	void setCHINACampaignComplete(GameDifficulty difficulty);
-	Bool getCHINACampaignComplete(GameDifficulty difficulty) const;
-
-	void setGLACampaignComplete(GameDifficulty difficulty);
-	Bool getGLACampaignComplete(GameDifficulty difficulty) const;
-
-	void setChallengeCampaignComplete(Int challenge, GameDifficulty difficulty);
-	Bool getChallengeCampaignComplete(Int challenge, GameDifficulty difficulty) const;
+private:
+	static AsciiString campaign(const char *name, GameDifficulty d) { AsciiString key; key.format("%s_%d", name, (Int)d); return key; }
+	static AsciiString challenge(Int general, GameDifficulty d) { AsciiString key; key.format("ChallengeCampaign%d_%d", general, (Int)d); return key; }
+	static AsciiString medal(const AsciiString &map, Int difficulty) ///< with \ on every computer
+	{
+		AsciiString key;
+		for (const char *c = map.str(); *c; ++c) key.concat(*c == '/' ? '\\' : *c);
+		AsciiString number;
+		number.format("_%d", difficulty);
+		key.concat(number);
+		return key;
+	}
 };
 
 void ResetBattleHonorInsertion();
-void InsertBattleHonor(GameWindow *list, const Image *image, Bool enabled, Int itemData, Int& row, Int& column, UnicodeString text = UnicodeString::TheEmptyString, Int extra = 0);
-void BattleHonorTooltip(GameWindow *window,
-												WinInstanceData *instData,
-												UnsignedInt mouse);
+void InsertBattleHonor(GameWindow *list, const Image *image, Bool enabled, Int itemData, Int &row, Int &column, UnicodeString text = UnicodeString::TheEmptyString, Int extra = 0);
+void BattleHonorTooltip(GameWindow *window, WinInstanceData *instData, UnsignedInt mouse);

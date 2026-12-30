@@ -118,7 +118,6 @@ set(GAMEENGINE_SRC
     Include/Common/UserPreferences.h
     Include/Common/version.h
 #    Include/Common/WellKnownKeys.h
-    Include/Common/WorkerProcess.h
     Include/Common/WorkingDirectory.h
     Include/Common/Xfer.h
     Include/Common/XferCRC.h
@@ -566,7 +565,6 @@ set(GAMEENGINE_SRC
     Source/Common/RandomValue.cpp
 #    Source/Common/Recorder.cpp
     Source/Common/AiMatch.cpp
-    Source/Common/ReplaySimulation.cpp
     Source/Common/RTS/AcademyStats.cpp
 #    Source/Common/RTS/ActionManager.cpp
 #    Source/Common/RTS/Energy.cpp
@@ -583,7 +581,6 @@ set(GAMEENGINE_SRC
 #    Source/Common/RTS/SpecialPower.cpp
 #    Source/Common/RTS/Team.cpp
 #    Source/Common/RTS/TunnelTracker.cpp
-#    Source/Common/SkirmishBattleHonors.cpp
 #    Source/Common/StateMachine.cpp
 #    Source/Common/StatsCollector.cpp
     Source/Common/System/AsciiString.cpp
@@ -623,7 +620,6 @@ set(GAMEENGINE_SRC
     Source/Common/Thing/ThingTemplate.cpp
     Source/Common/UserPreferences.cpp
     Source/Common/version.cpp
-    Source/Common/WorkerProcess.cpp
     Source/Common/WorkingDirectory.cpp
     Source/GameClient/ClientInstance.cpp
     Source/GameClient/Color.cpp

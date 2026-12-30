@@ -1,76 +1,29 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-///////////////////////////////////////////////////////////////////////////////////////
-// FILE: UserPreferences.h
-// Author: Matthew D. Campbell, April 2002
-// Description: Saving/Loading of user preferences
-///////////////////////////////////////////////////////////////////////////////////////
-
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-
-//-----------------------------------------------------------------------------
-// USER INCLUDES //////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
+#include <map>
 #include "Common/STLTypedefs.h"
 
 class Money;
-
-//-----------------------------------------------------------------------------
-// PUBLIC TYPES ///////////////////////////////////////////////////////////////
-//-----------------------------------------------------------------------------
-
 typedef std::map<AsciiString, AsciiString> PreferenceMap;
 
-//-----------------------------------------------------------------------------
-// UserPreferences base class
-//-----------------------------------------------------------------------------
-class UserPreferences : public PreferenceMap
+class UserPreferences : public PreferenceMap ///< a file of lines "name = value" in the player's folder
 {
 public:
-	UserPreferences();
-	virtual ~UserPreferences();
-
-	// Loads or creates a file with the given name in the user data directory.
-	virtual Bool load(AsciiString fname);
+	virtual ~UserPreferences() {}
+	virtual Bool load(AsciiString fname); ///< FALSE when there is no such file yet; write makes it
 	virtual Bool write();
 
-	Bool getBool(AsciiString key, Bool defaultValue) const;
-	Int getInt(AsciiString key, Int defaultValue) const;
-	AsciiString getAsciiString(AsciiString key, AsciiString defaultValue) const;
-
-	void setBool(AsciiString key, Bool val);
-	void setInt(AsciiString key, Int val);
-	void setAsciiString(AsciiString key, AsciiString val);
+	Bool getBool(AsciiString key, Bool otherwise) const;
+	Int getInt(AsciiString key, Int otherwise) const;
+	AsciiString getAsciiString(AsciiString key, AsciiString otherwise) const { const const_iterator it = find(key); return it == end() ? otherwise : it->second; }
+	void setBool(AsciiString key, Bool value) { setInt(key, value); }
+	void setInt(AsciiString key, Int value) { (*this)[key].format("%d", value); }
+	void setAsciiString(AsciiString key, AsciiString value) { (*this)[key] = value; }
 
 protected:
 	AsciiString m_filename;
 };
 
-//-----------------------------------------------------------------------------
-// LANPreferences class
-//-----------------------------------------------------------------------------
 class LANPreferences : public UserPreferences
 {
 public:

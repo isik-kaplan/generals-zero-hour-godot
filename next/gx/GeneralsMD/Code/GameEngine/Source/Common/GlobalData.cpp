@@ -642,7 +642,6 @@ GlobalData::GlobalData()
 	m_waterType = 0;
 	m_featherWater = FALSE;
 	m_showSoftWaterEdge = TRUE;	//display soft water edge
-	m_usingWaterTrackEditor = FALSE;
 	m_isWorldBuilder = FALSE;
 
 	m_showMetrics = false;
@@ -955,7 +954,6 @@ GlobalData::GlobalData()
 	m_pendingFile.clear();
 
 	m_simulateReplays.clear();
-	m_simulateReplayJobs = SIMULATE_REPLAYS_SEQUENTIAL;
 
 	for (i = LEVEL_FIRST; i <= LEVEL_LAST; ++i)
 		m_healthBonus[i] = 1.0f;

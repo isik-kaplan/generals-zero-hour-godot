@@ -1,321 +1,52 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: DamageFX.cpp ///////////////////////////////////////////////////////////////////////////////
-// Author: Steven Johnson, November 2001
-// Desc:   DamageFX descriptions
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-// INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
-
-#include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
-
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "PreRTS.h"
+#include "Common/DamageFX.h"
 #include "Common/INI.h"
 #include "Common/MapUndo.h"
-#include "Common/ThingFactory.h"
-#include "Common/ThingTemplate.h"
-#include "Common/DamageFX.h"
-#include "Common/GameAudio.h"
-
 #include "GameClient/FXList.h"
-#include "GameLogic/Damage.h"
-#include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
-#include "GameClient/GameClient.h"
-#include "GameClient/InGameUI.h"
 
-///////////////////////////////////////////////////////////////////////////////////////////////////
-// PUBLIC DATA ////////////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////////////////////////
+DamageFXStore *TheDamageFXStore = nullptr;
 
-DamageFXStore *TheDamageFXStore = nullptr;					///< the DamageFX store definition
+const DamageFX::Effect &DamageFX::of(DamageType t, const Object *source) const { return m_effects[t][source ? source->getVeterancyLevel() : LEVEL_REGULAR]; }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////
-// PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
-// PRIVATE CLASSES ///////////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
-// PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-//-------------------------------------------------------------------------------------------------
-DamageFX::DamageFX()
+void DamageFX::doDamageFX(DamageType t, Real amount, const Object *source, const Object *victim) const
 {
-	// not necessary.
-	//clear();
+	const Effect &e = of(t, source);
+	FXList::doFXObj(amount == 0.0f ? nullptr : amount >= e.amountForMajor ? e.major : e.minor, victim, source); // nothing for no damage: some weapons only pretend
 }
 
-//-------------------------------------------------------------------------------------------------
-void DamageFX::clear()
+/// [rank] kind-of-damage value, where Default is every kind
+template<class Read> void DamageFX::parse(INI *ini, void *instance, const void *ranks, Read read)
 {
-	for (Int dt = 0; dt < DAMAGE_NUM_TYPES; ++dt)
-	{
-		for (Int v = LEVEL_FIRST; v <= LEVEL_LAST; ++v)
-		{
-			m_dfx[dt][v].clear();
-		}
-	}
+	Int rank = LEVEL_FIRST, lastRank = LEVEL_LAST, kind = 0, lastKind = DAMAGE_NUM_TYPES - 1;
+	if (ranks) rank = lastRank = INI::scanIndexList(ini->getNextToken(), (ConstCharPtrArray)ranks);
+	const char *name = ini->getNextToken();
+	if (stricmp(name, "Default") != 0) kind = lastKind = INI::scanIndexList(name, DamageTypeFlags::getBitNames());
+	Effect value;
+	const auto field = read(value);
+	for (; kind <= lastKind; ++kind)
+		for (Int r = rank; r <= lastRank; ++r) ((DamageFX *)instance)->m_effects[kind][r].*field = value.*field;
 }
 
-//-------------------------------------------------------------------------------------------------
-UnsignedInt DamageFX::getDamageFXThrottleTime(DamageType t, const Object* source) const
+const FieldParse *DamageFX::getFieldParse() const
 {
-	return m_dfx[t][source ? source->getVeterancyLevel() : LEVEL_REGULAR].m_damageFXThrottleTime;
+	constexpr INIFieldParseProc amount = [](INI *ini, void *me, void *, const void *ranks) { parse(ini, me, ranks, [ini](Effect &e) { e.amountForMajor = INI::scanReal(ini->getNextToken()); return &Effect::amountForMajor; }); };
+	constexpr INIFieldParseProc major = [](INI *ini, void *me, void *, const void *ranks) { parse(ini, me, ranks, [ini](Effect &e) { INI::parseFXList(ini, nullptr, &e.major, nullptr); return &Effect::major; }); };
+	constexpr INIFieldParseProc minor = [](INI *ini, void *me, void *, const void *ranks) { parse(ini, me, ranks, [ini](Effect &e) { INI::parseFXList(ini, nullptr, &e.minor, nullptr); return &Effect::minor; }); };
+	constexpr INIFieldParseProc time = [](INI *ini, void *me, void *, const void *ranks) { parse(ini, me, ranks, [ini](Effect &e) { e.throttle.setMilliseconds((Real)INI::scanUnsignedInt(ini->getNextToken())); return &Effect::throttle; }); };
+	static const FieldParse fields[] = {
+		{"AmountForMajorFX", amount, nullptr, 0}, {"MajorFX", major, nullptr, 0}, {"MinorFX", minor, nullptr, 0}, {"ThrottleTime", time, nullptr, 0},
+		{"VeterancyAmountForMajorFX", amount, TheVeterancyNames, 0}, {"VeterancyMajorFX", major, TheVeterancyNames, 0}, {"VeterancyMinorFX", minor, TheVeterancyNames, 0}, {"VeterancyThrottleTime", time, TheVeterancyNames, 0},
+		{nullptr, nullptr, nullptr, 0}};
+	return fields;
 }
 
-//-------------------------------------------------------------------------------------------------
-void DamageFX::doDamageFX(DamageType t, Real damageAmount, const Object* source, const Object* victim) const
+void DamageFXStore::parseDamageFXDefinition(INI *ini)
 {
-	ConstFXListPtr fx = getDamageFXList(t, damageAmount, source);
-	// since the victim is receiving the damage, it's the "primary" object.
-	// the source is the "secondary" object -- unused by most fx, but could be
-	// useful in some cases.
-	FXList::doFXObj(fx, victim, source);
-}
-
-//-------------------------------------------------------------------------------------------------
-ConstFXListPtr DamageFX::getDamageFXList(DamageType t, Real damageAmount, const Object* source) const
-{
-	/*
-		if damage is zero, never do damage fx. this is by design, since "zero" damage can happen
-		with some special weapons, like the battleship, which is a "faux" weapon that never does damage.
-		if you really need to change this for some reason, consider carefully... (srj)
-	*/
-	if (damageAmount == 0.0f)
-		return nullptr;
-
-	const DFX& dfx = m_dfx[t][source ? source->getVeterancyLevel() : LEVEL_REGULAR];
-	ConstFXListPtr fx =
-		damageAmount >= dfx.m_amountForMajorFX ?
-		dfx.m_majorDamageFXList :
-		dfx.m_minorDamageFXList;
-
-	return fx;
-}
-
-//-------------------------------------------------------------------------------------------------
-const FieldParse* DamageFX::getFieldParse() const
-{
-	static const FieldParse myFieldParse[] =
-	{
-		{ "AmountForMajorFX",						parseAmount,			nullptr, 0 },
-		{ "MajorFX",										parseMajorFXList,	nullptr, 0 },
-		{ "MinorFX",										parseMinorFXList,	nullptr, 0 },
-		{ "ThrottleTime",								parseTime,				nullptr, 0 },
-		{ "VeterancyAmountForMajorFX",	parseAmount,			TheVeterancyNames, 0 },
-		{ "VeterancyMajorFX",						parseMajorFXList,	TheVeterancyNames, 0 },
-		{ "VeterancyMinorFX",						parseMinorFXList,	TheVeterancyNames, 0 },
-		{ "VeterancyThrottleTime",			parseTime,				TheVeterancyNames, 0 },
-		{ nullptr, nullptr, nullptr,0 }
-	};
-	return myFieldParse;
-}
-
-//-------------------------------------------------------------------------------------------Static
-static void parseCommonStuff(
-	INI* ini,
-	ConstCharPtrArray names,
-	VeterancyLevel& vetFirst,
-	VeterancyLevel& vetLast,
-	DamageType& damageFirst,
-	DamageType& damageLast
-)
-{
-	if (names)
-	{
-		vetFirst = (VeterancyLevel)INI::scanIndexList(ini->getNextToken(), names);
-		vetLast = vetFirst;
-	}
-	else
-	{
-		vetFirst = LEVEL_FIRST;
-		vetLast = LEVEL_LAST;
-	}
-
-	const char* damageName = ini->getNextToken();
-	if (stricmp(damageName, "Default") == 0)
-	{
-		damageFirst = (DamageType)0;
-		damageLast = (DamageType)(DAMAGE_NUM_TYPES - 1);
-	}
-	else
-	{
-		damageFirst = (DamageType)INI::scanIndexList(damageName, DamageTypeFlags::getBitNames());
-		damageLast = damageFirst;
-	}
-}
-
-//-------------------------------------------------------------------------------------------Static
-/*static*/ void DamageFX::parseAmount( INI* ini, void* instance, void* /*store*/, const void* userData )
-{
-	DamageFX* self = (DamageFX*)instance;
-	ConstCharPtrArray names = (ConstCharPtrArray)userData;
-
-	VeterancyLevel vetFirst, vetLast;
-	DamageType damageFirst, damageLast;
-	parseCommonStuff(ini, names, vetFirst, vetLast, damageFirst, damageLast);
-
-	Real amt = INI::scanReal(ini->getNextToken());
-
-	for (Int dt = damageFirst; dt <= damageLast; ++dt)
-	{
-		for (Int v = vetFirst; v <= vetLast; ++v)
-		{
-			self->m_dfx[dt][v].m_amountForMajorFX = amt;
-		}
-	}
-}
-
-//-------------------------------------------------------------------------------------------Static
-/*static*/ void DamageFX::parseMajorFXList( INI* ini, void* instance, void* /*store*/, const void* userData )
-{
-	DamageFX* self = (DamageFX*)instance;
-	ConstCharPtrArray names = (ConstCharPtrArray)userData;
-
-	VeterancyLevel vetFirst, vetLast;
-	DamageType damageFirst, damageLast;
-	parseCommonStuff(ini, names, vetFirst, vetLast, damageFirst, damageLast);
-
-	ConstFXListPtr fx;
-	INI::parseFXList(ini, nullptr, &fx, nullptr);
-
-	for (Int dt = damageFirst; dt <= damageLast; ++dt)
-	{
-		for (Int v = vetFirst; v <= vetLast; ++v)
-		{
-			self->m_dfx[dt][v].m_majorDamageFXList = fx;
-		}
-	}
-}
-
-//-------------------------------------------------------------------------------------------Static
-/*static*/ void DamageFX::parseMinorFXList( INI* ini, void* instance, void* /*store*/, const void* userData )
-{
-	DamageFX* self = (DamageFX*)instance;
-	ConstCharPtrArray names = (ConstCharPtrArray)userData;
-
-	VeterancyLevel vetFirst, vetLast;
-	DamageType damageFirst, damageLast;
-	parseCommonStuff(ini, names, vetFirst, vetLast, damageFirst, damageLast);
-
-	ConstFXListPtr fx;
-	INI::parseFXList(ini, nullptr, &fx, nullptr);
-
-	for (Int dt = damageFirst; dt <= damageLast; ++dt)
-	{
-		for (Int v = vetFirst; v <= vetLast; ++v)
-		{
-			self->m_dfx[dt][v].m_minorDamageFXList = fx;
-		}
-	}
-}
-
-//-------------------------------------------------------------------------------------------Static
-/*static*/ void DamageFX::parseTime( INI* ini, void* instance, void* /*store*/, const void* userData )
-{
-	DamageFX* self = (DamageFX*)instance;
-	ConstCharPtrArray names = (ConstCharPtrArray)userData;
-
-	VeterancyLevel vetFirst, vetLast;
-	DamageType damageFirst, damageLast;
-	parseCommonStuff(ini, names, vetFirst, vetLast, damageFirst, damageLast);
-
-	SimulationFrameValue<UnsignedInt> t;
-	t.setMilliseconds(static_cast<Real>(INI::scanUnsignedInt(ini->getNextToken())));
-
-	for (Int dt = damageFirst; dt <= damageLast; ++dt)
-	{
-		for (Int v = vetFirst; v <= vetLast; ++v)
-		{
-			self->m_dfx[dt][v].m_damageFXThrottleTime = t;
-		}
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-DamageFXStore::DamageFXStore()
-{
-	m_dfxmap.clear();
-}
-
-//-------------------------------------------------------------------------------------------------
-DamageFXStore::~DamageFXStore()
-{
-	m_dfxmap.clear();
-}
-
-//-------------------------------------------------------------------------------------------------
-const DamageFX *DamageFXStore::findDamageFX(NameKeyType namekey) const
-{
-	DamageFXMap::const_iterator it = m_dfxmap.find(namekey);
-	if (it == m_dfxmap.end())
-	{
-		return nullptr;
-	}
-	else
-	{
-		return &(*it).second;
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
-const DamageFX *DamageFXStore::findDamageFX(const char* name) const
-{
-	return findDamageFX(TheNameKeyGenerator->nameToKey(name));
-}
-
-//-------------------------------------------------------------------------------------------------
-void DamageFXStore::init()
-{
-}
-
-//-------------------------------------------------------------------------------------------------
-void DamageFXStore::reset()
-{
-}
-
-//-------------------------------------------------------------------------------------------------
-void DamageFXStore::update()
-{
-}
-
-//-------------------------------------------------------------------------------------------------
-/*static */ void DamageFXStore::parseDamageFXDefinition(INI* ini)
-{
-
-	const char *c = ini->getNextToken();
-	NameKeyType key = TheNameKeyGenerator->nameToKey(c);
-	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
-		MapUndo::entry(TheDamageFXStore->m_dfxmap, key);
-	DamageFX& dfx = TheDamageFXStore->m_dfxmap[key];
-	dfx.clear();
-	ini->initFromINI(&dfx, dfx.getFieldParse());
+	const NameKeyType key = TheNameKeyGenerator->nameToKey(ini->getNextToken());
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES) MapUndo::entry(TheDamageFXStore->m_all, key);
+	DamageFX &fx = TheDamageFXStore->m_all[key];
+	fx = DamageFX();
+	ini->initFromINI(&fx, fx.getFieldParse());
 }

@@ -1,37 +1,44 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 TheSuperHackers
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "PreRTS.h"
 #include "Common/FrameRateLimit.h"
 #include "PlatformClock.h"
+#include <algorithm>
 #include <cstdlib>
-
-// GeneralsX @build BenderAI 12/02/2026 Platform-specific high-resolution timing
+#include <iterator>
 #ifndef _WIN32
-#include <time.h>    // nanosleep
+#include <time.h>
 #endif
 #if defined(__i386__) || defined(__x86_64__)
 #include <immintrin.h>
 #endif
 
-static inline void cpuSpinRelax()
+namespace
 {
-	// GeneralsX @performance Mr. Meeseeks 24/12/2026 Yield CPU pipeline during frame limiter spin wait.
+// Not std::chrono: the tests replace these very functions by a clock of their own (Godot/test-deep-clock.inl).
+Int64 now()
+{
+#ifdef _WIN32
+	static const Int64 perSecond = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return (Int64)f.QuadPart; }();
+	LARGE_INTEGER t;
+	QueryPerformanceCounter(&t);
+	return t.QuadPart / perSecond * 1000000000 + t.QuadPart % perSecond * 1000000000 / perSecond;
+#else
+	return Platform::GetMonotonicNanoseconds();
+#endif
+}
+
+void sleepFor(Int64 nanoseconds)
+{
+#ifdef _WIN32
+	Sleep((DWORD)(nanoseconds / 1000000));
+#else
+	const timespec t = {(time_t)(nanoseconds / 1000000000), (long)(nanoseconds % 1000000000)};
+	nanosleep(&t, nullptr);
+#endif
+}
+
+void breathe() ///< while waiting without sleep
+{
 #if defined(_WIN32)
 	YieldProcessor();
 #elif defined(__i386__) || defined(__x86_64__)
@@ -41,205 +48,53 @@ static inline void cpuSpinRelax()
 #endif
 }
 
-FrameRateLimit::FrameRateLimit()
-{
 #ifdef _WIN32
-	LARGE_INTEGER freq;
-	LARGE_INTEGER start;
-	QueryPerformanceFrequency(&freq);
-	QueryPerformanceCounter(&start);
-	m_freq = freq.QuadPart;
-	m_start = start.QuadPart;
+const Int64 lateBy = 1000000; ///< a sleep can end this much late, so the rest is waited for awake
 #else
-	// GeneralsX @refactor felipebraz 18/12/2026 Use platform layer monotonic nanosecond helper
-	m_freq = 1000000000; // nanoseconds per second
-	m_start = Platform::GetMonotonicNanoseconds();
+const Int64 lateBy = 500000;
 #endif
+const UnsignedInt steps[] = {30, 50, 56, 60, 65, 70, 72, 75, 80, 85, 90, 100, 110, 120, 144, 240, 480, RenderFpsPreset::UncappedFpsValue};
 }
+
+void FrameRateLimit::reset() { m_start = now(); }
 
 Real FrameRateLimit::wait(UnsignedInt maxFps)
 {
-	PROFILER_SECTION;
-
 #ifdef _WIN32
 	// For comparing two logs of all sounds (Coldwake/sound/sound.h): every picture takes the same time. Elsewhere test-deep-clock.inl does this.
 	static const bool even = getenv("ZHE_SOUNDS") != nullptr;
 	if (even) return 1.0f / 60.0f;
 #endif
-
-	// GeneralsX @bugfix BenderAI 11/05/2026 Validate FPS limit to prevent division by zero and underflow
-	// Skip limiting if maxFps is 0 or extremely high (uncapped mode)
-	if (maxFps == 0 || maxFps >= 1000000)
-	{
-		// Uncapped or invalid: just return elapsed time without limiting
-#ifdef _WIN32
-		LARGE_INTEGER tick;
-		QueryPerformanceCounter(&tick);
-		double elapsedSeconds = static_cast<double>(tick.QuadPart - m_start) / m_freq;
-		m_start = tick.QuadPart;
-		return (Real)elapsedSeconds;
-#else
-		const Int64 tickValue = Platform::GetMonotonicNanoseconds();
-		double elapsedSeconds = static_cast<double>(tickValue - m_start) / static_cast<double>(m_freq);
-		m_start = tickValue;
-		return static_cast<Real>(elapsedSeconds);
-#endif
-	}
-
-#ifdef _WIN32
-	LARGE_INTEGER tick;
-	QueryPerformanceCounter(&tick);
-	double elapsedSeconds = static_cast<double>(tick.QuadPart - m_start) / m_freq;
-	const double targetSeconds = 1.0 / maxFps;
-	// GeneralsX @performance Mr. Meeseeks 24/12/2026 Tighten Windows spin-wait margin from 2.0 ms to 1.0 ms.
-	const double sleepSeconds = targetSeconds - elapsedSeconds - 0.001;
-
-	if (sleepSeconds > 0.0)
-	{
-		// Non busy wait with Munkee sleep
-		DWORD dwMilliseconds = static_cast<DWORD>(sleepSeconds * 1000);
-		Sleep(dwMilliseconds);
-	}
-
-	// Busy wait for remaining time
-	do
-	{
-		cpuSpinRelax();
-		QueryPerformanceCounter(&tick);
-		elapsedSeconds = static_cast<double>(tick.QuadPart - m_start) / m_freq;
-	}
-	while (elapsedSeconds < targetSeconds);
-
-	return finishFrame(tick.QuadPart, targetSeconds);
-#else
-	Int64 tickValue = Platform::GetMonotonicNanoseconds();
-	double elapsedSeconds = static_cast<double>(tickValue - m_start) / static_cast<double>(m_freq);
-	const double targetSeconds = 1.0 / maxFps;
-	// GeneralsX @performance Mr. Meeseeks 24/12/2026 Tighten POSIX spin-wait margin from 2.0 ms to 0.5 ms.
-	const double sleepSeconds = targetSeconds - elapsedSeconds - 0.0005;
-
-	if (sleepSeconds > 0.0)
-	{
-		// Non busy wait with nanosleep
-		struct timespec sleepTime;
-		sleepTime.tv_sec = static_cast<time_t>(sleepSeconds);
-		sleepTime.tv_nsec = static_cast<long>((sleepSeconds - sleepTime.tv_sec) * 1000000000);
-		nanosleep(&sleepTime, nullptr);
-	}
-
-	// Busy wait for remaining time
-	do
-	{
-		cpuSpinRelax();
-		tickValue = Platform::GetMonotonicNanoseconds();
-		elapsedSeconds = static_cast<double>(tickValue - m_start) / static_cast<double>(m_freq);
-	}
-	while (elapsedSeconds < targetSeconds);
-
-	return finishFrame(tickValue, targetSeconds);
-#endif
-}
-
-// The next picture is timed from the moment this one was planned for. Timed from now, every late wake-up would be lost for good:
-// 60 wanted pictures became 54, and with 60 steps a second some pictures had to show two steps. Only after a whole picture's
-// delay does it start anew. Returns the time from plan to plan, so that the sum stays the real time.
-Real FrameRateLimit::finishFrame(Int64 now, double targetSeconds)
-{
-	const Int64 target = static_cast<Int64>(targetSeconds * static_cast<double>(m_freq));
 	const Int64 previous = m_start;
-	m_start = now - previous < 2 * target ? previous + target : now;
-	return static_cast<Real>(m_start == now ? static_cast<double>(now - previous) / static_cast<double>(m_freq) : targetSeconds);
-}
+	Int64 t = now();
+	if (maxFps == 0 || maxFps >= RenderFpsPreset::UncappedFpsValue) { m_start = t; return (Real)((t - previous) / 1e9); }
 
-void FrameRateLimit::reset()
-{
-#ifdef _WIN32
-	LARGE_INTEGER tick;
-	QueryPerformanceCounter(&tick);
-	m_start = tick.QuadPart;
-#else
-	// GeneralsX @bugfix fullhead 18/12/2026 Anchor in nanoseconds like wait(), the QueryPerformanceCounter shim counts 100 ns units.
-	m_start = Platform::GetMonotonicNanoseconds();
-#endif
-}
+	const Int64 picture = 1000000000 / maxFps, rest = picture - (t - previous) - lateBy;
+	if (rest > 0) sleepFor(rest);
+	do { breathe(); t = now(); } while (t - previous < picture);
 
-
-// GeneralsX @doc These are the selectable RENDER frame-rate cap presets (the "FPS Limit"
-// option in the UI). The configured simulation profile sets the native logic rate.
-//
-// IMPORTANT for input responsiveness: the main loop services input (SDL poll ->
-// GameClient::UPDATE message processing) exactly ONCE PER RENDER FRAME, and FramePacer::update()
-// then sleeps to hold this cap. Consequently the render FPS cap also sets how often the mouse is
-// sampled: a low cap (e.g. 30) makes mouse selection/dragging feel laggy and can make fast-moving
-// units hard to click, because input is only polled ~cap times/second -- while the simulation
-// advances on its own clock. A higher cap (60/120/...) does not speed up the game; it only
-// makes input more responsive. (Root cause of a long "mouse input is delayed" investigation.)
-const UnsignedInt RenderFpsPreset::s_fpsValues[] = {
-	30, 50, 56, 60, 65, 70, 72, 75, 80, 85, 90, 100, 110, 120, 144, 240, 480, UncappedFpsValue };
-
-UnsignedInt RenderFpsPreset::getNextFpsValue(UnsignedInt value)
-{
-	const Int first = 0;
-	const Int last = ARRAY_SIZE(s_fpsValues) - 1;
-	for (Int i = first; i < last; ++i)
-	{
-		if (value >= s_fpsValues[i] && value < s_fpsValues[i + 1])
-		{
-			return s_fpsValues[i + 1];
-		}
-	}
-	return s_fpsValues[last];
-}
-
-UnsignedInt RenderFpsPreset::getPrevFpsValue(UnsignedInt value)
-{
-	const Int first = 0;
-	const Int last = ARRAY_SIZE(s_fpsValues) - 1;
-	for (Int i = last; i > first; --i)
-	{
-		if (value <= s_fpsValues[i] && value > s_fpsValues[i - 1])
-		{
-			return s_fpsValues[i - 1];
-		}
-	}
-	return s_fpsValues[first];
+	// The next picture is timed from the moment this one was planned for. Timed from now, every late wake-up would be lost for good:
+	// 60 wanted pictures became 54, and with 60 steps a second some pictures had to show two steps. Only after a whole picture's
+	// delay does it start anew. Returns the time from plan to plan, so that the sum stays the real time.
+	if (t - previous < 2 * picture) { m_start = previous + picture; return (Real)(1.0 / maxFps); }
+	m_start = t;
+	return (Real)((t - previous) / 1e9);
 }
 
 UnsignedInt RenderFpsPreset::changeFpsValue(UnsignedInt value, FpsValueChange change)
 {
-	switch (change)
+	if (value < steps[0]) return change == FpsValueChange_Decrease ? steps[0] : steps[std::size(steps) - 1];
+	if (change == FpsValueChange_Decrease)
 	{
-	default:
-	case FpsValueChange_Increase: return getNextFpsValue(value);
-	case FpsValueChange_Decrease: return getPrevFpsValue(value);
+		const UnsignedInt *at = std::lower_bound(steps, std::end(steps), value);
+		return at == steps || at == std::end(steps) ? steps[0] : at[-1];
 	}
-}
-
-
-UnsignedInt LogicTimeScaleFpsPreset::getNextFpsValue(UnsignedInt value)
-{
-	return value + StepFpsValue;
-}
-
-UnsignedInt LogicTimeScaleFpsPreset::getPrevFpsValue(UnsignedInt value)
-{
-	// GeneralsX @fix Codex 26/11/2026 Guard the unsigned decrement for very low experimental game speeds.
-	if ((LOGICFRAMES_PER_SECOND != BaseFps && value < StepFpsValue) || value - StepFpsValue < MinFpsValue)
-	{
-		return MinFpsValue;
-	}
-	else
-	{
-		return value - StepFpsValue;
-	}
+	const UnsignedInt *at = std::upper_bound(steps, std::end(steps), value);
+	return at == std::end(steps) ? at[-1] : *at;
 }
 
 UnsignedInt LogicTimeScaleFpsPreset::changeFpsValue(UnsignedInt value, FpsValueChange change)
 {
-	switch (change)
-	{
-	default:
-	case FpsValueChange_Increase: return getNextFpsValue(value);
-	case FpsValueChange_Decrease: return getPrevFpsValue(value);
-	}
+	if (change != FpsValueChange_Decrease) return value + StepFpsValue;
+	return value < MinFpsValue + StepFpsValue ? (UnsignedInt)MinFpsValue : value - StepFpsValue;
 }

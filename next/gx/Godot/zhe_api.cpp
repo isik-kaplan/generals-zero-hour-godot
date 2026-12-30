@@ -265,8 +265,7 @@ bool zheStartEngine(const std::string &gameDir, const std::string &baseDir, cons
 	zheInstallReplays();
 	try
 	{
-		TheVersion = NEW Version;
-		TheVersion->setVersion(1, 4, 0, 0, AsciiString(""), AsciiString(""), AsciiString(""), AsciiString(""));
+		TheVersion = NEW Version(1, 4);
 		CommandLine::parseCommandLineForStartup();
 		TheFramePacer = new FramePacer();
 		TheGameEngine = CreateGameEngine();

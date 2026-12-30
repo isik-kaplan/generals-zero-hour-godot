@@ -1,485 +1,61 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: version.cpp //////////////////////////////////////////////////////
-// Generals version number class
-// Author: Matthew D. Campbell, November 2001
-
-#include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
-
-#include "GameClient/GameText.h"
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "PreRTS.h"
 #include "Common/version.h"
-
+#include "GameClient/GameText.h"
 #include "gitinfo.h"
-#include <ctype.h>
-#include <stdio.h>
+#include <cctype>
+#include <string>
 
 #define COLDWAKE_VERSION "0.5.2" // the release tag must be v and this
 
-Version *TheVersion = nullptr;	///< The Version singleton
+Version *TheVersion = nullptr;
 
-Version::Version()
-{
-	m_major = 1;
-	m_minor = 0;
-	m_buildNum = 0;
-	m_localBuildNum = 0;
-	m_buildUser = AsciiString::TheEmptyString;
-	m_buildLocation = AsciiString::TheEmptyString;
-	m_asciiGitCommitCount = buildAsciiGitCommitCount();
-	m_asciiGitTagOrHash = buildAsciiGitTagOrHash();
-	m_asciiGitShortHash = buildAsciiGitShortHash();
-	m_asciiGitCommitTime = buildAsciiGitCommitTime();
-	m_unicodeGitCommitCount = buildUnicodeGitCommitCount();
-	m_unicodeGitTagOrHash = buildUnicodeGitTagOrHash();
-	m_unicodeGitShortHash = buildUnicodeGitShortHash();
-	m_unicodeGitCommitTime = buildUnicodeGitCommitTime();
-	m_showFullVersion = FALSE;
-}
-
-void Version::setVersion(Int major, Int minor, Int buildNum,
-												 Int localBuildNum, AsciiString user, AsciiString location,
-												 AsciiString buildTime, AsciiString buildDate)
-{
-	m_major = major;
-	m_minor = minor;
-	m_buildNum = buildNum;
-	m_localBuildNum = localBuildNum;
-	m_buildUser = user;
-	m_buildLocation = location;
-	m_buildTime = buildTime;
-	m_buildDate = buildDate;
-}
-
-UnsignedInt Version::getVersionNumber() const
-{
-	return m_major << 16 | m_minor;
-}
-
-AsciiString Version::getAsciiVersion() const
-{
-	AsciiString version;
-
-	if (m_showFullVersion)
-	{
-		if (!m_localBuildNum)
-		{
-			version.format("%d.%d.%d", m_major, m_minor, m_buildNum);
-		}
-		else
-		{
-			AsciiString user = getAsciiBuildUserOrGitCommitAuthorName();
-			// User name requires at least 2 characters
-			if (user.getLength() < 2)
-				user.concat("xx");
-
-			version.format("%d.%d.%d.%d%c%c", m_major, m_minor, m_buildNum, m_localBuildNum,
-				user.getCharAt(0), user.getCharAt(1));
-		}
-	}
-	else
-	{
-		version.format("%d.%d", m_major, m_minor);
-	}
-
-
-	return version;
-}
+static UnicodeString wide(const std::string &s) { UnicodeString u; u.translate(s.c_str()); return u; }
 
 UnicodeString Version::getUnicodeVersion() const
 {
-	UnicodeString version;
-
-	if (m_showFullVersion)
-	{
-		if (!m_localBuildNum)
-		{
-			version.format(TheGameText->fetch("Version:Format3").str(), m_major, m_minor, m_buildNum);
-		}
-		else
-		{
-			UnicodeString user = getUnicodeBuildUserOrGitCommitAuthorName();
-			// User name requires at least 2 characters
-			if (user.getLength() < 2)
-				user.concat(L"xx");
-
-			version.format(TheGameText->fetch("Version:Format4").str(), m_major, m_minor, m_buildNum, m_localBuildNum,
-				user.getCharAt(0), user.getCharAt(1));
-		}
-	}
-	else
-	{
-		version.format(TheGameText->fetch("Version:Format2").str(), m_major, m_minor);
-	}
-
-
-	return version;
-}
-
-AsciiString Version::getAsciiBuildTime() const
-{
-	AsciiString timeStr;
-	timeStr.format("%s %s", m_buildDate.str(), m_buildTime.str());
-
-	return timeStr;
+	UnicodeString s;
+	if (m_full) s.format(TheGameText->fetch("Version:Format3").str(), m_major, m_minor, 0);
+	else s.format(TheGameText->fetch("Version:Format2").str(), m_major, m_minor);
+	return s;
 }
 
 UnicodeString Version::getUnicodeBuildTime() const
 {
-	UnicodeString build;
-	UnicodeString dateStr;
-	UnicodeString timeStr;
-
-	dateStr.translate(m_buildDate);
-	timeStr.translate(m_buildTime);
-	build.format(TheGameText->fetch("Version:BuildTime").str(), dateStr.str(), timeStr.str());
-
-	return build;
-}
-
-AsciiString Version::getAsciiBuildLocation() const
-{
-	return m_buildLocation;
-}
-
-UnicodeString Version::getUnicodeBuildLocation() const
-{
-	UnicodeString build;
-
-	if (!m_buildLocation.isEmpty())
-	{
-		UnicodeString machine;
-		machine.translate(m_buildLocation);
-		build.format(TheGameText->fetch("Version:BuildMachine").str(), machine.str());
-	}
-
-	return build;
-}
-
-AsciiString Version::getAsciiBuildUser() const
-{
-	return m_buildUser;
-}
-
-UnicodeString Version::getUnicodeBuildUser() const
-{
-	UnicodeString build;
-
-	if (!m_buildUser.isEmpty())
-	{
-		UnicodeString user;
-		user.translate(m_buildUser);
-		build.format(TheGameText->fetch("Version:BuildUser").str(), user.str());
-	}
-
-	return build;
-}
-
-Int Version::getGitCommitCount()
-{
-	return GitRevision;
-}
-
-time_t Version::getGitCommitTime()
-{
-	return GitCommitTimeStamp;
-}
-
-const char* Version::getGitCommitAuthorName()
-{
-	return GitCommitAuthorName;
-}
-
-AsciiString Version::getAsciiGitCommitCount() const
-{
-	return m_asciiGitCommitCount;
-}
-
-UnicodeString Version::getUnicodeGitCommitCount() const
-{
-	return m_unicodeGitCommitCount;
-}
-
-AsciiString Version::getAsciiGitTagOrHash() const
-{
-	return m_asciiGitTagOrHash;
-}
-
-UnicodeString Version::getUnicodeGitTagOrHash() const
-{
-	return m_unicodeGitTagOrHash;
-}
-
-AsciiString Version::getAsciiGitShortHash() const
-{
-	return m_asciiGitShortHash;
-}
-
-UnicodeString Version::getUnicodeGitShortHash() const
-{
-	return m_unicodeGitShortHash;
-}
-
-AsciiString Version::getAsciiGitCommitTime() const
-{
-	return m_asciiGitCommitTime;
-}
-
-UnicodeString Version::getUnicodeGitCommitTime() const
-{
-	return m_unicodeGitCommitTime;
-}
-
-AsciiString Version::getAsciiGitVersion() const
-{
-	AsciiString str;
-	if (m_showFullVersion)
-	{
-		str.format("%s %s",
-			getAsciiGitCommitCount().str(),
-			getAsciiGitTagOrHash().str());
-	}
-	else
-	{
-		str.format("%s",
-			getAsciiGitCommitCount().str());
-	}
-	return str;
-}
-
-UnicodeString Version::getUnicodeGitVersion() const
-{
-	UnicodeString str;
-	if (m_showFullVersion)
-	{
-		str.format(L"%s %s",
-			getUnicodeGitCommitCount().str(),
-			getUnicodeGitTagOrHash().str());
-	}
-	else
-	{
-		str.format(L"%s",
-			getUnicodeGitCommitCount().str());
-	}
-	return str;
-}
-
-AsciiString Version::getAsciiBuildUserOrGitCommitAuthorName() const
-{
-	AsciiString asciiUser = getAsciiBuildUser();
-
-	if (asciiUser.isEmpty())
-	{
-		asciiUser = getGitCommitAuthorName();
-	}
-
-	return asciiUser;
-}
-
-UnicodeString Version::getUnicodeBuildUserOrGitCommitAuthorName() const
-{
-	UnicodeString str;
-	AsciiString asciiUser = getAsciiBuildUserOrGitCommitAuthorName();
-
-	if (!asciiUser.isEmpty())
-	{
-		UnicodeString unicodeUser;
-		unicodeUser.translate(asciiUser);
-		str.format(TheGameText->fetch("Version:BuildUser").str(), unicodeUser.str());
-	}
-
-	return str;
-}
-
-UnicodeString Version::getUnicodeProductTitle() const
-{
-	// @todo Make configurable
-	return L"GeneralsX";
-}
-
-UnicodeString Version::getUnicodeProductVersion() const
-{
-	return getUnicodeGitVersion();
-}
-
-UnicodeString Version::getUnicodeProductAuthor() const
-{
-	return getUnicodeBuildUserOrGitCommitAuthorName();
+	UnicodeString s;
+	s.format(TheGameText->fetch("Version:BuildTime").str(), L"", L"");
+	return s;
 }
 
 UnicodeString Version::getUnicodeProductString() const
 {
-	UnicodeString str;
-	UnicodeString productTitle = TheGameText->FETCH_OR_SUBSTITUTE("Version:ProductTitle", getUnicodeProductTitle().str());
+	const std::string changed = GitUncommittedChanges ? "~" : "";
+	std::string version = changed + std::to_string(GitRevision);
+	if (m_full) version += " " + changed + (GitTag[0] ? GitTag : GitShortSHA1);
+	UnicodeString author;
+	if (GitCommitAuthorName[0]) author.format(TheGameText->fetch("Version:BuildUser").str(), wide(GitCommitAuthorName).str());
 
-	if (!productTitle.isEmpty())
-	{
-		UnicodeString productVersion = TheGameText->FETCH_OR_SUBSTITUTE("Version:ProductVersion", getUnicodeProductVersion().str());
-		UnicodeString productAuthor = TheGameText->FETCH_OR_SUBSTITUTE("Version:ProductAuthor", getUnicodeProductAuthor().str());
-
-		str.concat(productTitle);
-
-		if (!productVersion.isEmpty())
-		{
-			str.concat(L" ");
-			str.concat(productVersion);
-		}
-
-		if (!productAuthor.isEmpty())
-		{
-			str.concat(L" ");
-			str.concat(productAuthor);
-		}
-	}
-
-	return str;
+	UnicodeString s = TheGameText->FETCH_OR_SUBSTITUTE("Version:ProductTitle", L"GeneralsX");
+	if (s.isEmpty()) return s;
+	for (const UnicodeString &part : {TheGameText->FETCH_OR_SUBSTITUTE("Version:ProductVersion", wide(version).str()), TheGameText->FETCH_OR_SUBSTITUTE("Version:ProductAuthor", author.str())})
+		if (!part.isEmpty()) { s.concat(L" "); s.concat(part); }
+	return s;
 }
 
 UnicodeString Version::getUnicodeProductVersionHashString() const
 {
-	UnicodeString str;
-	UnicodeString productString = getUnicodeProductString();
-	UnicodeString gameVersion = getUnicodeVersion();
-	UnicodeString gameHash;
-	gameHash.format(L"exe:%08X ini:%08X", TheGlobalData->m_exeCRC, TheGlobalData->m_iniCRC);
-
-	if (!productString.isEmpty())
-	{
-		str.concat(productString);
-		str.concat(L" | ");
-	}
-	str.concat(gameHash);
-	str.concat(L" ");
-	str.concat(gameVersion);
-
-	return str;
+	UnicodeString s = getUnicodeProductString(), sums;
+	if (!s.isEmpty()) s.concat(L" | ");
+	sums.format(L"exe:%08X ini:%08X ", TheGlobalData->m_exeCRC, TheGlobalData->m_iniCRC);
+	s.concat(sums);
+	s.concat(getUnicodeVersion());
+	return s;
 }
 
-AsciiString Version::buildAsciiGitCommitCount()
-{
-	AsciiString str;
-	str.format("%s%d",
-		GitUncommittedChanges ? "~" : "",
-		GitRevision);
-	return str;
-}
-
-UnicodeString Version::buildUnicodeGitCommitCount()
-{
-	UnicodeString str;
-	str.format(L"%s%d",
-		GitUncommittedChanges ? L"~" : L"",
-		GitRevision);
-	return str;
-}
-
-AsciiString Version::buildAsciiGitTagOrHash()
-{
-	AsciiString str;
-	str.format("%s%s",
-		GitUncommittedChanges ? "~" : "",
-		GitTag[0] ? GitTag : GitShortSHA1);
-	return str;
-}
-
-UnicodeString Version::buildUnicodeGitTagOrHash()
-{
-	UnicodeString str;
-	str.translate(buildAsciiGitTagOrHash());
-	return str;
-}
-
-AsciiString Version::buildAsciiGitShortHash()
-{
-	AsciiString str;
-	str.format("%s%s",
-		GitUncommittedChanges ? "~" : "",
-		GitShortSHA1);
-	return str;
-}
-
-UnicodeString Version::buildUnicodeGitShortHash()
-{
-	UnicodeString str;
-	str.translate(buildAsciiGitShortHash());
-	return str;
-}
-
-AsciiString Version::buildAsciiGitCommitTime()
-{
-	const Int len = 19;
-	AsciiString str;
-	Char* buf = str.getBufferForRead(len);
-	tm* time = gmtime(&GitCommitTimeStamp);
-	strftime(buf, len+1, "%Y-%m-%d %H:%M:%S", time);
-	return str;
-}
-
-UnicodeString Version::buildUnicodeGitCommitTime()
-{
-	const Int len = 19;
-	UnicodeString str;
-	WideChar* buf = str.getBufferForRead(len);
-	tm* time = gmtime(&GitCommitTimeStamp);
-	wcsftime(buf, len+1, L"%Y-%m-%d %H:%M:%S", time);
-	return str;
-}
-
-// GeneralsX @tweak FelipeBraz 13/09/2026 Support SemVer release tags and legacy tags in project watermark
 UnicodeString Version::getUnicodeProjectWatermark() const
 {
-	char finalCredit[256];
-	char versionSuffix[128] = "";
-
-	if (GitTag && GitTag[0] != '\0')
-	{
-		const char* tagBase = GitTag;
-		if (strncmp(tagBase, "generalsx-", 10) == 0 || strncmp(tagBase, "GeneralsX-", 10) == 0)
-		{
-			tagBase += 10;
-		}
-
-		char formattedTag[128];
-		strncpy(formattedTag, tagBase, sizeof(formattedTag) - 1);
-		formattedTag[sizeof(formattedTag) - 1] = '\0';
-
-		// Preserve lowercase 'v' prefix if SemVer format like v1.0.0, or capitalize words like Beta-XX
-		if ((formattedTag[0] == 'v' || formattedTag[0] == 'V') && isdigit((unsigned char)formattedTag[1]))
-		{
-			formattedTag[0] = 'v';
-		}
-		else if (formattedTag[0] != '\0' && !isdigit((unsigned char)formattedTag[0]))
-		{
-			formattedTag[0] = toupper((unsigned char)formattedTag[0]);
-		}
-
-		snprintf(versionSuffix, sizeof(versionSuffix), " - %s", formattedTag);
-	}
-
-	snprintf(finalCredit, sizeof(finalCredit), "Coldwake " COLDWAKE_VERSION " - unofficial, built on GeneralsX%s", versionSuffix);
-
-	UnicodeString watermark;
-	watermark.translate(finalCredit);
-	return watermark;
+	std::string tag = GitTag; // v1.0.0, GeneralsX-Beta-12
+	if (tag.rfind("generalsx-", 0) == 0 || tag.rfind("GeneralsX-", 0) == 0) tag.erase(0, 10);
+	if (!tag.empty()) tag[0] = tag.size() > 1 && tolower((unsigned char)tag[0]) == 'v' && isdigit((unsigned char)tag[1]) ? 'v' : (char)toupper((unsigned char)tag[0]);
+	return wide("Coldwake " COLDWAKE_VERSION " - unofficial, built on GeneralsX" + (tag.empty() ? tag : " - " + tag));
 }

@@ -53,25 +53,6 @@ enum AIDebugOptions CPP_11(: Int);
 // PUBLIC /////////////////////////////////////////////////////////////////////////////////////////
 
 constexpr const Int MAX_GLOBAL_LIGHTS = 3;
-constexpr const Int SIMULATE_REPLAYS_SEQUENTIAL = -1;
-
-//-------------------------------------------------------------------------------------------------
-// Command-line parsing state is stored here instead of in CommandLine because
-// the parsing result belongs to the GlobalData instance created during startup.
-class CommandLineData
-{
-	friend class CommandLine;
-	friend class GlobalData;
-
-	CommandLineData()
-		: m_hasParsedCommandLineForStartup(false)
-		, m_hasParsedCommandLineForEngineInit(false)
-	{}
-
-	Bool m_hasParsedCommandLineForStartup;
-	Bool m_hasParsedCommandLineForEngineInit;
-	BoolVector m_parsedArguments;
-};
 
 //-------------------------------------------------------------------------------------------------
 /** Global data container class
@@ -108,8 +89,6 @@ public:
 	//-----------------------------------------------------------------------------------------------
 	//-----------------------------------------------------------------------------------------------
 	//-----------------------------------------------------------------------------------------------
-
-	CommandLineData m_commandLineData;
 
 	AsciiString m_mapName;  ///< hack for now, this whole this is going away
 	AsciiString m_moveHintName;
@@ -198,7 +177,6 @@ public:
 	Real m_waterExtentY;
 	Int	m_waterType;
 	Bool m_showSoftWaterEdge;
-	Bool m_usingWaterTrackEditor;
 	Bool m_isWorldBuilder;
 
 	Int m_featherWater;
@@ -388,7 +366,6 @@ public:
 	AsciiString m_loadReplayGame;			///< If this is specified, play a replay file from the command-line
 
 	std::vector<AsciiString> m_simulateReplays; ///< If not empty, simulate this list of replays and exit.
-	Int m_simulateReplayJobs; ///< Maximum number of processes to use for simulation, or SIMULATE_REPLAYS_SEQUENTIAL for sequential simulation
 
 	Int m_maxParticleCount;						///< maximum number of particles that can exist
 	Int m_maxFieldParticleCount;			///< maximum number of field-type particles that can exist (roughly)

@@ -335,8 +335,7 @@ void GameEngine::init()
 
 		initSubsystem(TheArchiveFileSystem, "TheArchiveFileSystem", createArchiveFileSystem(), nullptr); // this MUST come after TheLocalFileSystem creation
 
-		// Mods must be mounted before GameData.ini is loaded, or the mod's GameData.ini is ignored.
-		CommandLine::parseCommandLineForModInit();
+		// Before GameData.ini is loaded, or that of a mod is ignored.
 		TheArchiveFileSystem->loadMods();
 
 	initSubsystem(TheWritableGlobalData, "TheWritableGlobalData", TheWritableGlobalData, &xferCRC, "Data\\INI\\Default\\GameData", "Data\\INI\\GameData");
