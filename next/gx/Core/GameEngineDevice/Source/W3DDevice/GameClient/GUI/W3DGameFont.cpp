@@ -52,7 +52,7 @@
 #include "Common/Debug.h"
 #include "W3DDevice/GameClient/W3DGameFont.h"
 #include "WW3D2/ww3d.h"
-#include "WW3D2/assetmgr.h"
+#include "models/store.h"
 #include "WW3D2/render2dsentence.h"
 #include "GameClient/GlobalLanguage.h"
 
