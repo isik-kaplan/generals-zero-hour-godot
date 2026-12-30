@@ -31,6 +31,7 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include <random>
 #include "Common/HostApp.h"
 #include "Common/crc.h"
 #include "Common/GameEngine.h"
@@ -105,7 +106,11 @@ UnicodeString LANPreferences::getUserName()
 		// Found an user name. Use it if valid.
 		ret = QuotedPrintableToUnicodeString(it->second);
 		ret.trim();
-		if (!ret.isEmpty())
+		// Up to 0.4.0 the lobby saved the computer's name when nobody had typed one.
+		UnicodeString computer;
+		computer.translate(IPEnumeration().getMachineName());
+		computer.truncateTo(g_lanPlayerNameLength);
+		if (!ret.isEmpty() && ret.compare(computer) != 0)
 		{
 			return ret;
 		}
@@ -119,9 +124,9 @@ UnicodeString LANPreferences::getUserName()
 		return ret;
 	}
 
-	// Use machine name as default user name.
-	IPEnumeration IPs;
-	ret.translate(IPs.getMachineName());
+	// Not the computer's name: strangers see this name online. The number keeps two new players apart.
+	static const UnsignedInt number = 1000 + std::random_device{}() % 9000;
+	ret.format(L"Player%u", number);
 	return ret;
 }
 
