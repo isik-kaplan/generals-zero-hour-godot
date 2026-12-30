@@ -84,7 +84,8 @@ int main(int argc, char **v)
 	write(game / "!mark.big", "BIGX" + whole.substr(4));
 	write(game / "!count.big", big(from("damaged"), 1000));
 	write(game / "!count2.big", big(from("damaged"), 0xfffffff0u));
-	write(game / "!name.big", big({{"Data\\Test\\" + std::string(300, 'n'), "long"}, {"Data\\Test\\damaged.txt", "damaged"}}));
+	// a name longer than Windows (260) and the others (1024) allow
+	write(game / "!name.big", big({{"Data\\Test\\" + std::string(1100, 'n'), "long"}, {"Data\\Test\\damaged.txt", "damaged"}}));
 	write(game / "!nothing.big", big({}));
 	write(game / "zz-beyond.big", big({{"Data\\Test\\beyond.txt", "beyond"}}, 0, 1000));
 
@@ -139,6 +140,7 @@ int main(int argc, char **v)
 	check(!FileSystem::makePathKey(key, sizeof(key), "Data\\Test") && key[0] == 0, "a key without room");
 	check(FileSystem::makePathKey(key, sizeof(key), "DATA//x") && strcmp(key, "data\\x") == 0, "a key");
 
+#ifdef _WIN32
 	// Another computer. The same file by a path of the same kind that needs no network: it is there, but nobody may ask for it.
 	const std::string there = "\\\\?\\" + (game / "Data\\Test\\disk.txt").make_preferred().string(), dots = "//./" + (game / "Data/Test/disk.txt").string();
 	for (std::string n : {there, dots})
@@ -155,6 +157,10 @@ int main(int argc, char **v)
 		TheFileSystem->getFileListInDirectory(n.substr(0, n.size() - 8).c_str(), "*.txt", none, FALSE);
 		check(none.empty(), "its folder is not listed");
 	}
+#else // only Windows takes two separators for another computer, for the others they are one
+	is("\\\\pc\\share\\x.txt", "(none)");
+	is(("/" + (game / "Data/Test/disk.txt").string()).c_str(), "from the disk");
+#endif
 
 	// Leaving a folder
 	const AsciiString base = "C:\\Users\\me\\Maps";

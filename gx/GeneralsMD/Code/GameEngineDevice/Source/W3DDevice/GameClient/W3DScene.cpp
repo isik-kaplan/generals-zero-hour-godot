@@ -1690,7 +1690,7 @@ W3DDynamicLight * RTS3DScene::getADynamicLight()
 	for (dynaLightIt.First(); !dynaLightIt.Is_Done(); dynaLightIt.Next())
 	{
 		pLight = (W3DDynamicLight*)dynaLightIt.Peek_Obj();
-		if (!pLight->isEnabled()) {
+		if (pLight->isFree()) {
 			pLight->setEnabled(true);
 			return(pLight);
 		}

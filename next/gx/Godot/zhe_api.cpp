@@ -511,7 +511,8 @@ void zheWorld(float x, float z, float radius, ZheScene &out)
 		if (!g_view.has(sphere.Center.X, sphere.Center.Y, sphere.Radius)) continue;
 		const DrawableInfo *info = (const DrawableInfo *)robj->Get_User_Data();
 		Drawable *d = info ? info->m_drawable : nullptr;
-		uint32_t color = 0; float opacity = 1, glow = 0;
+		// A building that is remembered under the fog has no drawable, only the colour that it had when it was last seen.
+		uint32_t color = d ? 0 : (uint32_t)robj->Get_ObjectColor() & 0xFFFFFF; float opacity = 1, glow = 0;
 		s_kind = ZHE_KIND_PLAIN;
 		bool only = false, covered = false; uint32_t coverColor = 0;
 		if (d)

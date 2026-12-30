@@ -635,13 +635,13 @@ void zheFlashes(std::vector<float> &out)
 	for (it.First(); !it.Is_Done(); it.Next())
 	{
 		W3DDynamicLight *light = (W3DDynamicLight *)it.Peek_Obj();
+		light->catchUp();
 		if (!light->isEnabled()) continue;
 		const Vector3 at = light->Get_Position();
 		double inner, outer; light->Get_Far_Attenuation_Range(inner, outer);
 		Vector3 color; light->Get_Diffuse(&color);
 		if (light->Get_Type() != LightClass::DIRECTIONAL && outer > 0.1 && outer > inner && g_view.has(at.X, at.Y, (float)outer))
 			out.insert(out.end(), {at.X, at.Z, -at.Y, (float)std::max(inner, 0.0), color.X, color.Y, color.Z, (float)outer});
-		for (int i = WW3D::Get_Sync_Steps(); i > 0; --i) light->On_Frame_Update(); // grows, fades and ends
 	}
 }
 

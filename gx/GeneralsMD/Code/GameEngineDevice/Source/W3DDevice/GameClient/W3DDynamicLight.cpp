@@ -28,6 +28,9 @@
 #include <stdlib.h>
 
 #include "W3DDevice/GameClient/W3DDynamicLight.h"
+#include "GameLogic/GameLogic.h"
+
+UnsignedInt W3DDynamicLight::theStep() { return TheGameLogic->getFrame(); }
 
 W3DDynamicLight::W3DDynamicLight():
 LightClass(LightClass::POINT)
@@ -77,6 +80,7 @@ void W3DDynamicLight::On_Frame_Update()
 
 void W3DDynamicLight::setFrameFade(UnsignedInt frameIncreaseTime, UnsignedInt decayFrameTime)
 {
+	m_litAt = theStep(); m_aged = 0;
 	m_decayFrameCount = decayFrameTime;
 	m_curDecayFrameCount = decayFrameTime;
 	m_curIncreaseFrameCount = frameIncreaseTime;

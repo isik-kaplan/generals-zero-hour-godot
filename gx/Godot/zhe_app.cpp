@@ -93,8 +93,8 @@ public:
 	}
 
 protected:
-	void capture() override {}
-	void releaseCapture() override {}
+	void capture() override { onCursorCaptured(TRUE); } // the game scrolls at the edge of the screen only then
+	void releaseCapture() override { onCursorCaptured(FALSE); }
 	UnsignedByte getMouseEvent(MouseIO *out, Bool) override
 	{
 		if (s_mouseInput.empty()) return MOUSE_NONE;

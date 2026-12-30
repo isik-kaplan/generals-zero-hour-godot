@@ -163,19 +163,8 @@ ObjectPoolClass<T,BLOCK_SIZE>::ObjectPoolClass() :
 template<class T,int BLOCK_SIZE>
 ObjectPoolClass<T,BLOCK_SIZE>::~ObjectPoolClass()
 {
-	// assert that the user gave back all of the memory he was using
-	WWASSERT(FreeObjectCount == TotalObjectCount);
-
-	// GeneralsX @bugfix fbraz 26/11/2026 Use void** block header for 64-bit pointer width and CRT malloc/free so static pools survive shutdownMemoryManager().
-	// delete all of the blocks we allocated
-	int block_count = 0;
-	while (BlockListHead != nullptr) {
-		void ** next_block = static_cast<void **>(*BlockListHead);
-		::free(BlockListHead);
-		BlockListHead = next_block;
-		block_count++;
-	}
-	WWASSERT(block_count == TotalObjectCount / BLOCK_SIZE);
+	// The blocks stay. A static pool goes when the program ends, and static lists of other files may go later: they would walk
+	// through freed memory and could hang or crash the game while it closes. The system takes the memory back.
 }
 
 

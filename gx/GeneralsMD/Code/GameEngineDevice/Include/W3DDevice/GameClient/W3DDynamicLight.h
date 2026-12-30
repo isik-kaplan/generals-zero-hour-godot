@@ -48,6 +48,7 @@ protected:
 	Int			m_minX, m_minY, m_maxX, m_maxY;
 
 	Bool		m_enabled;
+	UnsignedInt m_litAt = 0, m_aged = 0;
 
 	Bool		m_decayRange;
 	Bool		m_decayColor;
@@ -73,6 +74,10 @@ public:
 
 	/// 0 frameIncreaseTime means it starts out full size/intensity, 0 decay time means it lasts forever.
 	void setFrameFade(UnsignedInt frameIncreaseTime, UnsignedInt decayFrameTime);
+	// Coldwake: it burns down with the steps of the game, also while there are no pictures (jumps in replays, matches without pictures)
+	Bool isFree() const { return !m_enabled || (m_decayFrameCount && theStep() - m_litAt >= m_increaseFrameCount + m_decayFrameCount); }
+	void catchUp() { const UnsignedInt age = theStep() == m_litAt ? 0 : theStep() - m_litAt - 1; for (; m_enabled && (m_increaseFrameCount || m_decayFrameCount) && m_aged != age && m_aged < m_increaseFrameCount + m_decayFrameCount; ++m_aged) On_Frame_Update(); }
+	static UnsignedInt theStep();
 	void setDecayRange() {m_decayRange = true;};
 	void setDecayColor() {m_decayColor = true;};
 	// Cull returns true if the terrain vertex at x,y is outside of the light's influence.
