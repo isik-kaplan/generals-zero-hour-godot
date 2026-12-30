@@ -4291,7 +4291,7 @@ void PartitionManager::doShroudReveal(Real centerX, Real centerY, Real radius, P
 		return;
 	}
 
-	DiscreteCircle circle(cellCenterX, cellCenterY, cellRadius);
+	DiscreteCircle circle(cellCenterX, cellCenterY, std::min(cellRadius, 2 * (m_cellCountX + m_cellCountY))); // more would only hold the whole map again: a map can ask for any range
 
 	for( Int currentIndex = ThePlayerList->getPlayerCount() - 1; currentIndex >=0; currentIndex-- )
 	{
@@ -4363,7 +4363,7 @@ void PartitionManager::undoShroudReveal(Real centerX, Real centerY, Real radius,
 		return;
 	}
 
-	DiscreteCircle circle(cellCenterX, cellCenterY, cellRadius);
+	DiscreteCircle circle(cellCenterX, cellCenterY, std::min(cellRadius, 2 * (m_cellCountX + m_cellCountY))); // more would only hold the whole map again: a map can ask for any range
 
 	for( Int currentIndex = ThePlayerList->getPlayerCount() - 1; currentIndex >=0; currentIndex-- )
 	{
@@ -4405,7 +4405,7 @@ void PartitionManager::doShroudCover(Real centerX, Real centerY, Real radius, Pl
 		return;
 	}
 
-	DiscreteCircle circle(cellCenterX, cellCenterY, cellRadius);
+	DiscreteCircle circle(cellCenterX, cellCenterY, std::min(cellRadius, 2 * (m_cellCountX + m_cellCountY))); // more would only hold the whole map again: a map can ask for any range
 
 	for( Int currentIndex = ThePlayerList->getPlayerCount() - 1; currentIndex >=0; currentIndex-- )
 	{
@@ -4434,7 +4434,7 @@ void PartitionManager::undoShroudCover(Real centerX, Real centerY, Real radius, 
 		return;
 	}
 
-	DiscreteCircle circle(cellCenterX, cellCenterY, cellRadius);
+	DiscreteCircle circle(cellCenterX, cellCenterY, std::min(cellRadius, 2 * (m_cellCountX + m_cellCountY))); // more would only hold the whole map again: a map can ask for any range
 
 	for( Int currentIndex = ThePlayerList->getPlayerCount() - 1; currentIndex >=0; currentIndex-- )
 	{
@@ -4462,7 +4462,7 @@ void PartitionManager::doThreatAffect( Real centerX, Real centerY, Real radius, 
 
 	Real fCellRadius = INT_TO_REAL(cellRadius + 1);
 
-	DiscreteCircle circle(cellCenterX, cellCenterY, cellRadius);
+	DiscreteCircle circle(cellCenterX, cellCenterY, std::min(cellRadius, 2 * (m_cellCountX + m_cellCountY))); // more would only hold the whole map again: a map can ask for any range
 
 	ThreatValueParms parms;
 	parms.radius = fCellRadius;
@@ -4497,7 +4497,7 @@ void PartitionManager::undoThreatAffect( Real centerX, Real centerY, Real radius
 
 	Real fCellRadius = INT_TO_REAL(cellRadius + 1);
 
-	DiscreteCircle circle(cellCenterX, cellCenterY, cellRadius);
+	DiscreteCircle circle(cellCenterX, cellCenterY, std::min(cellRadius, 2 * (m_cellCountX + m_cellCountY))); // more would only hold the whole map again: a map can ask for any range
 
 	ThreatValueParms parms;
 	parms.radius = fCellRadius;
@@ -4532,7 +4532,7 @@ void PartitionManager::doValueAffect( Real centerX, Real centerY, Real radius, U
 
 	Real fCellRadius = INT_TO_REAL(cellRadius + 1);
 
-	DiscreteCircle circle(cellCenterX, cellCenterY, cellRadius);
+	DiscreteCircle circle(cellCenterX, cellCenterY, std::min(cellRadius, 2 * (m_cellCountX + m_cellCountY))); // more would only hold the whole map again: a map can ask for any range
 
 	ThreatValueParms parms;
 	parms.radius = fCellRadius;
@@ -4567,7 +4567,7 @@ void PartitionManager::undoValueAffect( Real centerX, Real centerY, Real radius,
 
 	Real fCellRadius = INT_TO_REAL(cellRadius + 1);
 
-	DiscreteCircle circle(cellCenterX, cellCenterY, cellRadius);
+	DiscreteCircle circle(cellCenterX, cellCenterY, std::min(cellRadius, 2 * (m_cellCountX + m_cellCountY))); // more would only hold the whole map again: a map can ask for any range
 
 	ThreatValueParms parms;
 	parms.radius = fCellRadius;

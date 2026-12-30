@@ -39,6 +39,3 @@ add_subdirectory(GameEngineDevice)
 
 # Main (GeneralsXZH, the old program with its own drawing) is not built any more: Godot draws, see Godot/.
 
-if (RTS_BUILD_ZEROHOUR_TOOLS OR RTS_BUILD_ZEROHOUR_EXTRAS)
-    add_subdirectory(Tools)
-endif()

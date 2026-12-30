@@ -82,7 +82,7 @@ void Map::change(Change what, Int player, Int cell, Int n)
 
 void Map::changeDisc(Change what, Int x, Int y, Int radius, UnsignedInt players)
 {
-	const Disc &d = disc(radius);
+	const Disc &d = disc(std::min(radius, 2 * (m_width + m_height))); // more would only hold the whole map again: a map can ask for any range
 	for (Int player = ThePlayerList->getPlayerCount(); player-- > 0;)
 	{
 		if (!(players & ThePlayerList->getNthPlayer(player)->getPlayerMask())) continue;
@@ -98,7 +98,7 @@ void Map::changeDisc(Change what, Int x, Int y, Int radius, UnsignedInt players)
 
 void Map::addDisc(bool danger, Int x, Int y, Int radius, UnsignedInt amount, UnsignedInt players, Int sign)
 {
-	const Disc &d = disc(radius);
+	const Disc &d = disc(std::min(radius, 2 * (m_width + m_height))); // more would only hold the whole map again: a map can ask for any range
 	for (Int player = ThePlayerList->getPlayerCount(); player-- > 0;)
 	{
 		if (!(players & ThePlayerList->getNthPlayer(player)->getPlayerMask())) continue;

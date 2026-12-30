@@ -255,6 +255,7 @@ static Bool ParseSizeOnly(DataChunkInput &file, DataChunkInfo *info, void *userD
 		for (int i = 0; i < numBorders; ++i) {
 			m_boundaries[i].x = file.readInt();
 			m_boundaries[i].y = file.readInt();
+			if (m_boundaries[i].x / 2 > m_width || m_boundaries[i].y / 2 > m_height) throw ERROR_CORRUPT_FILE_FORMAT; // as in W3DTerrainLogic::loadMap: such a map is not offered at all
 		}
 	}
 	if (streamInfo != nullptr) {

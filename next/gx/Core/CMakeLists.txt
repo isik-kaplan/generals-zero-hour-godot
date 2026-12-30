@@ -59,4 +59,3 @@ add_subdirectory(GeneralsX/Drivers/Video)
 # Platform specific GameEngine code
 add_subdirectory(GameEngineDevice)
 
-add_subdirectory(Tools)

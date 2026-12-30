@@ -580,7 +580,7 @@ void ScriptActions::doCreateReinforcements(const AsciiString& team, const AsciiS
 		if (unitTemplate && theTeam)
 		{
 			Object *obj = nullptr;
-			for (j=0; j<pInfo->m_unitsInfo[i].maxUnits; j++)
+			for (j=0; j<std::min(pInfo->m_unitsInfo[i].maxUnits, 5000); j++) // a damaged map can hold any number; real ones go to 500
 			{
 				// create new object in the world
 				obj = TheThingFactory->newObject( unitTemplate, theTeam );
@@ -6298,6 +6298,7 @@ void ScriptActions::doC3CameraShake
 {
 	Waypoint *way = TheTerrainLogic->getWaypointByName(waypointName);
 	DEBUG_ASSERTLOG( (way != nullptr), ("Camera shake with No Valid Waypoint") );
+	if (!way) return;
 	Coord3D pos = *way->getLocation();
 
 	TheTacticalView->Add_Camera_Shake(pos, radius, duration_seconds, amplitude);

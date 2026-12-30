@@ -164,8 +164,6 @@
                 "SAGE_USE_GLM": "ON",
                 "RTS_BUILD_OPTION_FFMPEG": "ON",
                 "RTS_BUILD_OPTION_LTO": "ON",
-                "RTS_BUILD_CORE_TOOLS": "OFF",
-                "RTS_BUILD_ZEROHOUR_TOOLS": "OFF",
                 "RTS_BUILD_ZEROHOUR": "ON"
             },
             "vendor": {
@@ -335,9 +333,7 @@
                 "CMAKE_EXECUTABLE_SUFFIX": ".html",
                 "VCPKG_TARGET_TRIPLET": "wasm32-emscripten",
                 "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{EMSCRIPTEN_ROOT}/cmake/Modules/Platform/Emscripten.cmake",
-                "RTS_BUILD_CORE_TOOLS": "OFF",
                 "RTS_BUILD_ZEROHOUR": "ON",
-                "RTS_BUILD_ZEROHOUR_TOOLS": "OFF",
                 "RTS_BUILD_OPTION_FFMPEG": "OFF",
                 "RTS_CRASHDUMP_ENABLE": "OFF",
                 "SAGE_USE_DX8": "OFF",

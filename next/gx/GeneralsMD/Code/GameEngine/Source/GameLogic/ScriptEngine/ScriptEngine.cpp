@@ -124,6 +124,7 @@ Bool st_particleSystemNeedsStopping = FALSE; ///< Set along with st_particleSyst
 
 enum { K_SCRIPTS_DATA_VERSION_1 = 1 };
 enum { MAX_SPIN_COUNT = 20 };
+enum { MAX_SCRIPT_DEPTH = 1000, MAX_SCRIPT_CALLS = 100000 };
 #define NONE_STRING "<none>"
 
 // GeneralsX @feature Codex 22/11/2026 Keep WorldBuilder durations and the win/lose window in authored time.
@@ -6812,6 +6813,11 @@ void ScriptEngine::checkConditionsForTeamNames(Script *pScript)
 //-------------------------------------------------------------------------------------------------
 void ScriptEngine::executeScript( Script *pScript )
 {
+	// A subroutine can call itself (USA07 goes round that way, real maps get 47 deep). Without an end it would use up the stack: 1 MB lasts for 3200. With two calls each it would never return.
+	static Int depth = 0, calls = 0;
+	if (depth == 0) calls = 0;
+	if (depth >= MAX_SCRIPT_DEPTH || ++calls > MAX_SCRIPT_CALLS) return;
+	struct Nested { Nested() { ++depth; } ~Nested() { --depth; } } nested;
 
 	// If script is not active, return.
 	if (!pScript->isActive()) {

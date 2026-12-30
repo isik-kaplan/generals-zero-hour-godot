@@ -594,6 +594,8 @@ void DockUpdate::xfer( Xfer *xfer )
 	// approach positions
 	Int vectorSize = m_approachPositions.size();
 	xfer->xferInt( &vectorSize );
+	if( vectorSize < 0 || vectorSize > 10000 )
+		throw XFER_READ_ERROR;
 	m_approachPositions.resize(vectorSize);
 	Int vectorIndex = 0;
 	for( ; vectorIndex < vectorSize; ++vectorIndex )
@@ -607,6 +609,8 @@ void DockUpdate::xfer( Xfer *xfer )
 	// approach position owners
 	vectorSize = m_approachPositionOwners.size();
 	xfer->xferInt( &vectorSize );
+	if( vectorSize < 0 || vectorSize > 10000 )
+		throw XFER_READ_ERROR;
 	m_approachPositionOwners.resize(vectorSize);
 	for( vectorIndex = 0; vectorIndex < vectorSize; ++vectorIndex )
 	{
@@ -616,6 +620,8 @@ void DockUpdate::xfer( Xfer *xfer )
 	// approach positions reached
 	vectorSize = m_approachPositionReached.size();
 	xfer->xferInt( &vectorSize );
+	if( vectorSize < 0 || vectorSize > 10000 )
+		throw XFER_READ_ERROR;
 	m_approachPositionReached.resize(vectorSize);
 	for( vectorIndex = 0; vectorIndex < vectorSize; ++vectorIndex )
 	{

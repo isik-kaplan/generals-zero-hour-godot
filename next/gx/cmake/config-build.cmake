@@ -1,6 +1,4 @@
 # Do we want to build extra SDK stuff or just the game binary?
-option(RTS_BUILD_CORE_TOOLS "Build core tools" ON)
-option(RTS_BUILD_CORE_EXTRAS "Build core extra tools/tests" OFF)
 option(RTS_BUILD_ZEROHOUR "Build Zero Hour code." ON)
 option(RTS_BUILD_OPTION_DEBUG "Build code with the \"Debug\" configuration." OFF)
 option(RTS_BUILD_OPTION_ASAN "Build code with Address Sanitizer." OFF)
@@ -20,8 +18,6 @@ if(NOT RTS_BUILD_ZEROHOUR)
     message("There is nothing but Zero Hour to build, building it.")
 endif()
 
-add_feature_info(CoreTools RTS_BUILD_CORE_TOOLS "Build Core Mod Tools")
-add_feature_info(CoreExtras RTS_BUILD_CORE_EXTRAS "Build Core Extra Tools/Tests")
 add_feature_info(ZeroHourStuff RTS_BUILD_ZEROHOUR "Build Zero Hour code")
 add_feature_info(DebugBuild RTS_BUILD_OPTION_DEBUG "Building as a \"Debug\" build")
 add_feature_info(AddressSanitizer RTS_BUILD_OPTION_ASAN "Building with address sanitizer")
@@ -34,12 +30,8 @@ add_feature_info(Experimental60HzSimulation RTS_EXPERIMENTAL_60HZ_SIMULATION "Us
 set(RTS_BUILD_OUTPUT_SUFFIX "" CACHE STRING "Suffix appended to output names of installable targets")
 
 if(RTS_BUILD_ZEROHOUR)
-    option(RTS_BUILD_ZEROHOUR_TOOLS "Build tools for Zero Hour" ON)
-    option(RTS_BUILD_ZEROHOUR_EXTRAS "Build extra tools/tests for Zero Hour" OFF)
     option(RTS_BUILD_ZEROHOUR_DOCS "Build documentation for Zero Hour" OFF)
 
-    add_feature_info(ZeroHourTools RTS_BUILD_ZEROHOUR_TOOLS "Build Zero Hour Mod Tools")
-    add_feature_info(ZeroHourExtras RTS_BUILD_ZEROHOUR_EXTRAS "Build Zero Hour Extra Tools/Tests")
     add_feature_info(ZeroHourDocs RTS_BUILD_ZEROHOUR_DOCS "Build Zero Hour Documentation")
 endif()
 

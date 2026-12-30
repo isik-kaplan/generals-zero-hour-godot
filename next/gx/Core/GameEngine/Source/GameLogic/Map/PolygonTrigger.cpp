@@ -502,6 +502,8 @@ void PolygonTrigger::xfer( Xfer *xfer )
 
 	// number of data points
 	xfer->xferInt( &m_numPoints );
+	if( m_numPoints < 0 || m_numPoints > m_sizePoints )
+		throw XFER_READ_ERROR; // the map has made the array, a damaged save would write past it
 
 	// xfer all data points
 	ICoord3D *point;
