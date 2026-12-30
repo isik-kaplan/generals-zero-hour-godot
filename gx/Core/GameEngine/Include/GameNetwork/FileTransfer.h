@@ -42,5 +42,10 @@ AsciiString GetSoloINIFromMap( const AsciiString &path );
 AsciiString GetAssetUsageFromMap( const AsciiString &path );
 AsciiString GetReadmeFromMap( const AsciiString &path );
 
+// FALSE for a map with rules of its own (map.ini, solo.ini): whoever lacks it, or has it with other rules, has to get it elsewhere.
+Bool CanSendMap(const GameInfo *game);
+// The line for the lobby in that case. An empty name means the player himself.
+UnicodeString MapRulesDifferText(const UnicodeString &player, const UnicodeString &map);
+
 // The meat of file (map) transfers
 Bool DoAnyMapTransfers(GameInfo *game);

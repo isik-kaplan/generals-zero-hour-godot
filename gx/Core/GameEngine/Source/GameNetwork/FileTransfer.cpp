@@ -31,6 +31,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/FileSystem.h"
+#include "GameClient/GameText.h"
 #include "GameClient/LoadScreen.h"
 #include "GameClient/Shell.h"
 #include "GameNetwork/FileTransfer.h"
@@ -202,6 +203,18 @@ AsciiString GetReadmeFromMap( const AsciiString &path )
 //-------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------
 
+Bool CanSendMap(const GameInfo *game)
+{
+	return !(game->getMapContentsMask() & (4 | 16));
+}
+
+UnicodeString MapRulesDifferText(const UnicodeString &player, const UnicodeString &map)
+{
+	if (player.isEmpty())
+		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:LocalPlayerMapRulesDiffer", L"You need the same version of the map \"%ls\" as the host. It has rules of its own (map.ini) and cannot be sent.", map.str());
+	return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:PlayerMapRulesDiffer", L"%ls does not have your version of the map \"%ls\". It has rules of its own (map.ini) and cannot be sent.", player.str(), map.str());
+}
+
 Bool DoAnyMapTransfers(GameInfo *game)
 {
 	TheGameInfo = game;
@@ -220,7 +233,7 @@ Bool DoAnyMapTransfers(GameInfo *game)
 
 	// Coldwake: rules (map.ini, solo.ini) and pictures of a stranger's map are not read, because their readers are not proven against damaged files.
 	// Without its rules such a map would play differently, so everybody goes back to the lobby.
-	if (game->getMapContentsMask() & (4 | 16))
+	if (!CanSendMap(game))
 		return FALSE;
 
 	TheShell->hideShell();

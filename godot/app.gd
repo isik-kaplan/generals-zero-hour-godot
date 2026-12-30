@@ -87,6 +87,9 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	if options.has("script"):
 		add_child(preload("res://apptest.gd").new())
+	var account := preload("res://account.gd")
+	if account.OPEN or options.has("site"):
+		add_child(account.new())
 	opened = Time.get_ticks_msec()
 	print("APP window after %d ms" % opened)
 	await warm.run(self)

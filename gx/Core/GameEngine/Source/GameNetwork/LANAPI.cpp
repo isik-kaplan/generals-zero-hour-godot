@@ -28,6 +28,7 @@
 #include "Common/crc.h"
 #include "Common/GameState.h"
 #include "Common/Registry.h"
+#include "GameNetwork/FileTransfer.h"
 #include "GameNetwork/LANAPI.h"
 #include "GameNetwork/SimulationRules.h"
 #include "GameNetwork/networkutil.h"
@@ -1128,7 +1129,9 @@ void LANAPI::RequestHasMap()
 			mapDisplayName.format(L"%hs", TheGameState->getMapLeafName(m_currentGame->getMap()).str());
 			willTransfer = WouldMapTransfer(m_currentGame->getMap());
 		}
-		if (willTransfer)
+		if (!CanSendMap(m_currentGame))
+			text = MapRulesDifferText(UnicodeString::TheEmptyString, mapDisplayName);
+		else if (willTransfer)
 			text.format(TheGameText->fetch("GUI:LocalPlayerNoMapWillTransfer"), mapDisplayName.str());
 		else
 			text.format(TheGameText->fetch("GUI:LocalPlayerNoMap"), mapDisplayName.str());

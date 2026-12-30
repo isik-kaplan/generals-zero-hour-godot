@@ -50,6 +50,9 @@ class ZeroHourApp : public RefCounted
 		ClassDB::bind_method(D_METHOD("error"), &ZeroHourApp::error);
 		ClassDB::bind_method(D_METHOD("quit"), &ZeroHourApp::quit);
 		ClassDB::bind_method(D_METHOD("still_hosting"), &ZeroHourApp::still_hosting);
+		ClassDB::bind_method(D_METHOD("online"), &ZeroHourApp::online);
+		ClassDB::bind_method(D_METHOD("account", "state", "name", "uploads", "message"), &ZeroHourApp::account);
+		ClassDB::bind_method(D_METHOD("ticket", "bytes"), &ZeroHourApp::ticket);
 		ClassDB::bind_method(D_METHOD("swap_folders", "one", "other"), &ZeroHourApp::swap_folders);
 	}
 
@@ -338,6 +341,17 @@ public:
 	void set_bar(const String &text, int side) { zheSetBar(text.utf8().get_data(), side); }
 	bool is_running() const { return m_running; }
 	bool still_hosting() { return zheStillHosting(); }
+	// For the player's account, see ZheOnline.
+	Dictionary online()
+	{
+		const ZheOnline o = zheOnline();
+		Dictionary d;
+		d["wish"] = o.wish; d["connection"] = String(o.connection.c_str()); d["known"] = o.known; d["playing"] = o.playing;
+		if (!o.key.empty()) { d["key"] = String(o.key.c_str()); d["report"] = String::utf8(o.report.c_str()); d["ended"] = o.ended; d["replay"] = String::utf8(o.replay.c_str()); }
+		return d;
+	}
+	void account(int state, const String &name, bool uploads, const String &message) { zheAccount(state, name.utf8().get_data(), uploads, message.utf8().get_data()); }
+	void ticket(const PackedByteArray &bytes) { zheTicket(std::vector<uint8_t>(bytes.ptr(), bytes.ptr() + bytes.size())); }
 	// For updates: two folders change places in one step, so that the program is whole even if the power fails. False where the system cannot.
 	bool swap_folders(const String &one, const String &other)
 	{

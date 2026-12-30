@@ -1,13 +1,14 @@
 # The engine as a Godot extension, the headless match player and the relay.
 # The networking core and its sockets, also apart from the engine's headers.
 set(ZHE_NET_DIR "${CMAKE_SOURCE_DIR}/../net")
-add_library(zhe_net OBJECT zhe_link.cpp ${ZHE_NET_DIR}/lockstep.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/room.cpp)
+set(ZHE_TICKET ${ZHE_NET_DIR}/ticket.cpp ${ZHE_NET_DIR}/monocypher/monocypher.c ${ZHE_NET_DIR}/monocypher/monocypher-ed25519.c)
+add_library(zhe_net OBJECT zhe_link.cpp ${ZHE_NET_DIR}/lockstep.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/room.cpp ${ZHE_TICKET})
 target_include_directories(zhe_net PRIVATE ${ZHE_NET_DIR})
 set_target_properties(zhe_net PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_compile_features(zhe_net PRIVATE cxx_std_17)
 
 add_executable(relay ${ZHE_NET_DIR}/relay.cpp ${ZHE_NET_DIR}/lockstep.cpp)
-add_executable(server ${ZHE_NET_DIR}/server.cpp ${ZHE_NET_DIR}/room.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/lockstep.cpp)
+add_executable(server ${ZHE_NET_DIR}/server.cpp ${ZHE_NET_DIR}/room.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/lockstep.cpp ${ZHE_TICKET})
 add_executable(test_lockstep ${ZHE_NET_DIR}/test_lockstep.cpp ${ZHE_NET_DIR}/lockstep.cpp)
 set_target_properties(relay server test_lockstep PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_compile_features(relay PRIVATE cxx_std_17)

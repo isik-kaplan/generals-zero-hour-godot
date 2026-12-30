@@ -364,6 +364,10 @@ static void playerTooltip(GameWindow *window,
 static NameKeyType buttonRefreshID = NAMEKEY_INVALID;
 static NameKeyType buttonSortNewestID = NAMEKEY_INVALID;
 static NameKeyType buttonSortMapID = NAMEKEY_INVALID;
+static NameKeyType buttonAccountID = NAMEKEY_INVALID;
+static NameKeyType buttonUploadsID = NAMEKEY_INVALID;
+static Int accountShown = -1; // state and switch, -1: not yet
+static unsigned accountMessage = 0, accountPeople = 0;
 static GameWindow *arrowNewest = nullptr;
 static GameWindow *arrowMap = nullptr;
 static Bool focusOnChat = FALSE;
@@ -491,8 +495,61 @@ static void onlineGameTooltip(GameWindow *window, WinInstanceData *instData, Uns
 	TheMouse->setCursorTooltip(text);
 }
 
+static Bool signedIn() { return LanIsOnline() && TheHostApp.account && TheHostApp.account().state == HostApp::SIGNED_IN; }
+
+// The two buttons of the account, the name, and what there is to tell. For every picture.
+static void showAccount()
+{
+	if (!LanIsOnline() || !TheHostApp.account || !TheLAN)
+		return;
+	const HostApp::Account account = TheHostApp.account();
+	if (account.messages != accountMessage)
+	{
+		accountMessage = account.messages;
+		UnicodeString text;
+		text.translate(account.message.c_str());
+		GadgetListBoxAddEntryText(listboxChatWindow, text, chatSystemColor, -1, 0);
+	}
+	if (account.people != accountPeople)
+	{
+		accountPeople = account.people;
+		TheLAN->OnPlayerList(nullptr);
+	}
+	const Int now = account.state * 2 + account.uploads;
+	if (now == accountShown)
+		return;
+	const Bool wasSignedIn = accountShown >= HostApp::SIGNED_IN * 2;
+	accountShown = now;
+	const Bool isSignedIn = account.state == HostApp::SIGNED_IN;
+	if (GameWindow *w = TheWindowManager->winGetWindowFromId(nullptr, buttonAccountID))
+	{
+		w->winHide(!account.there);
+		GadgetButtonSetText(w, UnicodeString(isSignedIn ? L"Sign out" : account.state == HostApp::SIGNING_IN ? L"Cancel sign-in" : L"Sign in"));
+	}
+	if (GameWindow *w = TheWindowManager->winGetWindowFromId(nullptr, buttonUploadsID))
+	{
+		w->winHide(!isSignedIn);
+		GadgetButtonSetText(w, UnicodeString(account.uploads ? L"Upload replays: on" : L"Upload replays: off"));
+	}
+	if (textEntryPlayerName && isSignedIn != wasSignedIn)
+	{
+		UnicodeString name;
+		if (isSignedIn)
+			name.translate(account.name.c_str());
+		else
+			name = LANPreferences().getUserName();
+		name.truncateTo(g_lanPlayerNameLength);
+		GadgetTextEntrySetText(textEntryPlayerName, name);
+		textEntryPlayerName->winSetDisabledTextColors(textEntryPlayerName->winGetEnabledTextColor(), textEntryPlayerName->winGetEnabledTextBorderColor());
+		textEntryPlayerName->winEnable(!isSignedIn);
+		TheLAN->RequestSetName(name);
+	}
+}
+
 static void initOnlineLobby()
 {
+	accountShown = -1;
+	buttonAccountID = buttonUploadsID = NAMEKEY_INVALID;
 	buttonRefreshID = buttonSortNewestID = buttonSortMapID = NAMEKEY_INVALID;
 	arrowNewest = arrowMap = nullptr;
 	if (!LanIsOnline())
@@ -506,8 +563,14 @@ static void initOnlineLobby()
 	arrowMap = part("WindowSortPing");
 	if (GameWindow *w = part("ButtonSortAlpha")) GadgetButtonSetText(w, UnicodeString(L"Sort by Newest"));
 	if (GameWindow *w = part("ButtonSortPing")) GadgetButtonSetText(w, UnicodeString(L"Sort by Map"));
-	for (const char *name : { "ButtonBuddy", "ButtonSortBuddies", "WindowSortBuddies" }) // there are no accounts
+	for (const char *name : { "ButtonBuddy", "ButtonSortBuddies", "WindowSortBuddies" })
 		if (GameWindow *w = part(name)) w->winHide(TRUE);
+	if (TheHostApp.account)
+	{
+		buttonAccountID = LanLobbyKey("ButtonBuddy");
+		buttonUploadsID = LanLobbyKey("ButtonSortBuddies");
+		if (GameWindow *w = part("ButtonBuddy")) w->winHide(FALSE);
+	}
 	listboxGames->winSetTooltipFunc(onlineGameTooltip);
 
 	// The name stands where the old service had its list of rooms, and looks like the line for the chat.
@@ -566,6 +629,11 @@ static Bool onlineButton(Int id)
 			last = now;
 			TheLAN->RequestLocations();
 		}
+		return TRUE;
+	}
+	if (id == buttonAccountID || id == buttonUploadsID)
+	{
+		TheHostApp.accountWish(id == buttonAccountID ? HostApp::SIGN_IN_OR_OUT : HostApp::SWITCH_UPLOADS);
 		return TRUE;
 	}
 	if (id != buttonSortNewestID && id != buttonSortMapID)
@@ -824,7 +892,7 @@ static void shutdownComplete( WindowLayout *layout )
 void LanLobbyMenuShutdown( WindowLayout *layout, void *userData )
 {
 	LANPreferences prefs;
-	if (textEntryPlayerName)
+	if (textEntryPlayerName && !signedIn()) // the guest's name stays as it was
 		prefs["UserName"] = UnicodeStringToQuotedPrintable(GadgetTextEntryGetText( textEntryPlayerName ));
 	prefs.write();
 
@@ -897,6 +965,9 @@ void LanLobbyMenuUpdate( WindowLayout * layout, void *userData)
 
 	if (TheShell->isAnimFinished() && !LANbuttonPushed && TheLAN)
 		TheLAN->update();
+
+	if (!justEntered && !LANbuttonPushed && !LANisShuttingDown)
+		showAccount();
 
 	if (LANSocketErrorDetected == TRUE) {
 		LANSocketErrorDetected = FALSE;

@@ -378,6 +378,7 @@ void frameDrawn()
 		s_frame.dropped.push_back(it->first); it = s_images.erase(it);
 	}
 	++s_frames;
+	zheAccountStep();
 	if (s_frames >= 60 && s_agreed.map.empty()) zheOfferReturn();
 	if (s_frames >= 60 && !s_agreed.map.empty() && !TheGameLogic->isLoadingMap() && !TheGlobalData->m_loadScreenRender)
 	{

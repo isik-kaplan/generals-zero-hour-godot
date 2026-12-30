@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What a hostile player, or a stranger, can do to a match and to the server. Build with address and undefined-behaviour checks.
+// What a hostile player, or a stranger, can do to a match and to the server. Build with address and undefined-behaviour checks, and with monocypher.
 #include "room.h"
 #include "udp.h"
+#include "monocypher/monocypher-ed25519.h"
 #include "../gx/Godot/zhe_link.h"
 #include <atomic>
 #include <chrono>
@@ -21,6 +22,15 @@ static Bytes damage(Bytes b, size_t keep) // keep: this many bytes at the front 
 	if (rng() % 4 == 0) b.resize(keep + rng() % (b.size() - keep + 1));
 	if (rng() % 8 == 0) for (int k = rng() % 40; k--;) b.push_back((uint8_t)rng());
 	return b;
+}
+
+static uint8_t secretKey[64], publicKey[32], otherKey[64];
+static void keys() { uint8_t seed[32], other[32]; for (int i = 0; i < 32; ++i) { seed[i] = (uint8_t)i; other[i] = 7; } crypto_ed25519_key_pair(secretKey, publicKey, seed); uint8_t unused[32]; crypto_ed25519_key_pair(otherKey, unused, other); }
+static Bytes makeTicket(const std::string &name, uint8_t id, uint64_t connection, int64_t expiry, const uint8_t *key = secretKey, uint8_t version = 2)
+{
+	Bytes t{version}; for (int i = 56; i >= 0; i -= 8) t.push_back((uint8_t)((uint64_t)expiry >> i)); t.insert(t.end(), 16, id); t.push_back((uint8_t)name.size()); t.insert(t.end(), name.begin(), name.end());
+	const char purpose[] = "coldwake match ticket"; Bytes m(purpose, purpose + sizeof purpose); m.insert(m.end(), t.begin(), t.end()); for (int i = 56; i >= 0; i -= 8) m.push_back((uint8_t)(connection >> i));
+	uint8_t s[64]; crypto_ed25519_sign(s, key, m.data(), m.size()); t.insert(t.end(), s, s + 64); return t;
 }
 
 static void inTheMatch()
@@ -110,7 +120,7 @@ static void onTheServer()
 {
 	puts("the server, with real sockets, while two friends play");
 	const uint16_t port = (uint16_t)(20000 + std::random_device{}() % 20000); const std::string text = std::to_string(port);
-	RoomServer server; if (!server.open(port)) { check(false, "server opens"); return; }
+	RoomServer server; server.tickets(publicKey); if (!server.open(port)) { check(false, "server opens"); return; }
 	RoomClient a("127.0.0.1", text, "friends"), b("127.0.0.1", text, "friends"), evil("127.0.0.1", text, "friends");
 	const auto soon = [](const std::function<bool()> &f, int ms) { for (int i = 0; i < ms / 5; ++i) { if (f()) return true; std::this_thread::sleep_for(std::chrono::milliseconds(5)); } return false; };
 	check(soon([&] { return a.here() && b.here() && evil.here(); }, 5000), "everybody is let in");
@@ -132,8 +142,8 @@ static void onTheServer()
 		{
 			for (int k = 0; k < 50; ++k)
 			{
-				Bytes p; const int kind = r() % 10;
-				if (kind < 2) { p.resize(r() % 1400); for (uint8_t &x : p) x = (uint8_t)r(); if (!p.empty()) p[0] = 0xC1 + r() % 14; }
+				Bytes p; const int kind = r() % 13;
+				if (kind < 2) { p.resize(r() % 1400); for (uint8_t &x : p) x = (uint8_t)r(); if (!p.empty()) p[0] = 0xC1 + r() % 20; }
 				else if (kind == 2) p = {};
 				else if (kind == 3) p = Bytes(1999 + r() % 3000, 0xC1);
 				else if (kind == 4) { p = helloPacket(r(), r(), 501, (uint8_t)(r() % 9)); }
@@ -141,6 +151,9 @@ static void onTheServer()
 				else if (kind == 6) { p = {0xC9}; put(p, secret, 8); put(p, r() % 4 ? 600 + r() % 50 : 501, 4); for (int i = r() % 10; i--;) put(p, r() % 2 ? 100u << 24 | 64u << 16 | 77 : 0, 4); }
 				else if (kind == 7) { p = {0xCB}; put(p, secret, 8); put(p, 600 + r() % 50, 4); put(p, r() % 20, 2); put(p, r() % 3 ? 16 << 20 : r(), 4); put(p, r() % 3 ? r() % 20000 : r(), 4); p.resize(p.size() + (r() % 2 ? 1024 : r() % 1100), 3); }
 				else if (kind == 8) { p = join(); p.resize(1 + r() % 40, 1); }
+				else if (kind == 9) { p = {(uint8_t)(0xCE + r() % 6)}; put(p, secret, 8); p.resize(p.size() + r() % 160, (uint8_t)r()); }
+				else if (kind == 10) { p = {0xD0}; put(p, secret, 8); put(p, r() % 2 ? a.address() : r(), 4); }
+				else if (kind == 11) { p = {0xD2}; put(p, secret, 8); put(p, 501, 4); put(p, a.address(), 4); }
 				else { p = askPacket(r(), 1, std::vector<uint32_t>(64, r())); }
 				s.send(to, p.data(), p.size()); ++packets;
 			}
@@ -240,4 +253,55 @@ static void otherBuild()
 	check(spy->answer() == ZheLink::NONE && told == 1 && third->answer() == ZheLink::ACCEPTED, "a stranger's other build does not remove a player who is there");
 }
 
-int main() { inTheMatch(); guests(); startedAgain(); otherBuild(); onTheServer(); puts(bad ? "FAILED" : "ALL PASSED"); return bad != 0; }
+static void tickets()
+{
+	puts("tickets, read alone");
+	{
+		// RFC 8032, 7.1, tests 1 and 2: the library is the right one and built right
+		const auto hex = [](const char *h) { Bytes b; for (; *h; h += 2) { unsigned v; sscanf(h, "%2x", &v); b.push_back((uint8_t)v); } return b; };
+		const Bytes k1 = hex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"), s1 = hex("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b");
+		const Bytes k2 = hex("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"), s2 = hex("92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"); const uint8_t m2 = 0x72;
+		check(!crypto_ed25519_check(s1.data(), k1.data(), nullptr, 0) && !crypto_ed25519_check(s2.data(), k2.data(), &m2, 1) && crypto_ed25519_check(s2.data(), k1.data(), &m2, 1), "the signatures of RFC 8032");
+	}
+	static constexpr int64_t now = 1800000000; Person p; const auto good = [&](const Bytes &t, uint64_t connection = 99, int64_t at = now) { uint8_t *exact = (uint8_t *)malloc(t.size() ? t.size() : 1); if (!t.empty()) memcpy(exact, t.data(), t.size()); const bool ok = readTicket(exact, t.size(), connection, publicKey, at, p); free(exact); return ok; };
+	const Bytes t = makeTicket("ann", 5, 99, now + 300); check(good(t) && p.name == "ann" && p.id[0] == 5 && p.id[15] == 5 && t.size() == kMinTicket, "a right one counts");
+	check(good(makeTicket("abcdefghij0123456_-Z", 5, 99, now + 300)) && p.name.size() == 20, "also with the longest name");
+	int through = 0; for (size_t bit = 0; bit < t.size() * 8; ++bit) { Bytes x = t; x[bit / 8] ^= (uint8_t)(1 << bit % 8); through += good(x); } check(!through, "one changed bit at any place: refused");
+	for (size_t n = 0; n < 200; ++n) { Bytes x = t; x.resize(n); through += n != t.size() && good(x); } check(!through, "too short, too long: refused");
+	check(!good(t, 98), "made for another connection: refused"); check(!good(t, 99, now + 300) && !good(t, 99, now + 100000) && good(t, 99, now + 299), "expired: refused"); check(!good(makeTicket("ann", 5, 99, now + 100000)) && !good(makeTicket("ann", 5, 99, -1)), "valid for too long: refused");
+	check(!good(makeTicket("ann", 5, 99, now + 300, otherKey)), "signed by somebody else: refused"); check(!good(makeTicket("ann", 5, 99, now + 300, secretKey, 1)), "another version: refused");
+	for (const std::string &name : {std::string("a\nb"), std::string("a b"), std::string("ann\0", 4), std::string("ab"), std::string("abcdefghij0123456_-Zx"), std::string("\xc3\xa4nn")}) through += good(makeTicket(name, 5, 99, now + 300)); check(!through, "names with other characters or lengths, though signed: refused");
+	for (int i = 0; i < 200000; ++i) { const Bytes x = damage(t, 0); through += x != t && good(x); } check(!through, "200000 damaged ones: refused");
+	uint8_t k[32]; const std::string h(64, 'a'); check(readKey(h.c_str(), k) && k[31] == 0xAA && !readKey((h + "a").c_str(), k) && !readKey("", k) && !readKey((h.substr(1) + "g").c_str(), k), "the key's own form");
+
+	puts("tickets, on a server with real sockets");
+	const uint16_t port = (uint16_t)(20000 + std::random_device{}() % 20000); const std::string text = std::to_string(port); const int64_t real = time(nullptr);
+	RoomServer server; server.tickets(publicKey); if (!server.open(port)) { check(false, "server opens"); return; }
+	RoomClient a("127.0.0.1", text, "r"), b("127.0.0.1", text, "r"), thief("127.0.0.1", text, "r"), guest("127.0.0.1", text, "r"), elsewhere("127.0.0.1", text, "another");
+	const auto soon = [](const std::function<bool()> &f, int ms = 8000) { for (int i = 0; i < ms / 5; ++i) { if (f()) return true; std::this_thread::sleep_for(std::chrono::milliseconds(5)); } return false; };
+	check(soon([&] { return a.here() && b.here() && thief.here() && guest.here() && elsewhere.here(); }), "five are here");
+	const Bytes ofA = makeTicket("ann", 1, a.connection(), real + 300);
+	a.ticket(ofA); b.ticket(makeTicket("bob", 2, b.connection(), real + 300)); thief.ticket(ofA);
+	check(soon([&] { return a.known() == RoomClient::SIGNED_IN && b.known() == RoomClient::SIGNED_IN && thief.known() == RoomClient::REFUSED; }), "two are signed in, somebody else with the first one's ticket is not"); check(guest.known() == RoomClient::NO_ANSWER, "and the guest is a guest");
+	check(soon([&] { return b.who(a.address(), p) && p.name == "ann" && p.id[0] == 1; }), "others are told who somebody is"); Person q; soon([&] { return b.who(thief.address(), q) || elsewhere.who(a.address(), q); }, 3000); check(q.name.empty(), "not of the thief, and not in another room");
+	thief.ticket(makeTicket("eve", 3, thief.connection(), real - 1)); check(soon([&] { return thief.known() == RoomClient::REFUSED; }), "an expired one is refused");
+	thief.ticket(makeTicket("eve", 3, thief.connection(), real + 300, otherKey)); check(soon([&] { return thief.known() == RoomClient::REFUSED; }), "a forged one is refused");
+
+	a.startMatch(9, {a.address(), 0, b.address(), guest.address()}); RoomClient::Seats sa, sb, sg, none;
+	check(soon([&] { return a.seats(9, a.address(), sa) && b.seats(9, a.address(), sb) && guest.seats(9, a.address(), sg); }), "the players of a match are told who sits where");
+	check(sa.people.size() == 4 && sa.people[0].name == "ann" && sa.people[1].name.empty() && sa.people[2].name == "bob" && sa.people[2].id[3] == 2 && sa.people[3].name.empty(), "rightly"); check(!memcmp(sa.key, sb.key, 16) && !memcmp(sa.key, sg.key, 16), "with the same number for all"); check(!soon([&] { return thief.seats(9, a.address(), none); }, 2500), "nobody else is told");
+	a.startMatch(10, {a.address(), b.address()}); RoomClient::Seats next; check(soon([&] { return b.seats(10, a.address(), next); }) && memcmp(next.key, sa.key, 16), "the next match has another number");
+
+	{ RoomClient again("127.0.0.1", text, "r"); again.ticket(makeTicket("ann", 1, again.connection(), real + 300)); check(soon([&] { return again.known() == RoomClient::SIGNED_IN; }) && soon([&] { return server.status().find("(2 signed in)") != std::string::npos; }, 1000), "the same player again takes the place"); }
+	b.ticket({}); check(soon([&] { return server.status().find("(1 signed in)") != std::string::npos; }, 3000), "signing out makes a guest");
+	RoomServer old; const uint16_t p2 = (uint16_t)(port + 1); if (!old.open(p2)) return; RoomClient c("127.0.0.1", std::to_string(p2), "r"); c.ticket(makeTicket("ann", 1, c.connection(), real + 300)); check(soon([&] { return c.known() == RoomClient::GUEST; }), "a server without the website's key has guests only");
+
+	puts("a flood of forged tickets");
+	RoomServer busy; busy.tickets(publicKey); busy.fixedKey(1, 2); sockaddr_in at{}; at.sin_family = AF_INET; at.sin_port = htons(1000);
+	for (uint32_t i = 0; i < 1600; ++i) { at.sin_addr.s_addr = htonl(0x0A000000 + i / 16); Bytes j{0xC5}; put(j, 100 + i, 8); put(j, 1, 8); put(j, (100u << 24 | 64u << 16) + 1 + i % 1000, 4); put(j, keyedHash(1, 2, 100 + i, (uint64_t)at.sin_addr.s_addr << 16 | at.sin_port), 8); busy.arrived(at, j.data(), j.size()); }
+	Bytes forged = makeTicket("eve", 3, 5, real + 300, otherKey), packet{0xCE}; put(packet, 0, 8); packet.insert(packet.end(), forged.begin(), forged.end()); const int64_t begin = microseconds(); int sent = 0;
+	for (; microseconds() - begin < 3000000; ++sent) { const uint32_t i = (uint32_t)sent % 200; at.sin_addr.s_addr = htonl(0x0A000000 + i / 16); for (int k = 0; k < 8; ++k) packet[1 + k] = (uint8_t)((uint64_t)(100 + i) >> (8 * k)); busy.arrived(at, packet.data(), packet.size()); }
+	printf("    %d packets in 3 s\n", sent); check(sent > 20000, "are mostly thrown away unread"); check(busy.status().find("(0 signed in)") != std::string::npos, "and nobody gets in");
+}
+
+int main(int argc, char **) { keys(); tickets(); if (argc > 1) { puts(bad ? "FAILED" : "ALL PASSED"); return bad != 0; } inTheMatch(); guests(); startedAgain(); otherBuild(); onTheServer(); puts(bad ? "FAILED" : "ALL PASSED"); return bad != 0; }

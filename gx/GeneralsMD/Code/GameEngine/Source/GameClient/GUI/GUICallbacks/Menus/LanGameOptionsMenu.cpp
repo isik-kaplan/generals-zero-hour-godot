@@ -50,6 +50,7 @@
 #include "GameClient/Mouse.h"
 #include "GameClient/GameWindowTransitions.h"
 #include "GameClient/ChallengeGenerals.h"
+#include "GameNetwork/FileTransfer.h"
 #include "GameNetwork/LobbyTooltips.h"
 
 #include "GameNetwork/FirewallHelper.h"
@@ -343,6 +344,7 @@ void StartPressed()
 		mapDisplayName.format(L"%hs", myGame->getMap().str());
 		willTransfer = WouldMapTransfer(myGame->getMap());
 	}
+	willTransfer = willTransfer && CanSendMap(myGame);
 	for( i = 0; i < MAX_SLOTS; i++ )
 	{
 		LANGameSlot *slot = myGame->getLANSlot(i);
@@ -354,7 +356,10 @@ void StartPressed()
 				if (!slot->hasMap())
 				{
 					UnicodeString msg;
-					msg.format(TheGameText->fetch("GUI:PlayerNoMap"), slot->getName().str(), mapDisplayName.str());
+					if (CanSendMap(myGame))
+						msg.format(TheGameText->fetch("GUI:PlayerNoMap"), slot->getName().str(), mapDisplayName.str());
+					else
+						msg = MapRulesDifferText(slot->getName(), mapDisplayName);
 					GadgetListBoxAddEntryText(listboxChatWindowLanGame, msg , chatSystemColor, -1, 0);
 					allHaveMap = false;
 				}

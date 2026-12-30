@@ -19,6 +19,22 @@ bool zheStillHosting();
 void zheOfferReturn(); // for every picture: offers the way back into a match that was interrupted by the program's end
 bool zheUseServer(const std::string &server, const std::string &room); // before the engine starts; false when the name cannot be looked up
 bool zheGoOnline(bool online); // the public server for everybody, or back to the local network
+// The player's account. The program around the engine signs in, gets tickets and sends reports; from any thread.
+struct ZheOnline
+{
+	int wish = 0;                  // HostApp::AccountWish, told once
+	std::string connection;        // to the server, 16 hex digits: what a ticket must be made for; empty without one
+	int known = -1;                // what the server says of the ticket: RoomClient::Known
+	bool playing = false;          // a match is running: do nothing else now
+	// The match of a signed-in player as JSON for the website, told every few seconds, as if the program stopped now. Empty text: it does not count.
+	std::string key, report;       // key: which match, empty when there is nothing new
+	bool ended = false;            // it is final, and the replay is complete
+	std::string replay;            // its file
+};
+ZheOnline zheOnline();
+void zheAccount(int state, const std::string &name, bool uploads, const std::string &message); // HostApp::AccountState; message: empty for none
+void zheTicket(std::vector<uint8_t> ticket); // empty: none
+void zheAccountStep(); // for every picture, on the engine's thread
 bool zheStartAgreedMatch(const std::string &map, int seat, int people, int computers, int seed, int loss);
 
 // Input may be given from any thread. Positions are in the pixels of the size above.

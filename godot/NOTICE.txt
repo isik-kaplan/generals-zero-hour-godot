@@ -29,4 +29,4 @@ game; emblems and the game's title are read from your own installation. Its lice
     OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
     OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Also inside: Godot Engine (MIT), FFmpeg (LGPL 2.1 or later), SDL (zlib), zlib.
+Also inside: Godot Engine (MIT), FFmpeg (LGPL 2.1 or later), SDL (zlib), zlib, Monocypher (public domain).

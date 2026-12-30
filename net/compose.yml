@@ -2,6 +2,7 @@
 services:
   server:
     build: .
+    command: ["8089", "${TICKET_KEY:-}"] # the public key of the website whose accounts count; empty: guests only
     ports: ["8089:8089/udp"]
     restart: unless-stopped
     read_only: true

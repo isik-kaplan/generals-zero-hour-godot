@@ -22,6 +22,7 @@
 #include "Common/OptionPreferences.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
+#include "Common/PlayerTemplate.h"
 #include "Common/Recorder.h"
 #include "GameClient/Diplomacy.h"
 #include "GameClient/GameClient.h"
@@ -46,6 +47,7 @@
 #include <chrono>
 #include <deque>
 #include <map>
+#include <mutex>
 #include <thread>
 
 Bool hasValidTransferFileExtension(const AsciiString &filePath);
@@ -68,6 +70,7 @@ enum : uint16_t { kProgress = 0xFF00, kLoaded, kChat, kLeave, kFileAnnounce, kFi
 
 uint32_t s_ownMatch = 0; int s_ownSeat = -1; // the last match that this computer hosted
 std::unique_ptr<lockstep::RoomClient> s_server; // when matches go through a server
+bool s_public = false; // it is the one for everybody; no other gets a ticket, because a server could use it in the player's name
 lockstep::MatchHost s_relays; // outlives the match, because the others may play on
 int s_loss = 0;             // simulated, for tests
 
@@ -87,11 +90,41 @@ struct Reader
 	}
 };
 
+// ---- the player's account, see ZheOnline
+std::mutex s_accountLock;
+HostApp::Account s_account;   // what the lobby shows
+ZheOnline s_online;           // what the program around the engine has not asked for yet
+Bytes s_ticket; bool s_newTicket = false;
+std::string s_reported; bool s_reportEnds = false; // the last report's match, and whether it is over; its replay may not be closed yet
+
+std::string hexOf(const uint8_t *bytes, size_t size) { std::string s; for (size_t i = 0; i < size; ++i) { s += "0123456789abcdef"[bytes[i] >> 4]; s += "0123456789abcdef"[bytes[i] & 15]; } return s; }
+// Text for JSON, only with letters that every website shows and nobody can hide anything with.
+template<class C> std::string quoted(const C *text, int length, int most)
+{
+	std::string s = "\"";
+	for (int i = 0; i < length && i < most; ++i)
+	{
+		const uint32_t c = sizeof(C) == 1 ? (uint8_t)text[i] : (uint32_t)text[i];
+		const bool plain = c >= 0x20 && c <= 0x7E, letter = (c >= 0xC0 && c <= 0x24F) || (c >= 0x400 && c <= 0x45F) || (c >= 0x4E00 && c <= 0x9FA5) || (c >= 0xAC00 && c <= 0xD7A3);
+		if (!plain && !letter) s += '?';
+		else if (c == '"' || c == '\\') { s += '\\'; s += (char)c; }
+		else if (plain) s += (char)c;
+		else { char code[8]; snprintf(code, sizeof code, "\\u%04x", c); s += code; }
+	}
+	return s + "\"";
+}
+void tellReport(const std::string &key, const std::string &report, bool ends)
+{
+	std::lock_guard<std::mutex> hold(s_accountLock);
+	s_online.key = s_reported = key; s_online.report = report; s_online.ended = false; s_reportEnds = ends;
+}
+
 // What a program that starts again needs to get back into its match, kept in the save folder while a match runs.
 struct Seat
 {
 	uint32_t address = 0; int port = 0; uint32_t match = 0; int seat = -1; uint64_t token = 0; int rate = 0; uint32_t ip = 0;
 	UnicodeString name; AsciiString options;
+	lockstep::RoomClient::Seats who; // empty: unknown
 	static AsciiString path() { AsciiString p = TheGlobalData->getPath_UserData(); p.concat("match.cfg"); return p; }
 	static void forget() { remove(path().str()); }
 	void write() const
@@ -102,6 +135,8 @@ struct Seat
 		fprintf(f, "%lld %u %d %u %d %llx %d %u %d", (long long)time(nullptr), address, port, match, seat, (unsigned long long)token, rate, ip, name.getLength());
 		for (int i = 0; i < name.getLength(); ++i) fprintf(f, " %u", (unsigned)name.getCharAt(i));
 		fprintf(f, "\n%s\n", options.str());
+		if (!who.people.empty()) fprintf(f, "%s", hexOf(who.key, 16).c_str());
+		for (const auto &p : who.people) fprintf(f, " %s%s", hexOf(p.id, 16).c_str(), p.name.c_str());
 		const bool ok = fclose(f) == 0;
 #ifdef _WIN32
 		if (ok) remove(path().str());
@@ -117,6 +152,11 @@ struct Seat
 		for (int i = 0; ok && i < length; ++i) if ((ok = fscanf(f, "%u", &letter) == 1)) name.concat((WideChar)letter);
 		char line[2048] = "";
 		ok = ok && fscanf(f, " %2047[^\n]", line) == 1;
+		// Older versions wrote no more than that.
+		const auto bytes = [](const char *hex, uint8_t *out) { for (int i = 0; i < 16; ++i) { unsigned v; if (sscanf(hex + 2 * i, "%2x", &v) != 1) return false; out[i] = (uint8_t)v; } return true; };
+		char word[64];
+		if (ok && fscanf(f, " %63s", word) == 1 && strlen(word) == 32 && bytes(word, who.key))
+			while (who.people.size() < MAX_SLOTS && fscanf(f, " %63s", word) == 1 && strlen(word) >= 32) { lockstep::Person p; if (!bytes(word, p.id)) break; p.name = word + 32; who.people.push_back(p); }
 		fclose(f);
 		options = line; token = secret;
 		return ok && token && port > 0 && port < 65536 && seat >= 0 && seat < MAX_SLOTS && time(nullptr) - when < 600;
@@ -155,6 +195,9 @@ public:
 			if (m_people[i]) m_names[i] = slot->getName();
 			seats.push_back({m_people[i] ? slot->getIP() : 0});
 		}
+		m_host = seats[0].address;
+		m_money = game->getStartingCash().countMoney(); m_limited = game->getSuperweaponRestriction() > 0; m_map = game->getMap();
+		for (int i = 0; i < MAX_SLOTS; ++i) if (const GameSlot *slot = game->getConstSlot(i)) { m_state0[i] = slot->getState(); m_teams[i] = slot->getTeamNumber(); }
 		if (m_local < 0) return;
 		const uint32_t match = m_match = (uint32_t)game->getSeed();
 		if (s_returning)
@@ -189,6 +232,7 @@ public:
 		m_ready = false;
 		takeOrders();
 		pump();
+		if (m_seat.who.people.empty() && s_server && s_public && m_link) s_server->seats(m_match, m_host, m_seat.who); // before the match begins, usually
 		if (m_state == BEFORE)
 		{
 			m_ready = true; // the frame that loads the map runs without waiting
@@ -399,6 +443,7 @@ private:
 	{
 		if (Clock::now() - m_logged < std::chrono::seconds(5)) return;
 		if (m_seat.token && m_state == PLAYING && Clock::now() - m_seatKept > std::chrono::seconds(10)) { m_seatKept = Clock::now(); m_seat.write(); }
+		if (m_state == PLAYING && Clock::now() - m_reported > std::chrono::seconds(10)) report(false);
 		static const bool log = getenv("ZHE_NET_LOG") != nullptr;
 		m_logged = Clock::now();
 		if (!log) return;
@@ -426,6 +471,7 @@ private:
 				{
 					static const uint32_t wrongFrom = getenv("ZHE_DESYNC") ? (uint32_t)atoi(getenv("ZHE_DESYNC")) : 0; // for tests
 					const uint32_t crc = (uint32_t)msg->getArgument(0)->integer + (wrongFrom && TheGameLogic->getFrame() >= wrongFrom);
+					m_crcTurn = TheGameLogic->getFrame() / m_stepsPerTurn; m_crc = crc;
 					m_link->reportChecksum(m_startTurn + TheGameLogic->getFrame() / m_stepsPerTurn, crc); // the relay counts turns
 					static const bool log = getenv("ZHE_NET_LOG") != nullptr;
 					if (log) { printf("NET frame=%u crc=%08X starved=%u waiting=%d\n", TheGameLogic->getFrame(), crc, m_link->waited(), m_due); fflush(stdout); }
@@ -439,7 +485,7 @@ private:
 			else if (type == GameMessage::MSG_CLEAR_GAME_DATA && (m_state == PLAYING || m_state == LEAVING))
 			{
 				take = true;
-				if (m_state == PLAYING) { m_state = LEAVING; m_leaveAsked = Clock::now(); submit(order(kLeave)); }
+				if (m_state == PLAYING) { report(true, true); m_state = LEAVING; m_leaveAsked = Clock::now(); submit(order(kLeave)); }
 			}
 			if (take) { TheCommandList->removeMessage(msg); deleteInstance(msg); }
 		}
@@ -560,7 +606,7 @@ private:
 			AudioEventRTS sound("GUIMessageReceived");
 			TheAudio->addAudioEvent(&sound);
 		}
-		else if (m_state == PLAYING) { m_state = LEAVING; m_leaveAsked = Clock::now(); } // the relay had given this computer up
+		else if (m_state == PLAYING) { report(true); m_state = LEAVING; m_leaveAsked = Clock::now(); } // the relay had given this computer up
 		if (!m_started) return;
 		// Their units go to an ally or are destroyed.
 		const Player *player = ThePlayerList->getPlayerFromSlotIndex(slot);
@@ -574,8 +620,51 @@ private:
 		PopulateInGameDiplomacyPopup();
 	}
 
+	// What this computer can say of the match when it ends for its player now; leaves: because the player wants it. The number of the match and who sits where come from the server.
+	void report(bool ends, bool leaves = false)
+	{
+		m_reported = Clock::now();
+		const auto &who = m_seat.who;
+		if (m_mismatch || m_told || !m_crcTurn || m_local < 0 || m_local >= (int)who.people.size() || who.people[m_local].name.empty()) return;
+		int side[MAX_SLOTS], sides = 0, living = 0, mine = -1, winner = -1; std::string players;
+		const bool decided = TheVictoryConditions->getEndFrame() != 0;
+		for (int i = 0; i < MAX_SLOTS; ++i)
+		{
+			side[i] = -1;
+			Player *p = m_state0[i] == SLOT_PLAYER || m_state0[i] == SLOT_EASY_AI || m_state0[i] == SLOT_MED_AI || m_state0[i] == SLOT_BRUTAL_AI ? ThePlayerList->getPlayerFromSlotIndex(i) : nullptr;
+			if (!p || !p->getPlayerTemplate() || p->isPlayerObserver()) continue;
+			side[i] = i;
+			for (int k = 0; k < i; ++k) if (side[k] == k && m_teams[i] >= 0 && m_teams[k] == m_teams[i]) side[i] = k;
+			sides += side[i] == i;
+			if (i == m_local) mine = side[i];
+			const lockstep::Person person = m_people[i] && i < (int)who.people.size() ? who.people[i] : lockstep::Person();
+			const std::string id = hexOf(person.id, 16); AsciiString army = p->getPlayerTemplate()->getName();
+			if (army.startsWith("Faction")) army = AsciiString(army.str() + 7);
+			const UnicodeString name = m_people[i] && !m_names[i].isEmpty() ? m_names[i] : UnicodeString(m_people[i] ? L"Guest" : m_state0[i] == SLOT_EASY_AI ? L"Easy computer" : m_state0[i] == SLOT_MED_AI ? L"Medium computer" : L"Hard computer");
+			players += std::string(players.empty() ? "" : ",") + "{\"seat\":" + std::to_string(i) + ",\"team\":" + std::to_string(side[i]) + ",\"faction\":" + quoted(army.str(), army.getLength(), 40)
+				+ (person.name.empty() ? ",\"name\":" + quoted(name.str(), name.getLength(), 40) : ",\"user\":\"" + id.substr(0, 8) + "-" + id.substr(8, 4) + "-" + id.substr(12, 4) + "-" + id.substr(16, 4) + "-" + id.substr(20) + "\"")
+				+ (m_people[i] ? "}" : ",\"computer\":true}");
+			if (decided) { if (TheVictoryConditions->hasAchievedVictory(p)) winner = side[i]; }
+		}
+		if (mine < 0 || sides < 2) return;
+		// Who leaves before the end loses, when that leaves only one side. Who drops out by accident says nothing of it: those who stay do.
+		for (int s = 0; s < MAX_SLOTS && !decided && leaves; ++s)
+		{
+			bool alive = false;
+			for (int i = 0; i < MAX_SLOTS; ++i) alive = alive || (side[i] == s && i != m_local && !m_left[i] && !TheVictoryConditions->hasSinglePlayerBeenDefeated(ThePlayerList->getPlayerFromSlotIndex(i)));
+			if (alive) { ++living; winner = s; }
+		}
+		if (!decided && living != 1) winner = -1;
+		std::string map = m_map.str(); map = map.substr(map.find_last_of("\\/") + 1); map = map.substr(0, map.rfind('.'));
+		const std::string key = hexOf(who.key, 16), rules = std::to_string(m_money) + " money, " + (m_limited ? "limited superweapons" : "superweapons");
+		tellReport(key, "{\"key\":\"" + key + "\",\"map\":" + quoted(map.c_str(), (int)map.size(), 100) + ",\"rules\":\"" + rules + "\",\"turns\":" + std::to_string(m_crcTurn) + ",\"checksum\":" + std::to_string(m_crc)
+			+ ",\"winning_team\":" + (winner < 0 ? "null" : std::to_string(winner)) + ",\"players\":[" + players + "]}", ends);
+		m_told = ends;
+	}
+
 	void exitNow()
 	{
+		if (m_state == PLAYING) report(true);
 		Seat::forget(); m_seat.token = 0;
 		m_state = LEFT; m_ready = true; m_stalling = false;
 		TheGameLogic->exitGame();
@@ -585,6 +674,7 @@ private:
 	{
 		if (m_mismatch) return;
 		m_mismatch = true;
+		if (!m_told && !m_seat.who.people.empty()) tellReport(hexOf(m_seat.who.key, 16), "", false); // nobody knows how it would have ended
 		Seat::forget(); m_seat.token = 0;
 		fprintf(stderr, "ZHE the computers of this match disagree, frame %u\n", TheGameLogic->getFrame());
 		TheScriptActions->closeWindows(TRUE);
@@ -651,7 +741,10 @@ private:
 	std::deque<std::pair<Bytes, Clock::time_point>> m_given; std::vector<int> m_delays, m_stops;
 	std::map<uint16_t, Transfer> m_files;
 	uint16_t m_fileId = 0;
-	uint32_t m_match = 0;
+	uint32_t m_match = 0, m_host = 0;
+	// for the report
+	SlotState m_state0[MAX_SLOTS] = {}; int m_teams[MAX_SLOTS] = {}; AsciiString m_map; unsigned m_money = 0; bool m_limited = false, m_told = false;
+	uint32_t m_crcTurn = 0, m_crc = 0; Clock::time_point m_reported;
 };
 
 // For tests on one computer: a lobby whose players have already agreed, seat n at 127.0.0.(n+1).
@@ -763,6 +856,42 @@ void zheOfferReturn()
 	}
 }
 
+ZheOnline zheOnline()
+{
+	std::lock_guard<std::mutex> hold(s_accountLock);
+	const ZheOnline now = s_online;
+	s_online.wish = 0; s_online.key.clear();
+	return now;
+}
+
+void zheAccount(int state, const std::string &name, bool uploads, const std::string &message)
+{
+	std::lock_guard<std::mutex> hold(s_accountLock);
+	s_account.there = true; s_account.state = (HostApp::AccountState)state; s_account.name = name; s_account.uploads = uploads;
+	if (!message.empty()) { s_account.message = message; ++s_account.messages; }
+}
+
+void zheTicket(std::vector<uint8_t> ticket) { std::lock_guard<std::mutex> hold(s_accountLock); s_ticket = std::move(ticket); s_newTicket = true; }
+
+void zheAccountStep()
+{
+	std::lock_guard<std::mutex> hold(s_accountLock);
+	s_online.playing = TheNetwork != nullptr;
+	s_online.connection.clear();
+	if (s_server && s_public)
+	{
+		char hex[17]; snprintf(hex, sizeof hex, "%016llx", (unsigned long long)s_server->connection());
+		s_online.connection = hex;
+		if (s_newTicket) { s_server->ticket(s_ticket); s_newTicket = false; }
+	}
+	s_online.known = s_server ? s_server->known() : -1;
+	if (!s_reportEnds || TheNetwork || TheRecorder->getMode() == RECORDERMODETYPE_RECORD) return;
+	s_reportEnds = false;
+	AsciiString file = TheRecorder->getRecordingDir(); file.concat(RecorderClass::getLastReplayFileName()); file.concat(RecorderClass::getReplayExtention());
+	s_online.replay = file.str(); s_online.ended = true;
+	s_online.key = s_reported; // once more, now with the replay
+}
+
 bool zheStillHosting()
 {
 	if (s_ownSeat < 0) return false;
@@ -777,6 +906,9 @@ bool zheUseServer(const std::string &server, const std::string &room)
 	if (!client->found()) return false;
 	s_server = std::move(client);
 	TheHostApp.lobbyAddress = s_server->address();
+	TheHostApp.account = [] { std::lock_guard<std::mutex> hold(s_accountLock); s_account.people = s_server ? s_server->peopleChanged() : 0; return s_account; };
+	TheHostApp.accountWish = [](HostApp::AccountWish wish) { std::lock_guard<std::mutex> hold(s_accountLock); s_online.wish = wish; };
+	TheHostApp.signedInAs = [](unsigned address, std::string &name) { lockstep::Person p; if (!s_server || !s_server->who(address, p)) return false; name = p.name; return true; };
 	TheHostApp.lobbySend = [](unsigned to, const unsigned char *data, unsigned size) { s_server->send(to, data, size); };
 	TheHostApp.lobbyReceive = [](unsigned &from, unsigned char *data, unsigned size) { uint32_t sender = 0; const int n = s_server->receive(sender, data, size); from = sender; return n; };
 	return true;
@@ -784,7 +916,7 @@ bool zheUseServer(const std::string &server, const std::string &room)
 
 bool zheGoOnline(bool online)
 {
-	s_server.reset(); TheHostApp.lobbyAddress = 0;
+	s_server.reset(); TheHostApp.lobbyAddress = 0; s_public = online;
 	if (!online) return true;
 	const char *other = getenv("ZHE_ONLINE"); // for tests
 	if (!zheUseServer(other ? other : "coldwake.personal.isik-kaplan.com:8089", "everybody")) return false;

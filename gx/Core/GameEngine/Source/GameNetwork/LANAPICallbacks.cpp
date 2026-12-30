@@ -202,7 +202,9 @@ void LANAPI::OnHasMap( UnsignedInt playerIP, Bool status )
 			if (!status)
 			{
 				UnicodeString text;
-				if (willTransfer)
+				if (!CanSendMap(m_currentGame))
+					text = MapRulesDifferText(m_currentGame->getLANSlot(i)->getName(), mapDisplayName);
+				else if (willTransfer)
 					text.format(TheGameText->fetch("GUI:PlayerNoMapWillTransfer"), m_currentGame->getLANSlot(i)->getName().str(), mapDisplayName.str());
 				else
 					text.format(TheGameText->fetch("GUI:PlayerNoMap"), m_currentGame->getLANSlot(i)->getName().str(), mapDisplayName.str());
@@ -688,11 +690,17 @@ void LANAPI::OnPlayerList( LANPlayer *playerList )
 		GadgetListBoxReset(listboxPlayers);
 		for (LANPlayer *p : players)
 		{
-			const Color color = p->getIP() == m_localIP ? GameMakeColor(255, 0, 0, 255) : playerColor;
-			const Int row = GadgetListBoxAddEntryText(listboxPlayers, UnicodeString(L" "), color, -1, 0);
+			// A name with an account comes from the server and has a mark, which nobody can give themselves.
+			std::string account;
+			const Bool known = TheHostApp.signedInAs && TheHostApp.signedInAs(p->getIP(), account);
+			UnicodeString name = p->getName();
+			if (known)
+				name.translate(account.c_str());
+			const Color color = p->getIP() == m_localIP ? GameMakeColor(255, 0, 0, 255) : known ? GameMakeColor(255, 194, 15, 255) : playerColor;
+			const Int row = GadgetListBoxAddEntryText(listboxPlayers, UnicodeString(known ? L"*" : L" "), color, -1, 0);
 			if (row < 0)
 				break; // the list is full
-			GadgetListBoxAddEntryText(listboxPlayers, p->getName(), color, row, 1);
+			GadgetListBoxAddEntryText(listboxPlayers, name, color, row, 1);
 			GadgetListBoxSetItemData(listboxPlayers, reinterpret_cast<void*>(std::uintptr_t(p->getIP())), row, 0);
 		}
 		GadgetListBoxSetTopVisibleEntry(listboxPlayers, top);
