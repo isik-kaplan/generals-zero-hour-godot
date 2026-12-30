@@ -10,6 +10,7 @@
 #include "Common/GameLOD.h"
 #include "Common/GlobalData.h"
 #include "Common/HostApp.h"
+#include "Common/PlayerTemplate.h"
 #include "Common/Recorder.h"
 #include "Common/GameState.h"
 #include "Common/MessageStream.h"
@@ -33,6 +34,7 @@
 #include "GameClient/InGameUI.h"
 #include "GameClient/Keyboard.h"
 #include "GameClient/Mouse.h"
+#include "GameClient/ControlBar.h"
 #include "GameClient/Shell.h"
 #include "GameLogic/GameLogic.h"
 #include "GameNetwork/NetworkInterface.h"
@@ -137,8 +139,28 @@ GameWindow *textField()
 	return w && BitIsSet(w->winGetStyle(), GWS_ENTRY_FIELD) ? w : nullptr;
 }
 
+std::string s_barText; int s_barSide = -1; bool s_barNew = false; // under s_inputLock
+unsigned s_barColors = 0;
+
+// The main menu goes while its page for the control bar shows the bar in its place.
+void showBar(const std::string &text, int side)
+{
+	static const char *const factions[BarSettings::SIDES] = {"FactionAmerica", "FactionAmericaAirForceGeneral", "FactionAmericaLaserGeneral", "FactionAmericaSuperWeaponGeneral",
+		"FactionChina", "FactionChinaNukeGeneral", "FactionChinaTankGeneral", "FactionChinaInfantryGeneral", "FactionGLA", "FactionGLAToxinGeneral", "FactionGLADemolitionGeneral", "FactionGLAStealthGeneral"};
+	const BarSettings before = TheHostApp.bar;
+	TheHostApp.bar = BarSettings::read(text);
+	if (TheHostApp.bar.colors != before.colors) ++s_barColors;
+	if (!TheGameLogic->isInShellGame() || !TheShell->top()) return; // the bar of the next match has them
+	const PlayerTemplate *general = side >= 0 && side < BarSettings::SIDES ? ThePlayerTemplateStore->findPlayerTemplate(NAMEKEY(factions[side])) : nullptr;
+	TheControlBar->showBarInMenu(general);
+	TheShell->top()->hide(general != nullptr);
+}
+
 void takeInput()
 {
+	std::string text; int side = -1; bool changed;
+	{ std::lock_guard<std::mutex> lock(s_inputLock); changed = s_barNew; s_barNew = false; text.swap(s_barText); side = s_barSide; }
+	if (changed) showBar(text, side);
 	std::vector<ZheInput> input;
 	{ std::lock_guard<std::mutex> lock(s_inputLock); input.swap(s_input); }
 	for (const ZheInput &in : input)
@@ -332,6 +354,7 @@ void frameDrawn()
 	}
 	s_frame.phase = TheFramePacer->getLogicFramePhase();
 	s_frame.typing = textField() != nullptr;
+	s_frame.barPage = TheHostApp.barPage; TheHostApp.barPage = false;
 	s_frame.sunShadows = TheGlobalData->m_useShadowVolumes;
 	s_frame.brightness = std::clamp(TheGlobalData->m_displayGamma, 0.6f, 6.0f);
 	s_frame.step30 = step;
@@ -371,6 +394,13 @@ void zheInput(const ZheInput &input)
 	std::lock_guard<std::mutex> lock(s_inputLock);
 	s_input.push_back(input);
 }
+std::string zheBarText(const std::string &text) { return BarSettings::read(text).text(); }
+void zheSetBar(const std::string &text, int side)
+{
+	std::lock_guard<std::mutex> lock(s_inputLock);
+	s_barText = text; s_barSide = side; s_barNew = true;
+}
+unsigned zheBarColors() { return s_barColors; }
 
 // ZHE_STATS=<file with lines "W name">: prints the numbers that the running game holds, for check-stats.py
 template<class T> const T *field(const void *of, const FieldParse *table, const char *name)
@@ -497,6 +527,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	}
 	if (!o.oldOptions.empty()) borrowOptions(o.oldOptions);
 	TheHostApp.ownBar = o.ownBar;
+	TheHostApp.bar = BarSettings::read(wholeFile(o.userDir + "bar.cfg"));
 	Init_D3D_To_WW3_Conversion(); // normally done when a graphics device starts
 #ifndef _WIN32
 	{

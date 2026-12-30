@@ -821,29 +821,9 @@ void StopAsyncDNSCheck()
 
 ///////////////////////////////////////////////////////////////////////////////////////
 
+// Everything that contacts the old service begins here. EA and GameSpy closed it: whoever owns the names now could answer, even with files to download.
 void StartPatchCheck()
 {
-	checkingForPatchBeforeGameSpy = TRUE;
-	cantConnectBeforeOnline = FALSE;
-	timeThroughOnline++;
-	checksLeftBeforeOnline = 0;
-
-	onlineCancelWindow = MessageBoxCancel(TheGameText->fetch("GUI:CheckingForPatches"),
-		TheGameText->fetch("GUI:CheckingForPatches"), CancelPatchCheckCallbackAndReopenDropdown);
-
-	s_asyncDNSLookupInProgress = TRUE;
-	Char hostname[] = "servserv.generals.ea.com";
-	Int ret = asyncGethostbyname(hostname);
-	switch(ret)
-	{
-	case LOOKUP_FAILED:
-		cantConnectBeforeOnline = TRUE;
-		startOnline();
-		break;
-	case LOOKUP_SUCCEEDED:
-		reallyStartPatchCheck();
-		break;
-	}
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////

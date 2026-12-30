@@ -4,6 +4,7 @@
 //   first, for an online match without a lobby: lan=<map>|seat|people|computers|seed|loss
 //   or, for a match between two computer players that you watch: match=<map>
 //   steps, in order: wait=ms click=x,y rclick=x,y key=code text=word move=x,y dump kill
+//          bar=side|settings (the control bar as this general sees it in the menu, see zhe_app.h)
 //          monkey=ms (random clicks, drags and hotkeys for that long)
 #include "zhe_api.h"
 #include <thread>
@@ -90,6 +91,7 @@ int main(int argc, char **argv)
 			else if (name == "leave") { while (zheStillHosting()) std::this_thread::sleep_for(std::chrono::milliseconds(500)); puts("HOSTED TO THE END"); fflush(stdout); _Exit(0); } // the player closes the game
 			else if (name == "kill") _Exit(0); // as if the computer lost its power
 			else if (name == "match") printf("match= must be the first step\n");
+			else if (name == "bar") zheSetBar(value.substr(value.find('|') + 1), atoi(value.c_str()));
 			else if (name == "monkey") monkeyUntil = Clock::now() + std::chrono::milliseconds(x);
 			else if (name == "text") for (char c : value) zheInput({ZHE_TEXT, 0, 0, c});
 			else if (name == "parts") // the textures and blending of everything in sight

@@ -84,8 +84,9 @@ func material(kind: String, code: String, file: String, blend: int) -> ShaderMat
 	elif blend == 5:
 		body = "void fragment() {\n\tvec3 c = (texture(albedo, UV) * tint).rgb;\n\tALPHA = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);\n\tALBEDO = c / max(ALPHA, 0.01);\n"
 	elif blend == 10: # smoke and fire in one list from far to near: each covers what is behind it, or adds to it
-		code = SPRITE.replace("uniform sampler2D albedo", "uniform sampler2DArray albedo").replace("void vertex() {\n", "varying flat vec2 which;\nvoid vertex() {\n\twhich = MODEL_MATRIX[2].xy;\n")
-		body = "void fragment() {\n\tvec4 c = texture(albedo, vec3(UV, floor(which.x + 0.5))) * tint;\n\tbool adds = which.y > 0.5;\n\tALBEDO = adds ? c.rgb : c.rgb * c.a;\n\tALPHA = adds ? 0.0 : c.a;\n"
+		# It gets thinner just before it enters the ground or a unit: the original cuts it off there in a straight line.
+		code = SPRITE.replace("uniform sampler2D albedo", "uniform sampler2DArray albedo").replace("void vertex() {\n", "uniform sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;\nvarying flat vec2 which;\nvarying flat float reach;\nvoid vertex() {\n\twhich = MODEL_MATRIX[2].xy;\n\treach = clamp(mix(MODEL_MATRIX[1].y, MODEL_MATRIX[1].x, phase) * 0.1, 0.01, 4.0);\n")
+		body = "void fragment() {\n\tvec4 c = texture(albedo, vec3(UV, floor(which.x + 0.5))) * tint;\n\tvec4 back = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depths, SCREEN_UV).r, 1.0);\n\tfloat soft = clamp((VERTEX.z - back.z / back.w) / reach, 0.0, 1.0);\n\tbool adds = which.y > 0.5;\n\tALBEDO = (adds ? c.rgb : c.rgb * c.a) * soft;\n\tALPHA = adds ? 0.0 : c.a * soft;\n"
 	elif blend == 9:
 		body = HAZE_LOOK
 	elif blend == 6 or blend == 7: # a picture on the ground, with nothing beside it

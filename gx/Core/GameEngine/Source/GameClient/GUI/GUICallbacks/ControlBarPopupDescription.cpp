@@ -694,7 +694,8 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 		marker->winGetScreenPosition(&curPos.x,&curPos.y);
 
 		offset.x = curPos.x - basePos.x;
-		offset.y = curPos.y - basePos.y;
+		extern Int ownBarRoom( Bool right, Int bottom );
+		offset.y = curPos.y - basePos.y - ownBarRoom( FALSE, 740 ); // above a larger radar
 
 		parent->winSetPosition(pos.x, (pos.y - diffSize) + (offset.y - lastOffset.y));
 

@@ -763,6 +763,7 @@ public:
 
 	// Functions for repositioning/resizing the control bar
 	void switchControlBarStage( ControlBarStages stage );
+	void showBarInMenu( const PlayerTemplate *pt ); ///< our bar as this general sees it, while the main menu runs
 	void toggleControlBarStage();
 
 	const Image *getStarImage();

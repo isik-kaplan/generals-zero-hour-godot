@@ -859,13 +859,13 @@ void MainMenuInit( WindowLayout *layout, void *userData )
 	buttonLoad = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonLoadID );
 	buttonCredits = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonCreditsID );
 	GameWindow *btnGX = TheWindowManager->winGetWindowFromId( parentMainMenu, generalsxID );
-	if (!btnGX && !TheHostApp.runsUi) // its settings are those of a renderer that is not used there, and its menu file is not part of the game
+	if (!btnGX && (!TheHostApp.runsUi || !TheHostApp.ownBar.empty())) // there it opens the page for the control bar: the menu's settings are those of a renderer that is not used, and its file is not part of the game
 	{
 		btnGX = createGeneralsXMainMenuButton( buttonCredits, buttonExit, generalsxID );
 	}
 	if (btnGX)
 	{
-		UnicodeString ustr = TheGameText->fetch("GUI:GeneralsXOptions");
+		UnicodeString ustr = TheHostApp.runsUi ? UnicodeString(L"CONTROL BAR") : TheGameText->fetch("GUI:GeneralsXOptions");
 		GadgetButtonSetText(btnGX, ustr);
 
 		// GeneralsX @feature fbraz3 14/10/2026 Register ButtonGeneralsX in main menu transitions
@@ -1987,6 +1987,7 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 
 				TheShell->push( "Menus/MapSelectMenu.wnd" );
 			}
+#if defined(SAGE_USE_NGMP) // otherwise Online is our own lobby, below: also with a server from the settings, where goOnline is not set
 			else if( controlID == onlineID && !TheHostApp.goOnline )
 			{
 				if(dontAllowTransitions)
@@ -2028,19 +2029,16 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				dropDownWindows[DROPDOWN_MULTIPLAYER]->winHide(FALSE);
 				TheTransitionHandler->reverse("MainMenuMultiPlayerMenuTransitionToNext");
 
-#if defined(SAGE_USE_NGMP)
 				// GeneralsX @feature GeneralsOnline - Silent refresh token login with browser fallback
 				NGMP_OnlineServicesManager::getInstance().init();
 				if (!NGMP_OnlineServicesManager::getInstance().isLoggedIn()) {
 					NGMP_OnlineServicesManager::getInstance().beginLogin();
 				}
-#elif defined(SAGE_USE_GAMESPY)
-				StartPatchCheck();
-#endif
 //				localAnimateWindowManager->reverseAnimateWindow();
 				dropDown = DROPDOWN_NONE;
 
 			}
+#endif
 			else if( controlID == networkID || controlID == onlineID )
 			{
 				if(dontAllowTransitions)
@@ -2074,6 +2072,10 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				optLayout->bringForward();
 			}
 			// GeneralsX @feature fbraz3 14/10/2026 Open GeneralsX options menu
+			else if ( controlID == generalsxID && TheHostApp.runsUi )
+			{
+				TheHostApp.barPage = true;
+			}
 			else if ( controlID == generalsxID )
 			{
 				if (dontAllowTransitions)

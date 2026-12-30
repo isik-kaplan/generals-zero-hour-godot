@@ -27,6 +27,7 @@ class ZeroHourApp : public RefCounted
 	std::set<int> m_meshes;
 	std::set<std::string> m_cursors;
 	uint32_t m_map = 0;
+	unsigned m_barColors = 0;
 	int64_t m_ground[3] = {-1, -1, -1};
 	ZheFog m_fog;
 	bool m_missedStep = false;
@@ -39,6 +40,8 @@ class ZeroHourApp : public RefCounted
 		ClassDB::bind_method(D_METHOD("start", "options"), &ZeroHourApp::start);
 		ClassDB::bind_method(D_METHOD("take"), &ZeroHourApp::take);
 		ClassDB::bind_method(D_METHOD("input", "kind", "x", "y", "code", "down", "twice"), &ZeroHourApp::input);
+		ClassDB::bind_method(D_METHOD("bar_text", "text"), &ZeroHourApp::bar_text);
+		ClassDB::bind_method(D_METHOD("set_bar", "text", "side"), &ZeroHourApp::set_bar);
 		ClassDB::bind_method(D_METHOD("is_running"), &ZeroHourApp::is_running);
 		ClassDB::bind_method(D_METHOD("error"), &ZeroHourApp::error);
 		ClassDB::bind_method(D_METHOD("quit"), &ZeroHourApp::quit);
@@ -239,6 +242,11 @@ class ZeroHourApp : public RefCounted
 			m_textures.clear(); m_meshes.clear(); m_skyMap = decltype(m_skyMap)();
 			textures.clear(); d.erase("meshes"); d["forget"] = true; // a picture nobody took is of the old map
 		}
+		if (m_barColors != zheBarColors()) // the bar's pictures are sent again in their new colours
+		{
+			m_barColors = zheBarColors();
+			for (auto it = m_textures.begin(); it != m_textures.end();) it = String(it->c_str()).to_lower().begins_with("sbar") ? m_textures.erase(it) : std::next(it);
+		}
 		Array ui;
 		for (const ZheUiBatch &b : f.ui)
 		{
@@ -267,7 +275,7 @@ class ZeroHourApp : public RefCounted
 		m_missedStep = m_missedStep || f.step;
 		if (f.world && m_missedStep && !waiting) { world(f, d, textures); m_missedStep = false; }
 		d["textures"] = textures;
-		d["world"] = f.world; d["phase"] = f.phase; d["cursor"] = String::utf8(f.cursor.c_str()); d["typing"] = f.typing; d["sun_shadows"] = f.sunShadows; d["brightness"] = f.brightness; d["sounds"] = f.sounds; d["frame"] = f.step30;
+		d["world"] = f.world; d["phase"] = f.phase; d["cursor"] = String::utf8(f.cursor.c_str()); d["typing"] = f.typing; if (f.barPage) d["bar_page"] = true; d["sun_shadows"] = f.sunShadows; d["brightness"] = f.brightness; d["sounds"] = f.sounds; d["frame"] = f.step30;
 		if (!f.screenshot.empty()) d["screenshot"] = String::utf8(f.screenshot.c_str());
 		if (!f.cursor.empty() && m_cursors.insert(f.cursor).second) d["cursor_file"] = m_engine->read_file(String::utf8(("Data/Cursors/" + f.cursor + ".ani").c_str()));
 		if (m_snows) d["snow_time"] = zheSnowTime();
@@ -321,6 +329,8 @@ public:
 	}
 	// kind: 0 move, 1 button, 2 wheel, 3 key, 4 character, 5 focus, 6 quit. See zhe_app.h.
 	void input(int kind, int x, int y, int code, bool down, bool twice) { ZheInput i; i.kind = kind; i.x = x; i.y = y; i.code = code; i.down = down; i.twice = twice; zheInput(i); }
+	String bar_text(const String &text) { return String(zheBarText(text.utf8().get_data()).c_str()); }
+	void set_bar(const String &text, int side) { zheSetBar(text.utf8().get_data(), side); }
 	bool is_running() const { return m_running; }
 	bool still_hosting() { return zheStillHosting(); }
 	String error() { std::lock_guard<std::mutex> lock(m_lock); return m_error; }

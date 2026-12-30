@@ -23,6 +23,17 @@ func _ready() -> void:
 				app.app.input(0, at.x, at.y, 0, false, false)
 			"click", "rclick":
 				var button := 1 if name == "click" else 2
+				if app.bar_page: # our own page takes its clicks from Godot, not from the engine
+					for down: bool in [true, false]:
+						var press := InputEventMouseButton.new()
+						press.position = at
+						press.global_position = at
+						press.button_index = button
+						press.button_mask = button if down else 0
+						press.pressed = down
+						get_viewport().push_input(press, true)
+						await get_tree().create_timer(0.1).timeout
+					continue
 				app.app.input(0, at.x, at.y, 0, false, false)
 				await get_tree().create_timer(0.1).timeout
 				app.app.input(1, at.x, at.y, button, true, false)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "Common/BarSettings.h"
 #include <map>
 #include <string>
 
@@ -39,6 +40,8 @@ struct HostApp
 	void (*stepStarts)() = nullptr; // for tests that change the game: it must happen inside a step
 	void (*frameDrawn)() = nullptr; // the 2D drawing of a frame is complete
 	std::string ownBar; // the file with our control bar; when it is named, those in other archives are not used
+	BarSettings bar;    // what the player changed about it
+	bool barPage = false; // the player wants to change it: the menu's button was pressed
 };
 extern HostApp TheHostApp;
 inline bool interfaceIsOff(bool headless) { return headless && !TheHostApp.runsUi; }

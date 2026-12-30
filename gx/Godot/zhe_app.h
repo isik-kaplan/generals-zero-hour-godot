@@ -26,6 +26,11 @@ enum ZheInputKind { ZHE_MOUSE_MOVE, ZHE_MOUSE_BUTTON, ZHE_MOUSE_WHEEL, ZHE_KEY, 
 // Button: 1 left, 2 right, 3 middle. Key: scan code of a PC keyboard, extended keys plus 128. Text: a character. Wheel: notches, up is positive.
 struct ZheInput { int kind; int x = 0, y = 0, code = 0; bool down = false, twice = false; };
 void zheInput(const ZheInput &input);
+// The control bar's settings, see BarSettings.h; from any thread. side: 0 to 11 shows them on this general's bar in the main menu,
+// -1 ends that. The settings count from then on; the caller saves them. Returns the text with everything that is not allowed taken out.
+std::string zheBarText(const std::string &text);
+void zheSetBar(const std::string &text, int side);
+unsigned zheBarColors(); // engine's thread: changes when the bar's pictures have other colours
 
 struct ZheUiVertex { float x, y, u, v; uint32_t argb; };
 enum ZheUiBlend { ZHE_UI_ALPHA, ZHE_UI_ADD, ZHE_UI_SOLID };
@@ -50,6 +55,7 @@ struct ZheAppFrame
 	float brightness = 1;           // the gamma of the options, 1 changes nothing
 	bool sunShadows = true;         // the shadows of things in the sun, a choice in the options
 	bool typing = false;            // a text field wants characters
+	bool barPage = false;           // the player wants to change the control bar
 };
 // Runs until the player quits. onFrame is called on this thread after every drawn frame.
 bool zheRunApp(const ZheAppOptions &options, const std::function<void(ZheAppFrame &)> &onFrame, std::string &error);

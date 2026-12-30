@@ -145,7 +145,7 @@ void describe(GameWindow *w, const char *word)
 	else if (BitIsSet(style, GWS_ENTRY_FIELD)) more = " \"" + narrow(GadgetTextEntryGetText(w)) + "\"";
 	else if (BitIsSet(style, GWS_SCROLL_LISTBOX))
 	{
-		const Int rows = GadgetListBoxGetNumEntries(w); Int at = -1; GadgetListBoxGetSelected(w, &at); more = " " + std::to_string(rows) + " rows, chosen " + std::to_string(at);
+		const Int rows = GadgetListBoxGetNumEntries(w); Int at = -1, *several = nullptr; if (((ListboxData *)w->winGetUserData())->multiSelect) { GadgetListBoxGetSelected(w, (Int *)&several); at = several[0]; } else GadgetListBoxGetSelected(w, &at); more = " " + std::to_string(rows) + " rows, chosen " + std::to_string(at);
 		for (Int i = 0; i < rows && i < 12; ++i) more += "\n         " + narrow(GadgetListBoxGetText(w, i, 0));
 	}
 	else more = " \"" + narrow(w->winGetText()) + "\"";

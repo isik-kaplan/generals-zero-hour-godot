@@ -25,6 +25,8 @@ var units := {}
 var materials := {}
 var part_textures: Array[ImageTexture] = [null, null]
 var part_turn := 0
+var part_rows := 1 # never less again: a texture of another size costs much more than a few empty rows
+var shown := {} # the meshes of the last picture
 var effects := preload("res://effects.gd").new()
 var camera := Camera3D.new()
 var sun := DirectionalLight3D.new()
@@ -45,6 +47,7 @@ var snow := preload("res://snow.gd").new()
 var flood: MeshInstance3D # water that a broken dam lets go; only three missions have it
 var flood_pictures: Array[ImageTexture] = [null, null] # its heights now and one step before
 var flood_moved := false
+var bar_page: CanvasLayer # while the player changes the control bar
 var last := {} # numbers of the newest picture, for the tests
 
 func _ready() -> void:
@@ -213,13 +216,12 @@ void fragment() { COLOR = vec4(pow(texture(screen, SCREEN_UV).rgb, vec3(power)),
 	view.view.add_child(we)
 	view.view.add_child(world)
 	world.add_child(land)
-	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 1200
 	# The camera is far above the ground, so nothing is near it: one part up to the middle of the view and one behind it, instead of
 	# four that are mostly empty. More points and softer edges, or the long shadows of a low sun get steps.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_split_1 = 0.45
-	RenderingServer.directional_shadow_atlas_set_size(8192, true)
+	sun_shadows(false)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	world.add_child(sun)
 	sky.visible = false
@@ -285,13 +287,24 @@ func _process(_delta: float) -> void:
 	bright.visible = absf(f.brightness - 1.0) > 0.001
 	bright.material.set_shader_parameter("power", 1.0 / f.brightness)
 	if sun.shadow_enabled != f.sun_shadows:
-		sun.shadow_enabled = f.sun_shadows
+		sun_shadows(f.sun_shadows)
 	if f.has("cursor_file"):
 		cursors.add(f.cursor, f.cursor_file)
 	cursors.show(f.cursor)
+	if f.has("bar_page") and bar_page == null:
+		bar_page = preload("res://bar_page.gd").new()
+		bar_page.app = app
+		bar_page.file = user_folder.path_join("bar.cfg")
+		bar_page.closed.connect(func() -> void: bar_page = null)
+		add_child(bar_page)
 	if f.has("screenshot"):
 		screenshot(f.screenshot)
 	last = f
+
+# The picture for the shadows takes 128 MB of graphics memory, so it exists only while they are switched on.
+func sun_shadows(on: bool) -> void:
+	sun.shadow_enabled = on
+	RenderingServer.directional_shadow_atlas_set_size(8192 if on else 256, true)
 
 func screenshot(file: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -328,6 +341,7 @@ func forget() -> void:
 	for id: int in units:
 		units[id].queue_free()
 	units.clear()
+	shown = {}
 	textures.clear()
 	for all: Dictionary in [materials, effects.materials]:
 		for key in all.keys():
@@ -721,6 +735,7 @@ func add_mesh(id: int, info: Dictionary) -> void:
 	node.multimesh = mm
 	if id < 0 or id >> 24 >= SURFACE.COVERED:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visible = false
 	world.add_child(node)
 	units[id] = node
 
@@ -729,9 +744,12 @@ func show_world(f: Dictionary) -> void:
 		add_mesh(id, f.new_meshes[id])
 	update_parts(f.matrices)
 	var meshes: Dictionary = f.meshes
-	for id: int in units:
-		units[id].visible = meshes.has(id)
+	for id: int in shown:
+		if not meshes.has(id):
+			units[id].visible = false
+	shown = meshes
 	for id: int in meshes:
+		units[id].visible = true
 		var mm: MultiMesh = units[id].multimesh
 		var buffer: PackedFloat32Array = meshes[id]
 		var count := buffer.size() / 20
@@ -794,13 +812,12 @@ func show_flashes(list: PackedFloat32Array) -> void:
 		RenderingServer.global_shader_parameter_set("flashes", flash_texture)
 
 func update_parts(data: PackedFloat32Array) -> void:
-	var rows := 64
-	while rows * BONE_WIDTH * 4 < data.size():
-		rows *= 2
-	data.resize(rows * BONE_WIDTH * 4)
-	var image := Image.create_from_data(BONE_WIDTH, rows, false, Image.FORMAT_RGBAF, data.to_byte_array())
+	while part_rows * BONE_WIDTH * 4 < data.size():
+		part_rows *= 2
+	data.resize(part_rows * BONE_WIDTH * 4)
+	var image := Image.create_from_data(BONE_WIDTH, part_rows, false, Image.FORMAT_RGBAF, data.to_byte_array())
 	part_turn = 1 - part_turn
-	if part_textures[part_turn] and part_textures[part_turn].get_height() == rows:
+	if part_textures[part_turn] and part_textures[part_turn].get_height() == part_rows:
 		part_textures[part_turn].update(image)
 	else:
 		part_textures[part_turn] = ImageTexture.create_from_image(image)
@@ -834,6 +851,8 @@ func _notification(what: int) -> void:
 		app.input(5, 0, 0, 0, what == NOTIFICATION_APPLICATION_FOCUS_IN, false)
 
 func _input(event: InputEvent) -> void:
+	if bar_page: # the page has the mouse and the keys
+		return
 	if event is InputEventMouse:
 		var at := Vector2i(event.position / ui_root.scale)
 		if event is InputEventMouseMotion:
