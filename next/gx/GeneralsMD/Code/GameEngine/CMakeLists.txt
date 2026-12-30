@@ -20,7 +20,6 @@ set(GAMEENGINE_SRC
 #    Include/Common/CommandLine.h
 #    Include/Common/crc.h
 #    Include/Common/CRCDebug.h
-    Include/Common/CriticalSection.h
 #    Include/Common/DamageFX.h
     Include/Common/DataChunk.h
 #    Include/Common/Debug.h
@@ -559,7 +558,6 @@ set(GAMEENGINE_SRC
     Source/Common/StatsCollector.cpp
 #    Source/Common/System/AsciiString.cpp
     Source/Common/System/BuildAssistant.cpp
-    Source/Common/System/CriticalSection.cpp
     Source/Common/System/DataChunk.cpp
 #    Source/Common/System/Debug.cpp
     Source/Common/System/DisabledTypes.cpp

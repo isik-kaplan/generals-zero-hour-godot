@@ -45,7 +45,6 @@ set(GAMEENGINE_SRC
 #    Include/Common/GameEngine.h
 #    Include/Common/GameLOD.h
     Include/Common/GameMemory.h
-    Include/Common/GameMemoryNull.inl
 #    Include/Common/GameState.h
 #    Include/Common/GameStateMap.h
     Include/Common/GameType.h
@@ -523,7 +522,6 @@ set(GAMEENGINE_SRC
 #    Source/Common/BitFlags.cpp
     Source/Common/CommandLine.cpp
     Source/Common/DamageFX.cpp
-    Source/Common/Dict.cpp
     Source/Common/DiscreteCircle.cpp
     Source/Common/FramePacer.cpp
     Source/Common/FrameRateLimit.cpp
@@ -598,7 +596,7 @@ set(GAMEENGINE_SRC
     Source/Common/System/FileSystem.cpp
 #    Source/Common/System/FunctionLexicon.cpp
     Source/Common/System/GameCommon.cpp
-    Source/Common/System/GameMemoryNull.cpp
+    Source/Common/System/GameMemory.cpp
     Source/Common/System/GameType.cpp
 #    Source/Common/System/Geometry.cpp
 #    Source/Common/System/KindOf.cpp
@@ -613,7 +611,6 @@ set(GAMEENGINE_SRC
     Source/Common/System/Snapshot.cpp
 #    Source/Common/System/StackDump.cpp
     Source/Common/System/SubsystemInterface.cpp
-    Source/Common/System/UnicodeString.cpp
 #    Source/Common/System/Upgrade.cpp
     Source/Common/System/Xfer.cpp
     Source/Common/System/XferCRC.cpp

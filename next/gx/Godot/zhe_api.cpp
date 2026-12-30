@@ -3,7 +3,6 @@
 
 #include "Common/AiMatch.h"
 #include "Common/CommandLine.h"
-#include "Common/CriticalSection.h"
 #include "Common/file.h"
 #include "Common/FileSystem.h"
 #include "Common/FramePacer.h"
@@ -77,7 +76,6 @@
 #endif
 
 // The normal program defines these next to its main function.
-static CriticalSection critSec1, critSec2, critSec3, critSec4;
 HWND ApplicationHWnd = nullptr;
 #ifdef _WIN32
 HINSTANCE ApplicationHInstance = nullptr;
@@ -267,11 +265,6 @@ bool zheStartEngine(const std::string &gameDir, const std::string &baseDir, cons
 	zheInstallReplays();
 	try
 	{
-		TheAsciiStringCriticalSection = &critSec1;
-		TheUnicodeStringCriticalSection = &critSec2;
-		TheDmaCriticalSection = &critSec3;
-		TheMemoryPoolCriticalSection = &critSec4;
-		initMemoryManager();
 		TheVersion = NEW Version;
 		TheVersion->setVersion(1, 4, 0, 0, AsciiString(""), AsciiString(""), AsciiString(""), AsciiString(""));
 		CommandLine::parseCommandLineForStartup();

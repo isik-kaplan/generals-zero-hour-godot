@@ -91,7 +91,6 @@ int main(int argc, char **v)
 	_putenv_s("CNC_GENERALS_ZH_PATH", game.string().c_str());
 	_putenv_s("CNC_GENERALS_PATH", generals.string().c_str());
 	fs::current_path(game);
-	initMemoryManager();
 	TheLocalFileSystem = new files::Disk;
 	TheArchiveFileSystem = new files::Archives;
 	TheFileSystem = new FileSystem;

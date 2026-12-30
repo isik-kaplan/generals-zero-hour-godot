@@ -1,584 +1,239 @@
-/*
-**	Command & Conquer Generals Zero Hour(tm)
-**	Copyright 2025 Electronic Arts Inc.
-**
-**	This program is free software: you can redistribute it and/or modify
-**	it under the terms of the GNU General Public License as published by
-**	the Free Software Foundation, either version 3 of the License, or
-**	(at your option) any later version.
-**
-**	This program is distributed in the hope that it will be useful,
-**	but WITHOUT ANY WARRANTY; without even the implied warranty of
-**	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-**	GNU General Public License for more details.
-**
-**	You should have received a copy of the GNU General Public License
-**	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-////////////////////////////////////////////////////////////////////////////////
-//																																						//
-//  (c) 2001-2003 Electronic Arts Inc.																				//
-//																																						//
-////////////////////////////////////////////////////////////////////////////////
-
-// FILE: AsciiString.h
-//-----------------------------------------------------------------------------
-//
-//                       Westwood Studios Pacific.
-//
-//                       Confidential Information
-//                Copyright (C) 2001 - All Rights Reserved
-//
-//-----------------------------------------------------------------------------
-//
-// Project:    RTS3
-//
-// File name:  AsciiString.h
-//
-// Created:    Steven Johnson, October 2001
-//
-// Desc:       General-purpose string classes
-//
-//-----------------------------------------------------------------------------
-///////////////////////////////////////////////////////////////////////////////
-
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Coldwake: the game's two kinds of text, AsciiString (bytes, UTF-8 where it holds a player's words) and UnicodeString (wide characters).
+// The names and what they answer are EA's; equal texts share one block of memory until one of them is changed.
 #pragma once
 
-#include <stdarg.h>
+#include <atomic>
+#include <cstdarg>
+#include <cstdlib>
+#include <cstring>
+#include <cwchar>
+#include <utility>
+#include <Utility/stringex.h>
 #include "Lib/BaseType.h"
 #include "Common/Debug.h"
 #include "Common/Errors.h"
 
 class UnicodeString;
 
-// -----------------------------------------------------
-/**
-	AsciiString is the fundamental single-byte string type used in the Generals
-	code base, and should be preferred over all other string constructions
-	(e.g., array of char, STL string<>, WWVegas StringClass, etc.)
-
-	Of course, other string setups may be used when necessary or appropriate!
-
-	AsciiString is modeled after the MFC CString class, with some minor
-	syntactic differences to keep in line with our coding conventions.
-
-	Basically, AsciiString allows you to treat a string as an intrinsic
-	type, rather analogous to 'int' -- when passed by value, a new string
-	is created, and modifying the new string doesn't modify the original.
-	This is done fairly efficiently, so that no new memory allocation is done
-	unless the string is actually modified.
-
-	Naturally, AsciiString handles all memory issues, so there's no need
-	to do anything to free memory... just allow the AsciiString's
-	destructor to run.
-
-	AsciiStrings are suitable for use as automatic, member, or static variables.
-*/
-
-class AsciiString
+namespace gametext
 {
-private:
+inline size_t length(const char *s) { return strlen(s); }
+inline size_t length(const WideChar *s) { return wcslen(s); }
+inline int compare(const char *a, const char *b) { return strcmp(a, b); }
+inline int compare(const WideChar *a, const WideChar *b) { return wcscmp(a, b); }
+inline int compareNoCase(const char *a, const char *b) { return _stricmp(a, b); }
+inline int compareNoCase(const WideChar *a, const WideChar *b) { return _wcsicmp(a, b); }
+inline const char *find(const char *s, char c) { return strchr(s, c); }
+inline const WideChar *find(const WideChar *s, WideChar c) { return wcschr(s, c); }
+inline const char *findLast(const char *s, char c) { return strrchr(s, c); }
+inline const WideChar *findLast(const WideChar *s, WideChar c) { return wcsrchr(s, c); }
+bool isBlank(char c);
+bool isBlank(WideChar c);
+int print(char *to, size_t size, const char *format, va_list args); // below zero: not possible
+int print(WideChar *to, size_t size, const WideChar *format, va_list args);
 
-	// Note, this is a Plain Old Data Structure... don't
-	// add a ctor/dtor, 'cuz they won't ever be called.
-	struct AsciiStringData
-	{
-		unsigned short	m_refCount;						// reference count
-		unsigned short	m_numCharsAllocated;  // length of data allocated
-		// char m_stringdata[];
-
-		char* peek() { return (char*)(this+1); }
-	};
-
-	void validate() const { }
-
-protected:
-	AsciiStringData* m_data;   // pointer to ref counted string data
-
-	char* peek() const;
-	void releaseBuffer();
-	void ensureUniqueBufferOfSize(int numCharsNeeded, Bool preserveData, const char* strToCpy, const char* strToCat);
-
+template<class Self, class C> class Shared
+{
 public:
-
-	typedef Char value_type;
-	typedef value_type* pointer;
-	typedef const value_type* const_pointer;
+	typedef C value_type;
+	typedef C *pointer;
+	typedef const C *const_pointer;
 
 	enum
 	{
-		MAX_FORMAT_BUF_LEN = 2048,		///< max total len of string created by format/format_va
-		MAX_LEN = 32767							///< max total len of any AsciiString, in chars
+		MAX_FORMAT_BUF_LEN = 2048, ///< longest text that format() makes, with its zero
+		MAX_LEN = 32767
 	};
 
-	/**
-		This is a convenient global used to indicate the empty
-		string, so we don't need to construct temporaries
-		for such a common thing.
-	*/
+	Shared() noexcept : m_data(nullptr) {}
+	Shared(const Shared &other) noexcept : m_data(other.m_data) { if (m_data) m_data->users.fetch_add(1, std::memory_order_relaxed); }
+	Shared(Shared &&other) noexcept : m_data(std::exchange(other.m_data, nullptr)) {}
+	Shared(const C *s) : Shared(s, s ? (int)length(s) : 0) {}
+	Shared(const C *s, int len) : m_data(nullptr) { set(s, len); }
+	~Shared() { clear(); }
+
+	Shared &operator=(const Shared &other) noexcept { Shared copy(other); std::swap(m_data, copy.m_data); return *this; }
+	Shared &operator=(Shared &&other) noexcept { std::swap(m_data, other.m_data); return *this; }
+	Self &operator=(const C *s) { set(s); return self(); }
+
+	const C *str() const { static const C nothing = 0; return m_data ? m_data->text() : &nothing; }
+	int getLength() const { return m_data ? (int)length(m_data->text()) : 0; } ///< up to the first zero
+	Bool isEmpty() const { return !m_data || !*m_data->text(); }
+	Bool isNotEmpty() const { return !isEmpty(); }
+	C getCharAt(int index) const { return m_data ? m_data->text()[index] : 0; }
+	C front() const { return getCharAt(0); }
+	C back() const { return getCharAt(getLength() - 1); } ///< not of an empty text
+
+	void clear()
+	{
+		if (m_data && m_data->users.fetch_sub(1, std::memory_order_acq_rel) == 1) free(m_data);
+		m_data = nullptr;
+	}
+
+	/// Room for len characters and a zero, shared with nobody. What was in it is lost.
+	C *getBufferForRead(Int len) { own(len + 1, nullptr, 0); return m_data->text(); }
+
+	void set(const Self &other) { *static_cast<Shared *>(this) = other; }
+	void set(const C *s) { set(s, s ? (int)length(s) : 0); }
+	void set(const C *s, int len) ///< s may be a part of this text
+	{
+		if (m_data && s == m_data->text()) return;
+		if (len <= 0) { clear(); return; }
+		int n = 0; // up to a zero, if one comes earlier
+		while (n < len && s[n]) ++n;
+		own(len + 1, s, n);
+	}
+
+	void concat(const Self &other) { concat(other.str()); }
+	void concat(C c) { const C s[2] = {c, 0}; concat(s); }
+	void concat(const C *s)
+	{
+		const size_t more = length(s), old = getLength();
+		if (!more) return;
+		if (!m_data) { set(s, (int)more); return; }
+		Shared before; // s may be a part of this text, so its memory stays until the end
+		if (m_data->users.load(std::memory_order_acquire) != 1 || m_data->room < old + more + 1)
+		{
+			before = std::move(*this);
+			own(old + more + 1, before.m_data->text(), old);
+		}
+		memmove(m_data->text() + old, s, more * sizeof(C));
+		m_data->text()[old + more] = 0;
+	}
+
+	void trim() ///< no blanks before and after
+	{
+		if (!m_data) return;
+		const C *s = m_data->text();
+		while (isBlank(*s)) ++s;
+		set(s);
+		trimEnd();
+	}
+	void trimEnd()
+	{
+		int len = getLength();
+		while (len > 0 && isBlank(getCharAt(len - 1))) --len;
+		truncateTo(len);
+	}
+	void removeLastChar() { truncateBy(1); }
+	void truncateBy(const Int count) { if (count > 0) truncateTo(count < getLength() ? getLength() - count : 0); }
+	void truncateTo(const Int len)
+	{
+		const int now = getLength();
+		if (len < 0 || now <= len) return;
+		makeOwn(now);
+		m_data->text()[len] = 0;
+	}
+
+	void format(Self format, ...) { va_list args; va_start(args, format); format_va(format.str(), args); va_end(args); }
+	void format(const C *format, ...) { va_list args; va_start(args, format); format_va(format, args); va_end(args); }
+	void format_va(const Self &format, va_list args) { format_va(format.str(), args); }
+	void format_va(const C *format, va_list args)
+	{
+		C made[MAX_FORMAT_BUF_LEN];
+		if (print(made, MAX_FORMAT_BUF_LEN, format, args) >= 0) set(made);
+	}
+
+	int compare(const Self &other) const { return gametext::compare(str(), other.str()); }
+	int compare(const C *s) const { return gametext::compare(str(), s); }
+	int compareNoCase(const Self &other) const { return gametext::compareNoCase(str(), other.str()); }
+	int compareNoCase(const C *s) const { return gametext::compareNoCase(str(), s); }
+	const C *find(C c) const { return gametext::find(str(), c); }
+	const C *reverseFind(C c) const { return gametext::findLast(str(), c); }
+
+	// A text that was never set starts and ends with nothing, not even with an empty one.
+	Bool startsWith(const C *s) const { return m_data && ::startsWith(str(), s); }
+	Bool startsWith(const Self &s) const { return startsWith(s.str()); }
+	Bool startsWithNoCase(const C *s) const { return m_data && ::startsWithNoCase(str(), s); }
+	Bool startsWithNoCase(const Self &s) const { return startsWithNoCase(s.str()); }
+	Bool endsWith(const C *s) const { return m_data && ::endsWith(str(), s); }
+	Bool endsWith(const Self &s) const { return endsWith(s.str()); }
+	Bool endsWithNoCase(const C *s) const { return m_data && ::endsWithNoCase(str(), s); }
+	Bool endsWithNoCase(const Self &s) const { return endsWithNoCase(s.str()); }
+
+	/// Takes the first word off this text. False when there was none left.
+	Bool nextToken(Self *token, const C *separators = nullptr)
+	{
+		static const C blanks[] = {' ', '\n', '\r', '\t', 0};
+		if (!separators) separators = blanks;
+		const C *start = str();
+		while (*start && gametext::find(separators, *start)) ++start;
+		const C *end = start;
+		while (*end && !gametext::find(separators, *end)) ++end;
+		if (end == start) { clear(); token->clear(); return false; }
+		const Self word(start, (int)(end - start));
+		set(end);
+		token->set(word);
+		return true;
+	}
+
+	friend Bool operator==(const Self &a, const Self &b) { return a.compare(b) == 0; }
+	friend Bool operator!=(const Self &a, const Self &b) { return a.compare(b) != 0; }
+	friend Bool operator<(const Self &a, const Self &b) { return a.compare(b) < 0; }
+	friend Bool operator<=(const Self &a, const Self &b) { return a.compare(b) <= 0; }
+	friend Bool operator>(const Self &a, const Self &b) { return a.compare(b) > 0; }
+	friend Bool operator>=(const Self &a, const Self &b) { return a.compare(b) >= 0; }
+
+protected:
+	struct Data // the characters follow
+	{
+		std::atomic<int> users;
+		unsigned room; // characters, with the zero
+		C *text() { return reinterpret_cast<C *>(this + 1); }
+	};
+	Data *m_data;
+
+	Self &self() { return static_cast<Self &>(*this); }
+
+	void makeOwn(int len) { if (m_data->users.load(std::memory_order_acquire) != 1) own(len + 1, m_data->text(), len); }
+
+	// Memory of this text alone, with room for so many characters. from may be a part of the memory it has now; null leaves the memory as it is.
+	void own(size_t room, const C *from, size_t len)
+	{
+		Data *old = m_data;
+		if (!old || old->users.load(std::memory_order_acquire) != 1 || old->room < room)
+		{
+			m_data = static_cast<Data *>(malloc(sizeof(Data) + room * sizeof(C)));
+			if (!m_data) { m_data = old; throw ERROR_OUT_OF_MEMORY; }
+			new (m_data) Data{{1}, (unsigned)room};
+			m_data->text()[0] = 0;
+		}
+		if (from)
+		{
+			memmove(m_data->text(), from, len * sizeof(C));
+			m_data->text()[len] = 0;
+		}
+		if (old && old != m_data) { Shared gone; gone.m_data = old; }
+	}
+};
+}
+
+class AsciiString : public gametext::Shared<AsciiString, char>
+{
+public:
+	using Shared::Shared;
+	using Shared::operator=;
+	AsciiString() = default;
+
 	static const AsciiString TheEmptyString;
 
-	/**
-		Default constructor -- construct a new, empty AsciiString.
-	*/
-	AsciiString();
-	/**
-		Copy constructor -- make this AsciiString identical to the
-		other AsciiString. (This is actually quite efficient, because
-		they will simply share the same string and increment the
-		refcount.)
-	*/
-	AsciiString(const AsciiString& stringSrc);
-	/**
-		Constructor -- from a literal string. Constructs an AsciiString
-		with the given string. Note that a copy of the string is made;
-		the input ptr is not saved.
-		Note that this is no longer explicit, as the conversion is almost
-		always wanted, anyhow.
-	*/
-	AsciiString(const char* s);
-
-	/**
-		Constructs an AsciiString with the given string and length.
-		The length must not be larger than the actual string length.
-	*/
-	AsciiString(const char* s, int len);
-
-	/**
-		Destructor. Not too exciting... clean up the works and such.
-	*/
-	~AsciiString();
-
-	/**
-		Return the length, in characters, of the string up to the first zero or null terminator.
-	*/
-	int getLength() const;
-
-	/**
-		Return true iff the length of the string is zero. Equivalent
-		to (getLength() == 0) but slightly more efficient.
-	*/
-	Bool isEmpty() const;
-	/**
-		Make the string empty. Equivalent to (str = "") but slightly more efficient.
-	*/
-	void clear();
-
-	/**
-		Return the character and the given (zero-based) index into the string.
-		No range checking is done (except in debug mode).
-	*/
-	char getCharAt(int index) const;
-
-	// Requires a nonempty string.
-	char front() const;
-	char back() const;
-
-	/**
-		Return a pointer to the (null-terminated) string. Note that this is
-		a const pointer: do NOT change this! It is imperative that it be
-		impossible (or at least, really difficuly) for someone to change our
-		private data, since it might be shared amongst other AsciiStrings.
-	*/
-	const char* str() const;
-
-	/**
-		Makes sure there is room for a string of len+1 characters, and
-		returns a pointer to the string buffer.  This ensures that the
-		string buffer is NOT shared.  This is intended for the file reader,
-		that is reading new strings in from a file. jba.
-	*/
-	char* getBufferForRead(Int len);
-
-	/**
-		Replace the contents of self with the given string.
-		(This is actually quite efficient, because
-		they will simply share the same string and increment the
-		refcount.)
-	*/
-	void set(const AsciiString& stringSrc);
-
-	/**
-		Replace the contents of self with the given string.
-		Note that a copy of the string is made; the input ptr is not saved.
-	*/
-	void set(const char* s);
-
-	/**
-		Replace the contents of self with the given string and length.
-		Note that a copy of the string is made; the input ptr is not saved.
-		The length must not be larger than the actual string length.
-	*/
-	void set(const char* s, int len);
-
-	/**
-		replace contents of self with the given string. Note the
-		nomenclature is translate rather than set; this is because
-		not all single-byte strings translate one-for-one into
-		UnicodeStrings, so some data manipulation may be necessary,
-		and the resulting strings may not be equivalent.
-	*/
-	void translate(const UnicodeString& stringSrc);
-
-	/**
-		Concatenate the given string onto self.
-	*/
-	void concat(const AsciiString& stringSrc);
-	/**
-		Concatenate the given string onto self.
-	*/
-	void concat(const char* s);
-	/**
-		Concatenate the given character onto self.
-	*/
-	void concat(const char c);
-
-	/**
-	  Remove leading and trailing whitespace from the string.
-	*/
-	void trim();
-
-	/**
-	  Remove trailing whitespace from the string.
-	*/
-	void trimEnd();
-
-	/**
-	  Make the string lowercase
-	*/
+	void translate(const UnicodeString &from); ///< to UTF-8; empty when that is longer than MAX_LEN
 	void toLower();
+	Bool isNone() const { return m_data && _stricmp(str(), "None") == 0; }
 
-	/**
-		Remove the final character in the string. If the string is empty,
-		do nothing. (This is a rather dorky method, but used a lot in
-		text editing, thus its presence here.)
-	*/
-	void removeLastChar();
-
-	/**
-		Remove the final charCount characters in the string. If the string is empty,
-		do nothing.
-	*/
-	void truncateBy(const Int charCount);
-
-	/**
-		Truncate the string to a length of maxLength characters, not including null termination,
-		by removing from the end. If the string is empty or shorter than maxLength, do nothing.
-	*/
-	void truncateTo(const Int maxLength);
-
-	/**
-		Analogous to sprintf() -- this formats a string according to the
-		given sprintf-style format string (and the variable argument list)
-		and stores the result in self.
-	*/
-	void format(AsciiString format, ...);
-	void format(const char* format, ...);
-	/**
-		Identical to format(), but takes a va_list rather than
-		a variable argument list. (i.e., analogous to vsprintf.)
-	*/
-	void format_va(const AsciiString& format, va_list args);
-	void format_va(const char* format, va_list args);
-
-	/**
-		Conceptually identical to strcmp().
-	*/
-	int compare(const AsciiString& stringSrc) const;
-	/**
-		Conceptually identical to strcmp().
-	*/
-	int compare(const char* s) const;
-	/**
-		Conceptually identical to _stricmp().
-	*/
-	int compareNoCase(const AsciiString& stringSrc) const;
-	/**
-		Conceptually identical to _stricmp().
-	*/
-	int compareNoCase(const char* s) const;
-
-	/**
-		Conceptually identical to strchr().
-	*/
-	const char* find(char c) const;
-
-	/**
-		Conceptually identical to strrchr().
-	*/
-	const char* reverseFind(char c) const;
-
-	/**
-		return true iff self starts with the given string.
-	*/
-	Bool startsWith(const char* p) const;
-	Bool startsWith(const AsciiString& stringSrc) const { return startsWith(stringSrc.str()); }
-
-	/**
-		return true iff self starts with the given string. (case insensitive)
-	*/
-	Bool startsWithNoCase(const char* p) const;
-	Bool startsWithNoCase(const AsciiString& stringSrc) const { return startsWithNoCase(stringSrc.str()); }
-
-	/**
-		return true iff self ends with the given string.
-	*/
-	Bool endsWith(const char* p) const;
-	Bool endsWith(const AsciiString& stringSrc) const { return endsWith(stringSrc.str()); }
-
-	/**
-		return true iff self ends with the given string. (case insensitive)
-	*/
-	Bool endsWithNoCase(const char* p) const;
-	Bool endsWithNoCase(const AsciiString& stringSrc) const { return endsWithNoCase(stringSrc.str()); }
-
-	/**
-		conceptually similar to strtok():
-
-		extract the next separators-delimited token from the front
-		of 'this' and copy it into 'token', returning true if a nonempty
-		token was found. (note that this modifies 'this' as well, stripping
-		the token off!)
-	*/
-	Bool nextToken(AsciiString* token, const char* separators = nullptr);
-
-	/**
-		return true iff the string is "NONE" (case-insensitive).
-		Hey, hokey, but we use it a ton.
-	*/
-	Bool isNone() const;
-
-	Bool isNotEmpty() const { return !isEmpty(); }
-
-//
-// You might think it would be a good idea to overload the * operator
-// to allow for an implicit conversion to an char*. This is
-// (in theory) a good idea, but in practice, there's lots of code
-// that assumes it should check text fields for null, which
-// is meaningless for us, since we never return a null ptr.
-//
-//	operator const char*() const { return str(); }
-//
-
-	AsciiString& operator=(const AsciiString& stringSrc);	///< the same as set()
-	AsciiString& operator=(const char* s);				///< the same as set()
-
+	friend Bool operator==(const AsciiString &a, const char *b) { return a.compare(b) == 0; }
+	friend Bool operator!=(const AsciiString &a, const char *b) { return a.compare(b) != 0; }
 };
 
-// -----------------------------------------------------
-inline char* AsciiString::peek() const
+class UnicodeString : public gametext::Shared<UnicodeString, WideChar>
 {
-	validate();
-	return m_data->peek();
-}
+public:
+	using Shared::Shared;
+	using Shared::operator=;
+	UnicodeString() = default;
 
-// -----------------------------------------------------
-inline AsciiString::AsciiString() : m_data(0)
-{
-	validate();
-}
+	static const UnicodeString TheEmptyString;
 
-// -----------------------------------------------------
-inline AsciiString::~AsciiString()
-{
-	validate();
-	releaseBuffer();
-}
-
-// -----------------------------------------------------
-inline int AsciiString::getLength() const
-{
-	validate();
-	return m_data ? strlen(peek()) : 0;
-}
-
-// -----------------------------------------------------
-inline Bool AsciiString::isEmpty() const
-{
-	validate();
-	return m_data == nullptr || peek()[0] == 0;
-}
-
-// -----------------------------------------------------
-inline void AsciiString::clear()
-{
-	validate();
-	releaseBuffer();
-	validate();
-}
-
-// -----------------------------------------------------
-inline char AsciiString::getCharAt(int index) const
-{
-	validate();
-	return m_data ? peek()[index] : 0;
-}
-
-// -----------------------------------------------------
-inline char AsciiString::front() const
-{
-	return getCharAt(0);
-}
-
-// -----------------------------------------------------
-inline char AsciiString::back() const
-{
-	return getCharAt(getLength() - 1);
-}
-
-// -----------------------------------------------------
-inline const char* AsciiString::str() const
-{
-	validate();
-	static const char TheNullChr = 0;
-	return m_data ? peek() : &TheNullChr;
-}
-
-// -----------------------------------------------------
-inline AsciiString& AsciiString::operator=(const AsciiString& stringSrc)
-{
-	validate();
-	set(stringSrc);
-	validate();
-	return *this;
-}
-
-// -----------------------------------------------------
-inline AsciiString& AsciiString::operator=(const char* s)
-{
-	validate();
-	set(s);
-	validate();
-	return *this;
-}
-
-// -----------------------------------------------------
-inline void AsciiString::concat(const AsciiString& stringSrc)
-{
-	validate();
-	concat(stringSrc.str());
-	validate();
-}
-
-// -----------------------------------------------------
-inline void AsciiString::concat(const char c)
-{
-	validate();
-	/// this can probably be made more efficient, if necessary
-	char tmp[2] = { c, 0 };
-	concat(tmp);
-	validate();
-}
-
-// -----------------------------------------------------
-inline int AsciiString::compare(const AsciiString& stringSrc) const
-{
-	validate();
-	return strcmp(this->str(), stringSrc.str());
-}
-
-// -----------------------------------------------------
-inline int AsciiString::compare(const char* s) const
-{
-	validate();
-	return strcmp(this->str(), s);
-}
-
-// -----------------------------------------------------
-inline int AsciiString::compareNoCase(const AsciiString& stringSrc) const
-{
-	validate();
-	return _stricmp(this->str(), stringSrc.str());
-}
-
-// -----------------------------------------------------
-inline int AsciiString::compareNoCase(const char* s) const
-{
-	validate();
-	return _stricmp(this->str(), s);
-}
-
-// -----------------------------------------------------
-inline const char* AsciiString::find(char c) const
-{
-	return strchr(this->str(), c);
-}
-
-// -----------------------------------------------------
-inline const char* AsciiString::reverseFind(char c) const
-{
-	return strrchr(this->str(), c);
-}
-
-// -----------------------------------------------------
-inline Bool operator==(const AsciiString& s1, const AsciiString& s2)
-{
-	return strcmp(s1.str(), s2.str()) == 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator!=(const AsciiString& s1, const AsciiString& s2)
-{
-	return strcmp(s1.str(), s2.str()) != 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator<(const AsciiString& s1, const AsciiString& s2)
-{
-	return strcmp(s1.str(), s2.str()) < 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator<=(const AsciiString& s1, const AsciiString& s2)
-{
-	return strcmp(s1.str(), s2.str()) <= 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator>(const AsciiString& s1, const AsciiString& s2)
-{
-	return strcmp(s1.str(), s2.str()) > 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator>=(const AsciiString& s1, const AsciiString& s2)
-{
-	return strcmp(s1.str(), s2.str()) >= 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator==(const AsciiString& s1, const char* s2)
-{
-	return strcmp(s1.str(), s2) == 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator!=(const AsciiString& s1, const char* s2)
-{
-	return strcmp(s1.str(), s2) != 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator<(const AsciiString& s1, const char* s2)
-{
-	return strcmp(s1.str(), s2) < 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator<=(const AsciiString& s1, const char* s2)
-{
-	return strcmp(s1.str(), s2) <= 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator>(const AsciiString& s1, const char* s2)
-{
-	return strcmp(s1.str(), s2) > 0;
-}
-
-// -----------------------------------------------------
-inline Bool operator>=(const AsciiString& s1, const char* s2)
-{
-	return strcmp(s1.str(), s2) >= 0;
-}
+	void translate(const AsciiString &from); ///< from UTF-8, or byte by byte when it is not UTF-8
+};
