@@ -28,9 +28,6 @@
 #include <vector>
 #include "WW3D2/rendobj.h"
 #include "WW3D2/w3d_file.h"
-#include "WW3D2/dx8fvf.h"
-#include "WW3D2/shader.h"
-#include "WW3D2/vertmaterial.h"
 #include "Lib/BaseType.h"
 #include "Common/GameType.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
@@ -40,7 +37,6 @@ typedef UnsignedByte HeightSampleType;	//type of data to store in heightmap
 class W3DRoadBuffer;
 class W3DBridgeBuffer;
 class W3DTerrainLogic;
-class W3DAssetManager;
 class SimpleSceneClass;
 class W3DScorchInterface;
 class W3DPropDrawModuleData;
@@ -51,7 +47,6 @@ class GeometryInfo;
 class W3DDynamicLight;
 
 
-#define VERTEX_FORMAT VertexFormatXYZDUV2
 
 /// Custom render object that draws the heightmap and handles intersection tests.
 /**
@@ -108,7 +103,7 @@ public:
 
 	const AsciiString &getMacroTextureName() const { return m_macroTextureName; }
 	/// Update the diffuse value from static light info for one vertex.
-	void doTheLight(VERTEX_FORMAT *vb, const Vector3*light, Vector3*normal, RefRenderObjListIterator *pLightsIterator, UnsignedByte alpha);
+	UnsignedInt lightAt(Real height, const Vector3 *light, const Vector3 &normal) const; ///< of the sun and the sky, as 0xAARRGGBB
 	void addScorch(Vector3 location, Real radius, Scorches type);
 	void addStaticScorch(Vector3 location, Real radius, Scorches type);
 	void addTree(DrawableID id, Coord3D location, Real scale, Real angle,

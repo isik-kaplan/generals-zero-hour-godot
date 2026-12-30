@@ -229,7 +229,6 @@ public:
 	void	Set_Clipping_Rect( const RectClass &rect )	{ ClipRect = rect; IsClippedEnabled = true; }
 	bool	Is_Clipping_Enabled() const				{ return IsClippedEnabled; }
 
-	void			Set_Shader (ShaderClass shader);
 
 //	void	Draw_Block( const RectClass & screen, unsigned long color = 0xFFFFFFFF );
 
@@ -312,5 +311,4 @@ private:
 	uint16 *										LockedPtr;
 	int													LockedStride;
 	TextureClass *							CurTexture;
-	ShaderClass									Shader;
 };

@@ -42,21 +42,19 @@
 #include "W3DDevice/GameClient/Scenery.h"
 #include "W3DDevice/GameClient/Module/W3DDebrisDraw.h"
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
-#include "W3DDevice/GameClient/W3DAssetManager.h"
+#include "models/store.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/TileData.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/W3DView.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "GameClient/TerrainVisual.h"
-#include "WW3D2/assetmgr.h"
 #include "WWLib/ffactory.h"
 #include "WWLib/WWFILE.h"
 #include "models/figure.h"
 #include "models/skeleton.h"
-#include "WW3D2/mapper.h"
-#include "WW3D2/vertmaterial.h"
 #include "WW3D2/mesh.h"
+#include "models/material.h"
 #include "models/mesh_model.h"
 #include "WW3D2/texture.h"
 #include "WW3D2/ww3d.h"
@@ -93,6 +91,10 @@ const Char *g_csfFile = "data/%s/generals.csf";
 const Char *g_strFile = "data/Generals.str";
 #endif
 
+using models::Material;
+using models::Motion;
+using models::Shade;
+
 namespace
 {
 std::vector<std::string> s_args;
@@ -112,18 +114,18 @@ void convert(const Matrix3D &m, float *o)
 	for (int r = 0; r < 3; ++r) { o[r * 4] = a[r][0]; o[r * 4 + 1] = a[r][2]; o[r * 4 + 2] = -a[r][1]; o[r * 4 + 3] = a[r][3]; }
 }
 
-int mappingOf(TextureMapperClass *mapper)
+int mappingOf(const Motion *motion)
 {
-	switch (mapper ? mapper->Mapper_ID() : TextureMapperClass::MAPPER_ID_UNKNOWN)
+	switch (motion ? motion->kind() : Motion::NONE)
 	{
-		case TextureMapperClass::MAPPER_ID_CLASSIC_ENVIRONMENT: case TextureMapperClass::MAPPER_ID_GRID_CLASSIC_ENVIRONMENT: return ZHE_MAP_NORMAL;
-		case TextureMapperClass::MAPPER_ID_ENVIRONMENT: case TextureMapperClass::MAPPER_ID_GRID_ENVIRONMENT: return ZHE_MAP_REFLECTION;
-		case TextureMapperClass::MAPPER_ID_WS_CLASSIC_ENVIRONMENT: case TextureMapperClass::MAPPER_ID_GRID_WS_CLASSIC_ENVIRONMENT: return ZHE_MAP_WORLD_NORMAL;
-		case TextureMapperClass::MAPPER_ID_WS_ENVIRONMENT: case TextureMapperClass::MAPPER_ID_GRID_WS_ENVIRONMENT: return ZHE_MAP_WORLD_REFLECTION;
+		case Motion::NORMAL: case Motion::GRID_NORMAL: return ZHE_MAP_NORMAL;
+		case Motion::REFLECTION: case Motion::GRID_REFLECTION: return ZHE_MAP_REFLECTION;
+		case Motion::WORLD_NORMAL: case Motion::GRID_WORLD_NORMAL: return ZHE_MAP_WORLD_NORMAL;
+		case Motion::WORLD_REFLECTION: case Motion::GRID_WORLD_REFLECTION: return ZHE_MAP_WORLD_REFLECTION;
 		default: return ZHE_MAP_MESH;
 	}
 }
-bool isReflection(VertexMaterialClass *material) { return material && mappingOf(material->Peek_Mapper(0)) != ZHE_MAP_MESH; }
+bool isReflection(const Material *material) { return material && mappingOf(material->motion[0].get()) != ZHE_MAP_MESH; }
 
 // The first pass can be a reflection that the real texture is blended over.
 int mainPass(MeshModelClass *m)
@@ -134,31 +136,25 @@ int mainPass(MeshModelClass *m)
 }
 
 // The first texture of a mesh that moves: the treads of tanks, conveyor belts, energy.
-TextureMapperClass *movingMapper(MeshModelClass *model, int &pass, int &stage)
+Motion *movingTexture(MeshModelClass *model, int &pass, int &stage)
 {
 	for (pass = 0; pass < model->Get_Pass_Count(); ++pass)
-		for (stage = 0; stage < 2; ++stage)
-		{
-			VertexMaterialClass *material = model->Peek_Material(0, pass);
-			TextureMapperClass *mapper = material ? material->Peek_Mapper(stage) : nullptr;
-			if (!mapper) continue;
-			const int id = mapper->Mapper_ID();
-			if (id == TextureMapperClass::MAPPER_ID_LINEAR_OFFSET || id == TextureMapperClass::MAPPER_ID_GRID || id == TextureMapperClass::MAPPER_ID_SINE_LINEAR_OFFSET || id == TextureMapperClass::MAPPER_ID_STEP_LINEAR_OFFSET || id == TextureMapperClass::MAPPER_ID_ZIGZAG_LINEAR_OFFSET) return mapper;
-		}
+		if (const Material *material = model->Peek_Material(0, pass))
+			for (stage = 0; stage < 2; ++stage)
+				if (material->motion[stage] && material->motion[stage]->slides()) return material->motion[stage].get();
 	return nullptr;
 }
 
 uint32_t textureSlide(MeshModelClass *model, const RenderObjClass *robj)
 {
 	int pass, stage;
-	TextureMapperClass *mapper = movingMapper(model, pass, stage);
-	if (!mapper) return 0;
+	Motion *motion = movingTexture(model, pass, stage);
+	if (!motion) return 0;
 	const RenderObjClass::Material_Override *own = (const RenderObjClass::Material_Override *)const_cast<RenderObjClass *>(robj)->Get_User_Data();
-	if (mapper->Mapper_ID() == TextureMapperClass::MAPPER_ID_LINEAR_OFFSET && own && own->Struct_ID == RenderObjClass::USER_DATA_MATERIAL_OVERRIDE) { ((LinearOffsetTextureMapperClass *)mapper)->Set_LastUsedSyncTime(WW3D::Get_Sync_Time()); ((LinearOffsetTextureMapperClass *)mapper)->Set_Current_UV_Offset(own->customUVOffset); }
-	Matrix4x4 m;
-	mapper->Calculate_Texture_Matrix(m);
+	if (motion->kind() == Motion::LINEAR && own && own->Struct_ID == RenderObjClass::USER_DATA_MATERIAL_OVERRIDE) motion->put(own->customUVOffset);
+	const Vector2 at = motion->now().offset;
 	const auto part = [](float v) { return (uint32_t)((v - floorf(v)) * 4096.0f) & 4095; };
-	return part(m[0].Z) | part(m[1].Z) << 12;
+	return part(at.X) | part(at.Y) << 12;
 }
 
 int meshId(MeshModelClass *model)
@@ -597,7 +593,7 @@ bool zheMesh(int id, ZheMesh &out)
 		return (int)sets.size() - 1;
 	};
 	int movingPass = -1, movingStage = -1;
-	if (!movingMapper(m, movingPass, movingStage)) movingPass = -1;
+	if (!movingTexture(m, movingPass, movingStage)) movingPass = -1;
 	const uint16 *bone = out.skinned ? m->Get_Vertex_Bone_Links() : nullptr;
 	for (int i = 0; i < vertices; ++i)
 	{
@@ -613,30 +609,33 @@ bool zheMesh(int id, ZheMesh &out)
 	for (int i = 0; i < polygons; ++i)
 	{
 		TextureClass *texture = m->Peek_Texture(i, pass, 0);
-		const ShaderClass shader = m->Get_Shader(i, pass);
+		const Shade shade = m->Get_Shader(i, pass);
 		int blend = ZHE_OPAQUE;
-		if (shader.Get_Dst_Blend_Func() == ShaderClass::DSTBLEND_ONE) blend = ZHE_ADD;
-		else if (shader.Get_Dst_Blend_Func() == ShaderClass::DSTBLEND_ONE_MINUS_SRC_COLOR) blend = ZHE_SCREEN;
-		else if (shader.Get_Dst_Blend_Func() == ShaderClass::DSTBLEND_SRC_COLOR) blend = ZHE_MULTIPLY;
-		else if (shader.Get_Dst_Blend_Func() != ShaderClass::DSTBLEND_ZERO) blend = ZHE_ALPHA;
-		else if (shader.Get_Alpha_Test() != ShaderClass::ALPHATEST_DISABLE) blend = ZHE_CUTOUT;
+		if (shade.under == Shade::ADDS) blend = ZHE_ADD;
+		else if (shade.under == Shade::BY_INVERSE_COLOR) blend = ZHE_SCREEN;
+		else if (shade.under == Shade::BY_COLOR) blend = ZHE_MULTIPLY;
+		else if (shade.under != Shade::COVERS) blend = ZHE_ALPHA;
+		else if (shade.alphaTest) blend = ZHE_CUTOUT;
 		if (pass > 0) blend = ZHE_OPAQUE;
 		static const char *look = getenv("ZHE_SHADER"); // prints how a part is drawn in the original
 		if (look && i == 0 && strstr(out.name, look))
-			printf("SHADER %s second %s texturing %d color %d alpha %d src %d dst %d\n", out.name, m->Peek_Texture(i, pass, 1) ? m->Peek_Texture(i, pass, 1)->Get_Texture_Name().str() : "-", (int)shader.Get_Texturing(), (int)shader.Get_Post_Detail_Color_Func(), (int)shader.Get_Post_Detail_Alpha_Func(), (int)shader.Get_Src_Blend_Func(), (int)shader.Get_Dst_Blend_Func());
-		const bool twoSided = m->Get_Flag(MeshGeometryClass::TWO_SIDED) || shader.Get_Cull_Mode() == ShaderClass::CULL_MODE_DISABLE;
+			printf("SHADER %s second %s texturing %d color %d alpha %d src %d dst %d\n", out.name, m->Peek_Texture(i, pass, 1) ? m->Peek_Texture(i, pass, 1)->Get_Texture_Name().str() : "-", shade.textured, shade.detailColor, shade.detailAlpha, shade.source, shade.under);
+		const bool twoSided = m->Get_Flag(MeshGeometryClass::TWO_SIDED) || shade.twoSided;
 		const char *name = texture ? texture->Get_Texture_Name().str() : "";
 		std::string key = std::string(name) + "|" + std::to_string(blend) + (twoSided ? "|2" : "|1");
 		for (int p = 0; p < m->Get_Pass_Count(); ++p)
-			key += "|" + std::to_string((uintptr_t)m->Peek_Material(tri[i].I, p)) + "," + std::to_string((uintptr_t)m->Peek_Texture(i, p, 0)) + "," + std::to_string((uintptr_t)m->Peek_Texture(i, p, 1)) + "," + std::to_string(m->Get_Shader(i, p).Get_Bits());
+		{
+			key += "|" + std::to_string((uintptr_t)m->Peek_Material(tri[i].I, p)) + "," + std::to_string((uintptr_t)m->Peek_Texture(i, p, 0)) + "," + std::to_string((uintptr_t)m->Peek_Texture(i, p, 1));
+			const Shade how = m->Get_Shader(i, p);
+			key.append((const char *)&how, sizeof how);
+		}
 		auto it = groups.find(key);
 		if (it == groups.end())
 		{
 			ZheSurface s;
 			snprintf(s.texture, sizeof s.texture, "%s", name);
 			TextureClass *second = m->Peek_Texture(i, pass, 1);
-			const int secondAlpha = shader.Get_Post_Detail_Alpha_Func();
-			const bool masked = second && (secondAlpha == ShaderClass::DETAILALPHA_DETAIL || secondAlpha == ShaderClass::DETAILALPHA_SCALE);
+			const bool masked = second && (shade.detailAlpha == Shade::MASK_ONLY || shade.detailAlpha == Shade::MASK_TIMES);
 			snprintf(s.mask, sizeof s.mask, "%s", masked ? second->Get_Texture_Name().str() : "");
 			s.blend = blend; s.twoSided = twoSided;
 			s.house = houseMesh ? ZHE_HOUSE_TINT : ZHE_HOUSE_NONE;
@@ -645,33 +644,30 @@ bool zheMesh(int id, ZheMesh &out)
 			for (int p = 0; p < m->Get_Pass_Count(); ++p)
 			{
 				ZhePass one = {};
-				const ShaderClass how = m->Get_Shader(i, p);
-				one.src = how.Get_Src_Blend_Func(); one.dst = how.Get_Dst_Blend_Func(); one.gradient = how.Get_Primary_Gradient();
-				one.detailColor = how.Get_Post_Detail_Color_Func(); one.detailAlpha = how.Get_Post_Detail_Alpha_Func(); one.alphaTest = how.Get_Alpha_Test() != ShaderClass::ALPHATEST_DISABLE;
-				VertexMaterialClass *material = m->Peek_Material(tri[i].I, p);
+				const Shade how = m->Get_Shader(i, p);
+				one.src = how.source; one.dst = how.under; one.gradient = how.gradient;
+				one.detailColor = how.detailColor; one.detailAlpha = how.detailAlpha; one.alphaTest = how.alphaTest != 0;
+				const Material *material = m->Peek_Material(tri[i].I, p);
 				for (int stage = 0; stage < 2; ++stage)
 				{
 					ZheStage &t = one.stages[stage];
-					TextureClass *layer = how.Get_Texturing() == ShaderClass::TEXTURING_ENABLE ? m->Peek_Texture(i, p, stage) : nullptr;
+					TextureClass *layer = how.textured ? m->Peek_Texture(i, p, stage) : nullptr;
 					snprintf(t.texture, sizeof t.texture, "%s", layer ? layer->Get_Texture_Name().str() : "");
-					TextureMapperClass *mapper = material ? material->Peek_Mapper(stage) : nullptr;
-					t.mapping = mappingOf(mapper); t.uvs = setOf(p, stage); t.slides = p == movingPass && stage == movingStage;
+					Motion *motion = material ? material->motion[stage].get() : nullptr;
+					t.mapping = mappingOf(motion); t.uvs = setOf(p, stage); t.slides = p == movingPass && stage == movingStage;
 					t.scale[0] = t.scale[1] = 1;
-					if (mapper && t.mapping == ZHE_MAP_MESH) { Matrix4x4 matrix; mapper->Calculate_Texture_Matrix(matrix); t.scale[0] = matrix[0].X; t.scale[1] = matrix[1].Y; }
+					if (motion && t.mapping == ZHE_MAP_MESH) { const Vector2 scale = motion->now().scale; t.scale[0] = scale.X; t.scale[1] = scale.Y; }
 				}
 				if (!one.stages[1].texture[0]) one.detailColor = one.detailAlpha = 0;
 				one.opacity = 1; one.lit = false;
 				for (int k = 0; k < 3; ++k) { one.ambient[k] = one.diffuse[k] = 1; one.emissive[k] = 0; }
 				if (material)
 				{
-					Vector3 c;
-					material->Get_Ambient(&c); one.ambient[0] = c.X; one.ambient[1] = c.Y; one.ambient[2] = c.Z;
-					material->Get_Diffuse(&c); one.diffuse[0] = c.X; one.diffuse[1] = c.Y; one.diffuse[2] = c.Z;
-					material->Get_Emissive(&c); one.emissive[0] = c.X; one.emissive[1] = c.Y; one.emissive[2] = c.Z;
-					one.opacity = material->Get_Opacity(); one.lit = material->Get_Lighting();
+					for (int k = 0; k < 3; ++k) { one.ambient[k] = material->ambient[k]; one.diffuse[k] = material->diffuse[k]; one.emissive[k] = material->emissive[k]; }
+					one.opacity = material->opacity; one.lit = material->lit;
 					const bool colors = m->Get_Color_Array(0, false) != nullptr;
-					one.ambientFromMesh = colors && material->Get_Ambient_Color_Source() == VertexMaterialClass::COLOR1;
-					one.diffuseFromMesh = colors && material->Get_Diffuse_Color_Source() == VertexMaterialClass::COLOR1;
+					one.ambientFromMesh = colors && material->ambientFromMesh;
+					one.diffuseFromMesh = colors && material->diffuseFromMesh;
 				}
 				s.passes.push_back(one);
 			}

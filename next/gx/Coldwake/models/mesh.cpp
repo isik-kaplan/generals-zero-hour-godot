@@ -30,11 +30,11 @@ MeshClass::MeshClass(MeshModelClass *model) : m_model(model)
 	const int shaders = model->Has_Shader_Array(0) ? model->Get_Polygon_Count() : 1;
 	for (int i = 0; i < shaders; ++i)
 	{
-		const ShaderClass s = model->Has_Shader_Array(0) ? model->Get_Shader(i, 0) : model->Get_Single_Shader(0);
-		const bool tested = s.Get_Alpha_Test() == ShaderClass::ALPHATEST_ENABLE, one = s.Get_Src_Blend_Func() == ShaderClass::SRCBLEND_ONE;
+		const models::Shade s = model->Has_Shader_Array(0) ? model->Get_Shader(i, 0) : model->Get_Single_Shader(0);
+		const bool tested = s.alphaTest, one = s.source == models::Shade::SOURCE;
 		clear |= tested;
-		alpha |= (s.Get_Dst_Blend_Func() != ShaderClass::DSTBLEND_ZERO || !one) && !tested;
-		adds |= s.Get_Dst_Blend_Func() == ShaderClass::DSTBLEND_ONE && one;
+		alpha |= (s.under != models::Shade::COVERS || !one) && !tested;
+		adds |= s.under == models::Shade::ADDS && one;
 	}
 	Set_Translucent(clear); Set_Alpha(alpha); Set_Additive(adds);
 }

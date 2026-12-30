@@ -32,7 +32,7 @@
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/ScriptEngine.h"
 #include "W3DDevice/GameClient/Module/W3DTreeDraw.h"
-#include "WW3D2/assetmgr.h"
+#include "models/store.h"
 #include "WW3D2/rendobj.h"
 
 Scenery TheScenery;

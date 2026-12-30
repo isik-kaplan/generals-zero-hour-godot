@@ -35,8 +35,6 @@
 #include "light.h"
 #include "ww3d.h"
 #include "w3d_file.h"
-#include "w3d_util.h"
-#include "w3derr.h"
 #include "WWLib/chunkio.h"
 #include "scene.h"
 

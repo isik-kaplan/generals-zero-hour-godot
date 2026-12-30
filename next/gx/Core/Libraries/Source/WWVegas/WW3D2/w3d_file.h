@@ -1848,4 +1848,3 @@ struct W3dNullObjectStruct
 /*
 ** Include the obsolete structures and chunk ID's
 */
-#include "WW3D2/w3d_obsolete.h"

@@ -42,16 +42,13 @@
 #include <cstring>
 #include "WWLib/mutex.h"
 #include "ww3d.h"
-#include "font3d.h"
 #include "WWMath/rect.h"
 #include "texture.h"
 #include "WWMath/matrix4.h"
 #include "WWMath/matrix3d.h"
-#include "vertmaterial.h"
-#include "dx8fvf.h"
 #include "WWDebug/wwprofile.h"
 #include "WWDebug/wwmemlog.h"
-#include "assetmgr.h"
+#include "models/store.h"
 
 RectClass							Render2DClass::ScreenResolution( 0,0,0,0 );
 
@@ -72,7 +69,6 @@ Render2DClass::Render2DClass( TextureClass* tex ) :
 	Colors(sizeof(PreAllocatedColors)/sizeof(unsigned long),PreAllocatedColors)
 {
 	Set_Texture( tex );
-   Shader = Get_Default_Shader();
 }
 
 Render2DClass::~Render2DClass()
@@ -90,22 +86,6 @@ void	Render2DClass::Set_Screen_Resolution( const RectClass & screen )
 	}
 //	ScreenResolution = RectClass( 0, 0, 800, 600 );
 #endif
-}
-
-ShaderClass
-Render2DClass::Get_Default_Shader()
-{
-	ShaderClass shader;
-
-   shader.Set_Depth_Mask( ShaderClass::DEPTH_WRITE_DISABLE );
-	shader.Set_Depth_Compare( ShaderClass::PASS_ALWAYS );
-	shader.Set_Dst_Blend_Func( ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA );
-	shader.Set_Src_Blend_Func( ShaderClass::SRCBLEND_SRC_ALPHA );
-	shader.Set_Fog_Func( ShaderClass::FOG_DISABLE );
-	shader.Set_Primary_Gradient( ShaderClass::GRADIENT_MODULATE );
-	shader.Set_Texturing( ShaderClass::TEXTURING_ENABLE );
-
-	return shader;
 }
 
 void	Render2DClass::Reset()
@@ -139,42 +119,9 @@ void Render2DClass::Enable_Grayscale(bool b)
 	IsGrayScale = b;
 }
 
-void Render2DClass::Enable_Alpha(bool b)
-{
-	IsGrayScale = false;
-	if (b) {
-		Shader.Set_Dst_Blend_Func( ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA );
-		Shader.Set_Src_Blend_Func( ShaderClass::SRCBLEND_SRC_ALPHA );
-	}
-	else {
-		Shader.Set_Src_Blend_Func( ShaderClass::SRCBLEND_ONE);
-		Shader.Set_Dst_Blend_Func( ShaderClass::DSTBLEND_ZERO );
-	}
-}
-
-void Render2DClass::Enable_Additive(bool b)
-{
-	IsGrayScale = false;
-
-	if (b) {
-		Shader.Set_Dst_Blend_Func( ShaderClass::DSTBLEND_ONE );
-		Shader.Set_Src_Blend_Func( ShaderClass::SRCBLEND_ONE );
-	}
-	else {
-		Shader.Set_Src_Blend_Func( ShaderClass::SRCBLEND_ONE);
-		Shader.Set_Dst_Blend_Func( ShaderClass::DSTBLEND_ZERO );
-	}
-}
-
-void Render2DClass::Enable_Texturing(bool b)
-{
-	if (b) {
-		Shader.Set_Texturing( ShaderClass::TEXTURING_ENABLE );
-	}
-	else {
-		Shader.Set_Texturing( ShaderClass::TEXTURING_DISABLE );
-	}
-}
+void Render2DClass::Enable_Alpha(bool b) { IsGrayScale = false; Blend = b ? HostDraw2D::ALPHA : HostDraw2D::SOLID; }
+void Render2DClass::Enable_Additive(bool b) { IsGrayScale = false; Blend = b ? HostDraw2D::ADD : HostDraw2D::SOLID; }
+void Render2DClass::Enable_Texturing(bool b) { Textured = b; }
 
 void	Render2DClass::Set_Coordinate_Range( const RectClass & range )
 {
@@ -513,10 +460,8 @@ void Render2DClass::Render()
 
 	if (!TheHostRenderer.active || !TheHostRenderer.draw2D) return;
 
-	const ShaderClass::DstBlendFuncType dst = Shader.Get_Dst_Blend_Func();
 	const HostDraw2D draw = {
-		Shader.Get_Texturing() == ShaderClass::TEXTURING_ENABLE ? Texture : nullptr,
-		dst == ShaderClass::DSTBLEND_ONE ? HostDraw2D::ADD : dst == ShaderClass::DSTBLEND_ZERO ? HostDraw2D::SOLID : HostDraw2D::ALPHA,
+		Textured ? Texture : nullptr, Blend,
 		IsGrayScale, Vertices.Count(), Indices.Count(), &Vertices[0], &UVCoordinates[0], &Colors[0], &Indices[0] };
 	TheHostRenderer.draw2D(draw);
 }

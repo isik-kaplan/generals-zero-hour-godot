@@ -86,7 +86,7 @@
 #include "W3DDevice/Common/W3DConvert.h"
 #include "W3DDevice/GameClient/HeightMap.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
-#include "W3DDevice/GameClient/W3DAssetManager.h"
+#include "models/store.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/W3DView.h"
@@ -94,7 +94,6 @@
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
 
 #include "WW3D2/light.h"
-#include "WW3D2/predlod.h"
 #include "WW3D2/ww3d.h"
 
 #include "W3DDevice/GameClient/CameraShakeSystem.h"

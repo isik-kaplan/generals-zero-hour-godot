@@ -48,15 +48,16 @@
 #include "GameClient/GameClient.h"
 #include "GameClient/ParticleSys.h"
 #include "GameClient/RayEffect.h"
-#include "W3DDevice/GameClient/W3DAssetManager.h"
+#include "models/store.h"
 #include "GameClient/Shadow.h"
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameClient/Scenery.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/HeightMap.h"
-#include "WW3D2/hanim.h"
+#include "models/clip.h"
 #include "models/skeleton.h"
 #include "models/figure.h"
+#include "WW3D2/ww3d.h"
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------

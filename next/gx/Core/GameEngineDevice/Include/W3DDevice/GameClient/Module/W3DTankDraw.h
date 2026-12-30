@@ -35,7 +35,7 @@
 #include "Common/DrawModule.h"
 #include "GameClient/ParticleSys.h"
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
-#include "WW3D2/hanim.h"
+#include "models/clip.h"
 #include "WW3D2/rendobj.h"
 
 //-------------------------------------------------------------------------------------------------

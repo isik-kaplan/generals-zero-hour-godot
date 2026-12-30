@@ -37,7 +37,8 @@
 // FORWARD REFERENCES /////////////////////////////////////////////////////////////////////////////
 class Thing;
 class RenderObjClass;
-class HAnimClass;
+namespace models { class Clip; }
+typedef models::Clip HAnimClass;
 class Shadow;
 class FXList;
 

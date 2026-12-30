@@ -1,121 +1,30 @@
 set(WW3D2_SRC
-    agg_def.cpp
-    agg_def.h
-    #animobj.cpp
-    #animobj.h
-    #assetmgr.cpp
-    #assetmgr.h
-    assetstatus.cpp
-    assetstatus.h
-    boxrobj.cpp
-    boxrobj.h
-    #camera.cpp
-    #camera.h
-    #classid.h # unused
-    colorspace.h
-    coltest.cpp
     coltest.h
     coltype.h
-    #dazzle.cpp
-    #dazzle.h
-    #ddsfile.cpp
-    #ddsfile.h
-    #decalmsh.cpp
-    #decalmsh.h
-    dx8fvf.cpp
-    dx8fvf.h
-    font3d.cpp
-    font3d.h
     formconv.cpp
     formconv.h
-    # GeneralsX @build fbraz 10/02/2026 BenderAI - FramGrab uses Windows-only VFW/AVI APIs (Phase 3 out-of-scope)
-    #FramGrab.cpp
-    #framgrab.h
-    hanim.cpp
-    hanim.h
-    #hanimmgr.cpp
-    #hanimmgr.h
-    #hlod.cpp
-    #hlod.h
-    #htreemgr.cpp
-    #htreemgr.h
-    intersec.cpp
-    intersec.h
-    intersec.inl
-    inttest.h
     light.cpp
     light.h
-    #lightenvironment.cpp
-    #lightenvironment.h
-    line3d.cpp
-    line3d.h
-    #linegrp.cpp
-    #linegrp.h
-    mapper.cpp
-    mapper.h
-    #mesh.cpp # Coldwake/models/mesh.cpp instead
     mesh.h
-    #meshbuild.cpp
-    #meshbuild.h
-    #meshmatdesc.cpp
-    #meshmatdesc.h
-    #nullrobj.cpp
-    #nullrobj.h
-    #part_buf.cpp
-    #part_buf.h
-    pivot.cpp
-    pivot.h
-    predlod.cpp
-    predlod.h
-    proto.cpp
-    proto.h
-    #render2d.cpp
-    #render2d.h
     hostrender.cpp
     hostrender.h
     render2dsentence.cpp
     render2dsentence.h
     rendobj.cpp
     rendobj.h
-    #rinfo.cpp
-    #rinfo.h
     robjlist.h
-    #scene.cpp
-    #scene.h
-    segline.cpp
-    segline.h
-    seglinerenderer.cpp
-    seglinerenderer.h
-    shader.cpp
-    shader.h
-    snappts.cpp
-    snapPts.h
     surfaceclass.cpp
     surfaceclass.h
-    #textdraw.cpp # unused
     texture.cpp
     texture.h
     texturefilter.cpp
     texturefilter.h
-    vertmaterial.cpp
-    vertmaterial.h
     w3d_file.h
-    w3d_obsolete.h
-    w3d_util.cpp
-    w3d_util.h
-    w3derr.h
-    w3dexclusionlist.cpp
-    w3dexclusionlist.h
     ww3d.cpp
     ww3d.h
     ww3dformat.cpp
     ww3dformat.h
 )
-
-if(WIN32)
-    list(APPEND WW3D2_SRC
-    )
-endif()
 
 add_library(corei_ww3d2 INTERFACE)
 

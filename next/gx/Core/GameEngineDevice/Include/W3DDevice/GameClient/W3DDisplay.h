@@ -34,11 +34,10 @@
 #pragma once
 
 #include "GameClient/Display.h"
-#include "WW3D2/lightenvironment.h"
 
 class VideoBuffer;
 class DisplayString;
-class W3DAssetManager;
+class WW3DAssetManager;
 class LightClass;
 class Render2DClass;
 class RTS3DScene;
@@ -89,7 +88,7 @@ public:
  	virtual void setGamma(Real gamma, Real bright, Real contrast, Bool calibrate) override;
 	virtual void doSmartAssetPurgeAndPreload(const char* usageFileName) override;
 #if defined(RTS_DEBUG)
-	virtual void dumpAssetUsage(const char* mapname) override;
+	virtual void dumpAssetUsage(const char* mapname) override {}
 #endif
 
 	//---------------------------------------------------------------------------
@@ -162,7 +161,7 @@ public:
 
 	/// @todo Need a scene abstraction
 	static RTS3DScene *m_3DScene;							///< our 3d scene representation
-	static W3DAssetManager *m_assetManager;		///< W3D asset manager
+	static WW3DAssetManager *m_assetManager;		///< W3D asset manager
 
 	virtual Real getAverageFPS() override;						///< return the average FPS.
 	virtual Real getLow1PercentFPS() override;					///< return the 1% low FPS.

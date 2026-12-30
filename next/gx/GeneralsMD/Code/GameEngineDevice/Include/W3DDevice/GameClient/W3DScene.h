@@ -38,7 +38,6 @@
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "WW3D2/scene.h"
 #include "WW3D2/coltest.h"
-#include "WW3D2/lightenvironment.h"
 
 ///////////////////////////////////////////////////////////////////////////////
 // PROTOTYPES /////////////////////////////////////////////////////////////////
@@ -61,7 +60,7 @@ public:
 	/// ray picking against objects in scene
 	Bool castRay(RayCollisionTestClass & raytest, Bool testAll, Int collisionType);
 
-	virtual void	Visibility_Check(CameraClass * camera) override;
+	void	Visibility_Check(CameraClass * camera);
 
 
 	/// Lighting methods

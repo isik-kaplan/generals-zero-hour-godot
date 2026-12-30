@@ -31,7 +31,7 @@
 
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "Common/DrawModule.h"
-#include "WW3D2/line3d.h"
+#include "models/line.h"
 
 //-------------------------------------------------------------------------------------------------
 /** W3D rope draw */
@@ -66,8 +66,8 @@ private:
 
 	struct SegInfo
 	{
-		Line3DClass* line;
-		Line3DClass* softLine;
+		models::Thread* line;
+		models::Thread* softLine;
 		Real wobbleAxisX;
 		Real wobbleAxisY;
 	};

@@ -47,8 +47,7 @@
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameClient/Module/W3DTankDraw.h"
 #include "models/mesh_model.h"
-#include "WW3D2/vertmaterial.h"
-#include "WW3D2/mapper.h"
+#include "models/material.h"
 #include "WW3D2/ww3d.h"
 
 
@@ -260,10 +259,9 @@ void W3DTankDraw::updateTreadObjects()
 				if (mat)
 				{	for (Int j=0; j<mat->Vertex_Material_Count(); j++)
 					{
-						VertexMaterialClass *vmaterial=mat->Peek_Vertex_Material(j);
-						LinearOffsetTextureMapperClass *mapper=(LinearOffsetTextureMapperClass *)vmaterial->Peek_Mapper();
-						if (mapper && mapper->Mapper_ID() == TextureMapperClass::MAPPER_ID_LINEAR_OFFSET)
-						{	mapper->Set_UV_Offset_Delta(Vector2(0,0));	//disable automatic scrolling
+						models::Motion *motion = mat->Peek_Vertex_Material(j)->motion[0].get();
+						if (motion && motion->kind() == models::Motion::LINEAR)
+						{	motion->stop();	//disable automatic scrolling
 							subObj->Add_Ref();	//increase reference since we're storing the pointer
 							m_treads[m_treadCount].m_robj=subObj;
 							m_treads[m_treadCount].m_type = TREAD_MIDDLE;	//default type

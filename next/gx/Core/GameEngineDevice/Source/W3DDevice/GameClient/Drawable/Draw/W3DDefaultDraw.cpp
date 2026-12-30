@@ -39,11 +39,11 @@
 #include "GameClient/FXList.h"
 #include "GameLogic/TerrainLogic.h"
 
-#include "WW3D2/hanim.h"
+#include "models/clip.h"
 #include "models/figure.h"
 #include "WW3D2/rendobj.h"
 #include "W3DDevice/GameClient/Module/W3DDefaultDraw.h"
-#include "W3DDevice/GameClient/W3DAssetManager.h"
+#include "models/store.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 

@@ -47,7 +47,7 @@
 //-----------------------------------------------------------------------------
 
 #include <stdlib.h>
-#include <WW3D2/assetmgr.h>
+#include "models/store.h"
 #include <WW3D2/texture.h>
 #include <WWMath/tri.h>
 #include <WWMath/colmath.h>
@@ -180,89 +180,21 @@ void BaseHeightMapRenderObjClass::scheduleFullUpdate()
 }
 
 //=============================================================================
-// BaseHeightMapRenderObjClass::doTheLight
+// BaseHeightMapRenderObjClass::lightAt
 //=============================================================================
-/** Calculates the diffuse lighting for a vertex in the terrain, taking all of the
-static lights into account as well.  It is possible to just use the normal in the
-vertex and let D3D do the lighting, but it is slower to render, and can only
-handle 4 lights at this point. */
-//=============================================================================
-void BaseHeightMapRenderObjClass::doTheLight(VERTEX_FORMAT *vb, const Vector3*light, Vector3*normal, RefRenderObjListIterator *pLightsIterator, UnsignedByte alpha)
+UnsignedInt BaseHeightMapRenderObjClass::lightAt(Real height, const Vector3 *light, const Vector3 &normal) const
 {
-#ifdef USE_NORMALS
-	vb->nx = normal->X;
-	vb->ny = normal->Y;
-	vb->nz = normal->Z;
-#else
 	Real shadeR, shadeG, shadeB;
 	Real shade;
 	shadeR = TheGlobalData->m_terrainAmbient[0].red;	//only the first terrain light contributes to ambient
 	shadeG = TheGlobalData->m_terrainAmbient[0].green;
 	shadeB = TheGlobalData->m_terrainAmbient[0].blue;
 
-	if (pLightsIterator) {
-		for (pLightsIterator->First(); !pLightsIterator->Is_Done(); pLightsIterator->Next())
-		{
-			LightClass *pLight = (LightClass*)pLightsIterator->Peek_Obj();
-			Vector3 lightDirection(vb->x, vb->y, vb->z);
-			Real factor = 1.0f;
-			switch(pLight->Get_Type()) {
-			case LightClass::POINT:
-			case LightClass::SPOT: {
-					Vector3 lightLoc = pLight->Get_Position();
-					lightDirection -= lightLoc;
-					double range, midRange;
-					pLight->Get_Far_Attenuation_Range(midRange, range);
-					if (vb->x < lightLoc.X-range) continue;
-					if (vb->x > lightLoc.X+range) continue;
-					if (vb->y < lightLoc.Y-range) continue;
-					if (vb->y > lightLoc.Y+range) continue;
-					Real dist = lightDirection.Length();
-					if (dist >= range) continue;
-					if (midRange < 0.1) continue;
-#if 1
-					factor = 1.0f - (dist - midRange) / (range - midRange);
-#else
-					// f = 1.0 / (atten0 + d*atten1 + d*d/atten2);
-					if (fabs(range-midRange)<1e-5)	{
-						// if the attenuation range is too small assume uniform with cutoff
-						factor = 1.0;
-					}	else  {
-						factor = 1.0f/(0.1+dist/midRange + 5.0f*dist*dist/(range*range));
-					}
-#endif
-					factor = WWMath::Clamp(factor,0.0f,1.0f);
-				}
-				break;
-			case LightClass::DIRECTIONAL:
-				lightDirection = pLight->Get_Transform().Get_Z_Vector();
-				factor = 1.0;
-				break;
-			};
-			lightDirection.Normalize();
-			Vector3 lightRay(-lightDirection.X, -lightDirection.Y, -lightDirection.Z);
-			shade = Vector3::Dot_Product(lightRay, *normal);
-			shade *= factor;
-			Vector3 diffuse;
-			pLight->Get_Diffuse(&diffuse);
-			Vector3 ambient;
-			pLight->Get_Ambient(&ambient);
-			if (shade > 1.0) shade = 1.0;
-			if(shade < 0.0f) shade = 0.0f;
-			shadeR += shade*diffuse.X;
-			shadeG += shade*diffuse.Y;
-			shadeB += shade*diffuse.Z;
-			shadeR += factor*ambient.X;
-			shadeG += factor*ambient.Y;
-			shadeB += factor*ambient.Z;
-
-		}
-	}
 	// Add in global diffuse value.
 	const RGBColor *terrainDiffuse;
 	for (Int lightIndex=0; lightIndex < TheGlobalData->m_numGlobalLights; lightIndex++)
 	{
-		shade = Vector3::Dot_Product(light[lightIndex], *normal);
+		shade = Vector3::Dot_Product(light[lightIndex], normal);
 		if (shade > 1.0) shade = 1.0;
 		if(shade < 0.0f) shade = 0.0f;
 		terrainDiffuse=&TheGlobalData->m_terrainDiffuse[lightIndex];
@@ -278,11 +210,11 @@ void BaseHeightMapRenderObjClass::doTheLight(VERTEX_FORMAT *vb, const Vector3*li
 	if (shadeB > 1.0) shadeB = 1.0;
 	if(shadeB < 0.0f) shadeB = 0.0f;
 
-	if (m_useDepthFade && vb->z <= TheGlobalData->m_waterPositionZ)
+	if (m_useDepthFade && height <= TheGlobalData->m_waterPositionZ)
 	{
 		//height is below water level
 		//reduce lighting values based on light fall off as it travels through water.
-		float depthScale = (1.4f - vb->z)/TheGlobalData->m_waterPositionZ;
+		float depthScale = (1.4f - height)/TheGlobalData->m_waterPositionZ;
 		shadeR *= 1.0f - depthScale * (1.0f-m_depthFade.X);
 		shadeG *= 1.0f - depthScale * (1.0f-m_depthFade.Y);
 		shadeB *= 1.0f - depthScale * (1.0f-m_depthFade.Z);
@@ -291,8 +223,7 @@ void BaseHeightMapRenderObjClass::doTheLight(VERTEX_FORMAT *vb, const Vector3*li
 	shadeR*=255.0f;
 	shadeG*=255.0f;
 	shadeB*=255.0f;
-	vb->diffuse = REAL_TO_INT(shadeB) | (REAL_TO_INT(shadeG) << 8) | (REAL_TO_INT(shadeR) << 16) | ((Int)alpha << 24);
-#endif
+	return REAL_TO_INT(shadeB) | (REAL_TO_INT(shadeG) << 8) | (REAL_TO_INT(shadeR) << 16) | 0xFF000000;
 }
 
 //=============================================================================

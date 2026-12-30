@@ -74,7 +74,6 @@ Render2DSentenceClass::Render2DSentenceClass () :
 	ParseHotKey( false ),
 	useHardWordWrap( false)
 {
-	Shader = Render2DClass::Get_Default_Shader ();
 }
 
 
@@ -150,26 +149,6 @@ Render2DSentenceClass::Reset ()
 
 	Release_Pending_Surfaces ();
 	Reset_Sentence_Data ();
-}
-
-
-////////////////////////////////////////////////////////////////////////////////////
-//
-//	Make_Additive
-//
-////////////////////////////////////////////////////////////////////////////////////
-void
-Render2DSentenceClass::Set_Shader (ShaderClass shader)
-{
-	Shader = shader;
-
-	//
-	//	Change each renderer's shader
-	//
-	for (int i = 0; i < Renderers.Count (); i ++) {
-		ShaderClass *curr_shader = Renderers[i].Renderer->Get_Shader ();
-		(*curr_shader) = Shader;
-	}
 }
 
 
@@ -403,8 +382,6 @@ Render2DSentenceClass::Draw_Sentence (uint32 color)
 				//
 				curr_renderer = W3DNEW Render2DClass;
 				curr_renderer->Set_Coordinate_Range (Render2DClass::Get_Screen_Resolution ());
-				ShaderClass *curr_shader = curr_renderer->Get_Shader ();
-				(*curr_shader) = Shader;
 
 				//
 				//	Add it to our list

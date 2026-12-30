@@ -41,7 +41,6 @@
 #include "formconv.h"
 #include "hostrender.h"
 #include "WWMath/vector2i.h"
-#include "colorspace.h"
 #include <d3dx8.h>
 #include <Utility/algorithm_adapter.h>
 

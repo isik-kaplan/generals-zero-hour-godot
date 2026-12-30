@@ -53,6 +53,7 @@ int main(int argc, char **argv)
 	bool started = false; uint32_t frames = 0, map = 0; std::string error;
 	size_t batches = 0, triangles = 0;
 	const bool ok = zheRunApp(o, [&](ZheAppFrame &f) {
+		deepclock::tidy();
 		if (!started) { started = true; printf("first frame after %.1f s\n", std::chrono::duration<double>(Clock::now() - begin).count()); begin = due = Clock::now(); }
 		++frames; batches += f.ui.size(); for (const auto &b : f.ui) triangles += b.indices.size() / 3;
 		if (f.map != map) { map = f.map; printf("frame %u: map %u\n", frames, map); }

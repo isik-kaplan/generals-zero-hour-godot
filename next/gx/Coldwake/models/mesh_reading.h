@@ -19,19 +19,17 @@
 #pragma once
 
 #include "models/mesh_model.h"
-#include "vertmaterial.h"
 #include "w3d_file.h"
-#include "w3d_util.h"
 #include <string>
 
 struct MeshLook // a material on its way from the file
 {
 	W3dVertexMaterialStruct info;
 	std::string args[2];
-	VertexMaterialClass::ColorSourceType ambient = VertexMaterialClass::MATERIAL, diffuse = VertexMaterialClass::MATERIAL;
+	bool ambient = false, diffuse = false; // is that color taken from the points
 	bool lighting = false;
 	int uvs[2] = {0, 1};
-	Vector3 color(const W3dRGBStruct &c) const { Vector3 v; W3dUtilityClass::Convert_Color(c, &v); return v; }
+	static Vector3 color(const W3dRGBStruct &c) { return Vector3((float)c.R / 255.0f, (float)c.G / 255.0f, (float)c.B / 255.0f); }
 };
 
 struct MeshModelClass::Reading
@@ -41,7 +39,7 @@ struct MeshModelClass::Reading
 	models::Piece places, normals, triangles, bones, colors, light;
 	std::vector<MeshLook> looks;
 	std::vector<TextureClass *> textures;
-	std::vector<ShaderClass> shaders;
+	std::vector<models::Shade> shaders;
 	std::vector<models::Piece> uvs;              // different ones
 	struct { models::Piece material, shader, texture[2]; } of[MeshMatDescClass::MAX_PASSES];
 	Pass passes[MeshMatDescClass::MAX_PASSES];

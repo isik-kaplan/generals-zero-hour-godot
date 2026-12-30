@@ -38,7 +38,6 @@
 #include "GameLogic/GameLogic.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/Module/W3DTracerDraw.h"
-#include "WW3D2/line3d.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 
 
@@ -76,9 +75,9 @@ void W3DTracerDraw::setTracerParms(Real speed, Real length, Real width, const RG
 	{
 		Vector3 start( 0.0f, 0.0f, 0.0f );
 		Vector3 stop( m_length, 0.0f, 0.0f );
-		m_theTracer->Reset(start, stop, m_width);
-		m_theTracer->Re_Color(m_color.red, m_color.green, m_color.blue);
-		m_theTracer->Set_Opacity( m_opacity );
+		m_theTracer->put(start, stop);
+		m_theTracer->width = m_width;
+		m_theTracer->color.Set(m_color.red, m_color.green, m_color.blue, m_opacity);
 		// these calls nuke the internal transform, so re-set it here
 		m_theTracer->Set_Transform( *getDrawable()->getTransformMatrix() );
 	}
@@ -119,13 +118,10 @@ void W3DTracerDraw::doDrawModule(const Matrix3D* transformMtx)
 
 		// create tracer render object for us to manipulate
 		// poolify
-		m_theTracer = NEW Line3DClass( start,
+		m_theTracer = NEW models::Thread( start,
 																	 stop,
 																	 m_width,  // width
-																	 m_color.red,  // red
-																	 m_color.green,  // green
-																	 m_color.blue,  // blue
-																	 m_opacity );  // transparency
+																	 Vector4( m_color.red, m_color.green, m_color.blue, m_opacity ) );
 		W3DDisplay::m_3DScene->Add_Render_Object( m_theTracer );
 
 		// set the transform for the tracer to that of the drawable
@@ -138,7 +134,7 @@ void W3DTracerDraw::doDrawModule(const Matrix3D* transformMtx)
 	{
 		Real decay = m_opacity / (expDate - TheGameLogic->getFrame());
 		m_opacity -= decay;
-		m_theTracer->Set_Opacity( m_opacity );
+		m_theTracer->color.W = m_opacity;
 	}
 
 	// set the position for the tracer

@@ -43,7 +43,7 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
-#include "W3DDevice/GameClient/W3DAssetManager.h"
+#include "models/store.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameLogic/W3DGhostObject.h"
@@ -51,8 +51,7 @@
 #include "models/figure.h"
 #include "WW3D2/scene.h"
 #include "models/mesh_model.h"
-#include "WW3D2/vertmaterial.h"
-#include "WW3D2/mapper.h"
+#include "models/material.h"
 
 
 
@@ -104,9 +103,8 @@ void disableUVAnimations(RenderObjClass *robj)
 				{
 					for (Int j=0; j<mat->Vertex_Material_Count(); j++)
 					{
-						VertexMaterialClass *vmaterial = mat->Peek_Vertex_Material(j);
-						LinearOffsetTextureMapperClass *mapper = (LinearOffsetTextureMapperClass *)vmaterial->Peek_Mapper();
-						if (mapper && mapper->Mapper_ID() == TextureMapperClass::MAPPER_ID_LINEAR_OFFSET)
+						const models::Motion *motion = mat->Peek_Vertex_Material(j)->motion[0].get();
+						if (motion && motion->kind() == models::Motion::LINEAR)
 						{
 							subObj->Set_User_Data(&animationDisableOverride);	//tell W3D about custom material settings
 						}

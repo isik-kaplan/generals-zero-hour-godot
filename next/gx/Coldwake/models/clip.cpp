@@ -18,7 +18,7 @@
 // Coldwake: animations. Derived from EA's hrawanim.cpp, hcanim.cpp and motchan.cpp.
 #include "models/clip.h"
 #include "models/skeleton.h"
-#include "assetmgr.h"
+#include "models/store.h"
 #include "w3d_file.h"
 #include "WWMath/matrix3d.h"
 #include "WWMath/quat.h"

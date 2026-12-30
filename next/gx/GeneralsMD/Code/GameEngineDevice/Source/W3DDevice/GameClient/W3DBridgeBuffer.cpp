@@ -48,7 +48,7 @@
 
 #include "W3DDevice/GameClient/W3DBridgeBuffer.h"
 
-#include "W3DDevice/GameClient/W3DAssetManager.h"
+#include "models/store.h"
 #include <WW3D2/texture.h>
 #include "Common/GlobalData.h"
 #include "Common/RandomValue.h"
@@ -71,23 +71,6 @@
 //-----------------------------------------------------------------------------
 //         Private Data
 //-----------------------------------------------------------------------------
-// A W3D shader that does alpha, texturing, tests zbuffer, doesn't update zbuffer.
-#define SC_ALPHA_DETAIL ( SHADE_CNST(ShaderClass::PASS_LEQUAL, ShaderClass::DEPTH_WRITE_ENABLE, ShaderClass::COLOR_WRITE_ENABLE, ShaderClass::SRCBLEND_SRC_ALPHA, \
-	ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA, ShaderClass::FOG_DISABLE, ShaderClass::GRADIENT_MODULATE, ShaderClass::SECONDARY_GRADIENT_DISABLE, ShaderClass::TEXTURING_ENABLE, \
-	ShaderClass::ALPHATEST_ENABLE, ShaderClass::CULL_MODE_DISABLE, \
-	ShaderClass::DETAILCOLOR_DISABLE, ShaderClass::DETAILALPHA_DISABLE) )
-
-static ShaderClass detailAlphaShader(SC_ALPHA_DETAIL);
-
-
-#define SC_ALPHA_MIRROR ( SHADE_CNST(ShaderClass::PASS_LEQUAL, ShaderClass::DEPTH_WRITE_ENABLE, ShaderClass::COLOR_WRITE_ENABLE, ShaderClass::SRCBLEND_ONE, \
-	ShaderClass::DSTBLEND_ZERO, ShaderClass::FOG_DISABLE, ShaderClass::GRADIENT_MODULATE, ShaderClass::SECONDARY_GRADIENT_DISABLE, ShaderClass::TEXTURING_ENABLE, \
-	ShaderClass::ALPHATEST_DISABLE, ShaderClass::CULL_MODE_DISABLE, \
-	ShaderClass::DETAILCOLOR_DISABLE, ShaderClass::DETAILALPHA_DISABLE) )
-
-static ShaderClass detailShader(SC_ALPHA_MIRROR);
-
-#define NO_USE_BRIDGE_NORMALS
 
 //-----------------------------------------------------------------------------
 //         Private Classes
@@ -195,7 +178,7 @@ Bool W3DBridge::load(BodyDamageType curDamageState)
 			break;
 	}
 
-	WW3DAssetManager *pMgr = W3DAssetManager::Get_Instance();
+	WW3DAssetManager *pMgr = WW3DAssetManager::Get_Instance();
 	char left[_MAX_PATH];
 	char section[_MAX_PATH];
 	char right[_MAX_PATH];
@@ -365,7 +348,7 @@ void W3DBridge::getBridgeInfo(BridgeInfo *pInfo)
 //=============================================================================
 /** Gets the vertex values for a section of a bridge.  */
 //=============================================================================
-Int W3DBridge::getModelVertices(VertexFormatXYZNDUV1 *destination_vb, Int curVertex, Real xOffset,
+Int W3DBridge::getModelVertices(BridgePoint *destination_vb, Int curVertex, Real xOffset,
 																Vector3 &vec, Vector3 &vecNormal, Vector3 &vecZ, Vector3 &offset,
 																const Matrix3D &mtx,
 																MeshClass *pMesh, RefRenderObjListIterator *pLightsIterator)
@@ -396,7 +379,7 @@ Int W3DBridge::getModelVertices(VertexFormatXYZNDUV1 *destination_vb, Int curVer
 	}
 
 	const Vector2*uvs=pMesh->Peek_Model()->Get_UV_Array_By_Index(0);
-	VertexFormatXYZNDUV1 *curVb = destination_vb+curVertex;
+	BridgePoint *curVb = destination_vb+curVertex;
 
 	for (i=0; i<numVertex; i++) {
 		Vector3 vLoc;
@@ -412,29 +395,13 @@ Int W3DBridge::getModelVertices(VertexFormatXYZNDUV1 *destination_vb, Int curVer
 		curVb->y = vLoc.Y;
 		curVb->z = vLoc.Z;
 
-		VERTEX_FORMAT vb;
-		vb.x = vLoc.X;
-		vb.y = vLoc.Y;
-		vb.z = vLoc.Z;
-
 		Vector3 normal;
 		Matrix3D::Rotate_Vector(mtx, pNormal[i], &normal);
-#ifdef USE_BRIDGE_NORMALS
-		curVb->nx = normal.X;
-		curVb->ny = normal.Y;
-		curVb->nz = normal.Z;
-		curVb->diffuse = 0xFF000000;
-#else
 		normal = (normal.X) * vec + normal.Y*vecNormal + normal.Z*vecZ;
 		normal.Normalize();
-		TheTerrainRenderObject->doTheLight(&vb, lightRay, &normal, nullptr, 1.0f);
-		curVb->nx = 0;	//will these to keep AGP write buffer happy.
-		curVb->ny = 0;
-		curVb->nz = 1;
-		curVb->diffuse = vb.diffuse | 0xFF000000;
-#endif
-		curVb->u1 = uvs[i].U;
-		curVb->v1 = uvs[i].V;
+		curVb->light = TheTerrainRenderObject->lightAt(vLoc.Z, lightRay, normal);
+		curVb->u = uvs[i].U;
+		curVb->v = uvs[i].V;
 		curVb++;
 	}
 	return(numVertex);
@@ -445,7 +412,7 @@ Int W3DBridge::getModelVertices(VertexFormatXYZNDUV1 *destination_vb, Int curVer
 //=============================================================================
 /** Gets the vertex values for a section of a fixed bridge.  */
 //=============================================================================
-Int W3DBridge::getModelVerticesFixed(VertexFormatXYZNDUV1 *destination_vb, Int curVertex,
+Int W3DBridge::getModelVerticesFixed(BridgePoint *destination_vb, Int curVertex,
 																const Matrix3D &mtx, MeshClass *pMesh, RefRenderObjListIterator *pLightsIterator)
 {
 	if (pMesh == nullptr)
@@ -473,7 +440,7 @@ Int W3DBridge::getModelVerticesFixed(VertexFormatXYZNDUV1 *destination_vb, Int c
 //=============================================================================
 /** Gets the index values and vertex values for a bridge.  */
 //=============================================================================
-void W3DBridge::getIndicesNVertices(UnsignedShort *destination_ib, VertexFormatXYZNDUV1 *destination_vb,
+void W3DBridge::getIndicesNVertices(UnsignedShort *destination_ib, BridgePoint *destination_vb,
 																		Int *curIndexP, Int *curVertexP, RefRenderObjListIterator *pLightsIterator)
 {
 	Int numI;
@@ -710,7 +677,7 @@ void W3DBridgeBuffer::loadBridges(W3DTerrainLogic *pTerrainLogic, Bool saveGame)
 //=============================================================================
 //=============================================================================
 static RenderObjClass* createTower( SimpleSceneClass *scene,
-																		W3DAssetManager *assetManager,
+																		WW3DAssetManager *assetManager,
 																		MapObject *mapObject,
 																	  BridgeTowerType type,
 																	  BridgeInfo *bridgeInfo )

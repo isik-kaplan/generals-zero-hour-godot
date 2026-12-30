@@ -39,7 +39,7 @@
 #include "WWLib/Vector.h"
 #include "WWMath/vector2.h"
 
-#include "WW3D2/shader.h"
+#include "WW3D2/hostrender.h"
 #include "WWLib/widestring.h"
 #include "WWMath/rect.h"
 #include "WWLib/bittype.h"
@@ -108,8 +108,6 @@ public:
 	void	Enable_Grayscale(bool b);///<added for generals to draw disabled button states - MW
 	void  Enable_Texturing(bool b);
 
-	ShaderClass *			Get_Shader() { return &Shader; }
-	static ShaderClass	Get_Default_Shader();
 
 	// Add Quad
 	void	Add_Quad( const Vector2 & v0, const Vector2 & v1, const Vector2 & v2, const Vector2 & v3, const RectClass & uv, unsigned long color = 0xFFFFFFFF  );
@@ -145,7 +143,8 @@ protected:
 	Vector2										CoordinateOffset;
 	Vector2										BiasedCoordinateOffset;
 	TextureClass *								Texture;
-	ShaderClass									Shader;
+	HostDraw2D::Blend							Blend = HostDraw2D::ALPHA;
+	bool											Textured = true;
 	DynamicVectorClass<unsigned short>	Indices;
 	unsigned short								PreAllocatedIndices[60];
 	DynamicVectorClass<Vector2>				Vertices;

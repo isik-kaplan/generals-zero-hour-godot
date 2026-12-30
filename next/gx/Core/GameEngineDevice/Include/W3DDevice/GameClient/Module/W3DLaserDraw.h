@@ -33,10 +33,9 @@
 
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "Common/DrawModule.h"
-//#include "WW3D2/Line3D.h"
 #include "GameClient/Color.h"
 
-class SegmentedLineClass;
+namespace models { class Beam; }
 class TextureClass;
 
 class W3DLaserDrawModuleData : public ModuleData
@@ -92,7 +91,7 @@ public:
 
 protected:
 
-	SegmentedLineClass **m_line3D;  ///< line 3D for effect
+	models::Beam **m_line3D;  ///< line 3D for effect
 	TextureClass *m_texture;
 	Real m_textureAspectRatio;			///< aspect ratio of texture
 	Bool m_selfDirty;								// not saved

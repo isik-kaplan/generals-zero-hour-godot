@@ -48,7 +48,7 @@
 
 #include "W3DDevice/GameClient/W3DRoadBuffer.h"
 
-#include <WW3D2/assetmgr.h>
+#include "models/store.h"
 #include <WW3D2/texture.h>
 #include "Common/HostApp.h"
 #include "Common/GlobalData.h"
@@ -57,7 +57,6 @@
 #include "Common/FileSystem.h" // for LOAD_TEST_ASSETS
 #include "GameClient/TerrainRoads.h"
 #include "W3DDevice/GameClient/HeightMap.h"
-#include "W3DDevice/GameClient/W3DAssetManager.h"
 #include "W3DDevice/GameClient/W3DDynamicLight.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "W3DDevice/GameClient/W3DShaderManager.h"
@@ -74,40 +73,12 @@ static const Real TEE_WIDTH_ADJUSTMENT = 1.03f;
 //         Private Data
 //-----------------------------------------------------------------------------
 
-// A W3D shader that does alpha, texturing, tests zbuffer, doesn't update zbuffer.
-#define SC_ALPHA_DETAIL ( SHADE_CNST(ShaderClass::PASS_LEQUAL, ShaderClass::DEPTH_WRITE_DISABLE, ShaderClass::COLOR_WRITE_ENABLE, ShaderClass::SRCBLEND_SRC_ALPHA, \
-	ShaderClass::DSTBLEND_ONE_MINUS_SRC_ALPHA, ShaderClass::FOG_DISABLE, ShaderClass::GRADIENT_MODULATE, ShaderClass::SECONDARY_GRADIENT_DISABLE, ShaderClass::TEXTURING_ENABLE, \
-	ShaderClass::ALPHATEST_DISABLE, ShaderClass::CULL_MODE_ENABLE, \
-	ShaderClass::DETAILCOLOR_SCALE, ShaderClass::DETAILALPHA_DISABLE) )
-
-static ShaderClass detailAlphaShader(SC_ALPHA_DETAIL);
-
-
-#define SC_ALPHA_MIRROR ( SHADE_CNST(ShaderClass::PASS_LEQUAL, ShaderClass::DEPTH_WRITE_DISABLE, ShaderClass::COLOR_WRITE_ENABLE, ShaderClass::SRCBLEND_ONE, \
-	ShaderClass::DSTBLEND_ZERO, ShaderClass::FOG_DISABLE, ShaderClass::GRADIENT_MODULATE, ShaderClass::SECONDARY_GRADIENT_DISABLE, ShaderClass::TEXTURING_ENABLE, \
-	ShaderClass::ALPHATEST_DISABLE, ShaderClass::CULL_MODE_DISABLE, \
-	ShaderClass::DETAILCOLOR_DISABLE, ShaderClass::DETAILALPHA_DISABLE) )
-
-static ShaderClass detailShader(SC_ALPHA_MIRROR);
-
-
 // The radius of the center of the road is 1.5 - outer radius 2.0, inner radius 1.0.
 static const Real CORNER_RADIUS = 1.5f;
 
 
 // The radius of the center of the road is 0.5 - outer radius 1.0, inner radius 0.0.
 static const Real TIGHT_CORNER_RADIUS = 0.5f;
-/*
-
-// ShaderClass::PASS_ALWAYS,
-
-#define SC_ALPHA_2D ( SHADE_CNST(PASS_ALWAYS, DEPTH_WRITE_DISABLE, COLOR_WRITE_ENABLE, \
-	SRCBLEND_SRC_ALPHA, DSTBLEND_ONE_MINUS_SRC_ALPHA, FOG_DISABLE, GRADIENT_DISABLE, \
-	SECONDARY_GRADIENT_DISABLE, TEXTURING_ENABLE, DETAILCOLOR_DISABLE, DETAILALPHA_DISABLE, \
-	ALPHATEST_DISABLE, CULL_MODE_ENABLE, DETAILCOLOR_DISABLE, DE AILALPHA_DISABLE) )
-ShaderClass ShaderClass::_PresetAlpha2DShader(SC_ALPHA_2D);
-*/
-
 /** Calculate the sign of the cross product.  If the tails of the vectors are both placed
 at 0,0, then the cross product can be interpreted as -1 means v2 is to the right of v1,
 1 means v2 is to the left of v1, and 0 means v2 is parallel to v1. */
@@ -208,7 +179,7 @@ RoadSegment::~RoadSegment()
 //=============================================================================
 /** Allocates & sets the vertex entries. */
 //=============================================================================
-void RoadSegment::SetVertexBuffer(VertexFormatXYZDUV1 *vb, Int numVertex)
+void RoadSegment::SetVertexBuffer(RoadPoint *vb, Int numVertex)
 {
 	delete[] m_vb;
 	m_vb = nullptr;
@@ -218,12 +189,12 @@ void RoadSegment::SetVertexBuffer(VertexFormatXYZDUV1 *vb, Int numVertex)
 	if (numVertex<1 || numVertex > MAX_SEG_VERTEX)
 		return;
 
-	m_vb = NEW VertexFormatXYZDUV1[numVertex];	// pool[]ify
+	m_vb = NEW RoadPoint[numVertex];	// pool[]ify
 	if (!m_vb)
 		return;
 
 	m_numVertex = numVertex;
-	memcpy(m_vb, vb, numVertex*sizeof(VertexFormatXYZDUV1));
+	memcpy(m_vb, vb, numVertex*sizeof(RoadPoint));
 	Int i;
 	for (i=0; i<numVertex; i++) {
 		verts[i].X = m_vb[i].x;
@@ -261,11 +232,11 @@ void RoadSegment::SetIndexBuffer(UnsignedShort *ib, Int numIndex)
 //=============================================================================
 /** Copies vertex entries into destination_vb. */
 //=============================================================================
-Int RoadSegment::GetVertices(VertexFormatXYZDUV1 *destination_vb, Int numToCopy)
+Int RoadSegment::GetVertices(RoadPoint *destination_vb, Int numToCopy)
 {
 	if (m_vb == nullptr || numToCopy<1) return	(0);
 	if (numToCopy > m_numVertex) return(0);
-	memcpy(destination_vb, m_vb, numToCopy*sizeof(VertexFormatXYZDUV1));
+	memcpy(destination_vb, m_vb, numToCopy*sizeof(RoadPoint));
 	return(numToCopy);
 }
 
@@ -504,7 +475,7 @@ void W3DRoadBuffer::loadFloat4PtSection(RoadSegment *pRoad, Vector2 loc,
 	const Real FLOAT_AMOUNT = MAP_HEIGHT_SCALE/8;
 	const Real MAX_ERROR = MAP_HEIGHT_SCALE*1.1f;
 	UnsignedShort ib[MAX_SEG_INDEX];
-	VertexFormatXYZDUV1 vb[MAX_SEG_VERTEX];
+	RoadPoint vb[MAX_SEG_VERTEX];
 	Int numRoadVertices = 0;
 	Int numRoadIndices = 0;
 
@@ -538,12 +509,9 @@ void W3DRoadBuffer::loadFloat4PtSection(RoadSegment *pRoad, Vector2 loc,
 		Bool collapsed;
 		Bool deleted;
 		Vector3 vtx[maxRows];
-		Int diffuseRed;
-		Bool lightGradient;
 		Int vertexIndex[maxRows];
 		Real uIndex;
 	} TColumn;
-	const Int DIFFUSE_LIMIT = 25; // if more than that, we tesselate :) jba.
 
 	if (vCount>maxRows) vCount = maxRows;
 	TColumn prevColumn, curColumn, nextColumn;
@@ -570,7 +538,6 @@ void W3DRoadBuffer::loadFloat4PtSection(RoadSegment *pRoad, Vector2 loc,
 		if (i<uCount) {
 			nextColumn.collapsed = false;
 			nextColumn.deleted = false;
-			nextColumn.lightGradient = false;
 			nextColumn.uIndex = i;
 
 			Real minHeight=m_map->getMaxHeightValue()*MAP_HEIGHT_SCALE;
@@ -585,28 +552,12 @@ void W3DRoadBuffer::loadFloat4PtSection(RoadSegment *pRoad, Vector2 loc,
 				if (z>maxHeight) maxHeight = z;
 				nextColumn.vertexIndex[j] = -1;
 				nextColumn.vtx[j].Z = z;
-				Int diffuse = 0;
-				if (j==0) {
-					nextColumn.diffuseRed = (diffuse & 0x00ff);
-				} else {
-					Int red = diffuse&0x00ff;
-					if (abs(red-nextColumn.diffuseRed) > DIFFUSE_LIMIT) {
-						nextColumn.lightGradient = true;
-					}
-				}
 			}
 
-			if (true) {
-				// !nextColumn.lightGradient) {
-				nextColumn.collapsed = true;
-				nextColumn.vtx[0].Z = maxHeight;
-				nextColumn.vtx[1] = nextColumn.vtx[vCount-1];
-				nextColumn.vtx[1].Z = maxHeight;
-			}	else {
-				for (j=0; j<vCount; j++) {
-					nextColumn.vtx[j].Z = maxHeight;
-				}
-			}
+			nextColumn.collapsed = true;
+			nextColumn.vtx[0].Z = maxHeight;
+			nextColumn.vtx[1] = nextColumn.vtx[vCount-1];
+			nextColumn.vtx[1].Z = maxHeight;
 			if (i<2) {
 				curColumn = nextColumn;
 			} else {
@@ -640,16 +591,11 @@ void W3DRoadBuffer::loadFloat4PtSection(RoadSegment *pRoad, Vector2 loc,
 				curVector.Set(curColumn.vtx[j].X - loc.X, curColumn.vtx[j].Y - loc.Y);
 				V = Vector2::Dot_Product(roadNormal, curVector);
 				U = Vector2::Dot_Product(roadVector, curVector);
-				Int diffuse = 0;
-			#ifdef RTS_DEBUG
-				//diffuse &= 0xFFFF00FF; // strip out green.
-			#endif
-				vb[numRoadVertices].u1 = uOffset+U/(uScale*4);
-				vb[numRoadVertices].v1 = vOffset-V/(vScale*4);	// Road is 1/16 texture height.
+				vb[numRoadVertices].u = uOffset+U/(uScale*4);
+				vb[numRoadVertices].v = vOffset-V/(vScale*4);	// Road is 1/16 texture height.
 				vb[numRoadVertices].x = curColumn.vtx[j].X;
 				vb[numRoadVertices].y = curColumn.vtx[j].Y;
 				vb[numRoadVertices].z = curColumn.vtx[j].Z+FLOAT_AMOUNT;
-				vb[numRoadVertices].diffuse = diffuse;
 				curColumn.vertexIndex[j] = numRoadVertices;
 				numRoadVertices++;
 				if (j==1 && curColumn.collapsed) {

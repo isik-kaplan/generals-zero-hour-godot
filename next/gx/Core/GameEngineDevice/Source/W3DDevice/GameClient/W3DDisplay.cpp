@@ -77,7 +77,7 @@
 #include "Common/ModelState.h"
 #include "Lib/BaseType.h"
 #include "W3DDevice/Common/W3DConvert.h"
-#include "W3DDevice/GameClient/W3DAssetManager.h"
+#include "models/store.h"
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameClient/W3DFileSystem.h"
 #include "W3DDevice/GameClient/W3DDynamicLight.h"
@@ -95,9 +95,7 @@
 #include "WWLib/widestring.h"
 #include "WW3D2/hostrender.h"
 #include "WW3D2/ww3d.h"
-#include "WW3D2/predlod.h"
 #include "WW3D2/ww3dformat.h"
-#include "WW3D2/agg_def.h"
 #include "WW3D2/render2dsentence.h"
 #include "WW3D2/mesh.h"
 #include "models/figure.h"
@@ -125,7 +123,7 @@ bool DX8Wrapper_IsWindowed = true;
 
 //=============================================================================
 RTS3DScene *W3DDisplay::m_3DScene = nullptr;
-W3DAssetManager *W3DDisplay::m_assetManager = nullptr;
+WW3DAssetManager *W3DDisplay::m_assetManager = nullptr;
 
 //=============================================================================
 	// note, can't use the ones from PerfTimer.h 'cuz they are currently
@@ -229,7 +227,6 @@ W3DDisplay::~W3DDisplay()
 
 	REF_PTR_RELEASE( m_3DScene );
 
-	PredictiveLODOptimizerClass::Free();
 
 	// shutdown
 	m_assetManager->Free_Assets();
@@ -468,9 +465,7 @@ void W3DDisplay::init()
 	}
 
 	// create a new asset manager
-	m_assetManager = NEW W3DAssetManager;
-	m_assetManager->Register_Prototype_Loader(&_AggregateLoader);
-	m_assetManager->Set_WW3D_Load_On_Demand( true );
+	m_assetManager = NEW WW3DAssetManager;
 
 
 	initAssets();
@@ -1756,7 +1751,7 @@ void W3DDisplay::doSmartAssetPurgeAndPreload(const char* usageFileName)
 	if (!m_assetManager || !usageFileName || !*usageFileName)
 		return;
 
-	DynamicVectorClass<StringClass> names(8000);
+	std::set<std::string> names;
 
 	// use TheFileSystem here so we can bigify these files
 	File* f = TheFileSystem->openFile(usageFileName, File::READ | File::TEXT);
@@ -1773,7 +1768,7 @@ void W3DDisplay::doSmartAssetPurgeAndPreload(const char* usageFileName)
 			if (tmp.str()[0] == ';')
 				continue;
 
-			names.Add(StringClass(tmp.str()));
+			names.insert(tmp.str());
 		}
 		f->close();
 	}
@@ -1782,39 +1777,4 @@ void W3DDisplay::doSmartAssetPurgeAndPreload(const char* usageFileName)
 	m_assetManager->Free_Assets_With_Exclusion_List(names);
 }
 
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-#if defined(RTS_DEBUG)
-void W3DDisplay::dumpAssetUsage(const char* mapname)
-{
-	if (!m_assetManager || !mapname || !*mapname)
-		return;
-
-	DynamicVectorClass<StringClass> names(8000);
-	m_assetManager->Create_Asset_List(names);
-
-	const char* leafname = getFileName(mapname);
-
-	char buf[256];
-	int idx = 1;
-	while (true)
-	{
-		sprintf(buf, "AssetUsage_%s_%04d.txt",leafname,idx);
-		if (_access(buf, 0) != 0)
-			break;	// it exists, we're good
-		++idx;
-	}
-
-	FILE *fp = fopen(buf, "w");
-	if (fp)
-	{
-		for (int i=0; i<names.Count(); i++)
-		{
-			const char* n = names[i];
-			fprintf(fp, "%s\n", n);
-		}
-		fclose(fp);
-	}
-}
-#endif
 

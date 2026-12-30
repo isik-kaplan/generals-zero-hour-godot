@@ -20,8 +20,8 @@
 #pragma once
 
 #include "models/skeleton.h"
-#include "WW3D2/hanim.h"
-#include "WW3D2/proto.h"
+#include "models/store.h"
+#include "models/clip.h"
 #include "WW3D2/rendobj.h"
 #include "WWMath/aabox.h"
 #include "WWMath/sphere.h"
@@ -32,21 +32,16 @@
 namespace models
 {
 // What a file says about a model. Each Create makes one from it.
-class Figure : public PrototypeClass
+struct Figure : Plan
 {
-public:
 	bool load(const Piece &file);
-	virtual const char *Get_Name() const override { return name.c_str(); }
-	virtual RenderObjClass *Create() override;
-	virtual void DeleteSelf() override { delete this; }
+	virtual RenderObjClass *make() override;
 
 	struct Part { std::string name; int bone; };
 	struct Level { float size; std::vector<Part> parts; }; // the largest size on the screen for which it is meant
 	std::string name, skeleton;
 	std::vector<Level> levels; // from coarse to fine
 	std::vector<Part> added;   // seen at every level
-protected:
-	virtual ~Figure() override;
 };
 }
 
@@ -62,7 +57,6 @@ public:
 	virtual int Class_ID() const override { return CLASSID_HLOD; }
 	virtual const char *Get_Name() const override { return m_name.c_str(); }
 	virtual void Set_Name(const char *name) override { m_name = name; }
-	virtual int Get_Num_Polys() const override;
 
 	// parts
 	int Get_Lod_Count() const { return (int)m_levels.size(); }
@@ -87,7 +81,6 @@ public:
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const override;
 	virtual void Get_Obj_Space_Bounding_Box(AABoxClass &box) const override;
 	virtual void Scale(float by) override;
-	virtual void Set_Hidden(int hidden) override;
 	virtual void Set_User_Data(void *data, bool all = false) override;
 
 	// bones and animation
@@ -105,28 +98,18 @@ public:
 	bool Is_Animation_Complete() const;
 	void Friend_Set_Hierarchy_Valid(bool valid);
 
-	// detail levels
-	virtual void Prepare_LOD(CameraClass &camera) override;
-	virtual void Recalculate_Static_LOD_Factors() override;
-	virtual float Get_Cost() const override { return m_levels[m_level].cost; }
-	virtual void Set_LOD_Level(int level) override;
-	virtual int Get_LOD_Count() const override { return Get_Lod_Count(); }
-	virtual void Set_LOD_Bias(float bias) override;
-	virtual int Calculate_Cost_Value_Arrays(float area, float *values, float *costs) const override;
-
 protected:
 	virtual void Update_Sub_Object_Transforms() override;
 	virtual void Update_Obj_Space_Bounding_Volumes() override;
 
 private:
 	struct Part { RenderObjClass *object; int bone; };
-	struct Level { int end; float size, polygons, benefit, cost; };
+	struct Level { int end; float size; };
 	int begin(int level) const { return level ? m_levels[level - 1].end : 0; }
 	int firstAdded() const { return m_levels.back().end; }
 	bool shown(int part) const { return part >= firstAdded() || (part >= begin(m_level) && part < m_levels[m_level].end); } // at the present level
 	void hang(int at, RenderObjClass *object, int bone);
 	void begun(); // after all parts are there
-	void chooseLevel(float area);
 	float frameNow(float *direction) const;
 
 	std::string m_name;
@@ -135,8 +118,9 @@ private:
 	std::vector<Level> m_levels;
 	AABoxClass m_box;
 	HAnimClass *m_motion = nullptr;
-	float m_frame = 0, m_direction = 1, m_speed = 1, m_bias = 1;
-	int m_mode = ANIM_MODE_MANUAL, m_since = 0, m_level = 0;
+	float m_frame = 0, m_direction = 1, m_speed = 1;
+	int m_mode = ANIM_MODE_MANUAL, m_since = 0;
+	int m_level = 0; // the one that is seen; the rays always use the finest
 	int m_boxPart = -1; // the part that gives the box around all, or none
 	bool m_posed = false; // the bones are where they should be
 };

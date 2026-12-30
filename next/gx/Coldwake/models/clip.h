@@ -21,26 +21,26 @@
 #pragma once
 
 #include "models/models.h"
-#include "WW3D2/hanim.h"
+#include "WWLib/refcount.h"
+#include "WWMath/quat.h"
 #include <string>
 #include <vector>
 
 namespace models
 {
-class Clip : public HAnimClass
+class Clip : public RefCountClass
 {
 public:
 	virtual ~Clip() override;
 	bool load(const Piece &file); // no: the file is broken, or its skeleton is missing
 
-	virtual const char *Get_Name() const override { return m_name.c_str(); }
-	virtual int Get_Num_Frames() override { return m_frames; }
-	virtual float Get_Frame_Rate() override { return m_rate; }
-	virtual int Get_Num_Pivots() const override { return m_bones; }
-	virtual void Get_Translation(Vector3 &move, int bone, float frame) const override;
-	virtual void Get_Orientation(Quaternion &turn, int bone, float frame) const override;
-	virtual void Get_Transform(Matrix3D &both, int bone, float frame) const override;
-	virtual bool Get_Visibility(int bone, float frame) override { return visible(bone, frame); }
+	const char *Get_Name() const { return m_name.c_str(); }
+	int Get_Num_Frames() { return m_frames; }
+	float Get_Frame_Rate() { return m_rate; }
+	int Get_Num_Pivots() const { return m_bones; }
+	void Get_Translation(Vector3 &move, int bone, float frame) const;
+	void Get_Orientation(Quaternion &turn, int bone, float frame) const;
+	void Get_Transform(Matrix3D &both, int bone, float frame) const;
 	bool visible(int bone, float frame) const;
 
 
@@ -74,3 +74,4 @@ private:
 	float *m_data = nullptr;
 };
 }
+typedef models::Clip HAnimClass; // its name in the rest of the engine

@@ -44,7 +44,7 @@
 #include "WWLib/TARGA.h"
 #include <WWLib/nstrdup.h>
 #include "w3d_file.h"
-#include "assetmgr.h"
+#include "models/store.h"
 #include "formconv.h"
 #include "WWLib/ffactory.h"
 #include "ww3d.h"

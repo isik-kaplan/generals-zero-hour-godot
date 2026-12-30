@@ -50,9 +50,6 @@
 #include "WWLib/always.h"
 #include "WW3D2/rendobj.h"
 #include "WW3D2/w3d_file.h"
-#include "WW3D2/dx8fvf.h"
-#include "WW3D2/shader.h"
-#include "WW3D2/vertmaterial.h"
 #include "Common/GameType.h"
 #include "Common/Dict.h"
 #include "Common/AsciiString.h"
@@ -62,7 +59,6 @@
 //-----------------------------------------------------------------------------
 class MeshClass;
 class W3DTerrainLogic;
-class W3DAssetManager;
 class SimpleSceneClass;
 enum BodyDamageType CPP_11(: Int);
 
@@ -77,6 +73,8 @@ typedef enum {
 
 class BridgeInfo;
 /// The individual data for a bridge.
+struct BridgePoint { float x, y, z, u, v; unsigned light; };
+
 class W3DBridge
 {
 protected:
@@ -111,9 +109,9 @@ protected:
 	Bool			m_enabled;
 
 protected:
-	Int getModelVerticesFixed(VertexFormatXYZNDUV1 *destination_vb, Int curVertex, const Matrix3D &mtx, MeshClass *pMesh, RefRenderObjListIterator *pLightsIterator);
+	Int getModelVerticesFixed(BridgePoint *destination_vb, Int curVertex, const Matrix3D &mtx, MeshClass *pMesh, RefRenderObjListIterator *pLightsIterator);
 	Int getModelIndices(UnsignedShort *destination_ib, Int curIndex, Int vertexOffset, MeshClass *pMesh);
-	Int getModelVertices(VertexFormatXYZNDUV1 *destination_vb, Int curVertex,  Real xOffset,
+	Int getModelVertices(BridgePoint *destination_vb, Int curVertex,  Real xOffset,
 																Vector3 &vec, Vector3 &vecNormal, Vector3 &vecZ, Vector3 &offset,
 																const Matrix3D &mtx,
 																MeshClass *pMesh, RefRenderObjListIterator *pLightsIterator);
@@ -127,7 +125,7 @@ public:
 	Bool load(BodyDamageType curDamageState);
 	BodyDamageType getDamageState() {return m_curDamageState;};
 	void setDamageState(BodyDamageType state) { m_curDamageState = state;};
-	void getIndicesNVertices(UnsignedShort *destination_ib, VertexFormatXYZNDUV1 *destination_vb, Int *curIndexP, Int *curVertexP, RefRenderObjListIterator *pLightsIterator);
+	void getIndicesNVertices(UnsignedShort *destination_ib, BridgePoint *destination_vb, Int *curIndexP, Int *curVertexP, RefRenderObjListIterator *pLightsIterator);
 	void clearBridge();		///< Frees all objects associated with a bridge.
 	TextureClass *getTexture() const { return m_bridgeTexture; }
 	void getBridgeInfo(BridgeInfo *pInfo);

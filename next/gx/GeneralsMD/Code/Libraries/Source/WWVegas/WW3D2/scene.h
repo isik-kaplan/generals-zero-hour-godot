@@ -194,11 +194,6 @@ public:
 	virtual SceneIterator *		Create_Iterator(bool onlyvisible = false) override;
 	virtual void					Destroy_Iterator(SceneIterator * it) override;
 
-	// Set visibility status for my render objects. If not called explicitly
-	// beforehand, will be called inside Render().
-	virtual void Visibility_Check(CameraClass * camera);
-
-
 protected:
 
    // Has a visibility check been performed since scene was last rendered?

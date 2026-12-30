@@ -169,33 +169,6 @@ void SimpleSceneClass::Unregister(RenderObjClass * obj,RegType for_what)
 }
 
 
-// Checks the bounding sphere of each render object against the frustum.
-void SimpleSceneClass::Visibility_Check(CameraClass * camera)
-{
-	RefRenderObjListIterator it(&RenderList);
-
-	// Loop over all top-level RenderObjects in this scene. If the bounding sphere is not in front
-	// of all the frustum planes, it is invisible.
-	for (it.First(); !it.Is_Done(); it.Next()) {
-
-		RenderObjClass * robj = it.Peek_Obj();
-
-		if (robj->Is_Force_Visible()) {
-			robj->Set_Visible(true);
-		} else {
-			robj->Set_Visible(!camera->Cull_Sphere(robj->Get_Bounding_Sphere()));
-		}
-
-		// Prepare visible objects for LOD:
-		if(robj->Is_Really_Visible() && !robj->Is_Ignoring_LOD_Cost()) {
-			robj->Prepare_LOD(*camera);
-		}
-	}
-
-   Visibility_Checked = true;
-}
-
-
 SceneIterator * SimpleSceneClass::Create_Iterator(bool onlyvisible)
 {
 	SimpleSceneIterator * it = W3DNEW SimpleSceneIterator(&RenderList,onlyvisible);

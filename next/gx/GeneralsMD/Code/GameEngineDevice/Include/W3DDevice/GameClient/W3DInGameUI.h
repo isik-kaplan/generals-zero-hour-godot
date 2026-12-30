@@ -41,9 +41,9 @@
 #include "W3DDevice/GameClient/W3DView.h"
 #include "WW3D2/render2d.h"
 #include "WW3D2/rendobj.h"
-#include "WW3D2/line3d.h"
 
-class HAnimClass;
+namespace models { class Clip; }
+typedef models::Clip HAnimClass;
 
 // W3DInGameUI ----------------------------------------------------------------
 /** Implementation for the W3D game user interface.  This singleton is

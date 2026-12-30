@@ -52,11 +52,12 @@
 #include "WWMath/colmath.h"
 #include "WW3D2/coltest.h"
 #include "WW3D2/camera.h"
-#include "WW3D2/assetmgr.h"
+#include "models/store.h"
 #include "WW3D2/scene.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/Object.h"
 #include "GameClient/Drawable.h"
+#include "WW3D2/ww3d.h"
 
 
 #define BRIDGE_OFFSET_FACTOR	0.25f	//amount to raise tracks above bridges.

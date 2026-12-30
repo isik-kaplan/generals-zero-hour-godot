@@ -54,9 +54,8 @@ class MaterialInfoClass;
 class TextureClass;
 class SceneClass;
 class HTreeClass;
-class HAnimClass;
-class HAnimComboClass;
-class HCompressedAnimClass;
+namespace models { class Clip; }
+typedef models::Clip HAnimClass;
 class RayCollisionTestClass;
 class CameraClass;
 class SphereClass;
@@ -214,11 +213,6 @@ public:
 	virtual int						Class_ID()	const															{ return CLASSID_UNKNOWN; }
 	virtual const char *			Get_Name() const															{ return "UNNAMED"; }
 	virtual void					Set_Name(const char * name)												{ }
-	virtual const char *			Get_Base_Model_Name () const											{ return nullptr; }
-	virtual void					Set_Base_Model_Name (const char *name)									{ }
-	virtual int						Get_Num_Polys() const													{ return 0; }
-
-
 	virtual void					On_Frame_Update() 														{ }
 
 
@@ -235,13 +229,7 @@ public:
 	virtual void					Set_Container(RenderObjClass * con);
 	virtual void					Validate_Transform() const;
 
-#define GET_CONTAINER_INLINE
-#ifdef GET_CONTAINER_INLINE
-	// srj sez: this is called a ton and never overridden, so inline it
 	RenderObjClass *	Get_Container() const { return Container; }
-#else
-	virtual RenderObjClass *	Get_Container() const;
-#endif
 
 	virtual void 					Set_Transform(const Matrix3D &m);
 	virtual void 					Set_Position(const Vector3 &v);
@@ -321,38 +309,11 @@ public:
 
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// Render Object Interface - Predictive LOD
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	// Two constants for Value queries, which are returned instead of the
-	// current Value in certain cases. They are usually used as sentinels.
-	// AT_MIN_LOD is a very large positive number, AT_MAX_LOD is negative.
-	static const float	AT_MIN_LOD;
-	static const float	AT_MAX_LOD;
-
-	virtual void	Prepare_LOD(CameraClass &camera);
-   virtual void   Recalculate_Static_LOD_Factors()													{ }
-	virtual float	Get_Cost() const;
-	virtual void	Set_LOD_Level(int lod)																		{ }
-	virtual int		Get_LOD_Count() const																	{ return 1; }
-	virtual void	Set_LOD_Bias(float bias)																	{ }
-	virtual int	Calculate_Cost_Value_Arrays(float screen_area, float *values, float *costs) const;
-
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// Render Object Interface - Dependency Generation
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Render Object Interface - Attributes, Options, Properties, etc
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	virtual MaterialInfoClass * Get_Material_Info() 													{ return nullptr; }
 	virtual void					Set_User_Data(void *value, bool recursive = false)					{ User_Data = value; };
 	virtual void *					Get_User_Data()																{ return User_Data; };
-//	virtual float					Calculate_Texture_Reduction_Factor(float norm_screensize);
-//	virtual void					Set_Texture_Reduction_Factor(float trf);
-	virtual float					Get_Screen_Size(CameraClass &camera);
 	virtual void					Scale(float scale) 															{ };
 	virtual void					Scale(float scalex, float scaley, float scalez)						{ };
  	virtual void					Set_ObjectScale(float scale) { ObjectScale=scale;}	//set's a scale factor that's factored into transform matrix.									{ScaleFactor=scale; };
@@ -389,13 +350,10 @@ public:
 	virtual float					Get_Native_Screen_Size() const										{ return NativeScreenSize; }
 	virtual void					Set_Native_Screen_Size(float screensize)								{ NativeScreenSize = screensize; }
 
-	void								Set_Sub_Objects_Match_LOD(int onoff)									{ if (onoff) { Bits |= SUBOBJS_MATCH_LOD; } else { Bits &= ~SUBOBJS_MATCH_LOD; } }
-	int								Is_Sub_Objects_Match_LOD_Enabled()									{ return Bits & SUBOBJS_MATCH_LOD; }
 
 	void								Set_Sub_Object_Transforms_Dirty(bool onoff)							{ if (onoff) { Bits |= SUBOBJ_TRANSFORMS_DIRTY; } else { Bits &= ~SUBOBJ_TRANSFORMS_DIRTY; } }
 	bool								Are_Sub_Object_Transforms_Dirty()									{ return (Bits & SUBOBJ_TRANSFORMS_DIRTY) != 0; }
 
-	bool								Is_Ignoring_LOD_Cost()													{ return (Bits & IGNORE_LOD_COST) != 0; }
 
 
 protected:
@@ -416,8 +374,6 @@ protected:
 		IS_FORCE_VISIBLE =			0x00000800,
 		BOUNDING_VOLUMES_VALID =	0x00002000,
 		IS_TRANSLUCENT =				0x00004000,			// is additive or alpha blended on any poly
-		IGNORE_LOD_COST =				0x00008000,			// used to define if we should ignore object from LOD calculations
-		SUBOBJS_MATCH_LOD =			0x00010000,			// force sub-objects to have same LOD level
 		SUBOBJ_TRANSFORMS_DIRTY =	0x00020000,			// my sub-objects need me to update their transform
 		IS_ALPHA = 0x00040000,	// added for Generals so we can default these meshes not to cast shadows. -MW
 		IS_ADDITIVE = 0x00100000,	//added for Generals so we quickly determine what type of blending is on the mesh. -MW

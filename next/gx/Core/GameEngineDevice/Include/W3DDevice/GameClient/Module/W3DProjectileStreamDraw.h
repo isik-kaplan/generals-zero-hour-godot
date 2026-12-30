@@ -33,7 +33,7 @@
 #include "Common/DrawModule.h"
 #include "GameLogic/Module/ProjectileStreamUpdate.h" // I am the draw module for this update.  Very tight.
 
-class SegmentedLineClass;
+namespace models { class Beam; }
 class TextureClass;
 class Vector3;
 
@@ -77,6 +77,6 @@ protected:
 	void makeOrUpdateLine( Vector3 *points, UnsignedInt pointCount, Int lineIndex );
 
 	TextureClass *m_texture;
-	SegmentedLineClass *m_allLines[MAX_PROJECTILE_STREAM];	///< Persist, so I can ensure they live a full cycle, and minimize re-creates by holding on
+	models::Beam *m_allLines[MAX_PROJECTILE_STREAM];	///< Persist, so I can ensure they live a full cycle, and minimize re-creates by holding on
 	Int m_linesValid;
 };

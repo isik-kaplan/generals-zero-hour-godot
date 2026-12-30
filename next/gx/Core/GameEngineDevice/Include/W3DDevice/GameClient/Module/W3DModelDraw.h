@@ -64,7 +64,8 @@ class RenderObjClass;
 class W3DDynamicLight;
 class Shadow;
 class TerrainTracksRenderObjClass;
-class HAnimClass;
+namespace models { class Clip; }
+typedef models::Clip HAnimClass;
 enum GameLODLevel CPP_11(: Int);
 //-------------------------------------------------------------------------------------------------
 /** The default client update module */

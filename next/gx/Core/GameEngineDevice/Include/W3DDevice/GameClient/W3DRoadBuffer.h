@@ -50,9 +50,6 @@
 #include "WWLib/always.h"
 #include "WW3D2/rendobj.h"
 #include "WW3D2/w3d_file.h"
-#include "WW3D2/dx8fvf.h"
-#include "WW3D2/shader.h"
-#include "WW3D2/vertmaterial.h"
 //#include "common/GameFileSystem.h"
 #include "Common/FileSystem.h" // for LOAD_TEST_ASSETS
 #include "Lib/BaseType.h"
@@ -113,6 +110,8 @@ enum TCorner CPP_11(: Int)
 	NUM_JOINS
 };
 
+struct RoadPoint { float x, y, z, u, v; };
+
 class RoadSegment
 {
 public:
@@ -126,7 +125,7 @@ public:
 	Bool			m_visible;
 protected:
 	Int										m_numVertex;
-	VertexFormatXYZDUV1*	m_vb;
+	RoadPoint*	m_vb;
 	Int										m_numIndex;
 	UnsignedShort*				m_ib;
 	TRoadSegInfo					m_info;
@@ -135,12 +134,12 @@ public:
 	RoadSegment();
 	~RoadSegment();
 public:
-	void SetVertexBuffer(VertexFormatXYZDUV1 *vb, Int numVertex);
+	void SetVertexBuffer(RoadPoint *vb, Int numVertex);
 	void SetIndexBuffer(UnsignedShort *ib, Int numIndex);
 	void SetRoadSegInfo(TRoadSegInfo *pInfo) {m_info = *pInfo;};
 	Int GetNumVertex() {return m_numVertex;};
 	Int GetNumIndex() {return m_numIndex;};
-	Int GetVertices(VertexFormatXYZDUV1 *destination_vb, Int numToCopy);
+	Int GetVertices(RoadPoint *destination_vb, Int numToCopy);
 	Int GetIndices(UnsignedShort *destination_ib, Int numToCopy, Int offset);
 } ;
 

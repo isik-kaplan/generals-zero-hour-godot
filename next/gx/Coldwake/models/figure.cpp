@@ -17,10 +17,8 @@
 */
 // Coldwake: models. Derived from EA's hlod.cpp, animobj.cpp and composite.cpp.
 #include "models/figure.h"
+#include "models/box.h"
 #include "models/clip.h"
-#include "assetmgr.h"
-#include "boxrobj.h"
-#include "predlod.h"
 #include "w3d_file.h"
 #include "ww3d.h"
 #include <algorithm>
@@ -31,8 +29,7 @@ using models::Pieces;
 
 // ---- the file
 
-Figure::~Figure() {}
-RenderObjClass *Figure::Create() { return new HLodClass(*this); }
+RenderObjClass *Figure::make() { return new HLodClass(*this); }
 
 static bool readParts(const Piece &from, float &size, std::vector<Figure::Part> &parts)
 {
@@ -90,17 +87,17 @@ HLodClass::HLodClass(const Figure &figure) : m_name(figure.name)
 			hang((int)m_parts.size(), object, part.bone);
 			object->Set_Transform(m_tree.Get_Transform(m_parts.back().bone));
 		}
-		m_levels.push_back({(int)m_parts.size(), level.size, 0, 0, 0});
+		m_levels.push_back({(int)m_parts.size(), level.size});
 	}
 	for (const Figure::Part &part : figure.added) if (RenderObjClass *object = WW3DAssetManager::Get_Instance()->Create_Render_Obj(part.name.c_str()))
 	{
-		if (part.bone >= 0 && part.bone < m_tree.Num_Pivots()) { object->Set_LOD_Bias(m_bias); hang((int)m_parts.size(), object, part.bone); }
+		if (part.bone >= 0 && part.bone < m_tree.Num_Pivots()) hang((int)m_parts.size(), object, part.bone);
 		else object->Release_Ref();
 	}
 	begun();
 }
 
-HLodClass::HLodClass(const HLodClass &from) : RenderObjClass(), m_name(from.m_name), m_tree(from.m_tree), m_levels(from.m_levels), m_bias(from.m_bias), m_boxPart(from.m_boxPart)
+HLodClass::HLodClass(const HLodClass &from) : RenderObjClass(), m_name(from.m_name), m_tree(from.m_tree), m_levels(from.m_levels), m_boxPart(from.m_boxPart)
 {
 	m_parts.reserve(from.m_parts.size());
 	for (const Part &part : from.m_parts)
@@ -114,8 +111,7 @@ HLodClass::HLodClass(const HLodClass &from) : RenderObjClass(), m_name(from.m_na
 
 void HLodClass::begun()
 {
-	Recalculate_Static_LOD_Factors();
-	chooseLevel(1.0f);
+	while (m_level + 1 < Get_Lod_Count() && m_levels[m_level].size < 1.0f) ++m_level; // the first for a model that fills the screen
 	Set_Sub_Object_Transforms_Dirty(true);
 	Update_Sub_Object_Bits();
 	Update_Obj_Space_Bounding_Volumes();
@@ -125,13 +121,6 @@ HLodClass::~HLodClass()
 {
 	for (const Part &part : m_parts) { part.object->Set_Container(nullptr); part.object->Release_Ref(); }
 	REF_PTR_RELEASE(m_motion);
-}
-
-int HLodClass::Get_Num_Polys() const
-{
-	int count = 0;
-	for (int i = 0; i < (int)m_parts.size(); ++i) if (shown(i) && m_parts[i].object->Is_Not_Hidden_At_All()) count += m_parts[i].object->Get_Num_Polys();
-	return count;
 }
 
 int HLodClass::Remove_Sub_Object(RenderObjClass *object)
@@ -170,7 +159,6 @@ int HLodClass::Get_Sub_Object_Bone_Index(RenderObjClass *object) const
 int HLodClass::Add_Sub_Object_To_Bone(RenderObjClass *object, int bone)
 {
 	if (bone < 0 || bone >= m_tree.Num_Pivots()) return 0;
-	object->Set_LOD_Bias(m_bias);
 	object->Add_Ref();
 	object->Set_Animation_Hidden(!m_tree.Get_Visibility(bone));
 	hang((int)m_parts.size(), object, bone);
@@ -225,12 +213,12 @@ void HLodClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
 	else
 	{
 		const Part &part = m_parts[begin(last) + m_boxPart];
-		OBBoxRenderObjClass *from = (OBBoxRenderObjClass *)part.object;
+		const BoxPart *from = (const BoxPart *)part.object;
 		const Matrix3D place = m_tree.one(part.bone, Get_Transform(), m_motion, m_motion ? frameNow(nullptr) : 0);
 		Matrix3D back, here;
 		Get_Transform().Get_Orthogonal_Inverse(back);
 		Matrix3D::Multiply(back, place, &here);
-		here.Transform_Center_Extent_AABox(from->Get_Local_Center(), from->Get_Local_Extent(), &box.Center, &box.Extent);
+		here.Transform_Center_Extent_AABox(from->center, from->extent, &box.Center, &box.Extent);
 	}
 }
 
@@ -288,12 +276,6 @@ void HLodClass::Scale(float by)
 	m_tree.Scale(by);
 	m_posed = false;
 	if (RenderObjClass *whole = Get_Container()) whole->Update_Obj_Space_Bounding_Volumes();
-}
-
-void HLodClass::Set_Hidden(int hidden)
-{
-	for (int i = firstAdded(); i < (int)m_parts.size(); ++i) if (m_parts[i].object->Class_ID() == CLASSID_PARTICLEEMITTER) m_parts[i].object->Set_Hidden(hidden);
-	RenderObjClass::Set_Hidden(hidden);
 }
 
 void HLodClass::Set_User_Data(void *data, bool all)
@@ -405,64 +387,4 @@ bool HLodClass::Is_Animation_Complete() const
 {
 	if (!m_motion) return false;
 	return (m_mode == ANIM_MODE_ONCE && m_frame == m_motion->Get_Num_Frames() - 1) || (m_mode == ANIM_MODE_ONCE_BACKWARDS && m_frame == 0);
-}
-
-// ---- detail levels: the more of the screen a model fills, the finer
-
-void HLodClass::Recalculate_Static_LOD_Factors()
-{
-	for (int l = 0; l < Get_Lod_Count(); ++l)
-	{
-		int polygons = 0;
-		for (int i = begin(l); i < m_levels[l].end; ++i) if (m_parts[i].object->Is_Not_Hidden_At_All()) polygons += m_parts[i].object->Get_Num_Polys();
-		m_levels[l].polygons = polygons ? (float)polygons : 0.000001f;
-		m_levels[l].benefit = polygons ? 1 - (0.5f / (polygons * polygons)) : 0.0f;
-	}
-}
-
-int HLodClass::Calculate_Cost_Value_Arrays(float area, float *values, float *costs) const
-{
-	const int count = Get_Lod_Count();
-	for (int l = 0; l < count; ++l) costs[l] = m_levels[l].polygons + 0.0f * area;
-	int least = 0;
-	for (; least < count && m_levels[least].size < area; ++least) values[least] = AT_MIN_LOD;
-	if (least >= count) least = count - 1; else values[least] = AT_MIN_LOD;
-	for (int l = least + 1; l < count; ++l) values[l] = (m_levels[l].benefit * area * m_bias) / costs[l];
-	values[count] = AT_MAX_LOD;
-	return least;
-}
-
-void HLodClass::chooseLevel(float area)
-{
-	std::vector<float> values(m_levels.size() + 1), costs(m_levels.size());
-	const int least = Calculate_Cost_Value_Arrays(area, values.data(), costs.data());
-	for (size_t l = 0; l < m_levels.size(); ++l) m_levels[l].cost = costs[l];
-	if (m_level < least) Set_LOD_Level(least);
-}
-
-void HLodClass::Prepare_LOD(CameraClass &camera)
-{
-	if (!Is_Not_Hidden_At_All()) return;
-	if (Get_Lod_Count() > 1)
-	{
-		chooseLevel(Get_Screen_Size(camera));
-		PredictiveLODOptimizerClass::Add_Object(this);
-	}
-	else PredictiveLODOptimizerClass::Add_Cost(Get_Cost());
-	for (int i = firstAdded(); i < (int)m_parts.size(); ++i) if (m_parts[i].object->Is_Not_Hidden_At_All()) m_parts[i].object->Prepare_LOD(camera);
-}
-
-void HLodClass::Set_LOD_Level(int level)
-{
-	level = std::min(Get_Lod_Count() - 1, std::max(level, 0));
-	if (level == m_level) return;
-	if (Is_In_Scene()) for (int i = begin(m_level); i < m_levels[m_level].end; ++i) m_parts[i].object->Notify_Removed(Scene);
-	m_level = level;
-	if (Is_In_Scene()) for (int i = begin(m_level); i < m_levels[m_level].end; ++i) m_parts[i].object->Notify_Added(Scene);
-}
-
-void HLodClass::Set_LOD_Bias(float bias)
-{
-	m_bias = std::max(0.0f, bias);
-	for (int i = firstAdded(); i < (int)m_parts.size(); ++i) m_parts[i].object->Set_LOD_Bias(m_bias);
 }

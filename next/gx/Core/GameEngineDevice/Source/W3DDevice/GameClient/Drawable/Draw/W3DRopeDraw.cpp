@@ -40,7 +40,6 @@
 #include "GameLogic/GameLogic.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/Module/W3DRopeDraw.h"
-#include "WW3D2/line3d.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "Common/GameState.h"
 
@@ -88,21 +87,15 @@ void W3DRopeDraw::buildSegments()
 		Real axis = GameClientRandomValueReal(0, 2*PI);
 		info.wobbleAxisX = Cos(axis);
 		info.wobbleAxisY = Sin(axis);
-		info.line = NEW Line3DClass( Vector3(pos.x,pos.y,pos.z),
+		info.line = NEW models::Thread( Vector3(pos.x,pos.y,pos.z),
 																	 Vector3(pos.x,pos.y,pos.z+eachLen),
 																	 m_width * 0.5f,  // width
-																	 m_color.red,  // red
-																	 m_color.green,  // green
-																	 m_color.blue,  // blue
-																	 1.0f );  // transparency
+																	 Vector4( m_color.red, m_color.green, m_color.blue, 1.0f ) );
 
-		info.softLine = NEW Line3DClass( Vector3(pos.x,pos.y,pos.z),
+		info.softLine = NEW models::Thread( Vector3(pos.x,pos.y,pos.z),
 																	 Vector3(pos.x,pos.y,pos.z+eachLen),
 																	 m_width,  // width
-																	 m_color.red,  // red
-																	 m_color.green,  // green
-																	 m_color.blue,  // blue
-																	 0.5f );  // transparency
+																	 Vector4( m_color.red, m_color.green, m_color.blue, 0.5f ) );
 
 		if (W3DDisplay::m_3DScene)
 		{
@@ -196,9 +189,9 @@ void W3DRopeDraw::doDrawModule(const Matrix3D* transformMtx)
 		{
 			Vector3 end(pos->x + deflection*it->wobbleAxisX, pos->y + deflection*it->wobbleAxisY, start.Z - eachLen);
 			if (it->line)
-				(it->line)->Reset(start, end);
+				it->line->put(start, end);
 			if (it->softLine)
-				(it->softLine)->Reset(start, end);
+				it->softLine->put(start, end);
 			start = end;
 		}
 	}

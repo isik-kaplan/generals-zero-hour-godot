@@ -51,8 +51,6 @@
 #include "W3DDevice/GameClient/W3DDynamicLight.h"
 #include "WW3D2/camera.h"
 #include "WW3D2/light.h"
-#include "WW3D2/shader.h"
-#include "WW3D2/colorspace.h"
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -249,13 +247,6 @@ void RTS3DScene::Visibility_Check(CameraClass * camera)
 				robj->Set_Visible(isVisible);
 			}
 
-			///@todo: We're not using LOD yet so I disabled this code. MW
-			// Also, should check how multiple passes (reflections) get along
-			// with the LOD manager - we're rendering double the load it thinks we are.
-			// Prepare visible objects for LOD:
-			//	if (robj->Is_Really_Visible()) {
-			//			robj->Prepare_LOD(*camera);
-			//		}
 		}
 	}
 

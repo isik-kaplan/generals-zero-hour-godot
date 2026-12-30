@@ -61,7 +61,7 @@
 #include "WW3D2/rendobj.h"
 #include "WW3D2/coltype.h"
 #include "WW3D2/coltest.h"
-#include "WW3D2/assetmgr.h"
+#include "models/store.h"
 
 
 class TestSeismicFilter : public SeismicSimulationFilterBase
@@ -418,26 +418,6 @@ Bool W3DTerrainVisual::load( AsciiString filename )
 {
 	++TheHostApp.mapVersion;
 	TheHostApp.borderFog = -1;
-
-#if 0
-	// (gth) Testing exclusion list asset releasing
-	DynamicVectorClass<StringClass> exclusion_list(8000);
-
-	WW3DAssetManager::Get_Instance()->Create_Asset_List(exclusion_list);
-
-	exclusion_list.Add(StringClass("avcomanche"));
-	exclusion_list.Add(StringClass("avcomanche_d"));
-	exclusion_list.Add(StringClass("ptdogwood08"));
-	exclusion_list.Add(StringClass("ptdogwood01_b"));
-	exclusion_list.Add(StringClass("ptpalm01"));
-	exclusion_list.Add(StringClass("ptpalm01_b"));
-	exclusion_list.Add(StringClass("avhummer"));
-	exclusion_list.Add(StringClass("avhummer_d"));
-	exclusion_list.Add(StringClass("avleopard"));
-	exclusion_list.Add(StringClass("avleopard_d"));
-
-	WW3DAssetManager::Get_Instance()->Free_Assets_With_Exclusion_List(exclusion_list);
-#endif
 
 	// enhancing functionality specific for W3D terrain
 	if( TerrainVisual::load( filename ) == FALSE )

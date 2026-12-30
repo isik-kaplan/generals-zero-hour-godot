@@ -36,4 +36,3 @@
 // Coldwake: our class, see Coldwake/models/mesh.h.
 #pragma once
 #include "models/mesh.h"
-#include "WW3D2/lightenvironment.h"

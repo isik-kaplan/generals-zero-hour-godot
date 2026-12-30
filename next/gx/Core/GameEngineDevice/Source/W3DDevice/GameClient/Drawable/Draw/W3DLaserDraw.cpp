@@ -46,9 +46,9 @@
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "WW3D2/camera.h"
-#include "WW3D2/segline.h"
+#include "models/line.h"
 #include "WWMath/vector3.h"
-#include "WW3D2/assetmgr.h"
+#include "models/store.h"
 #include "WWLib/ffactory.h"
 #include "WWLib/WWFILE.h"
 #include <map>
@@ -182,7 +182,7 @@ W3DLaserDraw::W3DLaserDraw( Thing *thing, const ModuleData* moduleData ) :
 #endif
 
 	//Allocate an array of lines equal to the number of beams * segments
-	m_line3D = NEW SegmentedLineClass *[ data->m_numBeams * data->m_segments ];
+	m_line3D = NEW models::Beam *[ data->m_numBeams * data->m_segments ];
 
 	for( UnsignedInt segment = 0; segment < data->m_segments; segment++ )
 	{
@@ -217,20 +217,16 @@ W3DLaserDraw::W3DLaserDraw( Thing *thing, const ModuleData* moduleData ) :
 				blue		= innerBlue								+ scale * (outerBlue - innerBlue) * innerAlpha;
 			}
 
-			m_line3D[ index ] = NEW SegmentedLineClass;
+			m_line3D[ index ] = NEW models::Beam( m_texture );
 
-			SegmentedLineClass *line = m_line3D[ index ];
+			models::Beam *line = m_line3D[ index ];
 			if( line )
 			{
-				line->Set_Texture( m_texture );
-				line->Set_Shader( ShaderClass::_PresetAdditiveShader );	//pick the alpha blending mode you want - see shader.h for others.
-				line->Set_Width( width );
-				line->Set_Color( Vector3( red, green, blue ) );
-				line->Set_UV_Offset_Rate( Vector2(0.0f, data->m_scrollRate) );	//amount to scroll texture on each draw
+				line->width = std::max( 0.0f, width );
+				line->color.Set( red, green, blue );
+				line->speed = data->m_scrollRate;	//amount to scroll texture on each draw
 				if( m_texture )
-				{
-					line->Set_Texture_Mapping_Mode(SegLineRendererClass::TILED_TEXTURE_MAP);	//this tiles the texture across the line
-				}
+					line->repeats = 1.0f;	//this tiles the texture across the line
 
 				// add to scene
 				if (W3DDisplay::m_3DScene != nullptr)
@@ -443,11 +439,11 @@ void W3DLaserDraw::doDrawModule(const Matrix3D* transformMtx)
 					Real tileFactor = length/width*m_textureAspectRatio*data->m_tilingScalar;
 
 					//Set the tile factor
-					m_line3D[ index ]->Set_Texture_Tile_Factor( tileFactor );	//number of times to tile texture across each segment
+					m_line3D[ index ]->repeats = std::clamp( tileFactor, 0.0f, 50.0f );	//number of times to tile texture across each segment
 				}
 
-				m_line3D[ index ]->Set_Width( width );
-				m_line3D[ index ]->Set_Points( 2, &laserPoints[0] );
+				m_line3D[ index ]->width = std::max( 0.0f, width );
+				m_line3D[ index ]->points.assign( laserPoints, laserPoints + 2 );
 			}
 		}
 	}

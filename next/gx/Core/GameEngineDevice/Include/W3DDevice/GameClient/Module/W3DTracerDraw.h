@@ -31,7 +31,7 @@
 
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "Common/DrawModule.h"
-#include "WW3D2/line3d.h"
+#include "models/line.h"
 
 //-------------------------------------------------------------------------------------------------
 /** W3D tracer draw */
@@ -62,7 +62,7 @@ public:
 
 protected:
 
-	Line3DClass *m_theTracer;			///< the tracer render object in the W3D scene
+	models::Thread *m_theTracer;			///< the tracer render object in the W3D scene
 	Real m_length;								///< length of tracer
 	Real m_width;									///< width of tracer
 	RGBColor m_color;							///< color of tracer

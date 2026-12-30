@@ -36,7 +36,6 @@
 
 #include "WWLib/always.h"
 #include "WWMath/vector3.h"
-#include "WW3D2/w3derr.h"
 #include "WW3D2/robjlist.h"
 
 /**

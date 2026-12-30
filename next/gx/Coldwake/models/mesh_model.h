@@ -23,15 +23,14 @@
 #include "WWMath/Vector3i.h"
 #include "WWMath/vector2.h"
 #include "WWMath/vector3.h"
-#include "WW3D2/shader.h"
-#include "WW3D2/w3derr.h"
+#include "models/shade.h"
 #include <vector>
 
 class AABoxClass;
 class RayCollisionTestClass;
 class SphereClass;
 class TextureClass;
-class VertexMaterialClass;
+namespace models { class Material; }
 typedef Vector3i16 TriIndex;
 
 struct MeshMatDescClass { enum { MAX_PASSES = 4, MAX_TEX_STAGES = 2, MAX_UV_ARRAYS = MAX_PASSES * MAX_TEX_STAGES }; };
@@ -65,16 +64,16 @@ public:
 	const Vector2 *Get_UV_Array_By_Index(int set) const { return set < m_uvSets ? m_uvs + (size_t)set * m_vertices : nullptr; }
 	unsigned *Get_Color_Array(int set, bool = true) { return set == 0 ? m_colors : nullptr; }
 
-	VertexMaterialClass *Peek_Material(int vertex, int pass = 0) const { const Pass &p = m_passes[pass]; const int i = p.materialOf ? p.materialOf[vertex] : p.material; return i == NONE ? nullptr : m_materials[i]; }
-	ShaderClass Get_Shader(int polygon, int pass = 0) const { const Pass &p = m_passes[pass]; const int i = p.shaderOf ? p.shaderOf[polygon] : p.shader; return i == NONE ? ShaderClass(0) : m_shaders[i]; }
+	models::Material *Peek_Material(int vertex, int pass = 0) const { const Pass &p = m_passes[pass]; const int i = p.materialOf ? p.materialOf[vertex] : p.material; return i == NONE ? nullptr : m_materials[i]; }
+	models::Shade Get_Shader(int polygon, int pass = 0) const { const Pass &p = m_passes[pass]; const int i = p.shaderOf ? p.shaderOf[polygon] : p.shader; return i == NONE ? models::Shade() : m_shaders[i]; }
 	TextureClass *Peek_Texture(int polygon, int pass = 0, int stage = 0) const { const Pass &p = m_passes[pass]; const int i = p.textureOf[stage] ? p.textureOf[stage][polygon] : p.texture[stage]; return i == NONE ? nullptr : m_textures[i]; }
 	bool Has_Shader_Array(int pass) const { return m_passes[pass].shaderOf != nullptr; }
 	bool Has_Texture_Array(int pass, int stage) const { return m_passes[pass].textureOf[stage] != nullptr; }
-	ShaderClass Get_Single_Shader(int pass = 0) const { const int i = m_passes[pass].shader; return i == NONE ? ShaderClass(0) : m_shaders[i]; }
+	models::Shade Get_Single_Shader(int pass = 0) const { const int i = m_passes[pass].shader; return i == NONE ? models::Shade() : m_shaders[i]; }
 	TextureClass *Peek_Single_Texture(int pass = 0, int stage = 0) const { const int i = m_passes[pass].texture[stage]; return i == NONE ? nullptr : m_textures[i]; }
 
 	int materials() const { return m_materialCount; }
-	VertexMaterialClass *material(int i) const { return m_materials[i]; }
+	models::Material *material(int i) const { return m_materials[i]; }
 	int textures() const { return m_textureCount; }
 	TextureClass *texture(int i) const { return m_textures[i]; }
 	void setTexture(int i, TextureClass *texture);
@@ -110,9 +109,9 @@ private:
 	TriIndex *m_triangles = nullptr;
 	uint16 *m_bones = nullptr;
 	Pass *m_passes = nullptr;
-	VertexMaterialClass **m_materials = nullptr;
+	models::Material **m_materials = nullptr;
 	TextureClass **m_textures = nullptr;
-	ShaderClass *m_shaders = nullptr;
+	models::Shade *m_shaders = nullptr;
 	size_t m_size = 0;
 	Vector3 m_low, m_high, m_middle;
 	float m_radius = 1;
@@ -133,7 +132,7 @@ public:
 	virtual ~MaterialInfoClass() override { m_model->Release_Ref(); }
 	int Vertex_Material_Count() const { return m_model->materials(); }
 	int Texture_Count() const { return m_model->textures(); }
-	VertexMaterialClass *Peek_Vertex_Material(int i) const { return m_model->material(i); }
+	models::Material *Peek_Vertex_Material(int i) const { return m_model->material(i); }
 	TextureClass *Peek_Texture(int i) const { return m_model->texture(i); }
 	void Replace_Texture(int i, TextureClass *texture) { m_model->setTexture(i, texture); }
 };

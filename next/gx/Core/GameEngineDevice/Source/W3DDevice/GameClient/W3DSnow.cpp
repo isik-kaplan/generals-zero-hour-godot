@@ -22,7 +22,8 @@
 #include "W3DDevice/GameClient/HeightMap.h"
 #include "GameClient/View.h"
 #include "WW3D2/camera.h"
-#include "WW3D2/assetmgr.h"
+#include "models/store.h"
+#include "WW3D2/ww3d.h"
 
 
 #define D3DFVF_POINTVERTEX (D3DFVF_XYZ)

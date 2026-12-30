@@ -16,19 +16,14 @@
 **	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 // Coldwake: reads the parts of models from files. Derived from EA's meshmdlio.cpp, meshgeometry.cpp, meshmatdesc.cpp and meshmdl.cpp.
+#include "models/material.h"
 #include "models/mesh_model.h"
 #include "models/mesh_reading.h"
-#include "assetmgr.h"
-#include "colorspace.h"
-#include "mapper.h"
+#include "models/store.h"
 #include "texture.h"
-#include "vertmaterial.h"
 #include "w3d_file.h"
-#include "w3d_util.h"
 #include "ww3d.h"
 #include "WW3D2/coltest.h"
-#include "WWLib/INI.h"
-#include "WWLib/XSTRAW.h"
 #include "WWMath/aabox.h"
 #include "WWMath/colmath.h"
 #include "WWMath/sphere.h"
@@ -36,56 +31,28 @@
 #include <map>
 #include <string>
 
+using models::Material;
 using models::Piece;
 using models::Pieces;
+using models::Shade;
+
+Shade::Shade(const W3dShaderStruct &s) : depthTest(s.DepthCompare & 7), depthWrite(s.DepthMask & 1), source(s.SrcBlend & 3), under(s.DestBlend & 7), gradient(s.PriGradient & 7), secondGradient(s.SecGradient & 1),
+	textured(s.Texturing & 1), alphaTest(s.AlphaTest & 1), twoSided(0), detailColor(s.DetailColorFunc & 15), detailAlpha(s.DetailAlphaFunc & 7) {}
 
 namespace
 {
 typedef MeshLook Look;
 
+// red, green, blue and alpha from 0 to 1, and as 0xAARRGGBB
+Vector4 Convert_Color(unsigned c) { return Vector4(((c >> 16) & 255) / 255.0f, ((c >> 8) & 255) / 255.0f, (c & 255) / 255.0f, (c >> 24) / 255.0f); }
+unsigned Convert_Color(const Vector4 &c) { return Vector3(c.X, c.Y, c.Z).Convert_To_ARGB(c.W); }
+
 // Most parts have a material that a hundred others have too. A second equal one in the same part stays another one, because surfaces are told apart by them.
-std::map<std::string, VertexMaterialClass *> s_shared;
+std::map<std::string, Material *> s_shared;
 
-template<class T> TextureMapperClass *mapperOf(const std::string &args, unsigned stage)
+Material *material(const Look &l, int number)
 {
-	INIClass ini;
-	std::string text = "[Args]\n" + args;
-	if (!args.empty()) { BufferStraw straw((void *)text.c_str(), (int)text.size() + 1); ini.Load(straw); }
-	return NEW_REF(T, (ini, "Args", stage));
-}
-
-TextureMapperClass *mapper(uint32 kind, const std::string &args, unsigned stage)
-{
-	switch (kind) // the same numbers for both layers
-	{
-		case W3DVERTMAT_STAGE0_MAPPING_ENVIRONMENT: return NEW_REF(EnvironmentMapperClass, (stage));
-		case W3DVERTMAT_STAGE0_MAPPING_CHEAP_ENVIRONMENT: return NEW_REF(ClassicEnvironmentMapperClass, (stage));
-		case W3DVERTMAT_STAGE0_MAPPING_SCREEN: return mapperOf<ScreenMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_LINEAR_OFFSET: return mapperOf<LinearOffsetTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_SCALE: return mapperOf<ScaleTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_GRID: return mapperOf<GridTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_ROTATE: return mapperOf<RotateTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_SINE_LINEAR_OFFSET: return mapperOf<SineLinearOffsetTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_STEP_LINEAR_OFFSET: return mapperOf<StepLinearOffsetTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_ZIGZAG_LINEAR_OFFSET: return mapperOf<ZigZagLinearOffsetTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_WS_CLASSIC_ENV: return mapperOf<WSClassicEnvironmentMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_WS_ENVIRONMENT: return mapperOf<WSEnvironmentMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_GRID_CLASSIC_ENV: return mapperOf<GridClassicEnvironmentMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_GRID_ENVIRONMENT: return mapperOf<GridEnvironmentMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_RANDOM: return mapperOf<RandomTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_EDGE: return mapperOf<EdgeMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_BUMPENV: return mapperOf<BumpEnvTextureMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_GRID_WS_CLASSIC_ENV: return mapperOf<GridWSClassicEnvironmentMapperClass>(args, stage);
-		case W3DVERTMAT_STAGE0_MAPPING_GRID_WS_ENVIRONMENT: return mapperOf<GridWSEnvironmentMapperClass>(args, stage);
-		default: return nullptr;
-	}
-}
-static_assert(W3DVERTMAT_STAGE1_MAPPING_MASK << 8 == W3DVERTMAT_STAGE0_MAPPING_MASK && W3DVERTMAT_STAGE1_MAPPING_GRID_WS_ENVIRONMENT << 8 == W3DVERTMAT_STAGE0_MAPPING_GRID_WS_ENVIRONMENT
-	&& W3DVERTMAT_STAGE1_MAPPING_LINEAR_OFFSET << 8 == W3DVERTMAT_STAGE0_MAPPING_LINEAR_OFFSET && W3DVERTMAT_STAGE1_MAPPING_EDGE << 8 == W3DVERTMAT_STAGE0_MAPPING_EDGE, "the same numbers for both layers");
-
-VertexMaterialClass *material(const Look &l, int number)
-{
-	const uint32 kinds[2] = {(uint32)l.info.Attributes & W3DVERTMAT_STAGE0_MAPPING_MASK, ((uint32)l.info.Attributes & W3DVERTMAT_STAGE1_MAPPING_MASK) << 8};
+	const uint32 kinds[2] = {((uint32)l.info.Attributes & W3DVERTMAT_STAGE0_MAPPING_MASK) >> 16, ((uint32)l.info.Attributes & W3DVERTMAT_STAGE1_MAPPING_MASK) >> 8};
 	std::string key;
 	if (!kinds[0] && !kinds[1])
 	{
@@ -96,17 +63,10 @@ VertexMaterialClass *material(const Look &l, int number)
 		const auto found = s_shared.find(key);
 		if (found != s_shared.end()) { found->second->Add_Ref(); return found->second; }
 	}
-	VertexMaterialClass *m = NEW_REF(VertexMaterialClass, ());
-	m->Set_Ambient(l.color(l.info.Ambient)); m->Set_Diffuse(l.color(l.info.Diffuse)); m->Set_Specular(l.color(l.info.Specular)); m->Set_Emissive(l.color(l.info.Emissive));
-	m->Set_Shininess(l.info.Shininess); m->Set_Opacity(l.info.Opacity);
-	if (l.info.Attributes & W3DVERTMAT_USE_DEPTH_CUE) m->Set_Flag(VertexMaterialClass::DEPTH_CUE, true);
-	if (l.info.Attributes & W3DVERTMAT_COPY_SPECULAR_TO_DIFFUSE) m->Set_Flag(VertexMaterialClass::COPY_SPECULAR_TO_DIFFUSE, true);
-	for (int stage = 0; stage < 2; ++stage)
-	{
-		if (TextureMapperClass *way = mapper(kinds[stage], l.args[stage], stage)) { m->Set_Mapper(way, stage); way->Release_Ref(); }
-		m->Set_UV_Source(stage, l.uvs[stage]);
-	}
-	m->Set_Lighting(l.lighting); m->Set_Ambient_Color_Source(l.ambient); m->Set_Diffuse_Color_Source(l.diffuse);
+	Material *m = NEW_REF(Material, ());
+	m->ambient = l.color(l.info.Ambient); m->diffuse = l.color(l.info.Diffuse); m->emissive = l.color(l.info.Emissive);
+	m->opacity = l.info.Opacity; m->lit = l.lighting; m->ambientFromMesh = l.ambient; m->diffuseFromMesh = l.diffuse;
+	for (int layer = 0; layer < 2; ++layer) m->motion[layer] = models::Motion::make((models::Motion::Kind)kinds[layer], l.args[layer]);
 	if (!key.empty()) { m->Add_Ref(); s_shared[key] = m; }
 	return m;
 }
@@ -188,7 +148,7 @@ MeshModelClass::MeshModelClass(const MeshModelClass &from) : RefCountClass(), m_
 	lists(passes, nullptr, nullptr, [&](auto *&list, size_t) { if (list) list = (std::remove_reference_t<decltype(list)>)(m_memory + ((char *)list - from.m_memory)); });
 	if (from.m_ownName) { m_name = ""; Set_Name(from.m_name); }
 	// The textures that move start anew.
-	for (int i = 0; i < m_materialCount; ++i) { VertexMaterialClass *m = m_materials[i]; if (m->Peek_Mapper(0) || m->Peek_Mapper(1)) m_materials[i] = m->Clone(); else m->Add_Ref(); }
+	for (int i = 0; i < m_materialCount; ++i) { Material *m = m_materials[i]; if (m->moves()) m_materials[i] = NEW_REF(Material, (*m)); else m->Add_Ref(); }
 	for (int i = 0; i < m_textureCount; ++i) if (m_textures[i]) m_textures[i]->Add_Ref();
 }
 
@@ -214,7 +174,7 @@ void MeshModelClass::setTexture(int i, TextureClass *texture)
 
 bool MeshModelClass::moves() const
 {
-	for (int i = 0; i < m_materialCount; ++i) if (m_materials[i]->Peek_Mapper(0) || m_materials[i]->Peek_Mapper(1)) return true;
+	for (int i = 0; i < m_materialCount; ++i) if (m_materials[i]->moves()) return true;
 	return false;
 }
 
@@ -250,7 +210,7 @@ bool MeshModelClass::readMaterials(const Piece &from, Reading &r)
 			break;
 		}
 		case W3D_CHUNK_SHADERS:
-			for (uint32 i = 0; i < p.count(sizeof(W3dShaderStruct)); ++i) { W3dShaderStruct s; p.read(s, i * sizeof s); ShaderClass shader; W3dUtilityClass::Convert_Shader(s, &shader); r.shaders.push_back(shader); }
+			for (uint32 i = 0; i < p.count(sizeof(W3dShaderStruct)); ++i) { W3dShaderStruct s; p.read(s, i * sizeof s); r.shaders.push_back(Shade(s)); }
 			break;
 		case W3D_CHUNK_VERTEX_MATERIALS:
 			for (Pieces m = p.inside(); m.next();)
@@ -280,7 +240,7 @@ bool MeshModelClass::readMaterials(const Piece &from, Reading &r)
 					if (stage == 2) break;
 					for (Pieces s = x.inside(); s.next();)
 						if (s.id == W3D_CHUNK_TEXTURE_IDS) of.texture[stage] = s;
-						else if (s.id == W3D_CHUNK_STAGE_TEXCOORDS || s.id == W3D_CHUNK_TEXCOORDS)
+						else if (s.id == W3D_CHUNK_STAGE_TEXCOORDS || s.id == 5 /* in old files */)
 						{
 							size_t set = 0;
 							while (set < r.uvs.size() && !samePlaces(r.uvs[set], s)) ++set;
@@ -369,12 +329,12 @@ bool MeshModelClass::load(const Piece &file)
 	std::copy(r.textures.begin(), r.textures.end(), m_textures);
 	if (m_sortLevel == SORT_LEVEL_NONE && m_passCount > 0)
 	{
-		const auto check = [this](const ShaderClass &s) { if (s.Get_Dst_Blend_Func() != ShaderClass::DSTBLEND_ZERO && s.Get_Alpha_Test() == ShaderClass::ALPHATEST_DISABLE) m_flags |= SORT; };
+		const auto check = [this](const Shade &s) { if (s.under != Shade::COVERS && !s.alphaTest) m_flags |= SORT; };
 		const Pass &first = r.passes[0];
 		if (first.shaderOf) { for (int i = 0; i < m_polygons; ++i) if (first.shaderOf[i] != NONE) check(m_shaders[first.shaderOf[i]]); }
 		else if (first.shader != NONE) check(m_shaders[first.shader]);
 	}
-	if (m_flags & TWO_SIDED) for (int i = 0; i < m_shaderCount; ++i) m_shaders[i].Set_Cull_Mode(ShaderClass::CULL_MODE_DISABLE);
+	if (m_flags & TWO_SIDED) for (int i = 0; i < m_shaderCount; ++i) m_shaders[i].twoSided = 1;
 	paint(r);
 	if (m_passCount) memcpy((void *)m_passes, (void *)r.passes, m_passCount * sizeof(Pass));
 	return true;
@@ -383,8 +343,7 @@ bool MeshModelClass::load(const Piece &file)
 // The colors of the points are multiplied by those of the material, and the material is told to use them.
 void MeshModelClass::paint(Reading &r)
 {
-	typedef VertexMaterialClass V;
-	const auto color = [this](const Piece &from, int i) { W3dRGBAStruct c; memset((void *)&c, 0, sizeof c); from.read(c, i * sizeof c); Vector4 v; W3dUtilityClass::Convert_Color(c, &v); return v; };
+	const auto color = [this](const Piece &from, int i) { W3dRGBAStruct c; memset((void *)&c, 0, sizeof c); from.read(c, i * sizeof c); return Vector4((float)c.R / 255.0f, (float)c.G / 255.0f, (float)c.B / 255.0f, (float)c.A / 255.0f); };
 	if (r.colors.data) for (int i = 0; i < m_vertices; ++i) m_colors[i] = Convert_Color(color(r.colors, i));
 	if (r.light.data) for (int i = 0; i < m_vertices; ++i)
 	{
@@ -415,7 +374,7 @@ void MeshModelClass::paint(Reading &r)
 		for (size_t i = 0; i < used.size(); ++i) if (used[i])
 		{
 			Look &l = r.looks[i];
-			l.diffuse = pass.colored ? V::COLOR1 : V::MATERIAL; l.lighting = lamps;
+			l.diffuse = pass.colored; l.lighting = lamps;
 			for (int stage = 0; stage < 2; ++stage) l.uvs[stage] = pass.uvs[stage] < 0 ? 0 : pass.uvs[stage];
 			const W3dRGBStruct *c[3] = {&l.info.Diffuse, &l.info.Ambient, &l.info.Emissive};
 			for (int j = 0; j < 3; ++j) any[j] |= c[j]->R || c[j]->G || c[j]->B;
@@ -434,8 +393,8 @@ void MeshModelClass::paint(Reading &r)
 			Vector4 c = Convert_Color(m_colors[i]);
 			c.X *= by.X; c.Y *= by.Y; c.Z *= by.Z; c.W *= l.info.Opacity;
 			m_colors[i] = Convert_Color(c);
-			l.ambient = ambient ? V::COLOR1 : V::MATERIAL;
-			l.diffuse = ambient && !diffuse ? V::MATERIAL : V::COLOR1;
+			l.ambient = ambient;
+			l.diffuse = !ambient || diffuse;
 		}
 	}
 	if (dark && m_colors) for (int k = 0; k < m_passCount; ++k) if (r.passes[k].colored && !uses[k][0] && !uses[k][1] && uses[k][2])

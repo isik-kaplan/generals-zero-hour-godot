@@ -36,7 +36,7 @@
 
 #include <stdlib.h>
 #include <cmath>
-#include <WW3D2/assetmgr.h>
+#include "models/store.h"
 #include <WW3D2/texture.h>
 #include <WWMath/tri.h>
 #include <WWMath/colmath.h>

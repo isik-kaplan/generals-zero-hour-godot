@@ -33,7 +33,6 @@ public:
 	virtual int Class_ID() const override { return CLASSID_MESH; }
 	virtual const char *Get_Name() const override { return m_model->Get_Name(); }
 	virtual void Set_Name(const char *name) override { m_model->Set_Name(name); }
-	virtual int Get_Num_Polys() const override { return m_model->Get_Pass_Count() * m_model->Get_Polygon_Count(); }
 	virtual bool Cast_Ray(RayCollisionTestClass &ray) override;
 	virtual void Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const override { m_model->Get_Bounding_Sphere(&sphere); }
 	virtual void Get_Obj_Space_Bounding_Box(AABoxClass &box) const override { m_model->Get_Bounding_Box(&box); }

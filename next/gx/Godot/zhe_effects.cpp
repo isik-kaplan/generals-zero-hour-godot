@@ -27,9 +27,7 @@
 #include "W3DDevice/GameClient/W3DView.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
 #include "WW3D2/camera.h"
-#include "WW3D2/dx8fvf.h"
-#include "WW3D2/line3d.h"
-#include "WW3D2/segline.h"
+#include "models/line.h"
 #include "WW3D2/texture.h"
 #include "WW3D2/ww3d.h"
 
@@ -50,17 +48,6 @@ public:
 	void queueParticleRender() override {}
 };
 
-int blendOf(const ShaderClass &shader)
-{
-	switch (shader.Get_Dst_Blend_Func())
-	{
-		case ShaderClass::DSTBLEND_ONE: return ZHE_ADD;
-		case ShaderClass::DSTBLEND_SRC_COLOR: return ZHE_MULTIPLY;
-		case ShaderClass::DSTBLEND_ONE_MINUS_SRC_COLOR: return ZHE_SCREEN;
-		case ShaderClass::DSTBLEND_ZERO: return shader.Get_Alpha_Test() != ShaderClass::ALPHATEST_DISABLE ? ZHE_CUTOUT : ZHE_ALPHA;
-		default: return ZHE_ALPHA;
-	}
-}
 int blendOf(ParticleSystemInfo::ParticleShaderType type)
 {
 	switch (type)
@@ -211,31 +198,26 @@ void collectLines(Lines &lines)
 		std::vector<LinePoint> points;
 		if (robj->Class_ID() == RenderObjClass::CLASSID_LINE3D)
 		{
-			const Line3DClass *line = (const Line3DClass *)robj;
+			const models::Thread *line = (const models::Thread *)robj;
 			const Matrix3D &m = robj->Get_Transform();
 			const Vector3 a = m.Get_Translation();
 			if (!g_view.has(a.X, a.Y, 200)) continue;
-			const Vector4 c = line->Get_Color();
-			points = {{a, c, line->Get_Width(), 0}, {a + m.Get_X_Vector() * line->Get_Length(), c, line->Get_Width(), 1}};
+			points = {{a, line->color, line->width, 0}, {a + m.Get_X_Vector() * line->length(), line->color, line->width, 1}};
 			addRibbon(lineBatch(lines, "", ZHE_ALPHA), points);
 		}
 		else if (robj->Class_ID() == RenderObjClass::CLASSID_SEGLINE)
 		{
-			SegmentedLineClass *line = (SegmentedLineClass *)robj;
-			Vector3 color; line->Get_Color(color);
-			const Vector2 rate = line->Get_UV_Offset_Rate();
-			TextureClass *texture = line->Get_Texture(); // holds a reference
-			for (int i = 0; i < line->Get_Num_Points(); ++i)
-			{
-				Vector3 local, at; line->Get_Point_Location(i, local);
-				Matrix3D::Transform_Vector(robj->Get_Transform(), local, &at);
-				float v = line->Get_Texture_Mapping_Mode() == SegLineRendererClass::TILED_TEXTURE_MAP ? i * line->Get_Texture_Tile_Factor() : 0.0f;
-				points.push_back({at, Vector4(color.X, color.Y, color.Z, line->Get_Opacity()), line->Get_Width(), v + fmodf(rate.V * seconds, 1.0f)});
-			}
+			const models::Beam *line = (const models::Beam *)robj;
+			const Vector4 color(line->color.X, line->color.Y, line->color.Z, 1.0f);
 			bool seen = false;
-			for (const LinePoint &p : points) seen = seen || g_view.has(p.position.X, p.position.Y, 200);
-			if (seen) addRibbon(lineBatch(lines, texture ? texture->Get_Texture_Name().str() : "", blendOf(line->Get_Shader())), points);
-			REF_PTR_RELEASE(texture);
+			for (size_t i = 0; i < line->points.size(); ++i)
+			{
+				Vector3 at;
+				Matrix3D::Transform_Vector(robj->Get_Transform(), line->points[i], &at);
+				points.push_back({at, color, line->width, i * line->repeats + fmodf(line->speed * seconds, 1.0f)});
+				seen = seen || g_view.has(at.X, at.Y, 200);
+			}
+			if (seen) addRibbon(lineBatch(lines, line->texture() ? line->texture()->Get_Texture_Name().str() : "", ZHE_ADD), points);
 		}
 	}
 	W3DDisplay::m_3DScene->Destroy_Iterator(it);
@@ -519,7 +501,7 @@ void roads(std::vector<ZheGeometry> &out)
 {
 	W3DRoadBuffer *buffer = TheTerrainRenderObject->getRoadBuffer();
 	if (!buffer) return;
-	std::vector<VertexFormatXYZDUV1> vertices;
+	std::vector<RoadPoint> vertices;
 	std::vector<UnsignedShort> indices;
 	for (int corner = SEGMENT; corner < NUM_JOINS; ++corner)
 		for (int i = 0; i < buffer->getNumRoads(); ++i)
@@ -531,7 +513,7 @@ void roads(std::vector<ZheGeometry> &out)
 			road.GetIndices(indices.data(), (Int)indices.size(), 0);
 			ZheGeometry &g = geometry(out, buffer->getTextureName(road.m_uniqueID).str());
 			const int32_t first = (int32_t)(g.positions.size() / 3);
-			for (const VertexFormatXYZDUV1 &v : vertices) { addPoint(g, v.x, v.y, v.z, v.u1, v.v1); addGroundNormal(g, v.x, v.y); }
+			for (const RoadPoint &v : vertices) { addPoint(g, v.x, v.y, v.z, v.u, v.v); addGroundNormal(g, v.x, v.y); }
 			addTriangles(g, first, indices.data(), (int)indices.size());
 		}
 }
@@ -596,7 +578,7 @@ void bridges(std::vector<ZheGeometry> &out)
 {
 	W3DBridgeBuffer *buffer = TheTerrainRenderObject->getBridgeBuffer();
 	if (!buffer) return;
-	std::vector<VertexFormatXYZNDUV1> vertices(W3DBridgeBuffer::MAX_BRIDGE_VERTEX + 4);
+	std::vector<BridgePoint> vertices(W3DBridgeBuffer::MAX_BRIDGE_VERTEX + 4);
 	std::vector<UnsignedShort> indices(W3DBridgeBuffer::MAX_BRIDGE_INDEX + 4);
 	for (int i = 0; i < buffer->getNumBridges(); ++i) // their colour is the light on them
 	{
@@ -607,7 +589,7 @@ void bridges(std::vector<ZheGeometry> &out)
 		ZheGeometry &g = geometry(out, bridge.getTexture()->Get_Texture_Name().str());
 		g.blend = ZHE_CUTOUT;
 		const int32_t first = (int32_t)(g.positions.size() / 3);
-		for (int v = 0; v < numVertex; ++v) { addPoint(g, vertices[v].x, vertices[v].y, vertices[v].z, vertices[v].u1, vertices[v].v1); const uint32_t c = vertices[v].diffuse; g.colors.insert(g.colors.end(), {(c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f, 1}); }
+		for (int v = 0; v < numVertex; ++v) { addPoint(g, vertices[v].x, vertices[v].y, vertices[v].z, vertices[v].u, vertices[v].v); const uint32_t c = vertices[v].light; g.colors.insert(g.colors.end(), {(c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f, 1}); }
 		addTriangles(g, first, indices.data(), numIndex);
 	}
 }

@@ -48,6 +48,7 @@ void zheTraceStart()
 void zheTrace(const ZheAppFrame &f)
 {
 	if (!s_trace) return;
+	TheWritableGlobalData->m_exeCRC = 0; // the options menu shows it, and every build has its own
 	static std::map<uint32_t, uint64_t> pictures; // the numbers of written texts depend on their order, their contents do not
 	static unsigned first = 1, last = 0;
 	if (first > last && last == 0 && getenv("ZHE_TRACE_SHOW")) sscanf(getenv("ZHE_TRACE_SHOW"), "%u,%u", &first, &last);

@@ -29,7 +29,8 @@
 #include <unordered_map>
 #include <vector>
 
-class HAnimClass;
+namespace models { class Clip; }
+typedef models::Clip HAnimClass;
 class ParticleSystemTemplate;
 class W3DModelDrawModuleData;
 

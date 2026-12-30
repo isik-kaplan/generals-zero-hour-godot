@@ -38,27 +38,21 @@
 
 
 #include "rendobj.h"
-#include "assetmgr.h"
+#include "models/store.h"
 #include "WWLib/win.h"
 #include "scene.h"
 #include "WWMath/colmath.h"
 #include "coltest.h"
-#include "inttest.h"
 #include "WWDebug/wwdebug.h"
 #include "models/mesh_model.h"
 #include "models/skeleton.h"
-#include "predlod.h"
 #include "camera.h"
 #include "ww3d.h"
 #include "WWLib/chunkio.h"
-#include "intersec.h"
 #include <Utility/bit_adapter.h>
 #include <Utility/algorithm_adapter.h>
 
 
-// Definitions of static members:
-const float	RenderObjClass::AT_MIN_LOD = FLT_MAX;
-const float	RenderObjClass::AT_MAX_LOD = -1.0f;
 
 static inline bool Check_Is_Transform_Identity(const Matrix3D& m)
 {
@@ -133,74 +127,6 @@ RenderObjClass & RenderObjClass::operator = (const RenderObjClass & that)
 }
 
 
-/*
-float RenderObjClass::Calculate_Texture_Reduction_Factor(float norm_screensize)
-{
-	// NOTE: The texture reduction factor represents the number of powers of two that the texture
-	// must be reduced by in both dimensions. The reason that such an inherently integral quantity
-	// is represented as a float is for the texture reduction algorithms to incorporate hysteresis
-	// properly.
-	float reduction = sqrt(Get_Native_Screen_Size() / norm_screensize);
-	reduction = std::max(reduction, 1.0f);
-
-	// We want to calculate the log base 2. Since the standard libraries have no log-base-2
-	// function, we use the following: log-base-2(x) = log(x)/log(2) where log is the natural
-	// logarithm (which does exist in the stadard libraries).
-	// We precalculare 1/log(2) as 1.442695f.
-	return  log(reduction) * 1.442695f;
-}
-*/
-
-/*
-void RenderObjClass::Set_Texture_Reduction_Factor(float trf)
-{
-	WWASSERT(0);	// Texture reduction system is broken! Don't call!
-	MaterialInfoClass *minfo = Get_Material_Info();
-	if (minfo) {
-		minfo->Set_Texture_Reduction_Factor(trf);
-		minfo->Release_Ref();
-	} else {
-		int num_obj = Get_Num_Sub_Objects();
-		RenderObjClass *sub_obj;
-
-		for (int i = 0; i < num_obj; i++) {
-			sub_obj = Get_Sub_Object(i);
-			if (sub_obj) {
-				sub_obj->Set_Texture_Reduction_Factor(trf);
-				sub_obj->Release_Ref();
-			}
-		}
-	}
-}
-*/
-
-// Get normalized area of object.
-float RenderObjClass::Get_Screen_Size(CameraClass &camera)
-{
-	// Currently this works by projecting the bounding sphere to the screen
-	// (as if the object was at the center) - in future this may be made more
-	// accurate (perhaps by using the object-space bounding-box)
-	Vector3 cam = camera.Get_Position();
-
-	const ViewportClass &viewport = camera.Get_Viewport();
-	Vector2 vpr_min, vpr_max;
-	camera.Get_View_Plane(vpr_min, vpr_max);
-	float width_factor = viewport.Width() / (vpr_max.X - vpr_min.X);
-	float height_factor = viewport.Height() / (vpr_max.Y - vpr_min.Y);
-
-	const SphereClass & sphere = Get_Bounding_Sphere();
-	float dist = (sphere.Center - cam).Length();
-	float radius = 0.0f;
-	if (dist) {
-		radius = sphere.Radius / dist;
-	}
-
-	// Return area in normalized units.
-	return WWMATH_PI * radius * radius * width_factor * height_factor;
-}
-
-
-
 void RenderObjClass::Set_Container(RenderObjClass * con)
 {
 	// Either we arent currently in a container or we are clearing our container, otherwise
@@ -208,15 +134,6 @@ void RenderObjClass::Set_Container(RenderObjClass * con)
 	WWASSERT((con == nullptr) || (Container == nullptr));
 	Container = con;
 }
-
-#ifdef GET_CONTAINER_INLINE
-// nothing
-#else
-RenderObjClass * RenderObjClass::Get_Container() const
-{
-	return Container;
-}
-#endif
 
 void RenderObjClass::Set_Transform(const Matrix3D &m)
 {
@@ -321,52 +238,6 @@ int RenderObjClass::Add_Sub_Object_To_Bone(RenderObjClass * subobj,const char * 
 {
 	int bindex = Get_Bone_Index(bname);
 	return Add_Sub_Object_To_Bone(subobj,bindex);
-}
-
-
-// Prepare object for predictive and texture LOD processing.
-void RenderObjClass::Prepare_LOD(CameraClass &camera)
-{
-	// Since most RenderObjClass derivatives are not LOD-capable, the default
-	// implementation just sets the texture reduction factor and doesn't do any
-	// predictive LOD preparation (except for adding the objects' cost to the
-	// total static (nonoptimizeable) cost).
-
-	// Find the maximum screen dimension of the object in pixels
-//	float norm_area = Get_Screen_Size(camera);
-
-	// Find and set texture reduction factor
-	// Jani: Don't set tex reduction, it's broken!
-//   Set_Texture_Reduction_Factor(Calculate_Texture_Reduction_Factor(norm_area));
-
-	// Since we are not adding this object to the predictive LOD optimizer,
-	// at least add its cost in.
-	PredictiveLODOptimizerClass::Add_Cost(Get_Cost());
-}
-
-
-// Get object rendering cost for predictive LOD processing.
-float RenderObjClass::Get_Cost() const
-{
-	int polycount = Get_Num_Polys();
-	// If polycount is zero set Cost to a small nonzero amount to avoid divisions by zero.
-	float cost = (polycount != 0)? polycount : 0.000001f;
-	return cost;
-}
-
-
-// This member function is usually only called internally inside LOD objects for initialization
-// purposes, or externally by specialized LOD objects like the G predictive LOD PIP proxy. The
-// screen area used is in normalized units.
-// WARNING: This member function assumes that the arrays passed are large enough (# LODs for the
-// cost array and # LODs + 1 for the value array) to contain the desired data.
-int RenderObjClass::Calculate_Cost_Value_Arrays(float screen_area, float *values, float *costs) const
-{
-	values[0] = AT_MIN_LOD;
-	values[1] = AT_MAX_LOD;
-	costs[0] = Get_Cost();
-
-	return 0;
 }
 
 

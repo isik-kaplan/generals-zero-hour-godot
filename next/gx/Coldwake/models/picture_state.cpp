@@ -31,9 +31,9 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/WeaponSet.h"
 #include "W3DDevice/GameClient/Module/W3DModelDraw.h"
-#include "W3DDevice/GameClient/W3DAssetManager.h"
+#include "models/store.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
-#include "WW3D2/hanim.h"
+#include "models/clip.h"
 #include "models/figure.h"
 #include "Common/BitFlagsIO.h"
 
