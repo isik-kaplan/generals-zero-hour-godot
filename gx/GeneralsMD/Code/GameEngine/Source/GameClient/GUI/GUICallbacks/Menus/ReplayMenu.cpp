@@ -29,6 +29,8 @@
 
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
+#include <filesystem>
+#include <string>
 
 
 #include "Common/HostApp.h"
@@ -875,8 +877,14 @@ void copyReplay()
 #else
 	newFilename.concat("/");
 #endif
-	newFilename.concat(getFileName(filename.str()));
-	if(CopyFile(filename.str(),newFilename.str(), FALSE) == 0)
+	// The last replay always has the same name: a copy must not replace an earlier one.
+	const std::string whole = std::string(newFilename.str()) + getFileName(filename.str()), stem = whole.substr(0, whole.rfind('.')), ending = whole.substr(stem.size());
+	std::string free = whole;
+	std::error_code unknown;
+	for (int n = 2; n < 1000 && std::filesystem::exists(free, unknown); ++n)
+		free = stem + " (" + std::to_string(n) + ")" + ending;
+	newFilename = free.c_str();
+	if(CopyFile(filename.str(),newFilename.str(), TRUE) == 0)
 	{
 		WideChar buffer[1024];
 		FormatMessageW( FORMAT_MESSAGE_FROM_SYSTEM, nullptr, GetLastError(), 0, buffer, ARRAY_SIZE(buffer), nullptr);
