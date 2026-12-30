@@ -136,6 +136,8 @@ static FunctionLexicon::TableEntry gameWinSystemTable[] =
 	{ NAMEKEY_INVALID, "GameInfoWindowSystem",               (void*)GameInfoWindowSystem },
 	{ NAMEKEY_INVALID, "ScoreScreenSystem",                  (void*)ScoreScreenSystem },
 	{ NAMEKEY_INVALID, "DownloadMenuSystem",                 nullptr },
+	// no function, but the name keeps the numbers of all later ones (upgrades in replays and orders)
+	{ NAMEKEY_INVALID, "GeneralsXMenuSystem", nullptr },
 	// GeneralsX @feature fbraz3 14/10/2026 GeneralsX options menu window callbacks
 
 	{ NAMEKEY_INVALID, nullptr,                              nullptr }
@@ -208,6 +210,7 @@ static FunctionLexicon::TableEntry gameWinInputTable[] =
 	{ NAMEKEY_INVALID, "GeneralsExpPointsInput",            (void*)GeneralsExpPointsInput },
 
 	{ NAMEKEY_INVALID, "DownloadMenuInput",                 nullptr },
+	{ NAMEKEY_INVALID, "GeneralsXMenuInput", nullptr },
 	// GeneralsX @feature fbraz3 14/10/2026 GeneralsX options menu input callback
 
 	{ NAMEKEY_INVALID, "IMECandidateWindowInput",           (void*)IMECandidateWindowInput },
@@ -270,6 +273,7 @@ static FunctionLexicon::TableEntry winLayoutInitTable[] =
 	{ NAMEKEY_INVALID, "GameInfoWindowInit",            (void*)GameInfoWindowInit },
 	{ NAMEKEY_INVALID, "ScoreScreenInit",               (void*)ScoreScreenInit },
 	{ NAMEKEY_INVALID, "DownloadMenuInit",              nullptr },
+	{ NAMEKEY_INVALID, "GeneralsXMenuInit", nullptr },
 	// GeneralsX @feature fbraz3 14/10/2026 GeneralsX options menu init callback
 	{ NAMEKEY_INVALID, "DifficultySelectInit",          (void*)DifficultySelectInit },
 	{ NAMEKEY_INVALID, "PopupReplayInit",               (void*)PopupReplayInit },
@@ -314,6 +318,7 @@ static FunctionLexicon::TableEntry winLayoutUpdateTable[] =
 	{ NAMEKEY_INVALID, "NetworkDirectConnectUpdate",      (void*)(NetworkDirectConnectUpdate) },
 	{ NAMEKEY_INVALID, "ScoreScreenUpdate",               (void*)ScoreScreenUpdate },
 	{ NAMEKEY_INVALID, "DownloadMenuUpdate",              nullptr },
+	{ NAMEKEY_INVALID, "GeneralsXMenuUpdate", nullptr },
 	// GeneralsX @feature fbraz3 14/10/2026 GeneralsX options menu update callback
 	{ NAMEKEY_INVALID, "PopupReplayUpdate",               (void*)PopupReplayUpdate },
 	{ NAMEKEY_INVALID, nullptr,                           nullptr }
@@ -356,6 +361,7 @@ static FunctionLexicon::TableEntry winLayoutShutdownTable[] =
 	{ NAMEKEY_INVALID, "NetworkDirectConnectShutdown",      (void*)(NetworkDirectConnectShutdown) },
 	{ NAMEKEY_INVALID, "ScoreScreenShutdown",               (void*)ScoreScreenShutdown },
 	{ NAMEKEY_INVALID, "DownloadMenuShutdown",              nullptr },
+	{ NAMEKEY_INVALID, "GeneralsXMenuShutdown", nullptr },
 	// GeneralsX @feature fbraz3 14/10/2026 GeneralsX options menu shutdown callback
 	{ NAMEKEY_INVALID, "PopupReplayShutdown",               (void*)PopupReplayShutdown },
 	{ NAMEKEY_INVALID, nullptr,                             nullptr }
