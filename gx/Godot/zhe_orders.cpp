@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include "GameClient/Mouse.h"
 
 namespace
 {
@@ -131,6 +132,7 @@ static char kindOf(GameMessageArgumentDataType type)
 		case ARGUMENTDATATYPE_OBJECTID: return 'o';
 		case ARGUMENTDATATYPE_LOCATION: return 'l';
 		case ARGUMENTDATATYPE_WIDECHAR: return 'w';
+		case ARGUMENTDATATYPE_PIXEL: return 'p';
 		default: return '?';
 	}
 }
@@ -147,18 +149,16 @@ static bool fits(const char *rule, const std::string &kinds)
 	return i == kinds.size();
 }
 
-std::vector<std::vector<uint8_t>> zheEncodeMessage(const GameMessage &msg)
+// The arguments of an order; false when the list has no order with these.
+static bool argumentsOf(const GameMessage &msg, std::string &kinds, std::vector<ZheArg> &args)
 {
-	std::vector<std::vector<uint8_t>> out;
-	std::string kinds;
-	std::vector<ZheArg> args;
 	for (int i = 0; i < msg.getArgumentCount(); ++i)
 	{
 		const GameMessageArgumentType &a = *msg.getArgument(i);
 		const char kind = kindOf(msg.getArgumentDataType(i));
 		kinds += kind;
 		if (kind == 'r') args.push_back(ZheArg::real(a.real));
-		else if (kind == 'b') args.push_back(ZheArg::boolean(a.boolean != 0));
+		else if (kind == 'b') args.push_back({'b', *(const uint8_t *)&a.boolean, 0, 0, 0}); // from a file it can be any byte
 		else if (kind == 'l') args.push_back(ZheArg::location(a.location.x, a.location.y, a.location.z));
 		else if (kind == 'w') args.push_back({'w', (int32_t)a.wChar, 0, 0, 0});
 		else if (kind == 'o') args.push_back(ZheArg::object((uint32_t)a.objectID));
@@ -166,7 +166,15 @@ std::vector<std::vector<uint8_t>> zheEncodeMessage(const GameMessage &msg)
 	}
 	bool known = false;
 	for (const Rule &r : s_rules) known |= r.type == msg.getType() && fits(r.args, kinds);
-	if (!known) { fprintf(stderr, "ZHE order %d (%s) with arguments \"%s\" is not sent\n", (int)msg.getType(), msg.getCommandAsString(), kinds.c_str()); return out; }
+	return known;
+}
+
+std::vector<std::vector<uint8_t>> zheEncodeMessage(const GameMessage &msg)
+{
+	std::vector<std::vector<uint8_t>> out;
+	std::string kinds;
+	std::vector<ZheArg> args;
+	if (!argumentsOf(msg, kinds, args)) { fprintf(stderr, "ZHE order %d (%s) with arguments \"%s\" is not sent\n", (int)msg.getType(), msg.getCommandAsString(), kinds.c_str()); return out; }
 
 	const size_t most = 200; // objects in one order
 	if (args.size() <= most) { out.push_back(zheEncode(msg.getType(), args)); return out; }
@@ -230,4 +238,23 @@ GameMessage *zheDecode(const std::vector<uint8_t> &bytes, int playerIndex)
 		else msg->appendIntegerArgument(v.i);
 	}
 	return msg;
+}
+
+bool zheReplayOrderFits(const GameMessage &msg, int playerIndex)
+{
+	std::string kinds;
+	std::vector<ZheArg> args;
+	if (argumentsOf(msg, kinds, args))
+	{
+		GameMessage *order = zheDecode(zheEncode(msg.getType(), args), playerIndex);
+		if (!order) return false;
+		deleteInstance(order);
+		return true;
+	}
+	if (msg.getType() == GameMessage::MSG_LOGIC_CRC) return kinds == "i" || kinds == "ib"; // the original game adds a yes/no
+	if (msg.getType() != GameMessage::MSG_SET_REPLAY_CAMERA || (kinds != "lrrrip" && kinds != "lrrripll")) return false;
+	const auto sane = [](float v) { return std::isfinite(v) && std::fabs(v) <= 100000.0f; };
+	for (const ZheArg &a : args) if (!sane(a.x) || !sane(a.y) || !sane(a.z)) return false;
+	const ICoord2D mouse = msg.getArgument(5)->pixel;
+	return args[4].i >= 0 && args[4].i < Mouse::NUM_MOUSE_CURSORS && sane((float)mouse.x) && sane((float)mouse.y);
 }

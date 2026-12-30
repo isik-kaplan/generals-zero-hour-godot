@@ -344,6 +344,9 @@ void GameLogic::clearGameData( Bool showScoreScreen )
 
 	setClearingGameData( FALSE );
 
+	if( TheRecorder && !interfaceIsOff( TheGlobalData->m_headless ) )
+		TheRecorder->showBadOrder();
+
 }
 
 // ------------------------------------------------------------------------------------------------

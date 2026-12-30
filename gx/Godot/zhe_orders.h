@@ -21,3 +21,5 @@ std::vector<uint8_t> zheEncode(GameMessage::Type type, const std::vector<ZheArg>
 // An order of the interface. Large selections become several orders; empty when it is not an order for the other players.
 std::vector<std::vector<uint8_t>> zheEncodeMessage(const GameMessage &msg);
 GameMessage *zheDecode(const std::vector<uint8_t> &bytes, int playerIndex); // null when refused
+// The same check for an order of a replay, and what only a replay has: the camera and the checksum.
+bool zheReplayOrderFits(const GameMessage &msg, int playerIndex);

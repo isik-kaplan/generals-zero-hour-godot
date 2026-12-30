@@ -31,6 +31,8 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 
+#include "Common/HostApp.h"
+#include "GameNetwork/SimulationRules.h"
 #include "Common/FileSystem.h"
 #include "Common/GameEngine.h"
 #include "Common/GameState.h"
@@ -635,6 +637,12 @@ static void loadReplay(UnicodeString filename)
 
 		showReplayMapNotFound();
 	}
+	else if(header.rulesDiffer())
+	{
+		UnicodeString text;
+		text.format(TheGameText->FETCH_OR_SUBSTITUTE("GUI:ReplayOtherRules", L"This replay was recorded with another version of Coldwake (rules %u, this one has %u). It would come out differently here, so it is not played."), header.rules, simulationRules());
+		MessageBoxOk(TheGameText->fetch("GUI:OlderReplayVersionTitle"), text, nullptr);
+	}
 	else if(!TheRecorder->replayMatchesGameVersion(header))
 	{
 		// Pressing OK loads the replay.
@@ -827,6 +835,7 @@ void deleteReplay()
 		errorStr.translate(translate);
 		MessageBoxOk(TheGameText->fetch("GUI:Error"),errorStr, nullptr);
 	}
+	else if (TheHostApp.replayCopied) TheHostApp.replayCopied(filename.str(), nullptr);
 	//Load the listbox shiznit
 	GadgetListBoxReset(listboxReplayFiles);
 	PopulateReplayFileListbox(listboxReplayFiles, AsciiString::TheEmptyString);
@@ -876,5 +885,6 @@ void copyReplay()
 		errorStr.trim();
 		MessageBoxOk(TheGameText->fetch("GUI:Error"),errorStr, nullptr);
 	}
+	else if (TheHostApp.replayCopied) TheHostApp.replayCopied(filename.str(), newFilename.str());
 
 }

@@ -65,6 +65,7 @@
 #include "WW3D2/ww3d.h"
 
 #include "zhe_api.h"
+#include "zhe_stats.h"
 #include "zhe_effects.h"
 #include "zhe_link.h"
 #include "zhe_orders.h"
@@ -267,10 +268,12 @@ bool zheStartEngine(const std::string &gameDir, const std::string &baseDir, cons
 	s_args = {"zhe"};
 	s_args.insert(s_args.end(), args.begin(), args.end());
 	for (std::string &a : s_args) s_argv.push_back(&a[0]);
+	TheHostApp.replayOrderFits = zheReplayOrderFits;
 	__argc = (int)s_argv.size();
 	s_argv.push_back(nullptr);
 	__argv = s_argv.data();
 	zheInstallEffects();
+	zheInstallReplays();
 	try
 	{
 		TheAsciiStringCriticalSection = &critSec1;

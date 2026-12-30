@@ -4,13 +4,16 @@
 #include "Common/BarSettings.h"
 #include <map>
 #include <string>
+#include <vector>
 
 // Set by a program that runs the engine headless and does the drawing and the sound itself (the Godot version).
 // The engine then keeps particles, lines, roads and scorch marks as plain data, without a graphics device.
+class GameMessage;
 class AudioManager;
 class ParticleSystemManager;
 class Mouse;
 class NetworkInterface;
+class Object;
 class Keyboard;
 struct HostApp
 {
@@ -22,6 +25,7 @@ struct HostApp
 	bool (*goOnline)(bool online) = nullptr; // the menu's buttons: play through the public server, or in the local network. False: it cannot be reached
 	bool originalArchivesOnly = false; // from the archives of mods only the look is used, see isLookFile
 	std::string skippedArchives; // names of archives that are not used at all, in small letters, each between two line ends
+	bool (*replayOrderFits)(const GameMessage &order, int player) = nullptr; // the check of the other players' orders, for those of a replay
 	std::map<std::string, std::string> borrowedOptions; // used where the player's own options name nothing; never saved
 	bool draws = false;
 	bool runsUi = false; // the engine's own menus, control bar, camera and minimap run; implies draws
@@ -44,11 +48,20 @@ struct HostApp
 	bool barPage = false; // the player wants to change it: the menu's button was pressed
 	// The player's account at the website. Everything about it is done by the host; the lobby shows it and passes the buttons on.
 	enum AccountState { GUEST, SIGNING_IN, SIGNED_IN };
-	struct Account { bool there = false; AccountState state = GUEST; bool uploads = true; std::string name, message; unsigned messages = 0, people = 0; }; // there: a website to sign in at; message: a line for the player, new when messages has changed; people: changes when signedInAs has news
+	struct Account { bool there = false; AccountState state = GUEST; int uploads = 1; std::string name, message; unsigned messages = 0, people = 0; }; // there: a website to sign in at; uploads: 0 nothing, 1 replays, 2 also what the player saw; message: a line for the player, new when messages has changed; people: changes when signedInAs has news
 	enum AccountWish { NO_WISH, SIGN_IN_OR_OUT, SWITCH_UPLOADS };
 	Account (*account)() = nullptr;
 	void (*accountWish)(AccountWish wish) = nullptr;
 	bool (*signedInAs)(unsigned address, std::string &name) = nullptr; // the server's word for who is at an address of the lobby; false for guests
+	// Replays (zhe_stats.cpp, zhe_view.cpp). These only look at the match, they must never change it.
+	void (*stepDone)() = nullptr;
+	void (*moneyEarned)(int player, unsigned amount) = nullptr;
+	void (*killed)(const Object *killer, const Object *victim) = nullptr;
+	void (*viewStarts)() = nullptr; // before a picture is drawn: the camera may still be moved
+	void (*recordingEnded)(const char *file) = nullptr; // the replay is closed
+	bool (*readReplay)(const char *file, std::vector<unsigned char> &orders, unsigned &rules) = nullptr; // of version 2; false: the file is damaged
+	void (*replayOpened)(const char *file) = nullptr; // it is going to be played
+	void (*replayCopied)(const char *from, const char *to) = nullptr; // to = null: it was deleted
 };
 extern HostApp TheHostApp;
 inline bool interfaceIsOff(bool headless) { return headless && !TheHostApp.runsUi; }

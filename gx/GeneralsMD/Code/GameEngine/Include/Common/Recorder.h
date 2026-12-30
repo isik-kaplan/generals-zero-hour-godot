@@ -130,6 +130,7 @@ public:
 
 	// Methods dealing with recording.
 	void updateRecord();															///< The update function for recording.
+	void recordChecksum(GameMessage *msg) { if (m_file != nullptr && m_mode == RECORDERMODETYPE_RECORD) writeToFile(msg); } ///< for a network that does not pass it on; without it nobody would notice that a replay comes out differently
 
 	// Methods dealing with playback.
 	void updatePlayback();														///< The update function for playing back a file.
@@ -175,6 +176,8 @@ public:
 		Bool playerDiscons[MAX_SLOTS];
 		AsciiString gameOptions;
 		Int localPlayerIndex;
+		UnsignedInt rules; ///< kSimulationRules of the game that recorded it, 0 if the file does not say (version 1)
+		Bool rulesDiffer() const; ///< it would come out differently here, so it is not played
 	};
 	Bool readReplayHeader( ReplayHeader& header, const AsciiString& filename, Bool forPlayback );
 
@@ -204,6 +207,7 @@ public:
 	void cleanUpReplayFile();										///< after a crash, send replay/debug info to a central repository
 
 	void setArchiveEnabled(Bool enable) { m_archiveReplays = enable; } ///< Enable or disable replay archiving.
+	void showBadOrder();																///< Tells the player, back in the menu, that a replay ended because of an order that cannot be right.
 	void stopRecording();															///< Stop recording and close m_file.
 protected:
 	void startRecording(GameDifficulty diff, GameMode originalGameMode, Int rankPoints, Int maxFPS);					///< Start recording to m_file.
@@ -219,7 +223,9 @@ protected:
 	void writeReplayUnicodeString(const UnicodeString& value);
 	void writeReplayWideChar(WideChar value);
 	void readNextFrame();															///< Read and validate the next frame number to execute a command on.
-	void appendNextCommand();													///< Read the next GameMessage and append it to TheCommandList.
+	Bool appendNextCommand();													///< Read the next GameMessage and append it to TheCommandList. False: it cannot be right.
+	Bool isPlayerOfReplay(Int playerIndex) const;			///< One of the people that the header of the replay names.
+	Bool orderFits(const GameMessage *msg) const;
 	void writeArgument(GameMessageArgumentDataType type, const GameMessageArgumentType arg);
 	void readArgument(GameMessageArgumentDataType type, GameMessage *msg);
 
@@ -229,6 +235,8 @@ protected:
 		Bool hasClearGameDataMessage;
 		Bool hasNewGameMessage;
 	};
+
+	Bool m_badOrder;
 
 	CullBadCommandsResult cullBadCommands(); ///< prevent the user from giving mouse commands that he shouldn't be able to do during playback.
 

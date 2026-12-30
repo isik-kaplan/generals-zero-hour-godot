@@ -47,6 +47,7 @@
 
 #include "Common/AudioSettings.h"
 #include "Common/GameAudio.h"
+#include "Common/HostApp.h"
 #include "Common/MiscAudio.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
@@ -93,6 +94,7 @@ void Money::deposit(UnsignedInt amountToDeposit, Bool playSound, Bool trackIncom
 	{
 		m_incomeBuckets[m_currentBucket] += amountToDeposit;
 		m_cashPerMinute += amountToDeposit;
+		if (TheHostApp.moneyEarned) TheHostApp.moneyEarned(m_playerIndex, amountToDeposit);
 	}
 
 	m_money += amountToDeposit;

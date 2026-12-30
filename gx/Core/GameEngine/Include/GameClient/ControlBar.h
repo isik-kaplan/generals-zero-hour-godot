@@ -749,6 +749,7 @@ public:
 	Bool isObserverControlBarOn() { return m_isObserverCommandBar;}
 
 	void setObserverLookAtPlayer (Player *player); ///< Sets the looked at player. Used to present information about the player.
+	ControlBarContext getContext() const { return m_currContext; }
 	Player *getObserverLookAtPlayer () const { return m_observerLookAtPlayer; } ///< Returns the looked at player. Can return null.
 
 	void setObservedPlayer(Player *player); ///< Sets the observed player. Used to present the game world as if that player was the local player.

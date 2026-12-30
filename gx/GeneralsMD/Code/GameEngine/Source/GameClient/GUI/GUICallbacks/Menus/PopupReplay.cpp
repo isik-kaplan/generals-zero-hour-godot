@@ -47,6 +47,7 @@
 
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include "Common/HostApp.h"
 #include "Common/LocalFileSystem.h"
 #include "Common/MessageStream.h"
 #include "Common/Recorder.h"
@@ -320,6 +321,7 @@ void reallySaveReplay()
 		MessageBoxOk(TheGameText->fetch("GUI:Error"),errorStr, nullptr);
 		return;
 	}
+	if (TheHostApp.replayCopied) TheHostApp.replayCopied(oldFilename.str(), filename.str());
 
 	// get the listbox that will have the save games in it
 	GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, listboxGamesKey );

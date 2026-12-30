@@ -4285,6 +4285,7 @@ void GameLogic::update()
 	{
 		m_frame++;
 		m_hasUpdated = TRUE;
+		if (TheHostApp.stepDone) TheHostApp.stepDone();
 	}
 }
 

@@ -12,7 +12,7 @@ var main: Node
 var state := GUEST
 var player := "" # the account's id and name
 var player_name := ""
-var uploads := true
+var uploads := 1 # after a match: 0 nothing, 1 the replay, 2 also what this player saw (only when the player wants it)
 var refresh := ""
 var access := ""
 var access_until := 0.0
@@ -30,7 +30,7 @@ func _ready() -> void:
 	main = get_parent()
 	var f := ConfigFile.new()
 	f.load(file())
-	uploads = f.get_value("settings", "uploads", true)
+	uploads = clampi(int(f.get_value("settings", "uploads", 1)), 0, 2)
 	refresh = f.get_value("account", "refresh", "") if f.get_value("account", "site", "") == site() else ""
 	if refresh:
 		player = f.get_value("account", "player", "")
@@ -75,7 +75,7 @@ func _process(delta: float) -> void:
 			state = GUEST
 			tell("Not signed in.")
 	elif online.wish == 2:
-		uploads = not uploads
+		uploads = (uploads + 1) % 3
 		save()
 		tell()
 	if state == SIGNED_IN and not busy and not playing:
@@ -339,16 +339,22 @@ func get_ticket(connection: String) -> bool:
 func keep_report(online: Dictionary) -> void:
 	var name := outbox().path_join(online.key)
 	if online.report.is_empty() or player.is_empty():
-		for end in [".json", ".rep.gz"]:
+		for end in [".json", ".rep.gz", ".view"]:
 			DirAccess.remove_absolute(name + end)
 		return
 	DirAccess.make_dir_recursive_absolute(outbox())
-	if online.ended and uploads and not '"winning_team":null' in online.report: # the website keeps the first replay: not from somebody who left while others played on
+	if online.ended and uploads: # the website keeps the longest replay of a match
 		var replay := FileAccess.get_file_as_bytes(online.replay)
 		if replay.size() > 0 and replay.size() < 32 << 20:
 			var packed := FileAccess.open(name + ".rep.gz", FileAccess.WRITE)
 			if packed:
 				packed.store_buffer(replay.compress(FileAccess.COMPRESSION_GZIP))
+	if online.ended and uploads == 2 and online.view:
+		var view := FileAccess.get_file_as_bytes(online.view) # it is packed already
+		if view.size() > 0 and view.size() <= 4 << 20:
+			var copy := FileAccess.open(name + ".view", FileAccess.WRITE)
+			if copy:
+				copy.store_buffer(view)
 	var f := FileAccess.open(name + ".json", FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({player = player, saved = Time.get_unix_time_from_system(), ended = online.ended, report = online.report}))
@@ -368,14 +374,19 @@ func send_reports() -> void:
 		if not done:
 			var got := await ask_api("match-reports", "application/json", kept.report.to_utf8_buffer())
 			done = final(got)
-			if got.status == 201 and got.json.get("id") is String and FileAccess.file_exists(name + ".rep.gz"):
-				done = not playing and final(await upload("replays", got.json.id, name + ".rep.gz"))
+			if got.status == 201 and got.json.get("id") is String:
+				for file: Array in [["replays", ".rep.gz"], ["replay-views", ".view"]]:
+					if done and FileAccess.file_exists(name + file[1]):
+						var sent := {status = 0, json = {}} if playing else await upload(file[0], got.json.id, name + file[1])
+						done = final(sent)
+						if sent.status == 409 and age < 600.0 and "no_replay" in JSON.stringify(sent.json):
+							done = false # the other player's game may still be sending the replay
 		if playing:
 			return
 		if not done:
 			reports_after = Time.get_unix_time_from_system() + 60.0
 			return
-		for end in [".json", ".rep.gz"]:
+		for end in [".json", ".rep.gz", ".view"]:
 			DirAccess.remove_absolute(name + end)
 
 # Nothing would change by asking again.

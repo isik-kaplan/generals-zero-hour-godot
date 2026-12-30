@@ -2,6 +2,8 @@
 #include "PreRTS.h"
 #include "zhe_app.h"
 #include "zhe_checks.h"
+#include "zhe_stats.h"
+#include "zhe_view.h"
 #include "zhe_effects.h"
 
 #include "Common/AiMatch.h"
@@ -27,6 +29,7 @@
 #include "GameLogic/Weapon.h"
 #include "GameLogic/Module/ActiveBody.h"
 #include "GameLogic/Module/BodyModule.h"
+#include "GameClient/ControlBar.h"
 #include "GameClient/Display.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
@@ -70,7 +73,7 @@ class HostMouse : public Mouse
 public:
 	void init() override { Mouse::init(); m_inputMovesAbsolute = TRUE; }
 	void initCursorResources() override {}
-	void draw() override { drawCursorText(); if (m_visible) drawTooltip(); } // Godot draws the cursor alone
+	void draw() override { zheViewPointer(); drawCursorText(); if (m_visible) drawTooltip(); } // Godot draws the cursor alone
 	void setCursor(MouseCursor cursor) override
 	{
 		Mouse::setCursor(cursor);
@@ -107,6 +110,7 @@ protected:
 			if (in.code == 1) { out->leftState = state; out->leftFrame = frame; }
 			else if (in.code == 2) { out->rightState = state; out->rightFrame = frame; }
 			else { out->middleState = state; out->middleFrame = frame; }
+			zheViewButton(in.code, in.down, in.x, in.y);
 		}
 		return MOUSE_OK;
 	}
@@ -297,6 +301,7 @@ void frameDrawn()
 {
 	// The skirmish menu sets its own limit. A match that is behind may take more steps than pictures are wanted.
 	TheFramePacer->setFramesPerSecondLimit(TheNetwork && TheNetwork->getBufferedFramesAvailable() > 1 ? 240 : s_fps);
+	zheViewDrawn();
 	readCamera();
 	const bool map = TheTerrainRenderObject && TheTerrainRenderObject->getMap();
 	s_frame.map = map ? TheHostApp.mapVersion : 0;
@@ -352,6 +357,8 @@ void frameDrawn()
 	static const char *replay = getenv("ZHE_REPLAY");
 	static bool replaying = false;
 	if (replay && s_frames == 60) { TheShell->hideShell(); replaying = TheRecorder->playbackFile(replay); printf("REPLAY %s %s\n", replay, replaying ? "starts" : "cannot be opened"); fflush(stdout); }
+	static const char *watched = getenv("ZHE_WATCHED"); // with ZHE_REPLAY: the seat of the player that the observer looks at
+	if (replaying && watched && step == 2) TheControlBar->setObserverLookAtPlayer(ThePlayerList->getPlayerFromSlotIndex(atoi(watched)));
 	if (replaying && s_frame.step && step % 300 == 0) { printf("REPLAY step %u, %u checksums compared, %s\n", step, TheRecorder->getCRCCompareCount(), TheRecorder->sawCRCMismatch() ? "DIFFERENT" : "all the same"); fflush(stdout); }
 	static const bool logSpeed = getenv("ZHE_NET_LOG") != nullptr;
 	static uint32_t speedStep = 0, speedPictures = 0, speedTime = 0, speedSync = 0;
@@ -528,6 +535,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	TheHostApp.stepsPerSecond = steps && atoi(steps) == 30 ? 30 : 60;
 	TheHostApp.createMouse = []() -> Mouse * { return NEW HostMouse; };
 	TheHostApp.createKeyboard = []() -> Keyboard * { return NEW HostKeyboard; };
+	TheHostApp.viewStarts = zheViewStarts;
 	TheHostApp.frameDrawn = frameDrawn; if (getenv("ZHE_LOOK") || getenv("ZHE_SPAWN") || getenv("ZHE_LAB") || getenv("ZHE_WATCH")) TheHostApp.stepStarts = stepStarts;
 	TheHostApp.sound = o.sound == 2 ? HostApp::AUDIBLE : o.sound == 1 ? HostApp::SILENT : HostApp::NO_SOUND;
 	TheHostRenderer.active = true; TheHostRenderer.width = o.width; TheHostRenderer.height = o.height;
@@ -566,5 +574,6 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	TheFramePacer->setFramesPerSecondLimit(s_fps);
 	if (getenv("ZHE_STATS")) printStats(getenv("ZHE_STATS"));
 	TheGameEngine->execute();
+	zheStopRecording();
 	return true;
 }

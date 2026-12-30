@@ -29,10 +29,10 @@ struct ZheOnline
 	// The match of a signed-in player as JSON for the website, told every few seconds, as if the program stopped now. Empty text: it does not count.
 	std::string key, report;       // key: which match, empty when there is nothing new
 	bool ended = false;            // it is final, and the replay is complete
-	std::string replay;            // its file
+	std::string replay, view;      // its file, and the one with what this player saw (may be empty)
 };
 ZheOnline zheOnline();
-void zheAccount(int state, const std::string &name, bool uploads, const std::string &message); // HostApp::AccountState; message: empty for none
+void zheAccount(int state, const std::string &name, int uploads, const std::string &message); // HostApp::AccountState; uploads: see HostApp::Account; message: empty for none
 void zheTicket(std::vector<uint8_t> ticket); // empty: none
 void zheAccountStep(); // for every picture, on the engine's thread
 bool zheStartAgreedMatch(const std::string &map, int seat, int people, int computers, int seed, int loss);

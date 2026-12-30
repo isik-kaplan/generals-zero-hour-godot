@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The ZeroHourApp class: the whole game on its own thread. Part of zhe_godot.cpp.
 #include "zhe_app.h"
+#include "zhe_stats.h"
 #include <atomic>
 #if defined(__linux__)
 #include <fcntl.h>
@@ -236,7 +237,7 @@ class ZeroHourApp : public RefCounted
 			std::unique_lock<std::mutex> lock(m_lock);
 			// A slow picture must not slow the game down, so a match goes on after one step.
 			m_taken.wait_for(lock, std::chrono::milliseconds(f.world ? 30 : 250), [&] { return !m_waiting || m_stop; });
-			if (m_stop) std::_Exit(0); // the player closed the window
+			if (m_stop) { zheStopRecording(); std::_Exit(0); } // the player closed the window, maybe during a match
 			waiting = m_waiting; // nobody looks: only what must not get lost is added
 			if (waiting) d = m_frame; // stays locked out of take() because of m_waiting = false below
 			if (waiting) m_waiting = false;
@@ -347,10 +348,10 @@ public:
 		const ZheOnline o = zheOnline();
 		Dictionary d;
 		d["wish"] = o.wish; d["connection"] = String(o.connection.c_str()); d["known"] = o.known; d["playing"] = o.playing;
-		if (!o.key.empty()) { d["key"] = String(o.key.c_str()); d["report"] = String::utf8(o.report.c_str()); d["ended"] = o.ended; d["replay"] = String::utf8(o.replay.c_str()); }
+		if (!o.key.empty()) { d["key"] = String(o.key.c_str()); d["report"] = String::utf8(o.report.c_str()); d["ended"] = o.ended; d["replay"] = String::utf8(o.replay.c_str()); d["view"] = String::utf8(o.view.c_str()); }
 		return d;
 	}
-	void account(int state, const String &name, bool uploads, const String &message) { zheAccount(state, name.utf8().get_data(), uploads, message.utf8().get_data()); }
+	void account(int state, const String &name, int uploads, const String &message) { zheAccount(state, name.utf8().get_data(), uploads, message.utf8().get_data()); }
 	void ticket(const PackedByteArray &bytes) { zheTicket(std::vector<uint8_t>(bytes.ptr(), bytes.ptr() + bytes.size())); }
 	// For updates: two folders change places in one step, so that the program is whole even if the power fails. False where the system cannot.
 	bool swap_folders(const String &one, const String &other)
@@ -365,6 +366,11 @@ public:
 #endif
 	}
 	String error() { std::lock_guard<std::mutex> lock(m_lock); return m_error; }
-	// Ends the whole program at the engine's next picture.
-	void quit() { { std::lock_guard<std::mutex> lock(m_lock); m_stop = true; } m_taken.notify_one(); }
+	// Ends the whole program at the engine's next picture. Waits for that, so that Godot does not end it while a replay is written.
+	void quit()
+	{
+		{ std::lock_guard<std::mutex> lock(m_lock); m_stop = true; }
+		m_taken.notify_one();
+		for (int i = 0; m_running && i < 300; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	}
 };

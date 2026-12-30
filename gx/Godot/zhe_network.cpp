@@ -2,6 +2,7 @@
 // The network of a match that was started from the game's own lobby. Everything goes through the relay's turns: orders,
 // chat, loading, map files and leaving. All computers see all of it in the same order, so they always agree.
 #include "PreRTS.h"
+#include "zhe_stats.h"
 #include "zhe_app.h"
 #include "zhe_link.h"
 #include "zhe_orders.h"
@@ -467,6 +468,7 @@ private:
 			if (type == GameMessage::MSG_LOGIC_CRC)
 			{
 				take = true;
+				TheRecorder->recordChecksum(msg); // it is not among the orders that come back; the first one, of step 0, belongs to it too
 				if (m_state == PLAYING && m_started)
 				{
 					static const uint32_t wrongFrom = getenv("ZHE_DESYNC") ? (uint32_t)atoi(getenv("ZHE_DESYNC")) : 0; // for tests
@@ -658,7 +660,7 @@ private:
 		std::string map = m_map.str(); map = map.substr(map.find_last_of("\\/") + 1); map = map.substr(0, map.rfind('.'));
 		const std::string key = hexOf(who.key, 16), rules = std::to_string(m_money) + " money, " + (m_limited ? "limited superweapons" : "superweapons");
 		tellReport(key, "{\"key\":\"" + key + "\",\"map\":" + quoted(map.c_str(), (int)map.size(), 100) + ",\"rules\":\"" + rules + "\",\"turns\":" + std::to_string(m_crcTurn) + ",\"checksum\":" + std::to_string(m_crc)
-			+ ",\"winning_team\":" + (winner < 0 ? "null" : std::to_string(winner)) + ",\"players\":[" + players + "]}", ends);
+			+ ",\"winning_team\":" + (winner < 0 ? "null" : std::to_string(winner)) + ",\"players\":[" + players + "],\"statistics\":" + zheReportStatistics() + "}", ends);
 		m_told = ends;
 	}
 
@@ -864,7 +866,7 @@ ZheOnline zheOnline()
 	return now;
 }
 
-void zheAccount(int state, const std::string &name, bool uploads, const std::string &message)
+void zheAccount(int state, const std::string &name, int uploads, const std::string &message)
 {
 	std::lock_guard<std::mutex> hold(s_accountLock);
 	s_account.there = true; s_account.state = (HostApp::AccountState)state; s_account.name = name; s_account.uploads = uploads;
@@ -887,8 +889,7 @@ void zheAccountStep()
 	s_online.known = s_server ? s_server->known() : -1;
 	if (!s_reportEnds || TheNetwork || TheRecorder->getMode() == RECORDERMODETYPE_RECORD) return;
 	s_reportEnds = false;
-	AsciiString file = TheRecorder->getRecordingDir(); file.concat(RecorderClass::getLastReplayFileName()); file.concat(RecorderClass::getReplayExtention());
-	s_online.replay = file.str(); s_online.ended = true;
+	zheLastRecording(s_online.replay, s_online.view); s_online.ended = true;
 	s_online.key = s_reported; // once more, now with the replay
 }
 

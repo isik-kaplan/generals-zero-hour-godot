@@ -515,21 +515,23 @@ static void showAccount()
 		accountPeople = account.people;
 		TheLAN->OnPlayerList(nullptr);
 	}
-	const Int now = account.state * 2 + account.uploads;
+	const Int now = account.state * 3 + account.uploads;
 	if (now == accountShown)
 		return;
-	const Bool wasSignedIn = accountShown >= HostApp::SIGNED_IN * 2;
+	const Bool wasSignedIn = accountShown >= HostApp::SIGNED_IN * 3;
 	accountShown = now;
 	const Bool isSignedIn = account.state == HostApp::SIGNED_IN;
 	if (GameWindow *w = TheWindowManager->winGetWindowFromId(nullptr, buttonAccountID))
 	{
 		w->winHide(!account.there);
 		GadgetButtonSetText(w, UnicodeString(isSignedIn ? L"Sign out" : account.state == HostApp::SIGNING_IN ? L"Cancel sign-in" : L"Sign in"));
+		w->winSetTooltip(UnicodeString(isSignedIn ? L"After signing out you play as a guest, and matches do not count for your account" : L"Opens the Coldwake website in your browser"));
 	}
 	if (GameWindow *w = TheWindowManager->winGetWindowFromId(nullptr, buttonUploadsID))
 	{
 		w->winHide(!isSignedIn);
-		GadgetButtonSetText(w, UnicodeString(account.uploads ? L"Upload replays: on" : L"Upload replays: off"));
+		GadgetButtonSetText(w, UnicodeString(account.uploads == 2 ? L"Upload: replay + my view" : account.uploads ? L"Upload: replay only" : L"Upload: nothing"));
+		w->winSetTooltip(UnicodeString(L"What the website gets after an online match, besides the result. My view: your camera, mouse and clicks"));
 	}
 	if (textEntryPlayerName && isSignedIn != wasSignedIn)
 	{

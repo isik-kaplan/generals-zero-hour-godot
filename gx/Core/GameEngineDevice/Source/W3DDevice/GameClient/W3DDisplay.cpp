@@ -2217,6 +2217,7 @@ void W3DDisplay::draw()
 				TheInGameUI->draw();
 			else if (!TheGlobalData->m_breakTheMovie)
 			{
+				if (TheHostApp.viewStarts) TheHostApp.viewStarts();
 				drawViews();
 				drawInterface(timeGetTime());
 			}
