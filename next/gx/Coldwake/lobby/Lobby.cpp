@@ -365,7 +365,7 @@ void Lobby::RequestGameCreate(UnicodeString gameName, Bool isDirectConnect)
 	for (UnsignedInt &address : m_seated)
 		address = 0;
 	m_currentGame = game;
-	m_inLobby = m_starting = false;
+	m_inLobby = m_starting = m_saidStart = false;
 	OnGameCreate(RET_OK);
 }
 
@@ -505,7 +505,18 @@ void Lobby::RequestGameStart()
 		send(msg);
 	}
 	m_transport->update();
+	m_saidStart = true;
 	OnGameStart();
+}
+
+void Lobby::repeatGameStart()
+{
+	if (!m_saidStart || m_inLobby || !m_currentGame || !AmIHost())
+		return;
+	LANMessage msg = message(LANMessage::MSG_GAME_START);
+	stampStart(msg, 0);
+	send(msg);
+	m_transport->update();
 }
 
 void Lobby::ResetGameStartTimer()

@@ -384,7 +384,6 @@ void GeometryInfo::makeRandomOffsetWithinFootprint(Coord3D& pt, const RandomValu
 		case GEOMETRY_SPHERE:
 		case GEOMETRY_CYLINDER:
 		{
-#if 1
 			// this is a better technique than the more obvious radius-and-angle
 			// one, below, because the latter tends to clump more towards the center.
 			Real maxDistSqr = sqr(m_majorRadius);
@@ -396,13 +395,6 @@ void GeometryInfo::makeRandomOffsetWithinFootprint(Coord3D& pt, const RandomValu
 				pt.z = 0.0f;
 				distSqr = sqr(pt.x) + sqr(pt.y);
 			} while (distSqr > maxDistSqr);
-#else
-			Real radius = RandomValueReal(random, 0.0f, m_boundingCircleRadius);
-			Real angle = RandomValueReal(random, -PI, PI);
-			pt.x = radius * Cos(angle);
-			pt.y = radius * Sin(angle);
-			pt.z = 0.0f;
-#endif
 			break;
 		}
 
@@ -514,39 +506,7 @@ void GeometryInfo::calcBoundingStuff()
 	};
 }
 
-#if defined(RTS_DEBUG)
-//=============================================================================
-void GeometryInfo::tweakExtents(ExtentModType extentModType, Real extentModAmount)
-{
-	switch(extentModType)
-	{
-		case EXTENTMOD_HEIGHT:
-			m_height += extentModAmount;
-			break;
-		case EXTENTMOD_MAJOR:
-			m_majorRadius += extentModAmount;
-			break;
-		case EXTENTMOD_MINOR:
-			m_minorRadius += extentModAmount;
-			break;
-		case EXTENTMOD_TYPE:
-			m_type = (GeometryType)((m_type + ((extentModType == EXTENTMOD_TYPE)?1:0)) % GEOMETRY_NUM_TYPES);
-			break;
-	}
-	m_isSmall = false;
-	calcBoundingStuff();
-}
-#endif
 
-#if defined(RTS_DEBUG)
-//=============================================================================
-AsciiString GeometryInfo::getDescriptiveString() const
-{
-	AsciiString msg;
-	msg.format("%d/%d(%g %g %g)", (Int)m_type, (Int)m_isSmall, m_majorRadius, m_minorRadius, m_height);
-	return msg;
-}
-#endif
 
 // ------------------------------------------------------------------------------------------------
 /** CRC */

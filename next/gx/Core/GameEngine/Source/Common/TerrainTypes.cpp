@@ -154,3 +154,12 @@ TerrainType *TerrainTypeCollection::newTerrain( AsciiString name )
 	return terrain;
 
 }
+
+//-------------------------------------------------------------------------------------------------
+void TerrainTypeCollection::removeNewest()
+{
+	TerrainType *terrain = m_terrainList;
+	m_terrainList = terrain->friend_getNext();
+	m_terrainByName.erase( terrain->friend_getNameText() );
+	deleteInstance(terrain);
+}

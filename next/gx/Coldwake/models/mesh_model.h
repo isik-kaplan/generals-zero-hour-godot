@@ -28,7 +28,6 @@
 #include <vector>
 
 class AABoxClass;
-class OldMeshModelClass;
 class RayCollisionTestClass;
 class SphereClass;
 class TextureClass;
@@ -98,14 +97,10 @@ private:
 		bool colored = false;
 	};
 	struct Reading;
-	bool read(const models::Piece &file);
 	bool readMaterials(const models::Piece &from, Reading &r);
 	void paint(Reading &r);
 	template<class F> void lists(Pass *passes, const Reading *wanted, const char *name, F f);
 	void room(Reading &r); // one block of memory for all lists
-	static OldMeshModelClass *before(const models::Piece &file); // EA's answer
-	void take(OldMeshModelClass &old);
-	void sameAs(OldMeshModelClass &old);
 
 	char *m_memory = nullptr; // all lists in one block
 	const char *m_name = "";
@@ -126,7 +121,6 @@ private:
 	signed char m_passCount = 0, m_uvSets = 0;
 	char m_sortLevel = 0;
 	bool m_ownName = false;
-	OldMeshModelClass *m_old = nullptr; // for ZHE_OLD and ZHE_COMPARE
 };
 typedef MeshModelClass MeshGeometryClass;
 

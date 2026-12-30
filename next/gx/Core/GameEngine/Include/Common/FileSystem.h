@@ -97,22 +97,8 @@ typedef UnsignedByte FileInstance;
 
 // LOAD_TEST_ASSETS automatically loads w3d assets from the TEST_W3D_DIR_PATH
 // without having to add an INI entry.
-#if defined(RTS_DEBUG)
-#define LOAD_TEST_ASSETS 1
-#endif
 
-#ifdef LOAD_TEST_ASSETS
-	#define ROAD_DIRECTORY		"../TestArt/TestRoad/"
-	#define TEST_STRING				"***TESTING"
-	// the following directories will be used to look for test art
-	#define LOOK_FOR_TEST_ART
-	#define TEST_W3D_DIR_PATH "../TestArt/"					///< .w3d files live here
-	#define TEST_TGA_DIR_PATH "../TestArt/"		///< .tga texture files live here
-#endif
 
-#ifndef ENABLE_FILESYSTEM_LOGGING
-#define ENABLE_FILESYSTEM_LOGGING (0)
-#endif
 
 
 struct FileInfo {
@@ -200,7 +186,6 @@ private: // EA's code, for ZHE_OLD=files and ZHE_COMPARE=files, see Coldwake/fil
 	void oldGetFileListInDirectory(const AsciiString& directory, const AsciiString& searchName, FilenameList &filenameList, Bool searchSubdirectories) const;
 	Bool oldGetFileInfo(const AsciiString& filename, FileInfo *fileInfo, FileInstance instance) const;
 	void oldForget();
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 	struct FileExistData
 	{
 		FileExistData() : instanceExists(0), instanceDoesNotExist(~FileInstance(0)) {}
@@ -214,7 +199,6 @@ private: // EA's code, for ZHE_OLD=files and ZHE_COMPARE=files, see Coldwake/fil
 
 	mutable FileExistMap m_fileExist;
 	mutable FastCriticalSectionClass m_fileExistMutex;
-#endif
 };
 
 extern FileSystem*	TheFileSystem;

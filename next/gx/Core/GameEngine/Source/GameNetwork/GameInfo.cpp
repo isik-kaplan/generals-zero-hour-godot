@@ -1758,6 +1758,23 @@ Bool oldParseAsciiStringToGameInfo(GameInfo *game, AsciiString options, Int simu
 			}
 		}
 
+		// A map of another player never takes the place of one of this computer: it gets a folder of its own.
+		if (WouldMapTransfer(mapName))
+		{
+			const MapMetaData *own = TheMapCache->findMap(mapName);
+			if (own == nullptr || own->m_CRC != mapCRC || own->m_filesize != mapSize)
+			{
+				AsciiString dir = GetBasePathFromPath(mapName);
+				AsciiString received;
+				received.format("%s%08X%c%s%c%s", getReceivedMapDir().str(), mapCRC, getNativePathSeparator(), getFileName(dir.str()), getNativePathSeparator(), getFileName(mapName.str()));
+#ifdef _WIN32
+				received.toLower();
+#endif
+				if (dynamic_cast<LANGameInfo *>(game) || TheMapCache->findMap(received))
+					mapName = received;
+			}
+		}
+
 		// We were setting the Global Data directly here, but Instead, I'm now
 		// first setting the data in game.  We'll set the global data when
 		// we start a game.

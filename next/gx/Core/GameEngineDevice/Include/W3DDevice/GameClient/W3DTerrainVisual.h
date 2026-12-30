@@ -82,6 +82,7 @@ public:
 	virtual void addProp(const ThingTemplate *tt, const Coord3D *pos, Real angle) override;
 
 	virtual Snapshot *getScenery() override;
+
 	virtual void removeTreesAndPropsForConstruction(
 		const Coord3D* pos,
 		const GeometryInfo& geom,

@@ -127,7 +127,6 @@ public:
 
 private:
 	static void parseConditionState( INI* ini, void *instance, void * /*store*/, const void* /*userData*/ );
-	static void oldParseConditionState( INI* ini, void *instance, void * /*store*/, const void* /*userData*/ ); // EA's, with ZHE_OLD=models
 	mutable models::Answers m_answers;
 
 public:
@@ -322,21 +321,6 @@ private:
 	Real getCurrentAnimFraction() const;
 	const ModelConditionInfo* findTransitionForSig(TransitionSig sig) const;
 	void showNewModel(const Matrix3D &place);
-
-	// EA's, with ZHE_OLD=models
-	void oldSetModelState(const ModelConditionInfo* newState);
-	Real oldGetCurrentAnimFraction() const;
-	void oldDoHideShowSubObjs(const ModelConditionInfo::HideShowSubObjInfo* from, const ModelConditionInfo::HideShowSubObjInfo* to);
-	void oldUpdateSubObjects();
-	void oldAdjustAnimation(const ModelConditionInfo* prevState, Real prevAnimFraction);
-	void oldDoDrawModule(const Matrix3D* transformMtx);
-	void oldHandleClientTurretPositioning();
-	void oldHandleClientRecoil();
-	void oldRecalcBonesForClientParticleSystems();
-	Int oldGetPristineBonePositionsForConditionState(const ModelConditionFlags& condition, const char* boneNamePrefix, Int startIndex, Coord3D* positions, Matrix3D* transforms, Int maxBones) const;
-	Int oldGetCurrentBonePositions(const char* boneNamePrefix, Int startIndex, Coord3D* positions, Matrix3D* transforms, Int maxBones) const;
-	Bool oldGetProjectileLaunchOffset(const ModelConditionFlags& condition, WeaponSlotType wslot, Int specificBarrelToUse, Matrix3D* launchPos, WhichTurretType tur, Coord3D* turretRotPos, Coord3D* turretPitchPos) const;
-	Bool oldHandleWeaponFireFX(WeaponSlotType wslot, Int specificBarrelToUse, const FXList* fxl, Real weaponSpeed, const Coord3D* victimPos, Real damageRadius);
 
 	void rebuildWeaponRecoilInfo(const ModelConditionInfo* state);
 	void doHideShowProjectileObjects( UnsignedInt showCount, UnsignedInt maxCount, WeaponSlotType slot );///< Means effectively, show m of n.

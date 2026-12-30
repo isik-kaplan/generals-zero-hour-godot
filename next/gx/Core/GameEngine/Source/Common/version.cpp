@@ -35,6 +35,8 @@
 #include <ctype.h>
 #include <stdio.h>
 
+#define COLDWAKE_VERSION "0.4.0" // the release tag must be v and this
+
 Version *TheVersion = nullptr;	///< The Version singleton
 
 Version::Version()
@@ -53,11 +55,7 @@ Version::Version()
 	m_unicodeGitTagOrHash = buildUnicodeGitTagOrHash();
 	m_unicodeGitShortHash = buildUnicodeGitShortHash();
 	m_unicodeGitCommitTime = buildUnicodeGitCommitTime();
-#if defined(RTS_DEBUG)
-	m_showFullVersion = TRUE;
-#else
 	m_showFullVersion = FALSE;
-#endif
 }
 
 void Version::setVersion(Int major, Int minor, Int buildNum,
@@ -105,9 +103,6 @@ AsciiString Version::getAsciiVersion() const
 		version.format("%d.%d", m_major, m_minor);
 	}
 
-#ifdef RTS_DEBUG
-	version.concat(" Debug");
-#endif
 
 	return version;
 }
@@ -138,9 +133,6 @@ UnicodeString Version::getUnicodeVersion() const
 		version.format(TheGameText->fetch("Version:Format2").str(), m_major, m_minor);
 	}
 
-#ifdef RTS_DEBUG
-	version.concat(L" Debug");
-#endif
 
 	return version;
 }
@@ -485,7 +477,7 @@ UnicodeString Version::getUnicodeProjectWatermark() const
 		snprintf(versionSuffix, sizeof(versionSuffix), " - %s", formattedTag);
 	}
 
-	snprintf(finalCredit, sizeof(finalCredit), "Coldwake - unofficial, built on GeneralsX%s", versionSuffix);
+	snprintf(finalCredit, sizeof(finalCredit), "Coldwake " COLDWAKE_VERSION " - unofficial, built on GeneralsX%s", versionSuffix);
 
 	UnicodeString watermark;
 	watermark.translate(finalCredit);

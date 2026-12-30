@@ -511,6 +511,21 @@ static Bool readOurs(GameInfo *into, const AsciiString &text, Int stepsPerSecond
 	if (from == NETWORK && (!isGoodMapName(r.sentMap) || !makesSense(r.seats)))
 		return false;
 	findMovedMap(r);
+	if (WouldMapTransfer(r.map)) // a map of another player never takes the place of one of this computer: it gets a folder of its own
+	{
+		const MapMetaData *own = TheMapCache->findMap(r.map);
+		if (!own || own->m_CRC != r.mapSum || own->m_filesize != r.mapSize)
+		{
+			AsciiString folder = r.map, received;
+			folder.truncateBy((Int)strlen(getFileName(r.map.str())) + 1);
+			received.format("%s%08X%c%s%c%s", getReceivedMapDir().str(), r.mapSum, getNativePathSeparator(), getFileName(folder.str()), getNativePathSeparator(), getFileName(r.map.str()));
+#ifdef _WIN32
+			received.toLower();
+#endif
+			if (from == NETWORK || dynamic_cast<LANGameInfo *>(into) || TheMapCache->findMap(received))
+				r.map = received;
+		}
+	}
 	if (!into)
 		return true;
 	for (Int i = 0; i < MAX_SLOTS; ++i)

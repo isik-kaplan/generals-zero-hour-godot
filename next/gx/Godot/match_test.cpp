@@ -3,6 +3,8 @@
 // usage: match_test <game dir> <base dir> <user dir> <map> <humans> <ai> <my slot> <seed> <turns> [relay host] [port] [token hex] [loss %]
 #include "zhe_api.h"
 #include "zhe_checks.h"
+#include "zhe_replay.h"
+#include "zhe_stats.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -24,7 +26,22 @@ int main(int argc, char **argv)
 		args.insert(args.end(), argv + 5, argv + argc);
 		zheDeepBattles();
 		const int result = zheBattle(argv[2], argv[3], argv[4], args);
+		zheStopRecording();
 		fflush(stdout); _exit(result);
+	}
+	// -replay <game dir> <base dir> <user dir> <file> [json file or -] [minutes for the income's average] [steps]
+	if (argc > 5 && !strcmp(argv[1], "-replay"))
+	{
+		const std::string json = argc > 6 && strcmp(argv[6], "-") ? argv[6] : "";
+		const int result = zhePlayReplay(argv[2], argv[3], argv[4], argv[5], json, argc > 7 ? atof(argv[7]) : 1, argc > 8 ? (unsigned)atoi(argv[8]) : 0);
+		fflush(stdout); _exit(result);
+	}
+	if (argc == 4 && !strcmp(argv[1], "-unpack")) // -unpack <replay of version 2> <new file of version 1>, for other programs
+	{
+		ZheBytes v1, v2; ZheReplayInfo info; std::string error = "cannot read the file";
+		const bool good = zheReadFile(argv[2], 64u << 20, v2) && zheUnpackReplay(v2, v1, info, error) && zheWriteFile(argv[3], v1);
+		printf("%s\n", good ? "unpacked" : error.c_str());
+		return !good;
 	}
 	if (argc < 10) { fprintf(stderr, "see the usage line in match_test.cpp\n"); return 2; }
 	ZheMatch m;
@@ -127,6 +144,7 @@ int main(int argc, char **argv)
 	printf("orders received=%u refused=%u\n", received, refused);
 	int own = 0; zheObjects(objects); for (const ZheObject &o : objects) own += o.slot == m.localSlot;
 	printf("done turns=%u orders=%d built=%d own=%d waited=%u slowest=%.1fms\n", zheTurn(), orders, built, own, zheWaited(), slowest);
+	zheStopRecording();
 	fflush(stdout);
 	_exit(0);
 }

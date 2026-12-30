@@ -36,7 +36,8 @@ struct RouteCell
 		OPEN = 0x02,
 		BLOCKED_BY_ALLY = 0x04,
 		LINE_OPEN = 0x08,        // the direct line to the goal may pass
-		LINE_SHUT = 0x10
+		LINE_SHUT = 0x10,
+		EXPANDED = 0x20          // its neighbours have been tried
 	};
 	enum : uint8_t { UNITS_KNOWN = 0x01, MAY_PASS = 0x02, ALLY_MOVING = 0x04, ALLY_GOAL = 0x08, ENEMY_FIXED = 0x10, ALLY_FIXED = 0x20 };
 

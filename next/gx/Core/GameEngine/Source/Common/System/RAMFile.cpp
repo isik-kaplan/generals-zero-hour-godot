@@ -232,6 +232,21 @@ Bool RAMFile::openFromArchive(File *archiveFile, const AsciiString& filename, In
 	return TRUE;
 }
 
+Bool RAMFile::openFromMemory(const Char *filename, const Char *data, Int size)
+{
+	if (File::open(filename, File::READ | File::BINARY) == FALSE) {
+		return FALSE;
+	}
+
+	delete[] m_data;
+	m_data = MSGNEW("RAMFILE") Char [size];
+	memcpy(m_data, data, size);
+	m_size = size;
+	m_pos = 0;
+
+	return TRUE;
+}
+
 //=================================================================
 // RAMFile::close
 //=================================================================

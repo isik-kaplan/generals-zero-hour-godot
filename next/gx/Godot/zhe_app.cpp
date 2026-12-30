@@ -2,6 +2,8 @@
 #include "PreRTS.h"
 #include "zhe_app.h"
 #include "zhe_checks.h"
+#include "zhe_stats.h"
+#include "zhe_view.h"
 #include "zhe_effects.h"
 
 #include "Common/AiMatch.h"
@@ -10,6 +12,7 @@
 #include "Common/GameLOD.h"
 #include "Common/GlobalData.h"
 #include "Common/HostApp.h"
+#include "Common/PlayerTemplate.h"
 #include "Common/Recorder.h"
 #include "Common/GameState.h"
 #include "Common/MessageStream.h"
@@ -26,6 +29,7 @@
 #include "GameLogic/Weapon.h"
 #include "GameLogic/Module/ActiveBody.h"
 #include "GameLogic/Module/BodyModule.h"
+#include "GameClient/ControlBar.h"
 #include "GameClient/Display.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
@@ -33,6 +37,7 @@
 #include "GameClient/InGameUI.h"
 #include "GameClient/Keyboard.h"
 #include "GameClient/Mouse.h"
+#include "GameClient/ControlBar.h"
 #include "GameClient/Shell.h"
 #include "GameLogic/GameLogic.h"
 #include "GameNetwork/NetworkInterface.h"
@@ -48,6 +53,7 @@
 #include <map>
 #include <mutex>
 #include <set>
+#include <sstream>
 
 namespace
 {
@@ -67,6 +73,7 @@ class HostMouse : public Mouse
 public:
 	void init() override { Mouse::init(); m_inputMovesAbsolute = TRUE; }
 	void initCursorResources() override {}
+	void draw() override { zheViewPointer(); drawCursorText(); if (m_visible) drawTooltip(); } // Godot draws the cursor alone
 	void setCursor(MouseCursor cursor) override
 	{
 		Mouse::setCursor(cursor);
@@ -95,7 +102,7 @@ protected:
 		memset(out, 0, sizeof *out);
 		out->pos.x = in.x; out->pos.y = in.y; out->time = timeGetTime();
 		out->leftState = out->rightState = out->middleState = MBS_None;
-		if (in.kind == ZHE_MOUSE_WHEEL) out->wheelPos = in.code * MOUSE_WHEEL_DELTA;
+		if (in.kind == ZHE_MOUSE_WHEEL) out->wheelPos = in.code; // 120 is one notch
 		if (in.kind == ZHE_MOUSE_BUTTON)
 		{
 			const MouseButtonState state = !in.down ? MBS_Up : in.twice ? MBS_DoubleClick : MBS_Down;
@@ -103,6 +110,7 @@ protected:
 			if (in.code == 1) { out->leftState = state; out->leftFrame = frame; }
 			else if (in.code == 2) { out->rightState = state; out->rightFrame = frame; }
 			else { out->middleState = state; out->middleFrame = frame; }
+			zheViewButton(in.code, in.down, in.x, in.y);
 		}
 		return MOUSE_OK;
 	}
@@ -135,8 +143,35 @@ GameWindow *textField()
 	return w && BitIsSet(w->winGetStyle(), GWS_ENTRY_FIELD) ? w : nullptr;
 }
 
+std::string s_barText; int s_barSide = -1; bool s_barNew = false; // under s_inputLock
+unsigned s_barColors = 0;
+
+// The main menu goes while its page for the control bar shows the bar in its place.
+void showBar(const std::string &text, int side)
+{
+	static const char *const factions[BarSettings::SIDES] = {"FactionAmerica", "FactionAmericaAirForceGeneral", "FactionAmericaLaserGeneral", "FactionAmericaSuperWeaponGeneral",
+		"FactionChina", "FactionChinaNukeGeneral", "FactionChinaTankGeneral", "FactionChinaInfantryGeneral", "FactionGLA", "FactionGLAToxinGeneral", "FactionGLADemolitionGeneral", "FactionGLAStealthGeneral"};
+	const BarSettings before = TheHostApp.bar;
+	TheHostApp.bar = BarSettings::read(text);
+	if (TheHostApp.bar.colors != before.colors) ++s_barColors;
+	if (!TheGameLogic->isInShellGame() || !TheShell->top()) return; // the bar of the next match has them
+	const PlayerTemplate *general = side >= 0 && side < BarSettings::SIDES ? ThePlayerTemplateStore->findPlayerTemplate(NAMEKEY(factions[side])) : nullptr;
+	TheControlBar->showBarInMenu(general);
+	TheShell->top()->hide(general != nullptr);
+}
+
+bool inMainMenu()
+{
+	if (!TheShell || TheNetwork || TheGameLogic->isLoadingMap() || (TheGameLogic->isInGame() && !TheGameLogic->isInShellGame())) return false;
+	WindowLayout *top = TheShell->top();
+	return top && !top->isHidden() && top->getFilename().endsWithNoCase("MainMenu.wnd");
+}
+
 void takeInput()
 {
+	std::string text; int side = -1; bool changed;
+	{ std::lock_guard<std::mutex> lock(s_inputLock); changed = s_barNew; s_barNew = false; text.swap(s_barText); side = s_barSide; }
+	if (changed) showBar(text, side);
 	std::vector<ZheInput> input;
 	{ std::lock_guard<std::mutex> lock(s_inputLock); input.swap(s_input); }
 	for (const ZheInput &in : input)
@@ -154,6 +189,10 @@ void takeInput()
 				break;
 			case ZHE_SPEED: s_fps = std::max(s_wantedFps, in.code); TheFramePacer->setLogicTimeScaleFps(in.code); TheFramePacer->enableLogicTimeScale(TRUE); break;
 			case ZHE_QUIT: TheGameEngine->setQuitting(TRUE); break;
+			case ZHE_LOBBY:
+				if (GameWindow *button = inMainMenu() ? TheWindowManager->winGetWindowFromId(nullptr, NAMEKEY("MainMenu.wnd:ButtonOnline")) : nullptr)
+					TheWindowManager->winSendSystemMsg(TheWindowManager->winGetWindowFromId(nullptr, NAMEKEY("MainMenu.wnd:MainMenuParent")), GBM_SELECTED, (WindowMsgData)button, button->winGetWindowId());
+				break;
 		}
 	}
 }
@@ -239,6 +278,7 @@ void stepStarts()
 {
 	static const bool lab = getenv("ZHE_LAB") != nullptr, watch = getenv("ZHE_WATCH") != nullptr; // see zhe_lab.cpp
 	if (lab) zheLabStep(); else if (watch) zheWatchStep();
+	if (TheGameLogic->isInGame()) zheLooks(TheGameLogic->getFrame(), true); // here and not while drawing: only now do new units find their barrels and flashes
 	static const char *spawn = getenv("ZHE_SPAWN"); // for tests, alone only: things that appear in the middle of the view at step 60, name,name
 	if (spawn && TheGameLogic->isInGame() && !TheGameLogic->isInShellGame() && TheGameLogic->getFrame() == 60 && !TheNetwork && !s_firstSpawned)
 	{
@@ -260,6 +300,7 @@ void frameDrawn()
 {
 	// The skirmish menu sets its own limit. A match that is behind may take more steps than pictures are wanted.
 	TheFramePacer->setFramesPerSecondLimit(TheNetwork && TheNetwork->getBufferedFramesAvailable() > 1 ? 240 : s_fps);
+	zheViewDrawn();
 	readCamera();
 	const bool map = TheTerrainRenderObject && TheTerrainRenderObject->getMap();
 	s_frame.map = map ? TheHostApp.mapVersion : 0;
@@ -312,10 +353,11 @@ void frameDrawn()
 		}
 	}
 	zheChecks(step, s_frame.step);
-	zheLooks(step, s_frame.step);
 	static const char *replay = getenv("ZHE_REPLAY");
 	static bool replaying = false;
 	if (replay && s_frames == 60) { TheShell->hideShell(); replaying = TheRecorder->playbackFile(replay); printf("REPLAY %s %s\n", replay, replaying ? "starts" : "cannot be opened"); fflush(stdout); }
+	static const char *watched = getenv("ZHE_WATCHED"); // with ZHE_REPLAY: the seat of the player that the observer looks at
+	if (replaying && watched && step == 2) TheControlBar->setObserverLookAtPlayer(ThePlayerList->getPlayerFromSlotIndex(atoi(watched)));
 	if (replaying && s_frame.step && step % 300 == 0) { printf("REPLAY step %u, %u checksums compared, %s\n", step, TheRecorder->getCRCCompareCount(), TheRecorder->sawCRCMismatch() ? "DIFFERENT" : "all the same"); fflush(stdout); }
 	static const bool logSpeed = getenv("ZHE_NET_LOG") != nullptr;
 	static uint32_t speedStep = 0, speedPictures = 0, speedTime = 0, speedSync = 0;
@@ -329,6 +371,8 @@ void frameDrawn()
 	}
 	s_frame.phase = TheFramePacer->getLogicFramePhase();
 	s_frame.typing = textField() != nullptr;
+	s_frame.menu = inMainMenu();
+	s_frame.barPage = TheHostApp.barPage; TheHostApp.barPage = false;
 	s_frame.sunShadows = TheGlobalData->m_useShadowVolumes;
 	s_frame.brightness = std::clamp(TheGlobalData->m_displayGamma, 0.6f, 6.0f);
 	s_frame.step30 = step;
@@ -340,6 +384,7 @@ void frameDrawn()
 		s_frame.dropped.push_back(it->first); it = s_images.erase(it);
 	}
 	++s_frames;
+	zheAccountStep();
 	if (s_frames >= 60 && s_agreed.map.empty()) zheOfferReturn();
 	if (s_frames >= 60 && !s_agreed.map.empty() && !TheGameLogic->isLoadingMap() && !TheGlobalData->m_loadScreenRender)
 	{
@@ -355,6 +400,7 @@ void frameDrawn()
 		if (getenv("ZHE_WATCH")) TheAiMatchSettings.seed = atoi(getenv("ZHE_SEED") ? getenv("ZHE_SEED") : "1"); // see zhe_lab.cpp
 		if (orderAiMatch()) fflush(stdout);
 	}
+	zheTrace(s_frame);
 	s_onFrame(s_frame);
 	const std::string cursor = s_frame.cursor; // stays until it is changed
 	s_frame = ZheAppFrame();
@@ -368,6 +414,13 @@ void zheInput(const ZheInput &input)
 	std::lock_guard<std::mutex> lock(s_inputLock);
 	s_input.push_back(input);
 }
+std::string zheBarText(const std::string &text) { return BarSettings::read(text).text(); }
+void zheSetBar(const std::string &text, int side)
+{
+	std::lock_guard<std::mutex> lock(s_inputLock);
+	s_barText = text; s_barSide = side; s_barNew = true;
+}
+unsigned zheBarColors() { return s_barColors; }
 
 // ZHE_STATS=<file with lines "W name">: prints the numbers that the running game holds, for check-stats.py
 template<class T> const T *field(const void *of, const FieldParse *table, const char *name)
@@ -431,6 +484,32 @@ std::string wholeFile(const std::string &name)
 }
 bool shadowsChosen(const std::string &userDir) { const std::string s = wholeFile(userDir + "Options.ini"); return s.find("UseShadowVolumes") != std::string::npos || s.find("StaticGameLOD") != std::string::npos; }
 
+// How much detail the player chose in Zero Hour, for what their Coldwake options do not name. Only this, and only values that make sense.
+void borrowOptions(const std::string &file)
+{
+	static const std::string yesNo = "|yes|no|", levels = "|Low|Medium|High|VeryHigh|Custom|";
+	static const std::map<std::string, std::string> known = {{"StaticGameLOD", levels}, {"IdealStaticGameLOD", levels}, {"TextureReduction", "|0|1|2|"}, {"MaxParticleCount", ""},
+		{"DynamicLOD", yesNo}, {"ExtraAnimations", yesNo}, {"HeatEffects", yesNo}, {"ShowTrees", yesNo}, {"ShowSoftWaterEdge", yesNo}, {"UseCloudMap", yesNo},
+		{"UseLightMap", yesNo}, {"UseShadowVolumes", yesNo}, {"UseShadowDecals", yesNo}, {"BuildingOcclusion", yesNo}};
+	std::istringstream lines(wholeFile(file));
+	for (std::string line; std::getline(lines, line);)
+	{
+		const auto trimmed = [](const std::string &s) { const size_t a = s.find_first_not_of(" \t\r"); return a == std::string::npos ? std::string() : s.substr(a, s.find_last_not_of(" \t\r") - a + 1); };
+		const size_t equals = line.find('=');
+		if (equals == std::string::npos) continue;
+		const auto option = known.find(trimmed(line.substr(0, equals)));
+		const std::string value = trimmed(line.substr(equals + 1));
+		if (option == known.end() || value.empty() || value.size() > 8 || value.find('|') != std::string::npos) continue;
+		if (option->second.empty())
+		{
+			if (value.find_first_not_of("0123456789") != std::string::npos || atoi(value.c_str()) < 100 || atoi(value.c_str()) > 5000) continue;
+		}
+		else if (option->second.find("|" + value + "|") == std::string::npos) continue;
+		TheHostApp.borrowedOptions[option->first] = value;
+	}
+	if (!TheHostApp.borrowedOptions.empty()) printf("APP %zu settings for detail from the player's Zero Hour\n", TheHostApp.borrowedOptions.size());
+}
+
 // A player of Generals Online gets the look they know. Its settings are only read.
 bool generalsOnlineHasNoShadows()
 {
@@ -455,9 +534,12 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	TheHostApp.stepsPerSecond = steps && atoi(steps) == 30 ? 30 : 60;
 	TheHostApp.createMouse = []() -> Mouse * { return NEW HostMouse; };
 	TheHostApp.createKeyboard = []() -> Keyboard * { return NEW HostKeyboard; };
-	TheHostApp.frameDrawn = frameDrawn; if (getenv("ZHE_SPAWN") || getenv("ZHE_LAB") || getenv("ZHE_WATCH")) TheHostApp.stepStarts = stepStarts;
+	if (o.server.empty()) TheHostApp.goOnline = zheGoOnline;
+	zheTraceStart();
+	TheHostApp.viewStarts = zheViewStarts;
+	TheHostApp.frameDrawn = frameDrawn; if (getenv("ZHE_LOOK") || getenv("ZHE_SPAWN") || getenv("ZHE_LAB") || getenv("ZHE_WATCH")) TheHostApp.stepStarts = stepStarts;
 	TheHostApp.sound = o.sound == 2 ? HostApp::AUDIBLE : o.sound == 1 ? HostApp::SILENT : HostApp::NO_SOUND;
-	TheHostRenderer.active = true;
+	TheHostRenderer.active = true; TheHostRenderer.width = o.width; TheHostRenderer.height = o.height;
 	if (FILE *f = fopen((o.userDir + "mods.cfg").c_str(), "r")) // one archive name in each line that is not to be used
 	{
 		TheHostApp.skippedArchives = "\n";
@@ -465,9 +547,22 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 		TheHostApp.skippedArchives += "\n";
 		fclose(f);
 	}
+	if (!o.oldOptions.empty()) borrowOptions(o.oldOptions);
+	TheHostApp.ownBar = o.ownBar;
+	TheHostApp.bar = BarSettings::read(wholeFile(o.userDir + "bar.cfg"));
 	Init_D3D_To_WW3_Conversion(); // normally done when a graphics device starts
-#ifdef __APPLE__
-	setenv("FONTCONFIG_FILE", "/opt/homebrew/etc/fonts/fonts.conf", 0);
+#ifndef _WIN32
+	{
+		// The font library is built in and knows no computer but the one it was built on.
+		const std::string conf = o.userDir + "/fonts.conf";
+		if (FILE *f = fopen(conf.c_str(), "w"))
+		{
+			fputs("<?xml version=\"1.0\"?><fontconfig><dir>/System/Library/Fonts</dir><dir>/Library/Fonts</dir><dir>/usr/share/fonts</dir><dir>/usr/local/share/fonts</dir>"
+				"<dir>~/Library/Fonts</dir><dir>~/.local/share/fonts</dir><cachedir>~/.cache/fontconfig</cachedir></fontconfig>\n", f);
+			fclose(f);
+			setenv("FONTCONFIG_FILE", conf.c_str(), 0);
+		}
+	}
 #endif
 	TheHostRenderer.draw2D = draw2D;
 	std::vector<std::string> args = {"-headless", "-xres", std::to_string(o.width), "-yres", std::to_string(o.height)};
@@ -480,5 +575,6 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	TheFramePacer->setFramesPerSecondLimit(s_fps);
 	if (getenv("ZHE_STATS")) printStats(getenv("ZHE_STATS"));
 	TheGameEngine->execute();
+	zheStopRecording();
 	return true;
 }

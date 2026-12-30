@@ -49,9 +49,6 @@
  * Constructor
  */
 State::State( StateMachine *machine, AsciiString name )
-#ifdef STATE_MACHINE_DEBUG
-: m_name(name)
-#endif
 {
 	m_ID = INVALID_STATE_ID;
 	m_successStateID = INVALID_STATE_ID;
@@ -84,24 +81,6 @@ public:
 		--num;
 	}
 };
-#ifdef STATE_MACHINE_DEBUG
-//-----------------------------------------------------------------------------
-std::vector<StateID> * State::getTransitions()
-{
-	std::vector<StateID> *ids = new std::vector<StateID>;
-	ids->push_back(m_successStateID);
-	ids->push_back(m_failureStateID);
-	// check transition condition list
-	if (!m_transitions.empty())
-	{
-		for(std::vector<TransitionInfo>::const_iterator it = m_transitions.begin(); it != m_transitions.end(); ++it)
-		{
-			ids->push_back(it->toStateID);
-		}
-	}
-	return ids;
-}
-#endif
 
 //-----------------------------------------------------------------------------
 /**
@@ -166,13 +145,6 @@ StateReturnType State::friend_checkForTransitions( StateReturnType status )
 					{
 						// test returned true, change to associated state
 
-	#ifdef STATE_MACHINE_DEBUG
-						if (getMachine()->getWantsDebugOutput())
-						{
-							DEBUG_LOG(("%d '%s' -- '%s' condition '%s' returned true!", TheGameLogic->getFrame(), getMachineOwner()->getTemplate()->getName().str(),
-											getMachine()->getName().str(), it->description ? it->description : "[no description]"));
-						}
-	#endif
 
 						// check if machine should exit
 						if (it->toStateID == EXIT_MACHINE_WITH_SUCCESS)
@@ -224,13 +196,6 @@ StateReturnType State::friend_checkForSleepTransitions( StateReturnType status )
 
 		// test returned true, change to associated state
 
-#ifdef STATE_MACHINE_DEBUG
-		if (getMachine()->getWantsDebugOutput())
-		{
-			DEBUG_LOG(("%d '%s' -- '%s' condition '%s' returned true!", TheGameLogic->getFrame(), getMachineOwner()->getTemplate()->getName().str(),
-							getMachine()->getName().str(), it->description ? it->description : "[no description]"));
-		}
-#endif
 
 		// check if machine should exit
 		if (it->toStateID == EXIT_MACHINE_WITH_SUCCESS)
@@ -266,11 +231,6 @@ StateMachine::StateMachine( Object *owner, AsciiString name )
 	m_defaultStateInited = false;
 	m_currentState = nullptr;
 	m_locked = false;
-#ifdef STATE_MACHINE_DEBUG
-	m_name = name;
-	m_debugOutput = false;
-	m_lockedby = nullptr;
-#endif
 	internalClear();
 }
 
@@ -295,29 +255,6 @@ StateMachine::~StateMachine()
 }
 
 //-----------------------------------------------------------------------------
-#ifdef STATE_MACHINE_DEBUG
-Bool StateMachine::getWantsDebugOutput() const
-{
-	if (m_debugOutput)
-	{
-		return true;
-	}
-
-	if (TheGlobalData->m_stateMachineDebug)
-	{
-		return true;
-	}
-
-#ifdef DEBUG_OBJECT_ID_EXISTS
-	if (TheObjectIDToDebug != 0 && getOwner() != nullptr && getOwner()->getID() == TheObjectIDToDebug)
-	{
-		return true;
-	}
-#endif
-
-	return false;
-}
-#endif
 
 //-----------------------------------------------------------------------------
 /**
@@ -329,12 +266,6 @@ void StateMachine::internalClear()
 	m_goalPosition.x = 0.0f;
 	m_goalPosition.y = 0.0f;
 	m_goalPosition.z = 0.0f;
-#ifdef STATE_MACHINE_DEBUG
-	if (getWantsDebugOutput())
-	{
-		DEBUG_LOG(("%d '%s'%x -- '%s' %x internalClear()", TheGameLogic->getFrame(), m_owner->getTemplate()->getName().str(), m_owner, m_name.str(), this));
-	}
-#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -346,10 +277,6 @@ void StateMachine::clear()
 	// if the machine is locked, it cannot be cleared
 	if (m_locked)
 	{
-#ifdef STATE_MACHINE_DEBUG
-		if (m_currentState) DEBUG_LOG((" cur state '%s'", m_currentState->getName().str()));
-		DEBUG_LOG(("machine is locked (by %s), cannot be cleared (Please don't ignore; this generally indicates a potential logic flaw)",m_lockedby));
-#endif
 		return;
 	}
 
@@ -371,10 +298,6 @@ StateReturnType StateMachine::resetToDefaultState()
 	// if the machine is locked, it cannot be reset
 	if (m_locked)
 	{
-#ifdef STATE_MACHINE_DEBUG
-		if (m_currentState) DEBUG_LOG((" cur state '%s'", m_currentState->getName().str()));
-		DEBUG_LOG(("machine is locked (by %s), cannot be cleared (Please don't ignore; this generally indicates a potential logic flaw)",m_lockedby));
-#endif
 		return STATE_FAILURE;
 	}
 
@@ -482,9 +405,6 @@ StateReturnType StateMachine::updateStateMachine()
  */
 void StateMachine::defineState( StateID id, State *state, StateID successID, StateID failureID, const StateConditionInfo* conditions )
 {
-#ifdef STATE_MACHINE_DEBUG
-	DEBUG_ASSERTCRASH(m_stateMap.find( id ) == m_stateMap.end(), ("duplicate state ID in statemachine %s",m_name.str()));
-#endif
 
 	// map the ID to the state
 	m_stateMap.insert( std::map<StateID, State *>::value_type( id, state ) );
@@ -543,10 +463,6 @@ StateReturnType StateMachine::setState( StateID newStateID )
 	// if the machine is locked, it cannot change state via external events
 	if (m_locked)
 	{
-#ifdef STATE_MACHINE_DEBUG
-		if (m_currentState) DEBUG_LOG((" cur state '%s'", m_currentState->getName().str()));
-		DEBUG_LOG(("machine is locked (by %s), cannot be cleared (Please don't ignore; this generally indicates a potential logic flaw)",m_lockedby));
-#endif
 		return STATE_CONTINUE;
 	}
 
@@ -583,26 +499,6 @@ StateReturnType StateMachine::internalSetState( StateID newStateID )
 
 		// extract the state associated with the given ID
 		newState = internalGetState( newStateID );
-#ifdef STATE_MACHINE_DEBUG
-		if (getWantsDebugOutput())
-		{
-			StateID curState = INVALID_STATE_ID;
-			if (m_currentState) {
-				curState = m_currentState->getID();
-			}
-			DEBUG_LOG_RAW(("%d '%s'%x -- '%s' %x exit ", TheGameLogic->getFrame(), m_owner->getTemplate()->getName().str(), m_owner, m_name.str(), this));
-			if (m_currentState) {
-				DEBUG_LOG_RAW((" '%s' ", m_currentState->getName().str()));
-			} else {
-				DEBUG_LOG_RAW((" INVALID_STATE_ID "));
-			}
-			if (newState) {
-				DEBUG_LOG(("enter '%s'", newState->getName().str()));
-			} else {
-				DEBUG_LOG(("to INVALID_STATE"));
-			}
-		}
-#endif
 	}
 
 	// invoke the old state's onExit()
@@ -663,60 +559,6 @@ StateReturnType StateMachine::internalSetState( StateID newStateID )
  */
 StateReturnType StateMachine::initDefaultState()
 {
-#ifdef DEBUG_LOGGING
-#ifdef STATE_MACHINE_DEBUG
-#define REALLY_VERBOSE_LOG(x) /* DEBUG_LOG_RAW(x) */
-	// Run through all the transitions and make sure there aren't any transitions to undefined states. jba. [8/18/2003]
-	std::map<StateID, State *>::iterator i;
-	REALLY_VERBOSE_LOG(("SM_BEGIN\n"));
-	for( i = m_stateMap.begin(); i != m_stateMap.end(); ++i ) {
-		State *state = (*i).second;
-		StateID id = state->getID();
-		// Check transitions. [8/18/2003]
-		std::vector<StateID> *ids = state->getTransitions();
-		// check transitions
-		REALLY_VERBOSE_LOG(("State %s(%d) : ", state->getName().str(), id));
-		if (!ids->empty())
-		{
-			for(std::vector<StateID>::const_iterator it = ids->begin(); it != ids->end(); ++it)
-			{
-				StateID curID = *it;
-				REALLY_VERBOSE_LOG(("%d('", curID));
-				if (curID == INVALID_STATE_ID) {
-					REALLY_VERBOSE_LOG(("INVALID_STATE_ID', "));
-					continue;
-				}
-				if (curID == EXIT_MACHINE_WITH_SUCCESS) {
-					REALLY_VERBOSE_LOG(("EXIT_MACHINE_WITH_SUCCESS', "));
-					continue;
-				}
-				if (curID == EXIT_MACHINE_WITH_FAILURE) {
-					REALLY_VERBOSE_LOG(("EXIT_MACHINE_WITH_FAILURE', "));
-					continue;
-				}
-				// locate the actual state associated with the given ID
-				std::map<StateID, State *>::iterator i;
-				i = m_stateMap.find( curID );
-
-				if (i == m_stateMap.end()) {
-					DEBUG_LOG(("\nState %s(%d) : Transition %d not found", state->getName().str(), id, curID));
-					DEBUG_LOG(("This MUST BE FIXED!!!jba"));
-					DEBUG_CRASH(("Invalid transition."));
-				} else {
-					State *st = (*i).second;
-					if (st->getName().isNotEmpty()) {
-						REALLY_VERBOSE_LOG(("%s') ", st->getName().str()));
-					}
-				}
-			}
-		}
-		REALLY_VERBOSE_LOG(("\n"));
-		delete ids;
-		ids = nullptr;
-	}
-	REALLY_VERBOSE_LOG(("SM_END\n\n"));
-#endif
-#endif
 	DEBUG_ASSERTCRASH(!m_locked, ("Machine is locked here, but probably should not be"));
 	if (m_defaultStateInited)
 	{
@@ -754,12 +596,6 @@ void StateMachine::halt()
 {
 	m_locked = true;
 	m_currentState = nullptr; // don't exit current state, just clear it.
-#ifdef STATE_MACHINE_DEBUG
-	if (getWantsDebugOutput())
-	{
-		DEBUG_LOG(("%d '%s' -- '%s' %x halt()", TheGameLogic->getFrame(), m_owner->getTemplate()->getName().str(), m_name.str(), this));
-	}
-#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -837,9 +673,6 @@ void StateMachine::xfer( Xfer *xfer )
 	}
 
 	Bool snapshotAllStates = false;
-#ifdef RTS_DEBUG
-	//snapshotAllStates = true;
-#endif
 	xfer->xferBool(&snapshotAllStates);
 	if (snapshotAllStates) {
 		std::map<StateID, State *>::iterator i;

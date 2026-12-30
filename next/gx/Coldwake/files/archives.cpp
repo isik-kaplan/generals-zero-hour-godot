@@ -148,7 +148,16 @@ Bool Archives::load(const AsciiString &path, Bool first)
 	}
 	std::stable_sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) { return a.key < b.key; });
 
-	const bool lookOnly = TheHostApp.originalArchivesOnly && !isOriginalArchive(path.str());
+	const bool original = isOriginalArchive(path.str());
+	const bool lookOnly = TheHostApp.originalArchivesOnly && !original;
+	// Another control bar, whatever its file is called: its windows, scheme and picture lists would mix with ours. Its texts and pictures stay.
+	const bool otherBar = !TheHostApp.ownBar.empty() && path != TheHostApp.ownBar.c_str() && !original && std::any_of(entries.begin(), entries.end(),
+		[](const Entry &e) { return e.key == "data\\ini\\controlbarscheme.ini" || e.key == "window\\controlbar.wnd"; });
+	if (otherBar) fprintf(stderr, "INFO: the control bar in %s is not used\n", path.str());
+	const auto isHidden = [&](std::string_view key)
+	{
+		return (lookOnly && !isLook(key)) || (otherBar && (key.substr(0, 7) == "window\\" || key.substr(0, 9) == "data\\ini\\"));
+	};
 	const uint32_t number = (uint32_t)m_archives.size();
 	std::vector<Name> names;
 	names.reserve(m_names.size() + entries.size());
@@ -160,7 +169,7 @@ Bool Archives::load(const AsciiString &path, Bool first)
 		if (i + 1 < entries.size() && entries[i + 1].key == e.key) continue; // twice in one archive: the last one counts
 		while (known < m_names.size() && m_names[known].key < e.key) names.push_back(m_names[known++]);
 		const uint32_t place = (uint32_t)m_places.size();
-		m_places.push_back({NONE, number, e.from, e.size, lookOnly && !isLook(e.key)});
+		m_places.push_back({NONE, number, e.from, e.size, isHidden(e.key)});
 		if (known == m_names.size() || m_names[known].key != e.key) { names.push_back({e.key, place}); continue; }
 		names.push_back(m_names[known++]);
 		uint32_t *link = &names.back().first;
@@ -207,6 +216,16 @@ File *Archives::openFile(const Char *name, Int access, FileInstance instance)
 	char key[_MAX_PATH];
 	const std::string_view full(key, makeKey(key, sizeof(key), name));
 	const char *shortName = lastPart(full).data();
+	const auto text = m_ownTexts.find(uint32_t(p - m_places.data()));
+	if (text != m_ownTexts.end())
+	{
+		char *copy = MSGNEW("MemoryFile") char[text->second.size()];
+		memcpy(copy, text->second.data(), text->second.size());
+		MemoryFile *file = newInstance(MemoryFile);
+		file->take(shortName, File::READ | File::BINARY, copy, (Int)text->second.size());
+		file->deleteOnClose();
+		return file;
+	}
 	const std::shared_ptr<Source> &source = m_archives[p->archive].source;
 	if (access & File::INDEPENDENT_STREAM)
 	{
@@ -251,6 +270,7 @@ void Archives::list(const AsciiString &folder, const AsciiString &search, Filena
 		std::string_view rest = i->key.substr(key.size());
 		const std::string_view name = lastPart(rest);
 		if ((!subfolders && name.size() != rest.size()) || !matches(name.data(), search.str())) continue;
+		if (!place(i->key.data(), 0)) continue; // only what can be opened
 		std::string full = start;
 		for (char c : rest) full += c == '\\' ? getNativePathSeparator() : c;
 		names.insert(full.c_str());
@@ -280,6 +300,82 @@ void Archives::preferLargerTextures(std::string_view key)
 		}
 	}
 	if (mode == COMPARE) compareWithOld(false);
+}
+
+static std::vector<std::string_view> linesOf(std::string_view text)
+{
+	std::vector<std::string_view> lines;
+	for (size_t end; (end = text.find('\n')) != text.npos; text.remove_prefix(end + 1)) lines.push_back(text.substr(0, end));
+	lines.push_back(text);
+	return lines;
+}
+
+// "=<first line> <count>" takes lines of the original, "+" adds one, see bar/make.py. False: the changes were made for another original.
+static bool applyChanges(const std::string &original, const std::string &changes, std::string &text)
+{
+	unsigned size = 0, mark = 0, hash = 2166136261u;
+	if (sscanf(changes.c_str(), "COLDWAKE CHANGES %u %u", &size, &mark) != 2 || size != original.size()) return false;
+	for (const char c : original) hash = (hash ^ (unsigned char)c) * 16777619u;
+	if (hash != mark) return false;
+
+	const std::vector<std::string_view> from = linesOf(original), steps = linesOf(changes);
+	text.clear();
+	for (size_t i = 1; i + 1 < steps.size(); ++i)
+	{
+		const std::string step(steps[i]);
+		unsigned first = 0, count = 0;
+		if (step[0] == '+') { text += step.substr(1) + '\n'; continue; }
+		if (sscanf(step.c_str(), "=%u %u", &first, &count) != 2 || first > from.size() || count > from.size() - first) return false;
+		for (; count; --count) (text += from[first++]) += '\n';
+	}
+	if (!text.empty()) text.pop_back();
+	return true;
+}
+
+std::string Archives::contents(const Place &p) const
+{
+	std::string text(p.size, 0);
+	if (m_archives[p.archive].source->read(text.data(), p.size, p.from) != p.size) text.clear();
+	return text;
+}
+
+// Our control bar. Its windows and its scheme hold only the changes to the player's own files. All of it or nothing: a bar with only some
+// of its windows could not be used.
+void Archives::loadOwnBar(const char *path)
+{
+	const std::vector<Name> names = m_names;
+	const std::vector<Place> places = m_places;
+	if (!TheLocalFileSystem->doesFileExist(path) || !load(path, TRUE))
+	{
+		fprintf(stderr, "WARNING: no control bar in %s, the game's own is shown\n", path);
+		return;
+	}
+	for (const Name &name : m_names)
+	{
+		const Place &p = m_places[name.first];
+		const std::string_view ending = name.key.size() < 4 ? name.key : name.key.substr(name.key.size() - 4);
+		if (p.archive + 1 != m_archives.size() || (ending != ".wnd" && ending != ".ini")) continue;
+		const std::string changes = contents(p);
+		if (changes.compare(0, 17, "COLDWAKE CHANGES ") != 0) continue;
+		std::string &text = m_ownTexts[name.first];
+		bool made = false;
+		for (uint32_t i = p.next; i != NONE && !made; i = m_places[i].next) made = !m_places[i].hidden && applyChanges(contents(m_places[i]), changes, text);
+		if (made) continue;
+		fprintf(stderr, "WARNING: our control bar does not fit this game's %s, the game's own bar is shown\n", name.key.data());
+		m_names = names;
+		m_places = places;
+		m_archives.pop_back();
+		m_ownTexts.clear();
+		return;
+	}
+	m_ownBar = (uint32_t)m_archives.size() - 1;
+	fprintf(stderr, "INFO: our own control bar is used\n");
+}
+
+bool Archives::isOfOwnBar(const char *name) const
+{
+	const Place *p = place(name, 0);
+	return p && p->archive == m_ownBar;
 }
 
 // Loads all archives of a folder and its subfolders. The order of their names decides, and three kinds stand out:
@@ -471,6 +567,7 @@ void Archives::init()
 	if (TheGlobalData)
 		for (const AsciiString &path : TheGlobalData->m_dataDirs) loadFolder(path, FALSE, TRUE);
 	loadGenerals(folder);
+	if (!TheHostApp.ownBar.empty()) loadOwnBar(TheHostApp.ownBar.c_str());
 
 	if (mode == COMPARE)
 	{

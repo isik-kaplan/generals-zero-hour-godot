@@ -80,7 +80,8 @@ public:
 	Bool m_isOfficial;
 	Bool m_doesExist; ///< Flag to indicate whether the map physically exists. Should be true.
 	UnsignedInt m_filesize;
-	UnsignedInt m_CRC;
+	UnsignedInt m_CRC; ///< of the map and the rules it brings
+	UnsignedInt m_rulesCRC = 0; ///< of map.ini and solo.ini alone, 0 without them
 
 	WinTimeStamp m_timestamp;
 
@@ -148,4 +149,5 @@ Bool isOfficialMap( AsciiString mapName );
 Bool parseMapPreviewChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 void findDrawPositions( Int startX, Int startY, Int width, Int height, Region3D extent,
 															 ICoord2D *ul, ICoord2D *lr );
+AsciiString getReceivedMapDir();	///< where the maps of other players go, ends with a separator
 Bool WouldMapTransfer( const AsciiString& mapName );

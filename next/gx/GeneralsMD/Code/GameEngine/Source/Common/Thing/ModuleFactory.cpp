@@ -69,11 +69,6 @@
 #include "GameLogic/Module/OverlordContain.h"
 #include "GameLogic/Module/HelixContain.h"
 #include "GameLogic/Module/ParachuteContain.h"
-#ifdef ALLOW_SURRENDER
-#include "GameLogic/Module/POWTruckBehavior.h"
-#include "GameLogic/Module/PrisonBehavior.h"
-#include "GameLogic/Module/PropagandaCenterBehavior.h"
-#endif
 #include "GameLogic/Module/PropagandaTowerBehavior.h"
 #include "GameLogic/Module/BunkerBusterBehavior.h"
 #include "GameLogic/Module/FireWeaponWhenDamagedBehavior.h"
@@ -148,18 +143,12 @@
 #include "GameLogic/Module/NeutronMissileUpdate.h"
 #include "GameLogic/Module/OCLUpdate.h"
 #include "GameLogic/Module/PhysicsUpdate.h"
-#ifdef ALLOW_SURRENDER
-#include "GameLogic/Module/POWTruckAIUpdate.h"
-#endif
 #include "GameLogic/Module/ProductionUpdate.h"
 #include "GameLogic/Module/ProjectileStreamUpdate.h"
 #include "GameLogic/Module/ProneUpdate.h"
 #include "GameLogic/Module/QueueProductionExitUpdate.h"
 #include "GameLogic/Module/RadarUpdate.h"
 #include "GameLogic/Module/RepairDockUpdate.h"
-#ifdef ALLOW_SURRENDER
-#include "GameLogic/Module/PrisonDockUpdate.h"
-#endif
 #include "GameLogic/Module/RailedTransportDockUpdate.h"
 #include "GameLogic/Module/RailedTransportAIUpdate.h"
 #include "GameLogic/Module/RailroadGuideAIUpdate.h"
@@ -262,9 +251,6 @@
 // special power modules
 #include "GameLogic/Module/CashHackSpecialPower.h"
 #include "GameLogic/Module/DefectorSpecialPower.h"
-#ifdef ALLOW_DEMORALIZE
-#include "GameLogic/Module/DemoralizeSpecialPower.h"
-#endif
 #include "GameLogic/Module/OCLSpecialPower.h"
 #include "GameLogic/Module/SpecialAbility.h"
 #include "GameLogic/Module/SpyVisionSpecialPower.h"
@@ -346,11 +332,6 @@ void ModuleFactory::init()
 	addModule( OverlordContain );
 	addModule( HelixContain );
 	addModule( ParachuteContain );
-#ifdef ALLOW_SURRENDER
-	addModule( POWTruckBehavior );
-	addModule( PrisonBehavior );
-	addModule( PropagandaCenterBehavior );
-#endif
 	addModule( PropagandaTowerBehavior );
 	addModule( BunkerBusterBehavior );
 	addModule( FireWeaponWhenDamagedBehavior );
@@ -431,9 +412,6 @@ void ModuleFactory::init()
 	addModule( ProjectileStreamUpdate );
 	addModule( QueueProductionExitUpdate );
 	addModule( RepairDockUpdate );
-#ifdef ALLOW_SURRENDER
-	addModule( PrisonDockUpdate );
-#endif
 	addModule( RailedTransportDockUpdate );
 	addModule( DefaultProductionExitUpdate );
 	addModule( SpawnPointProductionExitUpdate );
@@ -447,9 +425,6 @@ void ModuleFactory::init()
 	addModule( SupplyCenterDockUpdate );
 	addModule( SupplyWarehouseDockUpdate );
 	addModule( DozerAIUpdate );
-#ifdef ALLOW_SURRENDER
-	addModule( POWTruckAIUpdate );
-#endif
 	addModule( RailedTransportAIUpdate );
 	addModule( ProductionUpdate );
 	addModule( ProneUpdate );
@@ -540,9 +515,6 @@ void ModuleFactory::init()
 	// special power modules
 	addModule( CashHackSpecialPower );
 	addModule( DefectorSpecialPower );
-#ifdef ALLOW_DEMORALIZE
-	addModule( DemoralizeSpecialPower );
-#endif
 	addModule( OCLSpecialPower );
 	addModule( FireWeaponPower );
 	addModule( SpecialAbility );
@@ -601,7 +573,7 @@ ModuleData* ModuleFactory::newModuleDataFromINI(INI* ini, const AsciiString& nam
 {
 	char tmp[256];
 	tmp[0] = '0' + (int)type;
-	strcpy(&tmp[1], name.str());
+	strlcpy(&tmp[1], name.str(), sizeof(tmp) - 1);	// the name can come from a map.ini
 	return TheNameKeyGenerator->nameToKey(tmp);
 }
 
@@ -638,43 +610,6 @@ Module *ModuleFactory::newModule( Thing *thing, const AsciiString& name, const M
 	{
 		Module* mod = (*mt->m_createProc)( thing, moduleData );
 
-#ifdef DEBUG_CRASHING
-		if (type == MODULETYPE_BEHAVIOR)
-		{
-			BehaviorModule* bm = (BehaviorModule*)mod;
-
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_BODY)) != 0) == (bm->getBody() != nullptr),
-				("getInterfaceMask bad for MODULE_BODY (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_COLLIDE)) != 0) == (bm->getCollide() != nullptr),
-				("getInterfaceMask bad for MODULE_COLLIDE (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_CONTAIN)) != 0) == (bm->getContain() != nullptr),
-				("getInterfaceMask bad for MODULE_CONTAIN (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_CREATE)) != 0) == (bm->getCreate() != nullptr),
-				("getInterfaceMask bad for MODULE_CREATE (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_DAMAGE)) != 0) == (bm->getDamage() != nullptr),
-				("getInterfaceMask bad for MODULE_DAMAGE (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_DESTROY)) != 0) == (bm->getDestroy() != nullptr),
-				("getInterfaceMask bad for MODULE_DESTROY (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_DIE)) != 0) == (bm->getDie() != nullptr),
-				("getInterfaceMask bad for MODULE_DIE (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_SPECIAL_POWER)) != 0) == (bm->getSpecialPower() != nullptr),
-				("getInterfaceMask bad for MODULE_SPECIAL_POWER (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_UPDATE)) != 0) == (bm->getUpdate() != nullptr),
-				("getInterfaceMask bad for MODULE_UPDATE (%s)",name.str()));
-			DEBUG_ASSERTCRASH(
-				((mt->m_whichInterfaces & (MODULEINTERFACE_UPGRADE)) != 0) == (bm->getUpgrade() != nullptr),
-				("getInterfaceMask bad for MODULE_UPGRADE (%s)",name.str()));
-		}
-#endif
 
 		return mod;
 	}

@@ -49,9 +49,7 @@
 
 #include "Common/file.h"
 
-#if USE_BUFFERED_IO
 #include "Utility/stdio_adapter.h"
-#endif
 
 //----------------------------------------------------------------------------
 //           Forward References
@@ -75,15 +73,11 @@ class LocalFile : public File
 	MEMORY_POOL_GLUE_ABC(LocalFile)
 	private:
 
-#if USE_BUFFERED_IO
 		// srj sez: this was purely an experiment in optimization.
 		// at the present time, it doesn't appear to be a good one.
 		// TheSuperHackers @info It is a good optimization and will be
 		// significantly faster than unbuffered IO with small reads and writes.
 		FILE* m_file;
-#else
-		int m_handle;											///< Local C file handle
-#endif
 
 	public:
 

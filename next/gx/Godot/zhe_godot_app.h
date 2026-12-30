@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The ZeroHourApp class: the whole game on its own thread. Part of zhe_godot.cpp.
 #include "zhe_app.h"
+#include "zhe_stats.h"
 #include <atomic>
+#if defined(__linux__)
+#include <fcntl.h>
+#endif
 #include <condition_variable>
+#include <cstdio>
 #include <cstdlib>
 #include <mutex>
 #include <set>
@@ -27,6 +32,7 @@ class ZeroHourApp : public RefCounted
 	std::set<int> m_meshes;
 	std::set<std::string> m_cursors;
 	uint32_t m_map = 0;
+	unsigned m_barColors = 0;
 	int64_t m_ground[3] = {-1, -1, -1};
 	ZheFog m_fog;
 	bool m_missedStep = false;
@@ -39,10 +45,16 @@ class ZeroHourApp : public RefCounted
 		ClassDB::bind_method(D_METHOD("start", "options"), &ZeroHourApp::start);
 		ClassDB::bind_method(D_METHOD("take"), &ZeroHourApp::take);
 		ClassDB::bind_method(D_METHOD("input", "kind", "x", "y", "code", "down", "twice"), &ZeroHourApp::input);
+		ClassDB::bind_method(D_METHOD("bar_text", "text"), &ZeroHourApp::bar_text);
+		ClassDB::bind_method(D_METHOD("set_bar", "text", "side"), &ZeroHourApp::set_bar);
 		ClassDB::bind_method(D_METHOD("is_running"), &ZeroHourApp::is_running);
 		ClassDB::bind_method(D_METHOD("error"), &ZeroHourApp::error);
 		ClassDB::bind_method(D_METHOD("quit"), &ZeroHourApp::quit);
 		ClassDB::bind_method(D_METHOD("still_hosting"), &ZeroHourApp::still_hosting);
+		ClassDB::bind_method(D_METHOD("online"), &ZeroHourApp::online);
+		ClassDB::bind_method(D_METHOD("account", "state", "name", "uploads", "message"), &ZeroHourApp::account);
+		ClassDB::bind_method(D_METHOD("ticket", "bytes"), &ZeroHourApp::ticket);
+		ClassDB::bind_method(D_METHOD("swap_folders", "one", "other"), &ZeroHourApp::swap_folders);
 	}
 
 	void need(const std::string &file, Dictionary &out)
@@ -208,7 +220,7 @@ class ZeroHourApp : public RefCounted
 			m_fog = fog;
 			d["fog"] = Image::create_from_data(fog.width, fog.height, false, Image::FORMAT_R8, ZeroHour::packed<PackedByteArray>(fog.levels));
 			d["fog_size"] = Vector2(fog.width * fog.cellSize, fog.height * fog.cellSize);
-			d["fog_outside"] = fog.outside / 255.0;
+			d["fog_border"] = fog.cellSize;
 		}
 		d["scene_ms"] = ZeroHour::now() - t;
 	}
@@ -225,7 +237,7 @@ class ZeroHourApp : public RefCounted
 			std::unique_lock<std::mutex> lock(m_lock);
 			// A slow picture must not slow the game down, so a match goes on after one step.
 			m_taken.wait_for(lock, std::chrono::milliseconds(f.world ? 30 : 250), [&] { return !m_waiting || m_stop; });
-			if (m_stop) std::_Exit(0); // the player closed the window
+			if (m_stop) { zheStopRecording(); std::_Exit(0); } // the player closed the window, maybe during a match
 			waiting = m_waiting; // nobody looks: only what must not get lost is added
 			if (waiting) d = m_frame; // stays locked out of take() because of m_waiting = false below
 			if (waiting) m_waiting = false;
@@ -238,6 +250,11 @@ class ZeroHourApp : public RefCounted
 		{
 			m_textures.clear(); m_meshes.clear(); m_skyMap = decltype(m_skyMap)();
 			textures.clear(); d.erase("meshes"); d["forget"] = true; // a picture nobody took is of the old map
+		}
+		if (m_barColors != zheBarColors()) // the bar's pictures are sent again in their new colours
+		{
+			m_barColors = zheBarColors();
+			for (auto it = m_textures.begin(); it != m_textures.end();) it = String(it->c_str()).to_lower().begins_with("sbar") ? m_textures.erase(it) : std::next(it);
 		}
 		Array ui;
 		for (const ZheUiBatch &b : f.ui)
@@ -267,7 +284,7 @@ class ZeroHourApp : public RefCounted
 		m_missedStep = m_missedStep || f.step;
 		if (f.world && m_missedStep && !waiting) { world(f, d, textures); m_missedStep = false; }
 		d["textures"] = textures;
-		d["world"] = f.world; d["phase"] = f.phase; d["cursor"] = String::utf8(f.cursor.c_str()); d["typing"] = f.typing; d["sun_shadows"] = f.sunShadows; d["brightness"] = f.brightness; d["sounds"] = f.sounds; d["frame"] = f.step30;
+		d["world"] = f.world; d["phase"] = f.phase; d["cursor"] = String::utf8(f.cursor.c_str()); d["typing"] = f.typing; d["menu"] = f.menu; if (f.barPage) d["bar_page"] = true; d["sun_shadows"] = f.sunShadows; d["brightness"] = f.brightness; d["sounds"] = f.sounds; d["frame"] = f.step30;
 		if (!f.screenshot.empty()) d["screenshot"] = String::utf8(f.screenshot.c_str());
 		if (!f.cursor.empty() && m_cursors.insert(f.cursor).second) d["cursor_file"] = m_engine->read_file(String::utf8(("Data/Cursors/" + f.cursor + ".ani").c_str()));
 		if (m_snows) d["snow_time"] = zheSnowTime();
@@ -293,7 +310,7 @@ public:
 		if (m_running || m_thread.joinable()) return;
 		const auto text = [&](const char *key) { return std::string(String(o.get(key, "")).utf8().get_data()); };
 		ZheAppOptions a;
-		a.gameDir = text("game_dir"); a.baseDir = text("base_dir"); a.userDir = text("user_dir"); a.server = text("server"); a.room = text("room");
+		a.gameDir = text("game_dir"); a.baseDir = text("base_dir"); a.userDir = text("user_dir"); a.oldOptions = text("old_options"); a.ownBar = text("own_bar"); a.server = text("server"); a.room = text("room");
 		a.width = o.get("width", 1600); a.height = o.get("height", 900); a.fps = o.get("fps", 60); a.sound = o.get("sound", 0);
 		const PackedStringArray args = o.get("args", PackedStringArray());
 		for (int64_t i = 0; i < args.size(); ++i) a.args.push_back(args[i].utf8().get_data());
@@ -319,11 +336,41 @@ public:
 		m_frame = Dictionary();
 		return out;
 	}
-	// kind: 0 move, 1 button, 2 wheel, 3 key, 4 character, 5 focus, 6 quit. See zhe_app.h.
+	// kind: 0 move, 1 button, 2 wheel, 3 key, 4 character, 5 focus, 6 quit, 8 online lobby. See zhe_app.h.
 	void input(int kind, int x, int y, int code, bool down, bool twice) { ZheInput i; i.kind = kind; i.x = x; i.y = y; i.code = code; i.down = down; i.twice = twice; zheInput(i); }
+	String bar_text(const String &text) { return String(zheBarText(text.utf8().get_data()).c_str()); }
+	void set_bar(const String &text, int side) { zheSetBar(text.utf8().get_data(), side); }
 	bool is_running() const { return m_running; }
 	bool still_hosting() { return zheStillHosting(); }
+	// For the player's account, see ZheOnline.
+	Dictionary online()
+	{
+		const ZheOnline o = zheOnline();
+		Dictionary d;
+		d["wish"] = o.wish; d["connection"] = String(o.connection.c_str()); d["known"] = o.known; d["playing"] = o.playing;
+		if (!o.key.empty()) { d["key"] = String(o.key.c_str()); d["report"] = String::utf8(o.report.c_str()); d["ended"] = o.ended; d["replay"] = String::utf8(o.replay.c_str()); d["view"] = String::utf8(o.view.c_str()); }
+		return d;
+	}
+	void account(int state, const String &name, int uploads, const String &message) { zheAccount(state, name.utf8().get_data(), uploads, message.utf8().get_data()); }
+	void ticket(const PackedByteArray &bytes) { zheTicket(std::vector<uint8_t>(bytes.ptr(), bytes.ptr() + bytes.size())); }
+	// For updates: two folders change places in one step, so that the program is whole even if the power fails. False where the system cannot.
+	bool swap_folders(const String &one, const String &other)
+	{
+		const CharString a = one.utf8(), b = other.utf8();
+#if defined(__APPLE__)
+		return renamex_np(a.get_data(), b.get_data(), RENAME_SWAP) == 0;
+#elif defined(__linux__)
+		return renameat2(AT_FDCWD, a.get_data(), AT_FDCWD, b.get_data(), RENAME_EXCHANGE) == 0;
+#else
+		return false;
+#endif
+	}
 	String error() { std::lock_guard<std::mutex> lock(m_lock); return m_error; }
-	// Ends the whole program at the engine's next picture.
-	void quit() { { std::lock_guard<std::mutex> lock(m_lock); m_stop = true; } m_taken.notify_one(); }
+	// Ends the whole program at the engine's next picture. Waits for that, so that Godot does not end it while a replay is written.
+	void quit()
+	{
+		{ std::lock_guard<std::mutex> lock(m_lock); m_stop = true; }
+		m_taken.notify_one();
+		for (int i = 0; m_running && i < 300; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	}
 };

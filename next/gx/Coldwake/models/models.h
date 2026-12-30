@@ -22,22 +22,14 @@
 //
 // A file is read into memory once and its pieces are looked at there. What never changes (points, bones' names and rest places, animations) exists once
 // and is shared; a model on the map holds only its pose, what is hidden and what its owner sets.
-//
-// ZHE_OLD=models uses EA's code instead. ZHE_COMPARE=models lets both answer and ends the program at the first difference.
 #pragma once
 
 #include "WWLib/always.h"
+#include "WWLib/bittype.h"
 #include <cstring>
 
 namespace models
 {
-enum Mode { OURS, OLD, COMPARE };
-extern const Mode mode;
-[[noreturn]] void differs(const char *what, ...); // ZHE_COMPARE found a difference
-void report();
-enum { MESHES, RAYS, TREES, POSES, BONES, CLIPS, FRAMES, FIGURES, STATES, KINDS };
-extern unsigned compared[KINDS]; // how many answers were compared, by kind: a comparison that never ran proves nothing
-
 // One piece of a file: a number that says what it is, its length, and its content, which can be pieces again.
 struct Piece
 {

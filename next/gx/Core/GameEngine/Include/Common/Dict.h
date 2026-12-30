@@ -319,11 +319,7 @@ private:
 		DictPair* peek() { return (DictPair*)(this+1); }
 	};
 
-	#ifdef RTS_DEBUG
-	void validate() const;
-	#else
 	void validate() const { }
-	#endif
 
 };
 

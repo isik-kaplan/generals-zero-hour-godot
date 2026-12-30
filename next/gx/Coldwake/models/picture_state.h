@@ -149,19 +149,12 @@ struct ModelConditionInfo
 	Bool matchesMode(Bool night, Bool snowy) const;
 	void validate(RenderObjClass *robj, Real scale, const W3DModelDrawModuleData &data) const; // finds what is not known yet; no model: makes one for it
 
-	void oldValidateStuff(RenderObjClass *robj, Real scale, const std::vector<AsciiString> &extraPublicBones) const; // EA's
-
 private:
 	Bool sameModel(const ModelConditionInfo &other) const;
 	const ModelConditionInfo *findTwin(Real scale, const W3DModelDrawModuleData &data) const;
 	void findBones(RenderObjClass *robj, Real scale, const ModelConditionInfo *twin) const;
 	void findTurrets() const;
 	void findBarrels(const ModelConditionInfo *twin) const;
-	void sameAs(const ModelConditionInfo &old) const;
-
-	void oldValidateCachedBones(RenderObjClass *robj, Real scale) const;
-	void oldValidateWeaponBarrelInfo() const;
-	void oldValidateTurretInfo() const;
 };
 typedef std::vector<ModelConditionInfo> ModelConditionVector;
 typedef std::map<TransitionSig, ModelConditionInfo> TransitionMap;

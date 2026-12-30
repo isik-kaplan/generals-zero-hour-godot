@@ -66,17 +66,6 @@ static_assert(ARRAY_SIZE(GeometryNames) == GEOMETRY_NUM_TYPES + 1, "Incorrect ar
 #endif  // end DEFINE_GEOMETRY_NAMES
 
 //-------------------------------------------------------------------------------------------------
-#if defined(RTS_DEBUG)
-enum ExtentModType CPP_11(: Int)
-{
-	EXTENTMOD_INVALID = 0,
-	EXTENTMOD_TYPE = 1,
-	EXTENTMOD_MAJOR = 2,
-	EXTENTMOD_MINOR = 3,
-	EXTENTMOD_HEIGHT = 4,
-};
-static const Real EXTENT_BIG_CHANGE = 10.0f;
-#endif
 
 //-------------------------------------------------------------------------------------------------
 /** Geometry information */
@@ -182,9 +171,5 @@ public:
 	// given an object with this geom, SET how far above the object's canonical position its max z should extend.
 	void setMaxHeightAbovePosition(Real z);
 
-#if defined(RTS_DEBUG)
-	void tweakExtents(ExtentModType extentModType, Real extentModAmount);
-	AsciiString getDescriptiveString() const;
-#endif
 
 };

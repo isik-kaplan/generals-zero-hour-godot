@@ -550,6 +550,8 @@ Bool LANGameSlot::isLocalPlayer() const
 
 LANGameInfo::LANGameInfo() : m_next(nullptr), m_lastHeard(0), m_isDirectConnect(false)
 {
+	static UnsignedInt count = 0;
+	m_age = ++count;
 	for (Int i = 0; i < MAX_SLOTS; ++i)
 		setSlotPointer(i, &m_LANSlot[i]);
 	setLocalIP(TheLAN->GetLocalIP());

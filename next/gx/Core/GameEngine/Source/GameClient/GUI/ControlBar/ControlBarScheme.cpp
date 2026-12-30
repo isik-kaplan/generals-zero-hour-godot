@@ -53,6 +53,7 @@
 //-----------------------------------------------------------------------------
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include "Common/HostApp.h"
 #include "Common/Player.h"
 #include "Common/PlayerTemplate.h"
 #include "Common/Recorder.h"
@@ -62,8 +63,11 @@
 #include "GameClient/Image.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetPushButton.h"
+#include "GameClient/GadgetStaticText.h"
 #include "GameClient/DisplayString.h"
 #include "GameClient/DisplayStringManager.h"
+#include "GameClient/HotKey.h"
+#include "GameLogic/GameLogic.h"
 #include "GameNetwork/GameInfo.h"
 
 //-----------------------------------------------------------------------------
@@ -454,6 +458,205 @@ static void drawLevel( Int x0, Int y0, Int x1, Int y1 )
 	level->draw( (x0 + x1 - w) / 2, (y0 + y1 - h) / 2, GameMakeColor( 255, 214, 74, 255 ), GameMakeColor( 0, 0, 0, 255 ) );
 }
 
+// The player's changes to our bar (HostApp::bar). It has three groups, each grows from the edge of the screen it stands at; with
+// the radar on the right the outer two change places and their frames are mirrored. All in the 1920x1080 of the scheme.
+struct BarGroup
+{
+	Real scale, fromX, toX, side; // side -1: mirrored
+	static BarGroup at( Int x )
+	{
+		const BarSettings &s = TheHostApp.bar;
+		const Real bar = s.bar / 100.0f, side = s.radarRight ? -1.0f : 1.0f;
+		if (x < 592) return { s.radar / 100.0f, 0, s.radarRight ? 1920.0f : 0.0f, side };
+		if (x < 1500) return { bar, 959, 959, 1 };
+		return { bar, 1920, s.radarRight ? 0.0f : 1920.0f, side };
+	}
+	Real x( Real v ) const { return toX + (v - fromX) * scale * side; }
+	Real y( Real v ) const { return 1080 + (v - 1080) * scale; }
+};
+
+static Bool s_changed = FALSE; // the bar shown now is ours and follows the player's changes
+static Int s_raised = 0;       // pixels that its parent window begins higher, so that a larger radar still gets the mouse
+
+Int ownBarRaised() { return s_raised; }
+
+// How far a thing at the edge of the screen that ends at the line bottom must go up, so that the group of the bar below it has room.
+Int ownBarRoom( Bool right, Int bottom )
+{
+	const BarSettings &s = TheHostApp.bar;
+	if (!s_changed) return 0;
+	const Real top = right == s.radarRight ? 1080 - 340 * s.radar / 100.0f : 1080 - 210 * s.bar / 100.0f;
+	return std::max( 0.0f, bottom - top ) * TheDisplay->getHeight() / 1080;
+}
+
+// Windows keep their places from the files here while they stand elsewhere.
+struct BarWindow { Int id; ICoord2D pos, size; };
+static std::vector<BarWindow> s_barWindows;
+
+static GameWindow *barParent() { return TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ControlBarParent" ) ); }
+
+// A font of this size or the next smaller one that shows this text within this width: at a few sizes a font can come out empty.
+static GameFont *barFont( const AsciiString &name, Int size, Bool bold, const WideChar *text = L"0", Int width = 10000 )
+{
+	static DisplayString *sample = TheDisplayStringManager->newDisplayString();
+	for (; size > 6; --size)
+	{
+		GameFont *font = TheWindowManager->winFindFont( name, size, bold );
+		if (!font) continue;
+		Int w = 0, h = 0;
+		sample->setFont( font );
+		sample->setText( text );
+		sample->getSize( &w, &h );
+		if (w > 0 && h > 0 && w <= width) return font;
+	}
+	return TheWindowManager->winFindFont( name, size, bold );
+}
+
+static GameFont *s_moneyFont = nullptr; // from the window's file, while a smaller or larger one is used
+
+static GameWindow *moneyWindow() { return TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:MoneyDisplay" ) ); }
+
+static Bool s_watched = FALSE; // the money stands in the strip of drawWatchedPlayer
+
+static void takeBackBarChanges()
+{
+	s_watched = FALSE;
+	if (GameWindow *money = s_moneyFont ? moneyWindow() : nullptr) money->winSetFont( s_moneyFont );
+	s_moneyFont = nullptr;
+	s_changed = FALSE;
+	s_raised = 0;
+	for (const BarWindow &w : s_barWindows)
+		if (GameWindow *win = TheWindowManager->winGetWindowFromId( nullptr, w.id ))
+		{
+			win->winSetPosition( w.pos.x, w.pos.y );
+			win->winSetSize( w.size.x, w.size.y );
+		}
+	s_barWindows.clear();
+}
+
+static BarWindow rememberBarWindow( GameWindow *win )
+{
+	BarWindow w;
+	w.id = win->winGetWindowId();
+	win->winGetPosition( &w.pos.x, &w.pos.y );
+	win->winGetSize( &w.size.x, &w.size.y );
+	s_barWindows.push_back( w );
+	return w;
+}
+
+static void scaleBarChildren( GameWindow *parent, Real scale )
+{
+	for (GameWindow *win = parent->winGetChild(); win; win = win->winGetNext())
+	{
+		const BarWindow w = rememberBarWindow( win );
+		const Int x = w.pos.x * scale, y = w.pos.y * scale;
+		win->winSetPosition( x, y );
+		win->winSetSize( (Int)((w.pos.x + w.size.x) * scale) - x, (Int)((w.pos.y + w.size.y) * scale) - y );
+		scaleBarChildren( win, scale );
+	}
+}
+
+static void applyBarChanges( Coord2D multi, Int originX )
+{
+	GameWindow *parent = barParent();
+	if (!parent) return;
+	s_changed = TRUE;
+	const BarWindow whole = rememberBarWindow( parent );
+	s_raised = std::max( 0, whole.pos.y - (Int)((1080 - 348 * TheHostApp.bar.radar / 100.0f) * multi.y) );
+	parent->winSetPosition( whole.pos.x, whole.pos.y - s_raised );
+	parent->winSetSize( whole.size.x, whole.size.y + s_raised );
+	GameWindow *money = moneyWindow();
+	if (money && money->winGetFont())
+	{
+		Int x = 0, y = 0, width = 0, height = 0;
+		const Int spare = 1000 / TheHostApp.bar.bar + 2; // a text window keeps 10 pixels free, too many of a small screen's; this is scaled below
+		money->winGetPosition( &x, &y );
+		money->winGetSize( &width, &height );
+		money->winSetPosition( x - spare / 2, y );
+		money->winSetSize( width + spare, height );
+		s_moneyFont = money->winGetFont();
+		money->winSetFont( barFont( s_moneyFont->nameString, s_moneyFont->pointSize * TheHostApp.bar.bar / 100, s_moneyFont->bold, L"$ 1000000", width * TheHostApp.bar.bar / 100 ) );
+	}
+	const Int left = whole.pos.x - originX;
+	for (GameWindow *win = parent->winGetChild(); win; win = win->winGetNext())
+	{
+		const BarWindow w = rememberBarWindow( win );
+		const Real x0 = (w.pos.x + left) / multi.x, y0 = (w.pos.y + whole.pos.y) / multi.y, x1 = x0 + w.size.x / multi.x, y1 = y0 + w.size.y / multi.y;
+		if (x1 - x0 > 1000 || y0 < 700) { win->winSetPosition( w.pos.x, w.pos.y + s_raised ); continue; } // markers for the whole screen, and what is not used
+		const BarGroup g = BarGroup::at( (x0 + x1) / 2 );
+		const Int newX = g.x( g.side < 0 ? x1 : x0 ) * multi.x, newY = g.y( y0 ) * multi.y;
+		win->winSetPosition( newX - left, newY - whole.pos.y + s_raised );
+		win->winSetSize( (Int)(g.x( g.side < 0 ? x0 : x1 ) * multi.x) - newX, (Int)(g.y( y1 ) * multi.y) - newY );
+		scaleBarChildren( win, g.scale );
+	}
+}
+
+// The player's name in the field of the general's name, in a smaller font when it is long.
+static void drawPlayerName( Int x0, Int y0, Int x1, Int y1 )
+{
+	Player *player = TheControlBar->getCurrentlyViewedPlayer();
+	GameWindow *money = TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:MoneyDisplay" ) );
+	if (!player || !money || !money->winGetFont()) return;
+	static DisplayString *name = TheDisplayStringManager->newDisplayString();
+	static UnicodeString shown;
+	static Int shownRoom = 0;
+	Int w, h;
+	const Int room = x1 - x0 - 6;
+	const UnicodeString now = TheGameLogic->isInShellGame() ? UnicodeString( L"Your name" ) : player->getPlayerDisplayName();
+	const GameFont *font = money->winGetFont();
+	static const GameFont *shownFont = nullptr;
+	if (shownRoom != room || shownFont != font || shown.compare( now ) != 0)
+	{
+		shown = now;
+		shownFont = font;
+		shownRoom = room;
+		Int size = font->pointSize;
+		do
+		{
+			name->setFont( barFont( font->nameString, size, font->bold ) );
+			name->setText( shown );
+			name->getSize( &w, &h );
+		} while (w > room && --size >= 7);
+	}
+	name->getSize( &w, &h );
+	IRegion2D inside;
+	inside.lo.x = x0; inside.lo.y = y0; inside.hi.x = x1; inside.hi.y = y1;
+	name->setClipRegion( &inside );
+	name->draw( std::max( x0 + 3, (x0 + x1 - w) / 2 ), (y0 + y1 - h) / 2, GameMakeColor( 240, 244, 248, 255 ), GameMakeColor( 0, 0, 0, 255 ) );
+}
+
+// The letter that presses a button of the commands, in its corner, when the player wants it there.
+void drawBarLetter( GameWindow *window )
+{
+	if (!s_changed || !TheHostApp.bar.letters || !TheHotKeyManager) return;
+	if (!window->winGetInstanceData()->m_decoratedNameString.startsWith( "ControlBar.wnd:ButtonCommand" )) return;
+	const CommandButton *command = (const CommandButton *)GadgetButtonGetData( window );
+	if (!command || command->getTextLabel().isEmpty()) return;
+	const AsciiString key = TheHotKeyManager->searchHotKey( command->getTextLabel() );
+	if (key.isEmpty()) return;
+	static std::map<char, DisplayString *> made;
+	const char letter = (char)toupper( (unsigned char)key.getCharAt( 0 ) );
+	Int x, y;
+	window->winGetScreenPosition( &x, &y );
+	const Int size = std::max( 8, (Int)(TheDisplay->getHeight() * TheHostApp.bar.bar / 8000) );
+	static GameFont *font = nullptr;
+	static Int fontFor = 0;
+	if (fontFor != size) { fontFor = size; font = barFont( "Arial", size, TRUE ); }
+	DisplayString *&text = made[letter];
+	if (!text) text = TheDisplayStringManager->newDisplayString();
+	if (text->getFont() != font)
+	{
+		text->setFont( font );
+		UnicodeString s;
+		s.concat( (WideChar)(unsigned char)letter );
+		text->setText( s );
+	}
+	Int tw, th;
+	text->getSize( &tw, &th );
+	TheDisplay->drawFillRect( x + 1, y + 1, tw + 5, th, GameMakeColor( 0, 0, 0, 170 ) );
+	text->draw( x + 3, y + 1, GameMakeColor( 255, 255, 255, 255 ), GameMakeColor( 0, 0, 0, 255 ) );
+}
+
 static void drawClearBar( const ControlBarSchemeImage *bar, Coord2D multi, ICoord2D offset )
 {
 	struct Part { Short x0, y0, x1, y1; Bool clear; };
@@ -483,10 +686,36 @@ static void drawClearBar( const ControlBarSchemeImage *bar, Coord2D multi, ICoor
 	// what lies behind the money and the name of the army
 	if (isOwnBar( bar ))
 	{
-		static const Part own[] = { { 0, 740, 340, 1080 }, { 592, 870, 1326, 1080 }, { 1625, 870, 1821, 1080 }, { 1821, 884, 1920, 1080 } };
-		for (const Part &p : own) draw( p, p.x0, p.x1 );
-		draw( { 1821, 870, 1920, 884 }, 1746, 1820 );
-		drawLevel( X( 992 ), Y( 879 ), X( 1026 ), Y( 904 ) );
+		const Color color = GameMakeColor( 255, 255, 255, 255 * TheHostApp.bar.opacity / 100 );
+		// a part of the screen and the part of the picture for it
+		auto show = [&]( const Part &p, const Part &from )
+		{
+			const BarGroup g = BarGroup::at( (p.x0 + p.x1) / 2 );
+			const Bool turned = g.side < 0;
+			Region2D r;
+			r.lo.x = uv->lo.x + ((turned ? from.x1 : from.x0) - bar->m_position.x) * u; r.hi.x = uv->lo.x + ((turned ? from.x0 : from.x1) - bar->m_position.x) * u;
+			r.lo.y = uv->lo.y + (from.y0 - bar->m_position.y) * v; r.hi.y = uv->lo.y + (from.y1 - bar->m_position.y) * v;
+			piece->setUV( &r );
+			TheDisplay->drawImage( piece, (Int)(g.x( turned ? p.x1 : p.x0 ) * multi.x) + offset.x, (Int)(g.y( p.y0 ) * multi.y) + offset.y,
+				(Int)(g.x( turned ? p.x0 : p.x1 ) * multi.x) + offset.x, (Int)(g.y( p.y1 ) * multi.y) + offset.y, color );
+		};
+		static const Part outer[] = { { 0, 740, 340, 1080 }, { 1625, 870, 1821, 1080 }, { 1821, 884, 1920, 1080 } };
+		for (const Part &p : outer) show( p, p );
+		show( { 1821, 870, 1920, 884 }, { 1746, 870, 1820, 884 } );
+		const BarGroup middle = BarGroup::at( 959 );
+		auto MX = [&]( Int x ) { return (Int)(middle.x( x ) * multi.x) + offset.x; };
+		auto MY = [&]( Int y ) { return (Int)(middle.y( y ) * multi.y) + offset.y; };
+		static const Part commands = { 592, 870, 1326, 1080 };
+		if (TheHostApp.bar.beside == BarSettings::GENERAL || !s_changed)
+			show( commands, commands );
+		else // the general's name is in the picture: the empty field of the money instead
+		{
+			static const Part around[] = { { 592, 870, 1031, 1080 }, { 1031, 870, 1127, 881 }, { 1031, 901, 1127, 1080 }, { 1127, 870, 1326, 1080 } };
+			for (const Part &p : around) show( p, p );
+			show( { 1031, 881, 1127, 901 }, { 795, 881, 889, 901 } );
+			if (TheHostApp.bar.beside == BarSettings::PLAYER) drawPlayerName( MX( 1031 ), MY( 879 ), MX( 1127 ), MY( 904 ) );
+		}
+		drawLevel( MX( 992 ), MY( 879 ), MX( 1026 ), MY( 904 ) );
 		return;
 	}
 	const Color back = GameMakeColor( 4, 14, 18, 130 ), edge = GameMakeColor( 92, 122, 142, 255 );
@@ -536,22 +765,22 @@ static void drawClearBar( const ControlBarSchemeImage *bar, Coord2D multi, ICoor
 	army->draw( (X( fields[1][0] ) + X( fields[1][1] ) - w) / 2, (Y( 870 ) + Y( 894 ) - h) / 2, money->winGetEnabledTextColor(), money->winGetEnabledTextBorderColor() );
 }
 
-// The middle of a wide button's picture, for a button of 54x35.
-static const Image *middleOf( const Image *whole )
+// The player's own bars have the wrench twice in their file: wide, which the scheme names, and in the 54x35 of this button.
+static const Image *smallWrench( const Image *whole, Int left )
 {
 	static std::map<const Image *, Image *> made;
-	if (!whole || whole->getImageHeight() <= 0) return whole;
+	if (!whole || whole->getTextureSize()->x != 1024 || whole->getTextureSize()->y != 1024) return whole;
 	Image *&part = made[whole];
 	if (!part)
 	{
-		const Real keep = std::min( 1.0f, whole->getImageHeight() * 54.0f / 35.0f / whole->getImageWidth() );
-		Region2D uv = *whole->getUV();
-		const Real cut = (uv.hi.x - uv.lo.x) * (1.0f - keep) / 2;
-		uv.lo.x += cut;
-		uv.hi.x -= cut;
+		Region2D uv;
+		uv.lo.x = left / 1024.0f;
+		uv.lo.y = 934 / 1024.0f;
+		uv.hi.x = (left + 54) / 1024.0f;
+		uv.hi.y = 969 / 1024.0f;
 		ICoord2D size;
-		size.x = whole->getImageWidth() * keep;
-		size.y = whole->getImageHeight();
+		size.x = 54;
+		size.y = 35;
 		part = newInstance( Image );
 		part->setFilename( whole->getFilename() );
 		part->setStatus( whole->getStatus() );
@@ -573,8 +802,76 @@ static void placeInClearBar( const char *name, Int x0, Int y0, Int x1, Int y1, C
 	win->winSetSize( (x1 - x0) * multi.x, (y1 - y0) * multi.y );
 }
 
+// Who watches a player sees the upper strip of that player's bar at the bottom of the screen: money, stars, rank and name.
+// The panel that opens with a click on the player's flag has its own place for the money, then there is no strip.
+static void drawWatchedPlayer( const ControlBarScheme *watcher, const ControlBarScheme *his, const Player *player, Coord2D multi, ICoord2D offset )
+{
+	GameWindow *money = moneyWindow();
+	const ControlBarSchemeImage *bar = nullptr;
+	if (his)
+		for (const auto &layer : his->m_layer)
+			for (const ControlBarSchemeImage *part : layer) if (isOwnBar( part )) bar = part;
+	if (!money || !money->winGetFont()) return;
+	const Int originX = TheDisplay->getUILayoutOriginX();
+	if (!bar)
+	{
+		if (!s_watched) return;
+		s_watched = FALSE;
+		if (s_moneyFont) money->winSetFont( s_moneyFont );
+		s_moneyFont = nullptr;
+		placeInClearBar( "ControlBar.wnd:MoneyDisplay", watcher->m_moneyUL.x, watcher->m_moneyUL.y, watcher->m_moneyLR.x, watcher->m_moneyLR.y, multi, originX );
+		return;
+	}
+	const Int down = 1080 - 906; // the strip ends at the line 906 of the bar
+	const BarGroup middle = BarGroup::at( 959 );
+	auto X = [&]( Int x ) { return (Int)(middle.x( x ) * multi.x) + offset.x; };
+	auto Y = [&]( Int y ) { return (Int)(middle.y( y + down ) * multi.y) + offset.y; };
+
+	static Image *piece = newInstance( Image );
+	piece->setFilename( bar->m_image->getFilename() );
+	piece->setStatus( bar->m_image->getStatus() );
+	const Region2D *uv = bar->m_image->getUV();
+	const Real u = (uv->hi.x - uv->lo.x) / bar->m_size.x, v = (uv->hi.y - uv->lo.y) / bar->m_size.y;
+	struct Part { Short x0, y0, x1, y1, from; }; // from: left edge in the picture
+	auto show = [&]( const Part &p )
+	{
+		Region2D r;
+		r.lo.x = uv->lo.x + (p.from - bar->m_position.x) * u; r.hi.x = r.lo.x + (p.x1 - p.x0) * u;
+		r.lo.y = uv->lo.y + (p.y0 - bar->m_position.y) * v; r.hi.y = uv->lo.y + (p.y1 - bar->m_position.y) * v;
+		piece->setUV( &r );
+		TheDisplay->drawImage( piece, X( p.x0 ), Y( p.y0 ), X( p.x1 ), Y( p.y1 ), GameMakeColor( 255, 255, 255, 255 * TheHostApp.bar.opacity / 100 ) );
+	};
+	if (TheHostApp.bar.beside == BarSettings::GENERAL)
+		show( { 760, 870, 1158, 906, 760 } );
+	else // the general's name is in the picture: the empty field of the money instead
+		for (const Part &p : { Part{ 760, 870, 1031, 906, 760 }, Part{ 1031, 870, 1127, 881, 1031 }, Part{ 1031, 881, 1127, 901, 794 }, Part{ 1031, 901, 1127, 906, 1031 }, Part{ 1127, 870, 1158, 906, 1127 } }) show( p );
+	const Image *stars = player->getSciencePurchasePoints() > 0 ? his->m_generalButtonHightlited : his->m_generalButtonEnable;
+	if (stars) TheDisplay->drawImage( stars, X( 899 ), Y( 873 ), X( 990 ), Y( 904 ) );
+
+	placeInClearBar( "ControlBar.wnd:MoneyDisplay", middle.x( 792 ), middle.y( 879 + down ), middle.x( 891 ), middle.y( 904 + down ), multi, originX );
+	Int x, y, width, height;
+	money->winGetPosition( &x, &y );
+	money->winGetSize( &width, &height );
+	money->winSetPosition( x - 5, y ); // a text window keeps 10 pixels free
+	money->winSetSize( width + 10, height );
+	static Int shownLength = 0, shownWidth = 0;
+	UnicodeString text = GadgetStaticTextGetText( money ); // with the income it is longer
+	if (text.getLength() < 9) text = L"$ 1000000";
+	if (!s_watched || shownLength != text.getLength() || shownWidth != width)
+	{
+		if (!s_moneyFont) s_moneyFont = money->winGetFont();
+		money->winSetFont( barFont( s_moneyFont->nameString, s_moneyFont->pointSize * TheHostApp.bar.bar / 100, s_moneyFont->bold, text.str(), width ) );
+		shownLength = text.getLength();
+		shownWidth = width;
+		s_watched = TRUE;
+	}
+	if (TheHostApp.bar.beside == BarSettings::PLAYER) drawPlayerName( X( 1031 ), Y( 879 ), X( 1127 ), Y( 904 ) );
+	drawLevel( X( 992 ), Y( 879 ), X( 1026 ), Y( 904 ) );
+}
+
 void ControlBarScheme::init()
 {
+	takeBackBarChanges();
 	if(TheControlBar)
 	{
 		TheControlBar->switchControlBarStage(CONTROL_BAR_STAGE_DEFAULT);
@@ -849,21 +1146,20 @@ void ControlBarScheme::init()
 		if (own)
 		{
 			placeInClearBar( "ControlBar.wnd:MoneyDisplay", 792, 879, 891, 904, multi, uiOriginX );
-			placeInClearBar( "ControlBar.wnd:ButtonOptions", 609, 925, 663, 960, multi, uiOriginX );
-			placeInClearBar( "ControlBar.wnd:ButtonIdleWorker", 609, 962, 663, 997, multi, uiOriginX );
+			static const char *const side[BarSettings::BUTTONS] = { "ControlBar.wnd:ButtonOptions", "ControlBar.wnd:ButtonIdleWorker", "ControlBar.wnd:ButtonPlaceBeacon", "ControlBar.wnd:PopupCommunicator" };
+			for (Int i = 0; i < BarSettings::BUTTONS; ++i) placeInClearBar( side[TheHostApp.bar.order[i]], 609, 925 + i * 37, 663, 960 + i * 37, multi, uiOriginX );
 			if ((win = TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ButtonIdleWorker" ) )) != nullptr)
 			{
-				GadgetButtonSetEnabledImage( win, middleOf( m_idleWorkerButtonEnable ) );
-				GadgetButtonSetHiliteImage( win, middleOf( m_idleWorkerButtonHightlited ) );
-				GadgetButtonSetHiliteSelectedImage( win, middleOf( m_idleWorkerButtonPushed ) );
-				GadgetButtonSetDisabledImage( win, middleOf( m_idleWorkerButtonDisabled ) );
+				GadgetButtonSetEnabledImage( win, smallWrench( m_idleWorkerButtonEnable, 0 ) );
+				GadgetButtonSetHiliteImage( win, smallWrench( m_idleWorkerButtonHightlited, 64 ) );
+				GadgetButtonSetHiliteSelectedImage( win, smallWrench( m_idleWorkerButtonPushed, 128 ) );
+				GadgetButtonSetDisabledImage( win, smallWrench( m_idleWorkerButtonDisabled, 192 ) );
 			}
-			placeInClearBar( "ControlBar.wnd:ButtonPlaceBeacon", 609, 999, 663, 1034, multi, uiOriginX );
-			placeInClearBar( "ControlBar.wnd:PopupCommunicator", 609, 1036, 663, 1071, multi, uiOriginX );
 		}
 		else
 			placeInClearBar( "ControlBar.wnd:MoneyDisplay", 600, 870, 866, 894, multi, uiOriginX );
 		placeInClearBar( "ControlBar.wnd:ControlBarProBlockInputMoney", 592, 870, 1326, 894, multi, uiOriginX );
+		if (own) applyBarChanges( multi, uiOriginX );
 	}
 }
 
@@ -1289,6 +1585,14 @@ void ControlBarSchemeManager::drawBackground( ICoord2D offset )
 
 	if(m_currentScheme)
 		m_currentScheme->drawBackground( m_multiplier, offset );
+	if (!m_currentScheme || !TheControlBar->isObserverControlBarOn()) return;
+	const Player *player = TheControlBar->getObserverLookAtPlayer();
+	GameWindow *panel = TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ObserverPlayerInfoWindow" ) );
+	const ControlBarScheme *his = nullptr;
+	if (player && (!panel || panel->winIsHidden()))
+		for (const ControlBarScheme *scheme : m_schemeList)
+			if (scheme && scheme->m_side.compareNoCase( player->getSide() ) == 0 && (!his || his->m_ScreenCreationRes.x < scheme->m_ScreenCreationRes.x)) his = scheme;
+	drawWatchedPlayer( m_currentScheme, his, player, m_multiplier, offset );
 }
 
 //-----------------------------------------------------------------------------

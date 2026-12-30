@@ -239,9 +239,7 @@ public:
 	Real m_viewportHeightScale; // The height scale of the tactical view ranging 0..1. Used to hide the world behind the Control Bar.
 	Real m_cameraPitch;
 	Real m_cameraYaw;
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	Real m_cameraHeight;
-#endif
 	Real m_maxCameraHeight;
 	Real m_minCameraHeight;
 
@@ -341,11 +339,6 @@ public:
 	Bool m_constantDebugUpdate;		///< should we update the debug stats constantly, vs every 2 seconds?
 	Bool m_showTeamDot;						///< Shows the little colored team dot representing which team you are controlling.
 
-#ifdef DUMP_PERF_STATS
-	Bool m_dumpPerformanceStatistics;
-  Bool  m_dumpStatsAtInterval;///< should I automatically dump stats every N frames
-  Int   m_statsInterval;       ///< if so, how many is N?
-#endif
 
 	Bool m_forceBenchmark;	///<forces running of CPU detection benchmark, even on known cpu's.
 
@@ -502,10 +495,6 @@ public:
 	Real m_baseRegenHealthPercentPerSecond;	///< auto healing for bases
 	SimulationFrameValue<UnsignedInt> m_baseRegenDelay;			///< delay in frames we must be damage free before we can auto heal
 
-#ifdef ALLOW_SURRENDER
-	Real m_prisonBountyMultiplier;		///< the cost of the unit is multiplied by this and given to the player when prisoners are returned to the a prison with KINDOF_COLLECTS_PRISON_BOUNTY
-	Color m_prisonBountyTextColor;		///< color of the text that displays the money acquired at the prison
-#endif
 
 	Color m_hotKeyTextColor;					///< standard color for all hotkeys.
 
@@ -559,71 +548,12 @@ public:
 	Real				m_keyboardCameraRotateSpeed;    ///< How fast the camera rotates when rotated via keyboard controls.
   Int					m_playStats;									///< Int whether we want to log play stats or not, if <= 0 then we don't log
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-	Bool m_specialPowerUsesDelay ;
-#endif
   Bool m_TiVOFastMode;            ///< When true, the client speeds up the framerate... set by HOTKEY!
 
-#if defined(RTS_DEBUG) || ENABLE_CONFIGURABLE_SHROUD
 	Bool m_shroudOn;
-#endif
 
-#if defined(RTS_DEBUG)
-	Bool m_wireframe;
-	Bool m_stateMachineDebug;
-	Bool m_useCameraConstraints;
-	Bool m_fogOfWarOn;
-	Bool m_jabberOn;
-	Bool m_munkeeOn;
-	Bool m_allowUnselectableSelection;			///< Are we allowed to select things that are unselectable?
-	Bool m_disableCameraFade;								///< if true, script commands affecting camera are disabled
-	Bool m_disableScriptedInputDisabling;		///< if true, script commands can't disable input
-	Bool m_disableMilitaryCaption;					///< if true, military briefings go fast
-	Int m_benchmarkTimer;										///< how long to play the game in benchmark mode?
-	Int m_saveAtFrame;						///< If greater than zero, write a save when this logic frame is reached
-	AsciiString m_saveToFile;				///< Filename written to by m_saveAtFrame
-  Bool m_checkForLeaks;
-	Bool m_vTune;
-	Bool m_debugCamera;						///< Used to display Camera debug information
-	Bool m_debugVisibility;						///< Should we actively debug the visibility
-	Int m_debugVisibilityTileCount;		///< How many tiles we should show when debugging visibility
-	Real m_debugVisibilityTileWidth;	///< How wide should these tiles be?
-	Int m_debugVisibilityTileDuration;	///< How long should these tiles stay around, in frames?
-	Bool m_debugThreatMap;						///< Should we actively debug the threat map
-	UnsignedInt m_maxDebugThreat;			///< This value (and any values greater) will appear full RED.
-	Int m_debugThreatMapTileDuration;	///< How long should these tiles stay around, in frames?
-	Bool m_debugCashValueMap;					///< Should we actively debug the threat map
-	UnsignedInt m_maxDebugValue;			///< This value (and any values greater) will appear full GREEN.
-	Int m_debugCashValueMapTileDuration;	///< How long should these tiles stay around, in frames?
-	RGBColor m_debugVisibilityTargettableColor;	///< What color should the targettable cells be?
-	RGBColor m_debugVisibilityDeshroudColor;			///< What color should the deshrouding cells be?
-	RGBColor m_debugVisibilityGapColor;					///< What color should the gap generator cells be?
-	Bool m_debugProjectilePath;						///< Should we actively debug the bezier paths on projectiles
-	Real m_debugProjectileTileWidth;			///< How wide should these tiles be?
-	Int m_debugProjectileTileDuration;		///< How long should these tiles stay around, in frames?
-	RGBColor m_debugProjectileTileColor;	///< What color should these tiles be?
-	Bool m_showCollisionExtents;	///< Used to display collision extents
-  Bool m_showAudioLocations;    ///< Used to display audio markers and ambient sound radii
-	Bool m_saveStats;
-	Bool m_saveAllStats;
-	Bool m_useLocalMOTD;
-	AsciiString m_baseStatsDir;
-	AsciiString m_MOTDPath;
-	Int m_latencyAverage;					///< Average latency to insert
-	Int m_latencyAmplitude;				///< Amplitude of sinusoidal modulation of latency
-	Int m_latencyPeriod;					///< Period of sinusoidal modulation of latency
-	Int m_latencyNoise;						///< Max amplitude of jitter to throw in
-	Int m_packetLoss;							///< Percent of packets to drop
-	Bool m_extraLogging;					///< More expensive debug logging to catch crashes.
-#endif
 
-#ifdef DEBUG_CRASHING
-	Bool m_debugIgnoreAsserts;						///< Ignore all asserts.
-#endif
 
-#ifdef DEBUG_STACKTRACE
-	Bool m_debugIgnoreStackTrace;					///< No stacktraces for asserts.
-#endif
 
 	Bool				m_isBreakableMovie;							///< if we enter a breakable movie, set this flag
 	Bool				m_breakTheMovie;								///< The user has hit escape!

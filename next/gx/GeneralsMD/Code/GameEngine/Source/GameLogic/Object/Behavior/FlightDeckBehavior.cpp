@@ -73,13 +73,20 @@ void FlightDeckBehaviorModuleData::parseRunwayStrip( INI* ini, void *instance, v
 	const char *token = ini->getNextTokenOrNull();
 	if( token )
 	{
-		runwayNames[ RUNWAY_START_BONE ].format( token );
+		runwayNames[ RUNWAY_START_BONE ]= token; // never as a format: the text can come from the map of another player
 		token = ini->getNextTokenOrNull();
 		if( token )
 		{
-			runwayNames[ RUNWAY_END_BONE ].format( token );
+			runwayNames[ RUNWAY_END_BONE ] = token;
 		}
 	}
+}
+
+static void parseRunwayCount( INI* ini, void *instance, void *store, const void *userData )
+{
+	INI::parseInt( ini, instance, store, userData );
+	if( *(Int *)store > MAX_RUNWAYS )
+		*(Int *)store = MAX_RUNWAYS; // the arrays end there
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -89,7 +96,7 @@ void FlightDeckBehaviorModuleData::buildFieldParse(MultiIniFieldParse& p)
 
 	static const FieldParse dataFieldParse[] =
 	{
-		{ "NumRunways",							INI::parseInt,										nullptr, offsetof( FlightDeckBehaviorModuleData, m_numCols ) },
+		{ "NumRunways",							parseRunwayCount,								nullptr, offsetof( FlightDeckBehaviorModuleData, m_numCols ) },
 		{ "NumSpacesPerRunway",			INI::parseInt,										nullptr, offsetof( FlightDeckBehaviorModuleData, m_numRows ) },
 
 		{ "Runway1Spaces",					INI::parseAsciiStringVector,			nullptr, offsetof( FlightDeckBehaviorModuleData, m_runwayInfo[ 0 ].m_spacesBoneNames ) },
@@ -176,14 +183,14 @@ void FlightDeckBehavior::buildInfo(Bool createUnits)
 
 	//ProductionUpdateInterface* pu = getObject()->getProductionUpdateInterface();
 
-	m_spaces.reserve( data->m_numRows * data->m_numCols );
-
 	//Initialize the spaces that planes will eventually be assigned to for parking purposes
 	FlightDeckInfo flightDeckInfo;
 
 	//We want to sort the spaces so that we have runway 1 space 1, runway 2 space 1, R1S2, R2S2, R1S3...
-	for( Int row = 0; row < data->m_numRows; row++ )
+	Bool named = TRUE; // the file can promise far more rows than it names
+	for( Int row = 0; row < data->m_numRows && named; row++ )
 	{
+		named = FALSE;
 		for( Int col = 0; col < data->m_numCols; col++ )
 		{
 			std::vector<AsciiString> spaces = data->m_runwayInfo[ col ].m_spacesBoneNames;
@@ -194,6 +201,9 @@ void FlightDeckBehavior::buildInfo(Bool createUnits)
 			{
 				//just iterate to the spaces.
 			}
+			if( it == spaces.end() )
+				continue;
+			named = TRUE;
 
 			AsciiString tmp;
 			Matrix3D mtx;
@@ -648,7 +658,7 @@ Bool FlightDeckBehavior::reserveRunway(ObjectID id, Bool forLanding)
 	{
 		//Only look at the front spaces for takeoff. You can't take off from the back!
 		const FlightDeckBehaviorModuleData *data = getFlightDeckBehaviorModuleData();
-		for( Int i = 0; i < data->m_numCols; i++ )
+		for( Int i = 0; i < data->m_numCols && i < (Int)m_spaces.size(); i++ )
 		{
 			if( m_spaces[ i ].m_objectInSpace == id )
 			{
@@ -765,7 +775,7 @@ const std::vector<Coord3D>* FlightDeckBehavior::getCreationLocations( ObjectID i
 	}
 
 	//Now get the runway we're assigned to and return it's creation vector
-	return &(m_runways[ runway ].m_creation);
+	return m_runways[ runway ].m_creation.empty() ? nullptr : &(m_runways[ runway ].m_creation);
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -814,7 +824,7 @@ Bool FlightDeckBehavior::isInPositionToTakeoff( const Object &jet ) const
 	const FlightDeckBehaviorModuleData *data = getFlightDeckBehaviorModuleData();
 	if( ai )
 	{
-		for( int i = 0; i < data->m_numCols; i++ )
+		for( int i = 0; i < data->m_numCols && i < (Int)m_spaces.size(); i++ )
 		{
 			if( m_spaces[ i ].m_objectInSpace == jet.getID() )
 			{
@@ -1248,7 +1258,7 @@ UpdateSleepTime FlightDeckBehavior::update()
 	Drawable *draw = getObject()->getDrawable();
 
 	//Check for timer expiry -- are we allowed to launch the next wave yet?
-	for( int i = 0; i < data->m_numCols; i++ )
+	for( int i = 0; i < data->m_numCols && i < (Int)m_spaces.size(); i++ )
 	{
 		Object *jet = TheGameLogic->findObjectByID( m_spaces[ i ].m_objectInSpace );
 		if( jet && !isAbleToGiveUpParkingSpace( jet ) && isInPositionToTakeoff( *jet ) && hasTakeoffOrders() )

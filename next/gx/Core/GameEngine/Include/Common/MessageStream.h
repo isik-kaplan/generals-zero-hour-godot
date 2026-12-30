@@ -235,9 +235,6 @@ public:
 		MSG_META_CHAT_EVERYONE,											///< send chat msg to everyone (incl. observers)
 		MSG_META_DIPLOMACY,													///< bring up diplomacy screen
 		MSG_META_OPTIONS,														///< bring up options screen
-#if defined(RTS_DEBUG)
-		MSG_META_HELP,															///< bring up help screen
-#endif
 
 		MSG_META_INCREASE_MAX_RENDER_FPS,						///< TheSuperHackers @feature Increase the max render fps
 		MSG_META_DECREASE_MAX_RENDER_FPS,						///< TheSuperHackers @feature Decrease the max render fps
@@ -283,160 +280,10 @@ public:
 		MSG_META_DEMO_INSTANT_QUIT,									///< bail out of game immediately
 
 
-#if defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE) // All MSG_CHEAT messages added in Zero Hour
-    MSG_CHEAT_RUNSCRIPT1,										///< run script named "KEY_F1"
-		MSG_CHEAT_RUNSCRIPT2,										///< run script named "KEY_F2"
-		MSG_CHEAT_RUNSCRIPT3,										///< run script named "KEY_F3"
-		MSG_CHEAT_RUNSCRIPT4,										///< run script named "KEY_F4"
-		MSG_CHEAT_RUNSCRIPT5,										///< run script named "KEY_F5"
-		MSG_CHEAT_RUNSCRIPT6,										///< run script named "KEY_F6"
-		MSG_CHEAT_RUNSCRIPT7,										///< run script named "KEY_F7"
-		MSG_CHEAT_RUNSCRIPT8,										///< run script named "KEY_F8"
-		MSG_CHEAT_RUNSCRIPT9,										///< run script named "KEY_F9"
-		MSG_CHEAT_TOGGLE_SPECIAL_POWER_DELAYS,	///< Toggle special power delays on/off
-		MSG_CHEAT_SWITCH_TEAMS,									///< switch local control to another team
-		MSG_CHEAT_KILL_SELECTION,								///< kill the selected units (yeah!)
-		MSG_CHEAT_TOGGLE_HAND_OF_GOD_MODE,			///< do 100% damage to the selected units (w00t!)
-		MSG_CHEAT_INSTANT_BUILD,								///< All building is with a timer of 1
-		MSG_CHEAT_DESHROUD,											///< de-shroud the world for the local player
-		MSG_CHEAT_ADD_CASH,											///< adds 10000 cash to the player
-		MSG_CHEAT_GIVE_ALL_SCIENCES,						///< grant all grantable sciences
-		MSG_CHEAT_GIVE_SCIENCEPURCHASEPOINTS,		///< give yourself an SPP (but no rank change)
-		MSG_CHEAT_SHOW_HEALTH,									///< show object health
-    MSG_CHEAT_TOGGLE_MESSAGE_TEXT,          ///< hides/shows the onscreen messages
-
-#endif
 
 		// META items that are really for debug/demo/development use only...
 		// They do not get built into RELEASE builds.
-#if defined(RTS_DEBUG)
-		MSG_META_DEMO_TOGGLE_BEHIND_BUILDINGS,			///< Toggles showing units behind buildings or not
-		MSG_META_DEMO_TOGGLE_LETTERBOX,							///< enable/disable letterbox mode
-		MSG_META_DEMO_TOGGLE_MESSAGE_TEXT,					///< toggle the text from the UI messages
-		MSG_META_DEMO_LOD_DECREASE,                 ///< decrease LOD by 1
-		MSG_META_DEMO_LOD_INCREASE,                 ///< increase LOD by 1
-		MSG_META_DEMO_TOGGLE_ZOOM_LOCK,							///< Toggle the camera zoom lock on/off
-		MSG_META_DEMO_PLAY_CAMEO_MOVIE,							///< Play a movie in the cameo spot
-		MSG_META_DEMO_TOGGLE_SPECIAL_POWER_DELAYS,	///< Toggle special power delays on/off
-		MSG_META_DEMO_BATTLE_CRY,										///< battle cry
-		MSG_META_DEMO_SWITCH_TEAMS,									///< switch local control to another team
-		MSG_META_DEMO_SWITCH_TEAMS_BETWEEN_CHINA_USA, ///< switch the local player between china and usa
-		MSG_META_DEMO_TOGGLE_PARTICLEDEBUG,					///< show/hide the particle system debug info
-		MSG_META_DEMO_TOGGLE_SHADOW_VOLUMES,				///< show/hide shadow volumes
-		MSG_META_DEMO_TOGGLE_FOGOFWAR,
-		MSG_META_DEMO_KILL_ALL_ENEMIES,							///< kill ALL ENEMIES! (yeah!)
-		MSG_META_DEMO_KILL_SELECTION,								///< kill the selected units (yeah!)
-		MSG_META_DEMO_TOGGLE_HURT_ME_MODE,					///< do 10% damage to the selected units (yeah!)
-		MSG_META_DEMO_TOGGLE_HAND_OF_GOD_MODE,			///< do 100% damage to the selected units (w00t!)
-		MSG_META_DEMO_DEBUG_SELECTION,							///< select a given unit for state-machine debugging
-		MSG_META_DEMO_LOCK_CAMERA_TO_SELECTION,			///< lock the view camera to the selected object
-		MSG_META_DEMO_TOGGLE_SOUND,									///< toggle sound/video on/off
-		MSG_META_DEMO_TOGGLE_TRACKMARKS,						///< toggle tank tread marks on/off
-		MSG_META_DEMO_TOGGLE_WATERPLANE,						///< toggle waterplane on/off
-		MSG_META_DEMO_TIME_OF_DAY,									///< change time-of-day lighting
-		MSG_META_DEMO_TOGGLE_MUSIC,									///< turn background music on/off
-		MSG_META_DEMO_MUSIC_NEXT_TRACK,							///< play next track
-		MSG_META_DEMO_MUSIC_PREV_TRACK,							///< play prev track
-		MSG_META_DEMO_NEXT_OBJECTIVE_MOVIE,					///< play next "Objective" movie
-		MSG_META_DEMO_PLAY_OBJECTIVE_MOVIE1,				///< play specific "Objective" movie
-		MSG_META_DEMO_PLAY_OBJECTIVE_MOVIE2,				///< play specific "Objective" movie
-		MSG_META_DEMO_PLAY_OBJECTIVE_MOVIE3,				///< play specific "Objective" movie
-		MSG_META_DEMO_PLAY_OBJECTIVE_MOVIE4,				///< play specific "Objective" movie
-		MSG_META_DEMO_PLAY_OBJECTIVE_MOVIE5,				///< play specific "Objective" movie
-		MSG_META_DEMO_PLAY_OBJECTIVE_MOVIE6,				///< play specific "Objective" movie
-		MSG_META_DEMO_BEGIN_ADJUST_PITCH,						///< enter adjust-pitch mode
-		MSG_META_DEMO_END_ADJUST_PITCH,							///< exit adjust-pitch mode
-		MSG_META_DEMO_BEGIN_ADJUST_DEFAULTPITCH,		///< TheSuperHackers @feature Enter adjust-default-pitch mode
-		MSG_META_DEMO_END_ADJUST_DEFAULTPITCH,			///< TheSuperHackers @feature Exit adjust-default-pitch mode
-		MSG_META_DEMO_BEGIN_ADJUST_FOV,							///< enter adjust-FOV mode
-		MSG_META_DEMO_END_ADJUST_FOV,								///< exit adjust-FOV mode
-		MSG_META_DEMO_LOCK_CAMERA_TO_PLANES,				///< lock camera to airborne thingies
-		MSG_META_DEMO_REMOVE_PREREQ,								///< Turn off Prerequisite checks in building legality, works in MULTIPLAYER for all humans
-		MSG_META_DEMO_INSTANT_BUILD,								///< All building is with a timer of 1, works in MULTIPLAYER for all humans
-		MSG_META_DEMO_FREE_BUILD,										///< All building is for 0 money, works in MULTIPLAYER for all humans
-		MSG_META_DEMO_RUNSCRIPT1,										///< run script named "KEY_F1"
-		MSG_META_DEMO_RUNSCRIPT2,										///< run script named "KEY_F2"
-		MSG_META_DEMO_RUNSCRIPT3,										///< run script named "KEY_F3"
-		MSG_META_DEMO_RUNSCRIPT4,										///< run script named "KEY_F4"
-		MSG_META_DEMO_RUNSCRIPT5,										///< run script named "KEY_F5"
-		MSG_META_DEMO_RUNSCRIPT6,										///< run script named "KEY_F6"
-		MSG_META_DEMO_RUNSCRIPT7,										///< run script named "KEY_F7"
-		MSG_META_DEMO_RUNSCRIPT8,										///< run script named "KEY_F8"
-		MSG_META_DEMO_RUNSCRIPT9,										///< run script named "KEY_F9"
-		MSG_META_DEMO_ENSHROUD,											///< re-shroud the world for the local player
-		MSG_META_DEMO_DESHROUD,											///< de-shroud the world for the local player
-		MSG_META_DEBUG_SHOW_EXTENTS,								///< show object extents
-    MSG_META_DEBUG_SHOW_AUDIO_LOCATIONS,	  		///< show audio objects and radii, Added in Zero Hour
-    MSG_META_DEBUG_SHOW_HEALTH,									///< show object health
-		MSG_META_DEBUG_GIVE_VETERANCY,							///< give a veterancy level to selected objects
-		MSG_META_DEBUG_TAKE_VETERANCY,							///< take a veterancy level from selected objects
-		MSG_META_DEMO_TOGGLE_AI_DEBUG,							///< show/hide the ai debug stats
-		MSG_META_DEMO_TOGGLE_SUPPLY_CENTER_PLACEMENT, ///<start/stop dumping to file all thoughts about placing SupplyCenters, Added in Zero Hour
-		MSG_META_DEMO_TOGGLE_CAMERA_DEBUG,					///< show/hide the camera debug stats
-		MSG_META_DEMO_TOGGLE_AVI,										///< start capturing video
-		MSG_META_DEMO_TOGGLE_BW_VIEW,								///< enable/disable black & white camera mode
-		MSG_META_DEMO_TOGGLE_RED_VIEW,							///< enable/disable red tinted view
-		MSG_META_DEMO_TOGGLE_GREEN_VIEW,						///< enable/disable green view
-		MSG_META_DEMO_TOGGLE_MOTION_BLUR_ZOOM,			///< enable/disable green view
-		MSG_META_DEMO_TOGGLE_MILITARY_SUBTITLES,		///< enable/disable military subtitles
-		MSG_META_DEMO_ADD_CASH,											///< adds 10000 cash to the player
-#ifdef ALLOW_SURRENDER
-		MSG_META_DEMO_TEST_SURRENDER,							  ///< Test key to show surrender animation in game.
-#endif
-		MSG_META_DEMO_TOGGLE_RENDER,								///< toggle rendering on/off
-		MSG_META_DEMO_KILL_AREA_SELECTION,					///< (teamID, objectID1, objectID2, ... objectIDN)
-		MSG_META_DEMO_CYCLE_LOD_LEVEL,						///< cycles through dynamic game detail levels.
 
-		MSG_META_DEBUG_INCR_ANIM_SKATE_SPEED,				///< for debugging anim skate speeds
-		MSG_META_DEBUG_DECR_ANIM_SKATE_SPEED,				///< for debugging anim skate speeds
-		MSG_META_DEBUG_CYCLE_EXTENT_TYPE,						///< change extent
-		MSG_META_DEBUG_INCREASE_EXTENT_MAJOR,				///< change extent
-		MSG_META_DEBUG_INCREASE_EXTENT_MAJOR_BIG,		///< change extent
-		MSG_META_DEBUG_DECREASE_EXTENT_MAJOR,				///< change extent
-		MSG_META_DEBUG_DECREASE_EXTENT_MAJOR_BIG,		///< change extent
-		MSG_META_DEBUG_INCREASE_EXTENT_MINOR,				///< change extent
-		MSG_META_DEBUG_INCREASE_EXTENT_MINOR_BIG,		///< change extent
-		MSG_META_DEBUG_DECREASE_EXTENT_MINOR,				///< change extent
-		MSG_META_DEBUG_DECREASE_EXTENT_MINOR_BIG,		///< change extent
-		MSG_META_DEBUG_INCREASE_EXTENT_HEIGHT,			///< change extent
-		MSG_META_DEBUG_INCREASE_EXTENT_HEIGHT_BIG,	///< change extent
-		MSG_META_DEBUG_DECREASE_EXTENT_HEIGHT,			///< change extent
-		MSG_META_DEBUG_DECREASE_EXTENT_HEIGHT_BIG,	///< change extent
-		MSG_META_DEBUG_VTUNE_ON,										///< turn on/off Vtune
-		MSG_META_DEBUG_VTUNE_OFF,										///< turn on/off Vtune
-		MSG_META_DEBUG_TOGGLE_FEATHER_WATER, 			///< toggle lorenzen's feather water
-
-		MSG_META_DEBUG_DUMP_ASSETS,						///< dumps currently used map assets to a file.
-
-		MSG_NO_DRAW,																///< show/hide all objects to test Drawing code
-		MSG_META_DEMO_TOGGLE_METRICS,								///< Toggle the metrics on/off
-		MSG_META_DEMO_TOGGLE_PROJECTILEDEBUG,				///< Toggles bezier curves on projectiles on/off
-		MSG_META_DEMO_TOGGLE_VISIONDEBUG,						///< Toggles vision debug circles on/off
-		MSG_META_DEMO_TOGGLE_THREATDEBUG,						///< Toggle the threat debugger on/off
-		MSG_META_DEMO_TOGGLE_CASHMAPDEBUG,					///< Toggle the cash map debugger on/off
-		MSG_META_DEMO_TOGGLE_GRAPHICALFRAMERATEBAR,	///< Toggle the graphical framerate bar on/off
-		MSG_META_DEMO_GIVE_ALL_SCIENCES,						///< grant all available sciences, works in MULTIPLAYER for all humans
-		MSG_META_DEMO_GIVE_RANKLEVEL,								///< up one rank level
-		MSG_META_DEMO_TAKE_RANKLEVEL,								///< up one rank level
-		MSG_META_DEMO_GIVE_SCIENCEPURCHASEPOINTS,		///< give a science purchase point (but no rank change)
-		MSG_META_DEBUG_TOGGLE_NETWORK,							///< toggle between having and not having network traffic.
-		MSG_META_DEBUG_DUMP_PLAYER_OBJECTS,					///< Dump numbers of objects owned by each player to the script debug window
-		MSG_META_DEBUG_DUMP_ALL_PLAYER_OBJECTS,			///< Dump numbers of objects owned by each player to the script debug window, and additional object info
-		MSG_META_DEBUG_OBJECT_ID_PERFORMANCE,				///< Run a mess of ObjectID lookups to see performance, Added in Zero Hour
-		MSG_META_DEBUG_DRAWABLE_ID_PERFORMANCE,			///< Run a mess of DrawableID lookups to see performance, Added in Zero Hour
-		MSG_META_DEBUG_SLEEPY_UPDATE_PERFORMANCE,		///< Peek at the size of the sleepy update vector, Added in Zero Hour
-
-		MSG_META_DEBUG_WIN,													///< Instant Win
-		MSG_META_DEMO_TOGGLE_DEBUG_STATS,						///< show/hide the debug stats
-		/// @todo END section to REMOVE (not disable) for release
-#endif // defined(RTS_DEBUG)
-
-#if defined(RTS_DEBUG)
-		MSG_META_DEMO_TOGGLE_AUDIODEBUG,						///< show/hide the audio debug info
-#endif//defined(RTS_DEBUG)
-#ifdef DUMP_PERF_STATS
-		MSG_META_DEMO_PERFORM_STATISTICAL_DUMP,			///< dump performance stats for this frame to StatisticsDump.txt
-#endif//DUMP_PERF_STATS
 
 		MSG_META_PLACE_BEACON,
 		MSG_META_REMOVE_BEACON,
@@ -470,9 +317,6 @@ public:
 		MSG_FIREBOMB_HINT,								///< throw a molotov cocktail
 		MSG_CONVERT_TO_CARBOMB_HINT,								///< if clicked, selected unit(s) will attempt to convert clicked object into a carbomb.
 		MSG_CAPTUREBUILDING_HINT,
-#ifdef ALLOW_SURRENDER
-		MSG_PICK_UP_PRISONER_HINT,
-#endif
 		MSG_SNIPE_VEHICLE_HINT,
 		MSG_DEFECTOR_HINT,
 		MSG_SET_RALLY_POINT_HINT,										///< (location) if clicked, we will place a rally point here.
@@ -609,12 +453,6 @@ public:
 
 		MSG_BEGIN_DEBUG_NETWORK_MESSAGES = 1900,		///< network messages that exist only in debug/internal builds. all grouped separately.
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-		// all debug/internal-only messages must go here.
-		MSG_DEBUG_KILL_SELECTION,
-		MSG_DEBUG_HURT_OBJECT,
-		MSG_DEBUG_KILL_OBJECT,
-#endif
 
 
 

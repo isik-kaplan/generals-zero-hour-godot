@@ -242,35 +242,6 @@ Matrix3x3 operator * (const Matrix3x3 & a, const Matrix3D & b)
 }
 
 
-#if 0
-
-void Matrix3x3::Compute_Jacobi_Rotation(int i,int j,Matrix3x3 * r,Matrix3x3 * rinv)
-{
-
-}
-
-void Matrix3x3::Symmetric_Eigen_Solve()
-{
-	Matrix3x3 eigen_vals = *this;
-	Matrix3x3 eigen_vecs(1);
-
-	Matrix3x3 jr,jrinv;
-
-	while (!done) {
-		eigen_vals.Compute_Jacobi_Rotation(i,j,&jr,&jrinv);
-		eigen_vals = jr * (eigenvals) * jrinv;
-		eigen_vecs = eigen_vecs * jr;
-	}
-
-	/*
-	** Done!  Eigen values are the diagonals of
-	** the eigen_vals matrix and the eigen vectors
-	** are the columns of the eigen_vecs matrix
-	*/
-
-}
-
-#endif
 
 
 void Matrix3x3::Multiply(const Matrix3x3 & A,const Matrix3x3 & B,Matrix3x3 * set_res)

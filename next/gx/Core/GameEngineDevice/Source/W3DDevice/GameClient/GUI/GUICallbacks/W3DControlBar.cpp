@@ -91,9 +91,23 @@ void W3DLeftHUDDraw( GameWindow *window, WinInstanceData *instData )
 void W3DRightHUDDraw( GameWindow *window, WinInstanceData *instData )
 {
 
+	if( !BitIsSet(window->winGetStatus(), WIN_STATUS_IMAGE ))
+		return;
+
+	// Coldwake: our bar shows the game's square emblem of the side in this wider field, a little see-through
+	const Image *emblem = window->winGetEnabledImage( 0 );
+	if( emblem && strstr( emblem->getName().str(), "FactionLogo144" ) )
+	{
+		ICoord2D pos, size;
+		window->winGetScreenPosition( &pos.x, &pos.y );
+		window->winGetSize( &size.x, &size.y );
+		const Int half = std::min( size.x, size.y ) * 9 / 20, x = pos.x + size.x / 2, y = pos.y + size.y / 2;
+		TheDisplay->drawImage( emblem, x - half, y - half, x + half, y + half, GameMakeColor( 255, 255, 255, 170 ) );
+		return;
+	}
+
 	// draw the default stuff
-	if( BitIsSet(window->winGetStatus(), WIN_STATUS_IMAGE ))
-		W3DGameWinDefaultDraw( window, instData );
+	W3DGameWinDefaultDraw( window, instData );
 
 }
 

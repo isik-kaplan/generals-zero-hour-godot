@@ -1097,6 +1097,8 @@ static void populateRandomStartPosition( GameInfo *game )
 				}
 
 				DEBUG_ASSERTCRASH(farthestIndex >= 0, ("Couldn't find a farthest spot!"));
+				if (farthestIndex < 0)
+					farthestIndex = 0; // more players than places on the map: a host can force that
 				slot->setStartPos(farthestIndex);
 				taken[farthestIndex] = TRUE;
 				if( team > -1 )
@@ -4156,6 +4158,7 @@ void GameLogic::update()
 	{
 		m_frame++;
 		m_hasUpdated = TRUE;
+		if (TheHostApp.stepDone) TheHostApp.stepDone();
 	}
 }
 
@@ -4989,7 +4992,7 @@ void GameLogic::setControlBarOverride(const AsciiString& commandSetName, Int slo
 {
 	char buf[256];
 	buf[0] = '0' + slot;
-	strcpy(&buf[1], commandSetName.str());
+	strlcpy(&buf[1], commandSetName.str(), sizeof(buf) - 1);	// the name can come from a map.ini
 	m_controlBarOverrides[buf] = commandButton;
 }
 
@@ -4998,7 +5001,7 @@ Bool GameLogic::findControlBarOverride(const AsciiString& commandSetName, Int sl
 {
 	char buf[256];
 	buf[0] = '0' + slot;
-	strcpy(&buf[1], commandSetName.str());
+	strlcpy(&buf[1], commandSetName.str(), sizeof(buf) - 1);	// the name can come from a map.ini
 
 	ControlBarOverrideMap::const_iterator it = m_controlBarOverrides.find(buf);
 	if (it != m_controlBarOverrides.end())

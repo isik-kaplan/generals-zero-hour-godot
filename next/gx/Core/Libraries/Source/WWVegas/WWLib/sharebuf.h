@@ -72,9 +72,6 @@ class ShareBufferClass : public RefCountClass
 
 	protected:
 
-#if defined(RTS_DEBUG)
-		const char* Msg;
-#endif
 		T *			Array;
 		int			Count;
 
@@ -85,9 +82,6 @@ class ShareBufferClass : public RefCountClass
 template <class T>
 ShareBufferClass<T>::ShareBufferClass(int count, const char* msg) :
 	Count(count)
-#if defined(RTS_DEBUG)
-	, Msg(msg)
-#endif
 {
 	assert(Count > 0);
 	Array = MSGW3DNEWARRAY(msg) T[Count];
@@ -98,9 +92,6 @@ ShareBufferClass<T>::ShareBufferClass(const ShareBufferClass<T> & that) :
 	Count(that.Count)
 {
 	assert(Count > 0);
-#if defined(RTS_DEBUG)
-	Msg = that.Msg;
-#endif
 	Array = MSGW3DNEWARRAY(Msg) T[Count];
 	for (int i=0; i<Count; i++) {
 		Array[i] = that.Array[i];

@@ -214,11 +214,7 @@ void BitFlags<NUMBITS, TAG>::xfer(Xfer* xfer)
 	{
 
 		// just call the xfer implementation on the data values
-#if RETAIL_COMPATIBLE_CRC
-		xfer->xferUser( this, sizeof( this ) );
-#else
 		xfer->xferUser( this, sizeof( *this ) );
-#endif
 
 	}
 	else

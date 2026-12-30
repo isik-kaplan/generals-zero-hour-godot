@@ -50,9 +50,6 @@
 // ------------------------------------------------------------------------
 TunnelTracker::TunnelTracker()
 {
-#if RETAIL_COMPATIBLE_CRC
-	m_tunnelCount = 0;
-#endif
 	m_containListSize = 0;
 	m_heroUnitsContained = 0;
 	m_curNemesisID = INVALID_ID;
@@ -232,9 +229,6 @@ void TunnelTracker::onTunnelCreated( const Object *newTunnel )
 	DEBUG_ASSERTCRASH(std::find(m_tunnelIDs.begin(), m_tunnelIDs.end(), newTunnel->getID()) == m_tunnelIDs.end(),
 		("TunnelTracker::onTunnelCreated - New tunnel was already added; this shouldn't happen"));
 
-#if RETAIL_COMPATIBLE_CRC
-	m_tunnelCount++;
-#endif
 	m_tunnelIDs.push_back( newTunnel->getID() );
 	m_needsFullHealTimeUpdate = true;
 }
@@ -242,46 +236,6 @@ void TunnelTracker::onTunnelCreated( const Object *newTunnel )
 // ------------------------------------------------------------------------
 void TunnelTracker::onTunnelDestroyed( const Object *deadTunnel )
 {
-#if RETAIL_COMPATIBLE_CRC
-
-	DEBUG_ASSERTLOG(static_cast<Int>(m_tunnelCount) > 0 && m_tunnelCount == m_tunnelIDs.size(),
-		("TunnelTracker::onTunnelDestroyed - Tunnel count is unexpected"));
-
-	const size_t oldSize = m_tunnelIDs.size();
-	m_tunnelIDs.remove(deadTunnel->getID());
-
-	(void)oldSize;
-	DEBUG_ASSERTLOG(oldSize != m_tunnelIDs.size(),
-		("TunnelTracker::onTunnelDestroyed - Attempting to remove object '%s' that has never been tracked as a tunnel", deadTunnel->getName().str()));
-
-	m_tunnelCount--;
-
-	if( m_tunnelCount == 0 )
-	{
-		// Kill everyone in our contain list.  Cave in!
-		iterateContained( destroyObject, nullptr, FALSE );
-		m_containList.clear();
-		m_containListSize = 0;
-	}
-	else
-	{
-		// TheSuperHackers @bugfix Caball009 01/09/2026 Check if container is empty before accessing it.
-		// The tunnel count may diverge from the container size, because of bugs that cannot be fixed with
-		// retail compatibility enabled. Expected retail behavior: empty container access results in a nullptr.
-		Object *tunnel = m_tunnelIDs.empty() ? nullptr : TheGameLogic->findObjectByID( m_tunnelIDs.front() );
-
-		// Otherwise, make sure nobody inside remembers the dead tunnel as the one they entered
-		// (scripts need to use so there must be something valid here)
-		for(ContainedItemsList::iterator it = m_containList.begin(); it != m_containList.end(); )
-		{
-			Object* obj = *it;
-			++it;
-			if( obj->getContainedBy() == deadTunnel )
-				obj->onContainedBy( tunnel );
-		}
-	}
-
-#else
 
 	const std::list<ObjectID>::iterator it = std::find(m_tunnelIDs.begin(), m_tunnelIDs.end(), deadTunnel->getID());
 	if (it != m_tunnelIDs.end())
@@ -318,7 +272,6 @@ void TunnelTracker::onTunnelDestroyed( const Object *deadTunnel )
 		}
 	}
 
-#endif // RETAIL_COMPATIBLE_CRC
 }
 
 // ------------------------------------------------------------------------
@@ -332,23 +285,10 @@ void TunnelTracker::destroyObject( Object *obj, void * )
 
 // ------------------------------------------------------------------------
 	// heal all the objects within the tunnel system using the iterateContained function
-#if PRESERVE_TUNNEL_HEAL_STACKING || RETAIL_COMPATIBLE_CRC
 void TunnelTracker::healObjects(Real frames)
 {
 	iterateContained(healObject, &frames, FALSE);
 }
-#else
-void TunnelTracker::healObjects()
-{
-	if (m_needsFullHealTimeUpdate)
-	{
-		updateFullHealTime();
-		m_needsFullHealTimeUpdate = false;
-	}
-
-	iterateContained(healObject, &m_framesForFullHeal, FALSE);
-}
-#endif
 
 // ------------------------------------------------------------------------
 	// heal one object within the tunnel network system
@@ -356,11 +296,7 @@ void TunnelTracker::healObject( Object *obj, void *frames)
 {
 
 	//get the number of frames to heal
-#if PRESERVE_TUNNEL_HEAL_STACKING || RETAIL_COMPATIBLE_CRC
 	Real *framesForFullHeal = (Real*)frames;
-#else
-	UnsignedInt* framesForFullHeal = (UnsignedInt*)frames;
-#endif
 
 	// setup the healing damageInfo structure with all but the amount
 	DamageInfo healInfo;
@@ -441,11 +377,7 @@ void TunnelTracker::xfer( Xfer *xfer )
 {
 
 	// version
-#if RETAIL_COMPATIBLE_XFER_SAVE
-	XferVersion currentVersion = 1;
-#else
 	XferVersion currentVersion = 2;
-#endif
 	XferVersion version = currentVersion;
 	xfer->xferVersion( &version, currentVersion );
 
@@ -484,25 +416,11 @@ void TunnelTracker::xfer( Xfer *xfer )
 		m_needsFullHealTimeUpdate = true;
 	}
 
-#if RETAIL_COMPATIBLE_CRC
-	if (version <= 1)
-	{
-		xfer->xferUnsignedInt(&m_tunnelCount);
-	}
-	else
-	{
-		if (xfer->getXferMode() == XFER_LOAD)
-		{
-			m_tunnelCount = m_tunnelIDs.size();
-		}
-	}
-#else
 	if (version <= 1)
 	{
 		UnsignedInt tunnelCount = m_tunnelIDs.size();
 		xfer->xferUnsignedInt(&tunnelCount);
 	}
-#endif
 
 }
 

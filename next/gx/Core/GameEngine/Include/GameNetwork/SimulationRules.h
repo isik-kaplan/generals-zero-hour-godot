@@ -11,7 +11,7 @@
 //  - changes what is sent over the network (orders in zhe_orders.*, zhe_network.cpp, net/lockstep.*, net/match_host.*, LANMessage).
 // Not for graphics, sound or menus. When in doubt, raise it: two equal builds refusing is impossible, two different ones
 // playing ends in a mismatch. Changed game data (INI) needs nothing: its checksum is compared too.
-constexpr uint32_t kSimulationRules = 6;
+constexpr uint32_t kSimulationRules = 11;
 
 // ZHE_RULES: for tests, pretends to be another build.
 inline uint32_t simulationRules()

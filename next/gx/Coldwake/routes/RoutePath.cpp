@@ -22,6 +22,7 @@
 #include "routes/RouteSearch.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include "WWMath/wwmath.h"
 
 #include <cstring>
@@ -260,6 +261,21 @@ void Path::newComputePointOnPath(const Object *obj, const LocomotorSet &locomoto
 			out.posOnPath.y = a.y + distance * dir.y;
 			out.posOnPath.z = a.z;
 		};
+		// Coldwake: a dozer sent behind the building beside it stopped at the corner and turned to and fro there. Two changes, for dozers only:
+		// - the building it is just coming out of is no obstacle for its steering either, as it is none for its route;
+		// - when the next node is hidden but the way behind it is open, it drives on instead of turning back to the node.
+		const Bool isDozer = obj->isKindOf(KINDOF_DOZER) && obj->getAI();
+		if (isDozer)
+			TheAI->pathfinder()->setIgnoreObstacleID(obj->getAI()->getIgnoredObstacleID());
+		const PathNode *after = isDozer && along > length * 0.5 && next->getCanOptimize() && start->getLayer() == next->getLayer() && obj->getLayer() == LAYER_GROUND
+			? next->getNextOptimized() : nullptr;
+		Coord3D beyond = b;
+		if (after)
+		{
+			beyond.x = (b.x + after->getPosition()->x) * 0.5;
+			beyond.y = (b.y + after->getPosition()->y) * 0.5;
+		}
+
 		Bool done = false;
 		if (isWay(out.layer, b))
 		{
@@ -279,12 +295,19 @@ void Path::newComputePointOnPath(const Object *obj, const LocomotorSet &locomoto
 					out.posOnPath = middle;
 			}
 		}
+		else if (after && isWayBeside(obj, locomotorSet.getValidSurfaces(), next->getLayer(), pos, beyond))
+		{
+			done = true;
+			out.posOnPath = beyond;
+		}
 		else if (k > 0.5f)
 		{
 			const Real distance = along + (0.5) * (length - along);
 			pointAt(distance);
 			done = isWay(out.layer, out.posOnPath);
 		}
+		if (isDozer)
+			TheAI->pathfinder()->setIgnoreObstacleID(INVALID_ID);
 		if (!done)
 		{
 			along += (1.0f - k) * (length - along);

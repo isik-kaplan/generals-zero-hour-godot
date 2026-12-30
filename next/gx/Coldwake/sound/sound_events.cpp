@@ -34,6 +34,9 @@
 #include "GameLogic/LogicRandomValue.h"
 #include "GameLogic/Object.h"
 
+#include <string>
+#include <unordered_map>
+
 static AsciiString folderOf(AudioType type, bool ofLanguage)
 {
 	const AudioSettings &s = *TheAudio->getAudioSettings();
@@ -60,7 +63,11 @@ static AsciiString pathOf(AudioType type, const AsciiString &name, bool addExten
 	}
 	AsciiString path = folderOf(type, true);
 	path.concat(getFileName(file.str()));
-	if (TheFileSystem->doesFileExist(path.str())) return path;
+	// Asked for every sound, and by a train in every step: the disk is asked only once for each name, as EA's FileSystem did.
+	static std::unordered_map<std::string, bool> known;
+	const auto [at, isNew] = known.try_emplace(path.str(), false);
+	if (isNew) at->second = TheFileSystem->doesFileExist(path.str()) != FALSE;
+	if (at->second) return path;
 	path = folderOf(type, false);
 	path.concat(file);
 	return path;

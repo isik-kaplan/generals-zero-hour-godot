@@ -28,6 +28,7 @@
 
 #include "Common/AsciiString.h"
 #include "Common/GameMemory.h"
+#include "Common/GlobalData.h"
 #include "Common/PerfTimer.h"
 #include "StdDevice/Common/StdLocalFileSystem.h"
 #include "StdDevice/Common/StdLocalFile.h"
@@ -54,6 +55,14 @@ StdLocalFileSystem::~StdLocalFileSystem() {
 static std::filesystem::path fixFilenameFromWindowsPath(const Char *filename, Int access)
 {
 	std::string fixedFilename(filename);
+
+#ifdef _WIN32
+	// A map of another player could name a file on their computer, and Windows would send this user's login there.
+	static const bool s_runsFromShare = std::filesystem::current_path().native().compare(0, 2, L"\\\\") == 0;
+	auto slash = [&](size_t i) { return i < fixedFilename.size() && (fixedFilename[i] == '\\' || fixedFilename[i] == '/'); };
+	if (slash(0) && slash(1) && !s_runsFromShare && !(TheGlobalData && TheGlobalData->getPath_UserData().startsWith("\\\\")))
+		return std::filesystem::path();
+#endif
 
 #ifndef _WIN32
 	// Replace backslashes with forward slashes on unix

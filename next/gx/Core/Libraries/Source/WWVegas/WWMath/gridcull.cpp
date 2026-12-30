@@ -532,15 +532,6 @@ void GridCullSystemClass::unlink_object_from_list(CullableClass ** head,Cullable
 	/*
 	** check to see that the object is actually in this list
 	*/
-#ifdef DEBUG_CRASHING
-	CullableClass * tmp = *head;
-	bool found = false;
-	while (tmp && !found) {
-		if (tmp == obj) found = true;
-		tmp = ((GridLinkClass *)(tmp->Get_Cull_Link()))->Next;
-	}
-	WWASSERT(found);
-#endif
 
 	/*
 	** If we were the head of the list, make the head point to the next object

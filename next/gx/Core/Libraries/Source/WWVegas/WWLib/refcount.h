@@ -41,15 +41,6 @@
 class RefCountClass;
 
 
-#ifdef RTS_DEBUG
-
-struct ActiveRefStruct
-{
-	const char *	File;
-	int						Line;
-};
-
-#endif // RTS_DEBUG
 
 
 /*
@@ -94,11 +85,6 @@ public:
 	RefCountClass()
 		: NumRefs(1)
 	{
-#ifdef RTS_DEBUG
-		ActiveRefNode.Set(this);
-		Add_Active_Ref(this);
-		Inc_Total_Refs(this);
-#endif
 	}
 
 	/*
@@ -107,11 +93,6 @@ public:
 	RefCountClass(const RefCountClass & )
 		: NumRefs(1)
 	{
-#ifdef RTS_DEBUG
-		ActiveRefNode.Set(this);
-		Add_Active_Ref(this);
-		Inc_Total_Refs(this);
-#endif
 	}
 
 	RefCountClass& operator=(const RefCountClass&) { return *this; }
@@ -120,11 +101,7 @@ public:
 	** Add_Ref, call this function if you are going to keep a pointer
 	** to this object.
 	*/
-#ifdef RTS_DEBUG
-	void Add_Ref() const;
-#else
 	void Add_Ref() const							{ NumRefs++; }
-#endif
 
 	/*
 	** Release_Ref, call this function when you no longer need the pointer
@@ -132,9 +109,6 @@ public:
 	*/
 	void Release_Ref() const
 	{
-#ifdef RTS_DEBUG
-		Dec_Total_Refs(this);
-#endif
 		NumRefs--;
 		WWASSERT(NumRefs >= 0);
 		if (NumRefs == 0)
@@ -168,9 +142,6 @@ protected:
 	*/
 	virtual ~RefCountClass()
 	{
-#ifdef RTS_DEBUG
-		Remove_Active_Ref(this);
-#endif
 		WWASSERT(NumRefs == 0);
 	}
 
@@ -199,44 +170,6 @@ private:
 
 public:
 
-#ifdef RTS_DEBUG // Debugging stuff
-
-	/*
-	** Node in the Active Refs List
-	*/
-	RefCountNodeClass					ActiveRefNode;
-
-	/*
-	** Auxiliary Active Ref Data
-	*/
-	ActiveRefStruct					ActiveRefInfo;
-
-	/*
-	** List of the active referenced objects
-	*/
-	static RefCountListClass		ActiveRefList;
-
-	/*
-	** Adds the ref obj pointer to the active ref list
-	*/
-   static RefCountClass *			Add_Active_Ref(RefCountClass *obj);
-
-	/*
-	** Updates the owner file/line for the given ref obj in the active ref list
-	*/
-	static RefCountClass *			Set_Ref_Owner(RefCountClass *obj,const char * file,int line);
-
-	/*
-	** Remove the ref obj from the active ref list
-	*/
-	static void							Remove_Active_Ref(RefCountClass * obj);
-
-	/*
-	**	Confirm the active ref object using the pointer of the refbaseclass as a search key
-	*/
-	static bool							Validate_Active_Ref(RefCountClass * obj);
-
-#endif // RTS_DEBUG
 
 };
 

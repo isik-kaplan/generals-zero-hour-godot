@@ -176,19 +176,11 @@ protected:
 ** Macros for gathering statistics.  Placed here in the header file so that
 ** derived classes can use them as well.
 */
-#ifdef WWDEBUG
-
-#define GRIDCULL_NODE_ACCEPTED						Stats.NodesAccepted ++;
-#define GRIDCULL_NODE_TRIVIALLY_ACCEPTED			Stats.NodesTriviallyAccepted ++;
-#define GRIDCULL_NODE_REJECTED						Stats.NodesRejected ++;
-
-#else
 
 #define GRIDCULL_NODE_ACCEPTED
 #define GRIDCULL_NODE_TRIVIALLY_ACCEPTED
 #define GRIDCULL_NODE_REJECTED
 
-#endif
 
 
 /*

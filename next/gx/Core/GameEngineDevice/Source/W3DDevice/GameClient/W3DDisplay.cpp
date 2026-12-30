@@ -100,10 +100,9 @@
 #include "WW3D2/agg_def.h"
 #include "WW3D2/render2dsentence.h"
 #include "WW3D2/mesh.h"
-#include "WW3D2/hlod.h"
+#include "models/figure.h"
 #include "Common/OptionPreferences.h"
-#include "WW3D2/meshmatdesc.h"
-#include "WW3D2/meshmdl.h"
+#include "models/mesh_model.h"
 #include "WWLib/TARGA.h"
 
 #include "GameLogic/ScriptEngine.h"		// For TheScriptEngine - jkmcd
@@ -699,6 +698,7 @@ void W3DDisplay::draw()
 				TheInGameUI->draw();
 			else if (!TheGlobalData->m_breakTheMovie)
 			{
+				if (TheHostApp.viewStarts) TheHostApp.viewStarts();
 				drawViews();
 				drawInterface(timeGetTime());
 			}
@@ -1611,6 +1611,7 @@ void W3DDisplay::clearShroud()
 //=============================================================================
 void W3DDisplay::setBorderShroudLevel(UnsignedByte level)
 {
+	TheHostApp.borderFog = level;
 }
 
 //=============================================================================

@@ -91,11 +91,7 @@ private:
 		WideChar* peek() { return (WideChar*)(this+1); }
 	};
 
-	#ifdef RTS_DEBUG
-	void validate() const;
-	#else
 	void validate() const { }
-	#endif
 
 protected:
 	UnicodeStringData* m_data;   // pointer to ref counted string data

@@ -143,55 +143,13 @@ namespace rts
 		}
 	};
 
-#ifdef USING_STLPORT
-	template<> struct hash<NameKeyType>
-	{
-		size_t operator()(NameKeyType nkt) const
-		{
-			std::hash<UnsignedInt> tmp;
-			return tmp((UnsignedInt)nkt);
-		}
-	};
-
-	template<> struct hash<DrawableID>
-	{
-		size_t operator()(DrawableID nkt) const
-		{
-			std::hash<UnsignedInt> tmp;
-			return tmp((UnsignedInt)nkt);
-		}
-	};
-
-	template<> struct hash<ObjectID>
-	{
-		size_t operator()(ObjectID nkt) const
-		{
-			std::hash<UnsignedInt> tmp;
-			return tmp((UnsignedInt)nkt);
-		}
-	};
-
-	template<> struct hash<ParticleSystemID>
-	{
-		size_t operator()(ParticleSystemID nkt) const
-		{
-			std::hash<UnsignedInt> tmp;
-			return tmp((UnsignedInt)nkt);
-		}
-	};
-#endif // USING_STLPORT
 
 	template<> struct hash<const Char*>
 	{
 		size_t operator()(const Char* s) const
 		{
-#ifdef USING_STLPORT
-			std::hash<const Char*> hasher;
-			return hasher(s);
-#else
 			std::hash<std::string_view> hasher;
 			return hasher(s);
-#endif
 		}
 	};
 
@@ -211,13 +169,8 @@ namespace rts
 	{
 		size_t operator()(const AsciiString& ast) const
 		{
-#ifdef USING_STLPORT
-			std::hash<const char *> tmp;
-			return tmp((const char *) ast.str());
-#else
 			std::hash<std::string_view> hasher;
 			return hasher(std::string_view(ast.str(), ast.getLength()));
-#endif
 		}
 	};
 

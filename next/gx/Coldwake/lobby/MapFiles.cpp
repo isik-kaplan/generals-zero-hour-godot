@@ -24,7 +24,9 @@
 
 #include "Common/FileSystem.h"
 #include "Common/GameState.h"
+#include "GameClient/GameText.h"
 #include "GameClient/LoadScreen.h"
+#include "GameClient/MapUtil.h"
 #include "GameClient/Shell.h"
 #include "GameNetwork/GameInfo.h"
 #include "GameNetwork/networkutil.h"
@@ -68,6 +70,20 @@ AsciiString GetSoloINIFromMap(const AsciiString &path) { return besideMap(path, 
 AsciiString GetAssetUsageFromMap(const AsciiString &path) { return besideMap(path, "assetusage.txt"); }
 AsciiString GetReadmeFromMap(const AsciiString &path) { return besideMap(path, "readme.txt"); }
 
+// Rules (map.ini, solo.ini) and pictures of a stranger's map are never fetched, because their readers are not proven against damaged files.
+// Without its rules such a map would play differently, so whoever lacks it has to get it elsewhere.
+enum { RULES = 4 | 16 }; // of filesBeside()
+static Bool isSent(Int number) { return number != 0 && number != 1 && number != 3; }
+
+Bool CanSendMap(const GameInfo *game) { return !(game->getMapContentsMask() & RULES); }
+
+UnicodeString MapRulesDifferText(const UnicodeString &player, const UnicodeString &map)
+{
+	if (player.isEmpty())
+		return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:LocalPlayerMapRulesDiffer", L"You need the same version of the map \"%ls\" as the host. It has rules of its own (map.ini) and cannot be sent.", map.str());
+	return TheGameText->FETCH_OR_SUBSTITUTE_FORMAT("GUI:PlayerMapRulesDiffer", L"%ls does not have your version of the map \"%ls\". It has rules of its own (map.ini) and cannot be sent.", player.str(), map.str());
+}
+
 // In the order in which they are sent. The map comes last: who has it has everything.
 static AsciiString mapFile(const AsciiString &map, Int number)
 {
@@ -101,9 +117,11 @@ AsciiString lobby::placeForFile(const AsciiString &portable)
 		return AsciiString::TheEmptyString;
 	for (Int i = 0; i < kFiles; ++i)
 	{
+		if (!isSent(i))
+			continue;
 		const AsciiString path = mapFile(TheGameInfo->getMap(), i);
-		if (TheGameState->realMapPathToPortableMapPath(path).compareNoCase(portable) == 0)
-			return TheGameState->portableMapPathToRealMapPath(portable); // checks once more that it stays inside
+		if (TheGameState->realMapPathToPortableMapPath(path).compareNoCase(portable) == 0) // which file it is comes from the host, never the place
+			return path.startsWithNoCase(getReceivedMapDir().str()) ? path : AsciiString::TheEmptyString;
 	}
 	return AsciiString::TheEmptyString;
 }
@@ -203,13 +221,15 @@ Bool DoAnyMapTransfers(GameInfo *game)
 		return true;
 	if (!isPlayersOwn(TheGameState->realMapPathToPortableMapPath(game->getMap())))
 		return false; // the maps of the game itself are not handed around
+	if (!CanSendMap(game))
+		return false; // everybody goes back to the lobby
 
 	TheShell->hideShell();
 	MapTransferLoadScreen *screen = NEW MapTransferLoadScreen;
 	screen->init(game);
 	Bool ok = true;
 	for (Int i = 0; ok && i < kFiles; ++i)
-		if (i == kFiles - 1 || game->getMapContentsMask() >> (i + 1) & 1)
+		if (i == kFiles - 1 || (isSent(i) && game->getMapContentsMask() >> (i + 1) & 1))
 			ok = handOut(mapFile(game->getMap(), i), *screen, to);
 	delete screen;
 	if (!ok)

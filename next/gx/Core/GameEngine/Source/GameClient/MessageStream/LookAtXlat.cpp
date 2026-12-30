@@ -28,6 +28,7 @@
 
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include "Common/HostApp.h"
 #include "Common/FramePacer.h"
 #include "Common/GameType.h"
 #include "Common/GameEngine.h"
@@ -474,15 +475,7 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 
 			const Real spin = msg->getArgument( 1 )->real;
 			// GeneralsX @feature Gabriel Petry 28/09/2026 Apply the configurable mouse scroll speed factor.
-			// GeneralsX @tweak grege117 20/11/2026 Scale the wheel step with the current zoom range so
-			// the full min-to-max travel takes about WheelZoomStepCount notches regardless of the
-			// configured MaxCameraHeight. MouseScrollSpeedFactor still acts as a speed multiplier.
-			const Real zoomRange = TheTacticalView->getMaxHeightAboveGround() - TheTacticalView->getMinHeightAboveGround();
-			const Int wheelSteps = TheGlobalData->m_wheelZoomStepCount > 0
-				? TheGlobalData->m_wheelZoomStepCount : (Int)View::WheelZoomStepCount;
-			const Real zoomStep = (zoomRange > 0.0f ? zoomRange / (Real)wheelSteps : View::ZoomHeightPerSecond)
-				* TheGlobalData->m_mouseScrollFactor;
-			const Real zoom = -spin * zoomStep;
+			const Real zoom = -spin * View::ZoomHeightPerSecond * TheGlobalData->m_mouseScrollFactor;
 			TheTacticalView->userZoom(zoom);
 
 			break;
@@ -604,7 +597,8 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 
 			//if (TheGlobalData->m_saveCameraInReplay /*&& TheRecorder->getMode() != RECORDERMODETYPE_PLAYBACK *//**/&& (TheGameLogic->isInSinglePlayerGame() || TheGameLogic->isInSkirmishGame())/**/)
 			//if (TheGlobalData->m_saveCameraInReplay && (TheGameLogic->isInMultiplayerGame() || TheGameLogic->isInSinglePlayerGame() || TheGameLogic->isInSkirmishGame()))
-			if (TheGlobalData->m_saveCameraInReplay && (TheGameLogic->isInSinglePlayerGame() || TheGameLogic->isInSkirmishGame()))
+			// Where the host writes the view into a file of its own (zhe_view.cpp), it does not also fill the replay: it was 99 % of it.
+			if (!TheHostApp.viewStarts && TheGlobalData->m_saveCameraInReplay && (TheGameLogic->isInSinglePlayerGame() || TheGameLogic->isInSkirmishGame()))
 			{
 				ViewLocation currentView;
 				TheTacticalView->getLocation(&currentView);

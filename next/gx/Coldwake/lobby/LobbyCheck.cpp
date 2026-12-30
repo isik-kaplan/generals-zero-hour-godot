@@ -33,20 +33,21 @@
 #include <random>
 #include <string>
 
-// Which files a host may write on this computer when the map "UserData\Maps\My Map\My Map.map" was chosen.
+// Which files a host may write on this computer when the map "UserData\Maps\received\0000ABCD\My Map\My Map.map" was chosen.
 static Int checkPlaces()
 {
 	static const struct
 	{
 		const char *name;
 		Bool good;
-	} files[] = { { "UserData\\Maps\\My Map\\My Map.map", true }, { "userdata\\maps\\my map\\my map.tga", true }, { "UserData\\Maps\\My Map\\map.ini", true },
+	} files[] = { { "UserData\\Maps\\My Map\\My Map.map", true }, { "userdata\\maps\\my map\\my map.tga", false }, { "UserData\\Maps\\My Map\\map.ini", false },
+		{ "UserData\\Maps\\My Map\\solo.ini", false }, { "userdata\\maps\\my map\\map.str", true },
 		{ "UserData\\Maps\\My Map\\readme.txt", true }, { "UserData\\Maps\\My Map\\other.ini", false }, { "UserData\\Maps\\Other\\Other.map", false },
 		{ "UserData\\Maps\\My Map\\..\\..\\Options.ini", false }, { "UserData\\Maps\\..\\map.ini", false }, { "Maps\\My Map\\My Map.map", false }, { "Save\\00000001.sav", false },
 		{ "UserData\\Maps\\My Map/../map.ini", false }, { "C:\\Windows\\map.ini", false }, { "/etc/map.ini", false }, { "UserData\\Maps\\My Map\\map.ini:x", false }, { "", false } };
 	GameInfo *before = TheGameInfo;
 	SkirmishGameInfo game;
-	game.setMap(TheGameState->portableMapPathToRealMapPath("UserData\\Maps\\My Map\\My Map.map"));
+	game.setMap(TheGameState->portableMapPathToRealMapPath("UserData\\Maps\\received\\0000ABCD\\My Map\\My Map.map"));
 	TheGameInfo = &game;
 	Int wrong = 0;
 	for (const auto &file : files)

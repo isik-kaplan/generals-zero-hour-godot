@@ -1,8 +1,4 @@
 set(WW3D2_SRC
-    aabtree.cpp
-    aabtree.h
-    aabtreebuilder.cpp
-    aabtreebuilder.h
     agg_def.cpp
     agg_def.h
     #animobj.cpp
@@ -20,8 +16,6 @@ set(WW3D2_SRC
     coltest.cpp
     coltest.h
     coltype.h
-    composite.cpp
-    composite.h
     #dazzle.cpp
     #dazzle.h
     #ddsfile.cpp
@@ -41,18 +35,8 @@ set(WW3D2_SRC
     hanim.h
     #hanimmgr.cpp
     #hanimmgr.h
-    hcanim.cpp
-    hcanim.h
     #hlod.cpp
     #hlod.h
-    hmdldef.cpp
-    hmdldef.h
-    #hmorphanim.cpp
-    #hmorphanim.h
-    hrawanim.cpp
-    hrawanim.h
-    htree.cpp
-    htree.h
     #htreemgr.cpp
     #htreemgr.h
     intersec.cpp
@@ -69,21 +53,12 @@ set(WW3D2_SRC
     #linegrp.h
     mapper.cpp
     mapper.h
-    matinfo.cpp
-    matinfo.h
     #mesh.cpp # Coldwake/models/mesh.cpp instead
     mesh.h
     #meshbuild.cpp
     #meshbuild.h
-    meshgeometry.cpp
-    meshgeometry.h
     #meshmatdesc.cpp
     #meshmatdesc.h
-    meshmdl.cpp
-    meshmdl.h
-    meshmdlio.cpp
-    motchan.cpp
-    motchan.h
     #nullrobj.cpp
     #nullrobj.h
     #part_buf.cpp

@@ -34,12 +34,12 @@
 
 
 #include "agg_def.h"
-#include "htree.h"
+#include "models/skeleton.h"
 #include "w3derr.h"
 #include "WWLib/chunkio.h"
 #include "WWDebug/wwdebug.h"
 #include "assetmgr.h"
-#include "matinfo.h"
+#include "models/mesh_model.h"
 #include "texture.h"
 #include "WWLib/wwstring.h"
 

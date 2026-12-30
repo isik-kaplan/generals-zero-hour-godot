@@ -417,6 +417,7 @@ void W3DTerrainVisual::updateSeismicSimulations()
 Bool W3DTerrainVisual::load( AsciiString filename )
 {
 	++TheHostApp.mapVersion;
+	TheHostApp.borderFog = -1;
 
 #if 0
 	// (gth) Testing exclusion list asset releasing

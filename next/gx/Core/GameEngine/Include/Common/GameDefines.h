@@ -88,6 +88,14 @@
 #define PRESERVE_FULL_SUPPLY_BONUS (1) // Coldwake: EA's balance is kept, a partial load earns the full bonus of a supply upgrade
 #endif
 
+#ifndef PRESERVE_SHORT_SUPPLY_ATTACK_MEMORY
+#define PRESERVE_SHORT_SUPPLY_ATTACK_MEMORY (1) // Coldwake: EA's rule, computer players look back 10 frames for attacks on their supplies, not 10 seconds
+#endif
+
+#ifndef PRESERVE_RUNWAY_ON_FIRST_REQUEST
+#define PRESERVE_RUNWAY_ON_FIRST_REQUEST (1) // Coldwake: EA's rule, jets of the back row get a free runway at once; the delay belongs to a take-off that we do not use
+#endif
+
 #ifndef PRESERVE_RETAIL_SCRIPTED_CAMERA
 #define PRESERVE_RETAIL_SCRIPTED_CAMERA (1) // Retain scripted camera behavior present in retail Generals 1.08 and Zero Hour 1.04
 #endif

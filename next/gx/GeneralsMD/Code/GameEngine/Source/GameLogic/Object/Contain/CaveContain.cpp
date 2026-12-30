@@ -271,6 +271,9 @@ void CaveContain::onBuildComplete()
 //-------------------------------------------------------------------------------------------------
 void CaveContain::tryToSetCaveIndex( Int newIndex )
 {
+	if( newIndex < 0 || newIndex > 0xFFFF )	// from the script of a map: the cave system makes a list that long
+		return;
+
 	if( TheCaveSystem->canSwitchIndexToIndex( m_caveIndex, newIndex ) )
 	{
 		TunnelTracker *myOldTracker = TheCaveSystem->getTunnelTrackerForCaveIndex( m_caveIndex );

@@ -34,9 +34,6 @@
 
 #pragma once
 
-#ifdef WWDEBUG
-#include <Utility/intrin_compat.h>
-#endif
 
 #include "Lib/Debug.h"
 
@@ -84,18 +81,6 @@ ProfileFunc			WWDebug_Install_Profile_Stop_Handler(ProfileFunc func);
 void					WWDebug_Printf(const char * format,...);
 void					WWDebug_Printf_Warning(const char * format,...);
 void					WWDebug_Printf_Error(const char * format,...);
-#ifdef WWDEBUG
-void					WWDebug_Assert_Fail(const char * expr,const char * file, int line);
-void					WWDebug_Assert_Fail_Print(const char * expr,const char * file, int line,const char * string);
-bool					WWDebug_Check_Trigger(int trigger_num);
-void					WWDebug_Profile_Start( const char * title);
-void					WWDebug_Profile_Stop( const char * title);
-
-/*
-** A message handler to display to DBWIN32
-*/
-void					WWDebug_DBWin32_Message_Handler( const char * message);
-#endif
 
 
 /*
@@ -104,13 +89,8 @@ void					WWDebug_DBWin32_Message_Handler( const char * message);
 ** WWDEBUG_SAY(("dir = %f",dir));
 */
 
-#ifdef DEBUG_LOGGING
-#define WWDEBUG_SAY(x)							DEBUG_LOG(x)
-#define WWDEBUG_WARNING(x)					DEBUG_LOG(x)
-#else
 #define WWDEBUG_SAY(x)
 #define WWDEBUG_WARNING(x)
-#endif
 
 // WW3d is compiled at warning level 4, causes DEBUG_ASSERTCRASH to generate
 // the 4127 warning (constant conditional expression)
@@ -122,27 +102,16 @@ void					WWDebug_DBWin32_Message_Handler( const char * message);
 ** The WWASSERT and WWASSERT_PRINT macros will send messages to your
 ** assert handler.
 */
-#ifdef DEBUG_CRASHING
-#define WWASSERT(expr)							DEBUG_ASSERTCRASH(expr, ("%s, %s, %d", #expr,__FILE__,__LINE__))
-#define WWASSERT_PRINT( expr, string )		DEBUG_ASSERTCRASH(expr, ("%s, %s, %d - %s", #expr,__FILE__,__LINE__,string))
-#define W3D_DIE                               	DEBUG_CRASH(("DIE!, %s, %d", __FILE__,__LINE__))
-#define WWDEBUG_ERROR(x)						DEBUG_CRASH(x)
-#else
 #define WWASSERT( expr )
 #define WWASSERT_PRINT( expr, string )
 #define W3D_DIE
 #define WWDEBUG_ERROR(x)
-#endif
 
 /*
 ** The WWDEBUG_BREAK macro will cause the application to break into
 ** the debugger...
 */
-#ifdef WWDEBUG
-#define WWDEBUG_BREAK __debugbreak();
-#else
 #define WWDEBUG_BREAK
-#endif
 
 /*
 ** The WWDEBUG_TRIGGER macro can be used to ask the application if
@@ -152,20 +121,11 @@ void					WWDebug_DBWin32_Message_Handler( const char * message);
 #define WWDEBUG_TRIGGER_GENERIC0				0
 #define WWDEBUG_TRIGGER_GENERIC1				1
 
-#ifdef WWDEBUG
-#define WWDEBUG_TRIGGER(x)						WWDebug_Check_Trigger(x)
-#else
 #define WWDEBUG_TRIGGER(x)						(0)
-#endif
 
 
 /*
 ** The WWDEBUG_PROFILE macros can be used to time blocks of code
 */
-#ifdef WWDEBUG
-#define WWDEBUG_PROFILE_START(x)				WWDebug_Profile_Start(x)
-#define WWDEBUG_PROFILE_STOP(x) 				WWDebug_Profile_Stop(x)
-#else
 #define WWDEBUG_PROFILE_START(x)
 #define WWDEBUG_PROFILE_STOP(x)
-#endif

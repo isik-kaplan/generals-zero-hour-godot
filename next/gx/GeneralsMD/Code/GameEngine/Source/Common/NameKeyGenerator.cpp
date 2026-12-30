@@ -117,26 +117,6 @@ AsciiString NameKeyGenerator::keyToName(NameKeyType key)
 }
 
 //-------------------------------------------------------------------------------------------------
-#if RETAIL_COMPATIBLE_CRC
-#if RTS_ZEROHOUR
-// TheSuperHackers @bugfix Caball009 24/02/2026 Originally the game would hash three files
-// for the file exist cache of the file system in Zero Hour.
-// TheScienceStore and TheUpgradeCenter rely on having the exact same name key IDs across all clients.
-// That means that we still need to hash 3 dummy strings to keep the name key IDs synchronized with retail.
-void NameKeyGenerator::syncNameKeyID()
-{
-	nameToLowercaseKey("Data\\English\\Language9x.ini");
-	nameToLowercaseKey("Data\\Audio\\Tracks\\English\\GLA_02.mp3");
-	nameToLowercaseKey("Data\\Audio\\Tracks\\GLA_02.mp3");
-}
-#endif
-void NameKeyGenerator::verifyNameKeyID(UnsignedInt expectedNextID) const
-{
-	// this should only be called before the initialization of TheScienceStore and TheUpgradeCenter in GameEngine::init
-	DEBUG_ASSERTCRASH(expectedNextID == m_nextID,
-		("Retail client expects items to start with name key ID %d for unmodded files, but starts with %d", expectedNextID, m_nextID));
-}
-#endif
 
 //-------------------------------------------------------------------------------------------------
 NameKeyType NameKeyGenerator::nameToKey(const AsciiString& name)
@@ -226,26 +206,6 @@ NameKeyType NameKeyGenerator::createNameKey(UnsignedInt hash, const AsciiString&
 
 	NameKeyType result = b->m_key;
 
-#if defined(RTS_DEBUG)
-	// reality-check to be sure our hasher isn't going bad.
-	const Int maxThresh = 3;
-	Int numOverThresh = 0;
-	for (Int i = 0; i < SOCKET_COUNT; ++i)
-	{
-		Int numInThisSocket = 0;
-		for (b = m_sockets[i]; b; b = b->m_nextInSocket)
-			++numInThisSocket;
-
-		if (numInThisSocket > maxThresh)
-			++numOverThresh;
-	}
-
-	// if more than a small percent of the sockets are getting deep, probably want to increase the socket count.
-	if (numOverThresh > SOCKET_COUNT/20)
-	{
-		DEBUG_CRASH(("hmm, might need to increase the number of bucket-sockets for NameKeyGenerator (numOverThresh %d = %f%%)",numOverThresh,(Real)numOverThresh/(Real)(SOCKET_COUNT/20)));
-	}
-#endif
 
 	return result;
 }

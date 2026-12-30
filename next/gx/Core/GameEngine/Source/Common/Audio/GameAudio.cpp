@@ -398,9 +398,6 @@ AudioHandle OldAudioManager::decideAudioEvent(const AudioEventRTS *eventToAdd)
 		return AHSV_NoSound;
 	}
 
-#ifdef INTENSIVE_AUDIO_DEBUG
-	DEBUG_LOG(("AUDIO (%d): Received addAudioEvent('%s')", TheGameLogic->getFrame(), eventToAdd->getEventName().str()));
-#endif
 	if (!eventToAdd->getAudioEventInfo()) {
 		getInfoForAudioEvent(eventToAdd);
 		if (!eventToAdd->getAudioEventInfo()) {
@@ -436,11 +433,7 @@ AudioHandle OldAudioManager::decideAudioEvent(const AudioEventRTS *eventToAdd)
 	// TheSuperHackers @info Scripted audio events are logical, i.e. synchronized across clients.
 	// In retail mode this early return cannot be taken for such audio events as it skips code that changes the logical game seed values.
 	// In non-retail mode logical audio events are decoupled from the CRC computation, so this early return is allowed.
-#if RETAIL_COMPATIBLE_CRC
-	const Bool logicalAudio = eventToAdd->getIsLogicalAudio();
-#else
 	const Bool logicalAudio = FALSE;
-#endif
 	const Bool notForLocal = !eventToAdd->getUninterruptible() && !shouldPlayLocally(eventToAdd);
 
 	if (!logicalAudio && notForLocal)
@@ -463,18 +456,9 @@ AudioHandle OldAudioManager::decideAudioEvent(const AudioEventRTS *eventToAdd)
 		}
 	}
 
-#if RETAIL_COMPATIBLE_CRC
-	if (notForLocal)
-	{
-		return AHSV_NotForLocal;
-	}
-#endif
 
 	// cull muted audio
 	if (audioEvent->getVolume() < m_audioSettings->m_minVolume) {
-#ifdef INTENSIVE_AUDIO_DEBUG
-		DEBUG_LOG((" - culled due to muting (%d).", audioEvent->getVolume()));
-#endif
 		return AHSV_Muted;
 	}
 

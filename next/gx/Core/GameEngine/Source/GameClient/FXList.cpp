@@ -38,6 +38,7 @@
 #include "Common/GameAudio.h"
 #include "Common/GameUtility.h"
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/RandomValue.h"
@@ -898,7 +899,20 @@ const FXList *FXListStore::findFXList(const char* name) const
 	}
 
 	NameKeyType key = TheNameKeyGenerator->nameToKey(c);
+	const Bool isNew = TheFXListStore->m_fxmap.find(key) == TheFXListStore->m_fxmap.end();
 	FXList& fxl = TheFXListStore->m_fxmap[key];
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+	{
+		if (isNew)
+			MapUndo::add([key] { TheFXListStore->m_fxmap.erase(key); });
+		else
+		{
+			// The nuggets belong to their list, so they are kept and not copied.
+			const std::shared_ptr<FXList> kept = std::make_shared<FXList>();
+			kept->swap(fxl);
+			MapUndo::add([&fxl, kept] { fxl.swap(*kept); kept->clear(); });
+		}
+	}
 	fxl.clear();
 	ini->initFromINI(&fxl, TheFXListFieldParse);
 }

@@ -4,6 +4,7 @@
 //   first, for an online match without a lobby: lan=<map>|seat|people|computers|seed|loss
 //   or, for a match between two computer players that you watch: match=<map>
 //   steps, in order: wait=ms click=x,y rclick=x,y key=code text=word move=x,y dump kill
+//          bar=side|settings (the control bar as this general sees it in the menu, see zhe_app.h)
 //          monkey=ms (random clicks, drags and hotkeys for that long; a menu that stops the game is closed again)
 //          until=step  speed=steps a second  hold=ms (stands still)
 //          playing (waits for a match or mission in which the player may act)
@@ -13,6 +14,7 @@
 #include <thread>
 #include "zhe_app.h"
 #include "zhe_checks.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -30,6 +32,7 @@ int main(int argc, char **argv)
 	ZheAppOptions o;
 	o.sound = getenv("ZHE_SEED") ? 0 : 1; // the sounds have a clock of their own
 	o.gameDir = argv[1]; o.baseDir = argv[2]; o.userDir = argv[3];
+	if (const char *bar = getenv("ZHE_BAR")) o.ownBar = bar;
 	std::vector<std::string> steps(argv + 5, argv + argc);
 	if (!steps.empty() && steps[0].rfind("lan=", 0) == 0)
 	{
@@ -109,10 +112,35 @@ int main(int argc, char **argv)
 			}
 			else if (name == "key") { zheInput({ZHE_KEY, 0, 0, x, true}); zheInput({ZHE_KEY, 0, 0, x, false}); }
 			else if (name == "down" || name == "up") zheInput({ZHE_KEY, 0, 0, x, name == "down"});
+			else if (name == "paint") // a picture of the interface's plain and textured shapes, without the textures
+			{
+				std::vector<uint8_t> p(o.width * o.height * 3, 70);
+				for (const auto &b : f.ui) for (size_t i = 0; i + 2 < b.indices.size(); i += 3)
+				{
+					const ZheUiVertex &v0 = b.vertices[b.indices[i]], &v1 = b.vertices[b.indices[i + 1]], &v2 = b.vertices[b.indices[i + 2]];
+					const float area = (v1.x - v0.x) * (v2.y - v0.y) - (v2.x - v0.x) * (v1.y - v0.y);
+					if (!area) continue;
+					const uint32_t c = b.texture.empty() && !b.pixels ? v0.argb : 0x60808080;
+					const auto in = [&](int v, int most) { return std::max(0, std::min(v, most)); };
+					for (int y = in((int)std::min({v0.y, v1.y, v2.y}), o.height); y < in((int)std::max({v0.y, v1.y, v2.y}) + 1, o.height); ++y)
+						for (int x = in((int)std::min({v0.x, v1.x, v2.x}), o.width); x < in((int)std::max({v0.x, v1.x, v2.x}) + 1, o.width); ++x)
+						{
+							const float px = x + .5f, py = y + .5f;
+							const float a = ((v1.x - px) * (v2.y - py) - (v2.x - px) * (v1.y - py)) / area, d = ((v2.x - px) * (v0.y - py) - (v0.x - px) * (v2.y - py)) / area;
+							if (a < 0 || d < 0 || a + d > 1) continue;
+							for (int k = 0; k < 3; ++k) { uint8_t &q = p[(y * o.width + x) * 3 + k]; q = (uint8_t)(q + ((int)(c >> (16 - 8 * k) & 255) - q) * (int)(c >> 24) / 255); }
+						}
+				}
+				if (FILE *t = fopen((value + ".ppm").c_str(), "wb")) { fprintf(t, "P6 %d %d 255\n", o.width, o.height); fwrite(p.data(), 1, p.size(), t); fclose(t); }
+			}
+			else if (name == "press" || name == "release") { zheInput({ZHE_MOUSE_MOVE, x, y}); zheInput({ZHE_MOUSE_BUTTON, x, y, 1, name == "press"}); }
+			else if (name == "wheel") zheInput({ZHE_MOUSE_WHEEL, o.width / 2, o.height / 3, x}); // 120 is one notch
+			else if (name == "quit") zheInput({ZHE_QUIT}); // as when the window is closed
 			else if (name == "leave") { while (zheStillHosting()) std::this_thread::sleep_for(std::chrono::milliseconds(500)); puts("HOSTED TO THE END"); fflush(stdout); _Exit(0); } // the player closes the game
 			else if (name == "finish") { printf("STEPS DONE after %u frames\n", frames); fflush(stdout); _Exit(0); }
 			else if (name == "kill") _Exit(0); // as if the computer lost its power
 			else if (name == "match") printf("match= must be the first step\n");
+			else if (name == "bar") zheSetBar(value.substr(value.find('|') + 1), atoi(value.c_str()));
 			else if (name == "monkey") monkeyUntil = Clock::now() + std::chrono::milliseconds(x);
 			else if (name == "text") for (char c : value) zheInput({ZHE_TEXT, 0, 0, c});
 			else if (name == "parts") // the textures and blending of everything in sight

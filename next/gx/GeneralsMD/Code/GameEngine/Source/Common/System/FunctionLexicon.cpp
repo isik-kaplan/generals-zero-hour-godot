@@ -98,9 +98,7 @@ static FunctionLexicon::TableEntry gameWinSystemTable[] =
 	{ NAMEKEY_INVALID, "LanMapSelectMenuSystem",             (void*)LanMapSelectMenuSystem },
 	{ NAMEKEY_INVALID, "SkirmishGameOptionsMenuSystem",      (void*)SkirmishGameOptionsMenuSystem },
 	{ NAMEKEY_INVALID, "SkirmishMapSelectMenuSystem",        (void*)SkirmishMapSelectMenuSystem },
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 	{ NAMEKEY_INVALID, "ChallengeMenuSystem",                (void*)ChallengeMenuSystem }, // Added in Zero Hour
-#endif
 	{ NAMEKEY_INVALID, "SaveLoadMenuSystem",                 (void*)SaveLoadMenuSystem },
 	{ NAMEKEY_INVALID, "PopupCommunicatorSystem",            nullptr },
 	{ NAMEKEY_INVALID, "PopupBuddyNotificationSystem",       nullptr },
@@ -109,9 +107,9 @@ static FunctionLexicon::TableEntry gameWinSystemTable[] =
 	{ NAMEKEY_INVALID, "WOLLadderScreenSystem",              nullptr },
 	{ NAMEKEY_INVALID, "WOLLoginMenuSystem",                 nullptr },
 	{ NAMEKEY_INVALID, "WOLLocaleSelectSystem",              nullptr },
-	{ NAMEKEY_INVALID, "WOLLobbyMenuSystem",                 nullptr },
-	{ NAMEKEY_INVALID, "WOLGameSetupMenuSystem",             nullptr },
-	{ NAMEKEY_INVALID, "WOLMapSelectMenuSystem",             nullptr },
+	{ NAMEKEY_INVALID, "WOLLobbyMenuSystem",                 (void*)LanLobbyMenuSystem },
+	{ NAMEKEY_INVALID, "WOLGameSetupMenuSystem",             (void*)LanGameOptionsMenuSystem },
+	{ NAMEKEY_INVALID, "WOLMapSelectMenuSystem",             (void*)LanMapSelectMenuSystem },
 	{ NAMEKEY_INVALID, "WOLBuddyOverlaySystem",              nullptr },
 	{ NAMEKEY_INVALID, "WOLBuddyOverlayRCMenuSystem",        nullptr },
 	{ NAMEKEY_INVALID, "RCGameDetailsMenuSystem",            nullptr },
@@ -179,15 +177,13 @@ static FunctionLexicon::TableEntry gameWinInputTable[] =
 	{ NAMEKEY_INVALID, "LanMapSelectMenuInput",             (void*)LanMapSelectMenuInput },
 	{ NAMEKEY_INVALID, "SkirmishGameOptionsMenuInput",      (void*)SkirmishGameOptionsMenuInput },
 	{ NAMEKEY_INVALID, "SkirmishMapSelectMenuInput",        (void*)SkirmishMapSelectMenuInput },
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 	{ NAMEKEY_INVALID, "ChallengeMenuInput",                (void*)ChallengeMenuInput }, // Added in Zero Hour
-#endif
 	{ NAMEKEY_INVALID, "WOLLadderScreenInput",              nullptr },
 	{ NAMEKEY_INVALID, "WOLLoginMenuInput",                 nullptr },
 	{ NAMEKEY_INVALID, "WOLLocaleSelectInput",              nullptr },
-	{ NAMEKEY_INVALID, "WOLLobbyMenuInput",                 nullptr },
-	{ NAMEKEY_INVALID, "WOLGameSetupMenuInput",             nullptr },
-	{ NAMEKEY_INVALID, "WOLMapSelectMenuInput",             nullptr },
+	{ NAMEKEY_INVALID, "WOLLobbyMenuInput",                 (void*)LanLobbyMenuInput },
+	{ NAMEKEY_INVALID, "WOLGameSetupMenuInput",             (void*)LanGameOptionsMenuInput },
+	{ NAMEKEY_INVALID, "WOLMapSelectMenuInput",             (void*)LanMapSelectMenuInput },
 	{ NAMEKEY_INVALID, "WOLBuddyOverlayInput",              nullptr },
 	{ NAMEKEY_INVALID, "GameSpyPlayerInfoOverlayInput",     nullptr },
 	{ NAMEKEY_INVALID, "WOLMessageWindowInput",             nullptr },
@@ -254,15 +250,13 @@ static FunctionLexicon::TableEntry winLayoutInitTable[] =
 	{ NAMEKEY_INVALID, "LanMapSelectMenuInit",          (void*)LanMapSelectMenuInit },
 	{ NAMEKEY_INVALID, "SkirmishGameOptionsMenuInit",   (void*)SkirmishGameOptionsMenuInit },
 	{ NAMEKEY_INVALID, "SkirmishMapSelectMenuInit",     (void*)SkirmishMapSelectMenuInit },
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 	{ NAMEKEY_INVALID, "ChallengeMenuInit",             (void*)ChallengeMenuInit }, // Added in Zero Hour
-#endif
 	{ NAMEKEY_INVALID, "WOLLadderScreenInit",           nullptr },
 	{ NAMEKEY_INVALID, "WOLLoginMenuInit",              nullptr },
 	{ NAMEKEY_INVALID, "WOLLocaleSelectInit",           nullptr },
-	{ NAMEKEY_INVALID, "WOLLobbyMenuInit",              nullptr },
-	{ NAMEKEY_INVALID, "WOLGameSetupMenuInit",          nullptr },
-	{ NAMEKEY_INVALID, "WOLMapSelectMenuInit",          nullptr },
+	{ NAMEKEY_INVALID, "WOLLobbyMenuInit",              (void*)LanLobbyMenuInit },
+	{ NAMEKEY_INVALID, "WOLGameSetupMenuInit",          (void*)LanGameOptionsMenuInit },
+	{ NAMEKEY_INVALID, "WOLMapSelectMenuInit",          (void*)LanMapSelectMenuInit },
 	{ NAMEKEY_INVALID, "WOLBuddyOverlayInit",           nullptr },
 	{ NAMEKEY_INVALID, "WOLBuddyOverlayRCMenuInit",     nullptr },
 	{ NAMEKEY_INVALID, "RCGameDetailsMenuInit",         nullptr },
@@ -306,18 +300,14 @@ static FunctionLexicon::TableEntry winLayoutUpdateTable[] =
 	{ NAMEKEY_INVALID, "LanMapSelectMenuUpdate",          (void*)LanMapSelectMenuUpdate },
 	{ NAMEKEY_INVALID, "SkirmishGameOptionsMenuUpdate",   (void*)SkirmishGameOptionsMenuUpdate },
 	{ NAMEKEY_INVALID, "SkirmishMapSelectMenuUpdate",     (void*)SkirmishMapSelectMenuUpdate },
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 	{ NAMEKEY_INVALID, "ChallengeMenuUpdate",             (void*)ChallengeMenuUpdate }, // Added in Zero Hour
-#endif
 	{ NAMEKEY_INVALID, "WOLLadderScreenUpdate",           nullptr },
 	{ NAMEKEY_INVALID, "WOLLoginMenuUpdate",              nullptr },
 	{ NAMEKEY_INVALID, "WOLLocaleSelectUpdate",           nullptr },
-	{ NAMEKEY_INVALID, "WOLLobbyMenuUpdate",              nullptr },
-	{ NAMEKEY_INVALID, "WOLGameSetupMenuUpdate",          nullptr },
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
+	{ NAMEKEY_INVALID, "WOLLobbyMenuUpdate",              (void*)LanLobbyMenuUpdate },
+	{ NAMEKEY_INVALID, "WOLGameSetupMenuUpdate",          (void*)LanGameOptionsMenuUpdate },
 	{ NAMEKEY_INVALID, "PopupHostGameUpdate",             nullptr }, // Added in Zero Hour
-#endif
-	{ NAMEKEY_INVALID, "WOLMapSelectMenuUpdate",          nullptr },
+	{ NAMEKEY_INVALID, "WOLMapSelectMenuUpdate",          (void*)LanMapSelectMenuUpdate },
 	{ NAMEKEY_INVALID, "WOLBuddyOverlayUpdate",           nullptr },
 	{ NAMEKEY_INVALID, "GameSpyPlayerInfoOverlayUpdate",  nullptr },
 	{ NAMEKEY_INVALID, "WOLMessageWindowUpdate",          nullptr },
@@ -353,15 +343,13 @@ static FunctionLexicon::TableEntry winLayoutShutdownTable[] =
 	{ NAMEKEY_INVALID, "LanMapSelectMenuShutdown",          (void*)LanMapSelectMenuShutdown },
 	{ NAMEKEY_INVALID, "SkirmishGameOptionsMenuShutdown",   (void*)SkirmishGameOptionsMenuShutdown },
 	{ NAMEKEY_INVALID, "SkirmishMapSelectMenuShutdown",     (void*)SkirmishMapSelectMenuShutdown },
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 	{ NAMEKEY_INVALID, "ChallengeMenuShutdown",             (void*)ChallengeMenuShutdown }, // Added in Zero Hour
-#endif
 	{ NAMEKEY_INVALID, "WOLLadderScreenShutdown",           nullptr },
 	{ NAMEKEY_INVALID, "WOLLoginMenuShutdown",              nullptr },
 	{ NAMEKEY_INVALID, "WOLLocaleSelectShutdown",           nullptr },
-	{ NAMEKEY_INVALID, "WOLLobbyMenuShutdown",              nullptr },
-	{ NAMEKEY_INVALID, "WOLGameSetupMenuShutdown",          nullptr },
-	{ NAMEKEY_INVALID, "WOLMapSelectMenuShutdown",          nullptr },
+	{ NAMEKEY_INVALID, "WOLLobbyMenuShutdown",              (void*)LanLobbyMenuShutdown },
+	{ NAMEKEY_INVALID, "WOLGameSetupMenuShutdown",          (void*)LanGameOptionsMenuShutdown },
+	{ NAMEKEY_INVALID, "WOLMapSelectMenuShutdown",          (void*)LanMapSelectMenuShutdown },
 	{ NAMEKEY_INVALID, "WOLBuddyOverlayShutdown",           nullptr },
 	{ NAMEKEY_INVALID, "GameSpyPlayerInfoOverlayShutdown",  nullptr },
 	{ NAMEKEY_INVALID, "WOLMessageWindowShutdown",          nullptr },
@@ -482,35 +470,6 @@ void *FunctionLexicon::findFunction( NameKeyType key, TableIndex index )
 
 }
 
-#ifdef NOT_IN_USE
-//-------------------------------------------------------------------------------------------------
-/** Search for the function in the specified table */
-//-------------------------------------------------------------------------------------------------
-const char *FunctionLexicon::funcToName( void *func, TableEntry *table )
-{
-
-	// sanity
-	if( func == nullptr )
-		return nullptr;
-
-	// search the table
-	TableEntry *entry = table;
-	while( entry && entry->key != NAMEKEY_INVALID )
-	{
-
-		// is this it
-		if( entry->func == func )
-			return entry->name;
-
-		// not it, check next
-		entry++;
-
-	}
-
-	return nullptr;  // not found
-
-}
-#endif
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PUBLIC FUNCTIONS

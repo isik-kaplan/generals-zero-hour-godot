@@ -157,51 +157,8 @@ static void findClosestKindOf( Object *obj, void *userData )
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
-#ifdef DEBUG_CRC
-#define CRCDUMPBATTLEPLANBONUSES(x,y,z) dumpBattlePlanBonuses(x, #x, y, z, __FILE__, __LINE__, FALSE)
-#define DUMPBATTLEPLANBONUSES(x,y,z) dumpBattlePlanBonuses(x, #x, y, z, __FILE__, __LINE__, TRUE)
-AsciiString kindofMaskAsAsciiString(KindOfMaskType m)
-{
-	AsciiString s;
-	const char* const* kindofNames = KindOfMaskType::getBitNames();
-	for (Int i=KINDOF_FIRST; i<KINDOF_COUNT; ++i)
-	{
-		if (m.test(i))
-		{
-			if (s.isNotEmpty())
-				s.concat("|");
-			s.concat(kindofNames[i]);
-		}
-	}
-	if (s.isEmpty())
-		s = "KINDOF_INVALID";
-	return s;
-}
-void dumpBattlePlanBonuses(const BattlePlanBonusesData *b, AsciiString name, const Player *p, const Object *o, AsciiString fname, Int line, Bool doDebugLog)
-{
-	CRCDEBUG_LOG(("dumpBattlePlanBonuses() %s:%d %s\n  Player %d(%ls) object %d(%s) armor:%g/%8.8X bombardment:%d, holdTheLine:%d, searchAndDestroy:%d sight:%g/%8.8X, valid:%s invalid:%s",
-		fname.str(), line, name.str(),
-		(p)?p->getPlayerIndex():-1, (p)?((Player *)p)->getPlayerDisplayName().str():L"<No Name>", (o)?o->getID():-1, (o)?o->getTemplate()->getName().str():"<No Name>",
-		b->m_armorScalar, AS_INT(b->m_armorScalar),
-		b->m_bombardment, b->m_holdTheLine, b->m_searchAndDestroy,
-		b->m_sightRangeScalar, AS_INT(b->m_sightRangeScalar),
-		kindofMaskAsAsciiString(b->m_validKindOf).str(),
-		kindofMaskAsAsciiString(b->m_invalidKindOf).str()));
-	if (!doDebugLog)
-		return;
-	DEBUG_LOG(("dumpBattlePlanBonuses() %s:%d %s\n  Player %d(%ls) object %d(%s) armor:%g/%8.8X bombardment:%d, holdTheLine:%d, searchAndDestroy:%d sight:%g/%8.8X, valid:%s invalid:%s",
-		fname.str(), line, name.str(),
-		(p)?p->getPlayerIndex():-1, (p)?((Player *)p)->getPlayerDisplayName().str():L"<No Name>", (o)?o->getID():-1, (o)?o->getTemplate()->getName().str():"<No Name>",
-		b->m_armorScalar, AS_INT(b->m_armorScalar),
-		b->m_bombardment, b->m_holdTheLine, b->m_searchAndDestroy,
-		b->m_sightRangeScalar, AS_INT(b->m_sightRangeScalar),
-		kindofMaskAsAsciiString(b->m_validKindOf).str(),
-		kindofMaskAsAsciiString(b->m_invalidKindOf).str()));
-}
-#else
 #define DUMPBATTLEPLANBONUSES(x,y,z)
 #define CRCDUMPBATTLEPLANBONUSES(x,y,z)
-#endif // DEBUG_CRC
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
@@ -406,14 +363,7 @@ void Player::init(const PlayerTemplate* pt)
 
 	m_unitsShouldHunt = FALSE;
 
-#if defined(RTS_DEBUG)
-	m_DEMO_ignorePrereqs = FALSE;
-	m_DEMO_freeBuild = FALSE;
-#endif
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-	m_DEMO_instantBuild = FALSE;
-#endif
 
 	if (pt)
 	{
@@ -709,22 +659,12 @@ void Player::update()
 				GameMessage *msg = TheMessageStream->appendMessage( GameMessage::MSG_ENABLE_RETALIATION_MODE );
 				if( msg )
 				{
-#if RETAIL_COMPATIBLE_CRC
-					msg->appendIntegerArgument( getPlayerIndex() );
-#endif
 					msg->appendBooleanArgument( TheGlobalData->m_clientRetaliationModeEnabled );
 				}
 			}
 		}
 	}
 
-#if !PRESERVE_TUNNEL_HEAL_STACKING && !RETAIL_COMPATIBLE_CRC
-	// TheSuperHackers @bugfix Stubbjax 26/09/2025 The Tunnel System now heals
-	// all units once per frame instead of once per frame per Tunnel Network.
-	TunnelTracker* tunnelSystem = getTunnelSystem();
-	if (tunnelSystem)
-		tunnelSystem->healObjects();
-#endif
 
 	m_money.updateIncomeBucket();
 }
@@ -1285,11 +1225,6 @@ static void doFindSpecialPowerSourceObject( Object *obj, void *userData )
 			{
 				UnsignedInt readyFrame = spmInterface->getReadyFrame();
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-				// Everything is ready if timers are debug off'd
-				if( ! TheGlobalData->m_specialPowerUsesDelay )
-					readyFrame = 0;
-#endif
 				// A disabled guy should only be considered as a last resort.  We need it to be counted
 				// so that a disabled button can appear on the shortcut.
 				if( obj->isDisabled() )
@@ -1342,11 +1277,6 @@ static void doCountSpecialPowersReady( Object *obj, void *userData )
 
 				UnsignedInt readyFrame = spmInterface->getReadyFrame();
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-				// Everything is ready if timers are debug off'd
-				if( ! TheGlobalData->m_specialPowerUsesDelay )
-					readyFrame = 0;
-#endif
 
 				// A disabled guy should only be considered as a last resort.  We do not want him counted here
 				// so that Disabled guys do not go in to the number on the shortcut button.
@@ -2140,9 +2070,6 @@ void Player::killPlayer()
 		//
 		// When fixing disguises for observers or fixing the team bug in the Contain classes, then this
 		// code can be used again.
-#if 0
-		becomingLocalPlayer(TRUE); // recalc disguises, etc
-#endif
 
 		if (TheControlBar )
 		{
@@ -2207,7 +2134,6 @@ void Player::transferAssetsFromThat(Player *that)
 		return;
 	}
 
-#if !RETAIL_COMPATIBLE_CRC
 	// TheSuperHackers @bugfix Stubbjax 03/02/2026 Cancel any in-progress player upgrades 'that'
 	// player currently has in progress that 'this' player already has in progress or completed.
 	std::vector<const UpgradeTemplate*> upgradesToCancel;
@@ -2232,7 +2158,6 @@ void Player::transferAssetsFromThat(Player *that)
 	// TheSuperHackers @bugfix Stubbjax 03/02/2026 Ensure the in-progress upgrade mask is copied from 'that'
 	// player to 'this' player to prevent duplicate player upgrades being purchased.
 	m_upgradesInProgress.set(that->m_upgradesInProgress);
-#endif
 
 	std::list<Object *> objsToTransfer;
 
@@ -2537,12 +2462,8 @@ void Player::doBountyForKill(const Object* killer, const Object* victim)
 		return;
 
 	Int costToBuild = victim->getTemplate()->calcCostToBuild(victim->getControllingPlayer());
-#if RETAIL_COMPATIBLE_CRC
-	Int bounty = REAL_TO_INT_CEIL(costToBuild * m_cashBountyPercent);
-#else
 	// TheSuperHackers @bugfix Stubbjax 20/02/2026 Subtract epsilon to ensure bounty is rounded up correctly.
 	Int bounty = WWMath::Ceil((costToBuild * m_cashBountyPercent) - WWMATH_EPSILON);
-#endif
 
 	if( bounty )
 	{
@@ -3041,10 +2962,6 @@ Bool Player::canBuild(const ThingTemplate *tmplate) const
 				prereqsOK = false;
 		}
 
-#if defined(RTS_DEBUG)
-		if (ignoresPrereqs())
-			prereqsOK = true;
-#endif
 
 		if (!prereqsOK)
 			return false;
@@ -3754,16 +3671,12 @@ void Player::applyBattlePlanBonusesForPlayerObjects( const BattlePlanBonusesData
 	}
 
 	DUMPBATTLEPLANBONUSES(m_battlePlanBonuses, this, nullptr);
-#if RETAIL_COMPATIBLE_CRC
-	iterateObjects( localApplyBattlePlanBonusesToObject, const_cast<BattlePlanBonusesData *>(bonus) );
-#else
 	// TheSuperHackers @bugfix Stubbjax 05/02/2026 Apply all bonuses the player has rather than just the most recent.
 	BattlePlanBonusesData newBonus = *m_battlePlanBonuses;
 	newBonus.m_armorScalar = bonus->m_armorScalar;
 	newBonus.m_sightRangeScalar = bonus->m_sightRangeScalar;
 
 	iterateObjects(localApplyBattlePlanBonusesToObject, &newBonus);
-#endif
 }
 
 

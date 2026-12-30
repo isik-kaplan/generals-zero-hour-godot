@@ -25,6 +25,7 @@
 #include "Common/ThingTemplate.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/FXList.h"
+#include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/PhysicsUpdate.h"
@@ -35,11 +36,11 @@
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/W3DTerrainTracks.h"
 #include "WW3D2/hanim.h"
-#include "WW3D2/hlod.h"
+#include "models/figure.h"
+#include <unordered_map>
 
 static const UnsignedInt NO_DURATION = 0xffffffff;
 
-static bool isOld() { return models::mode == models::OLD; }
 static HLodClass *figure(RenderObjClass *r) { return r && r->Class_ID() == RenderObjClass::CLASSID_HLOD ? (HLodClass *)r : nullptr; }
 static bool finished(RenderObjClass *r) { const HLodClass *f = figure(r); return !f || f->Is_Animation_Complete(); }
 static bool backwards(Int mode) { return mode == RenderObjClass::ANIM_MODE_ONCE_BACKWARDS || mode == RenderObjClass::ANIM_MODE_LOOP_BACKWARDS; }
@@ -83,7 +84,6 @@ static bool turretsDiffer(const ModelConditionInfo &a, const ModelConditionInfo 
 
 void W3DModelDraw::setModelState(const ModelConditionInfo *newState)
 {
-	if (isOld()) { oldSetModelState(newState); return; }
 	DEBUG_ASSERTCRASH(newState, ("invalid state in W3DModelDraw::setModelState"));
 	const ModelConditionInfo *after = nullptr; // what follows the way there
 	if (m_curState)
@@ -177,7 +177,6 @@ void W3DModelDraw::showNewModel(const Matrix3D &place)
 // How much of the animation has run; -1: it does not matter for what follows.
 Real W3DModelDraw::getCurrentAnimFraction() const
 {
-	if (isOld()) return oldGetCurrentAnimFraction();
 	HLodClass *f = figure(m_renderObject);
 	float frame, speed; int frames, mode;
 	if (!m_curState || !(m_curState->m_flags & models::MAINTAINS) || !f || !f->Peek_Animation_And_Info(frame, frames, mode, speed)) return -1.0f;
@@ -186,7 +185,6 @@ Real W3DModelDraw::getCurrentAnimFraction() const
 
 void W3DModelDraw::adjustAnimation(const ModelConditionInfo *prevState, Real prevAnimFraction)
 {
-	if (isOld()) { oldAdjustAnimation(prevState, prevAnimFraction); return; }
 	if (!m_curState) return;
 	const W3DAnimationVector &all = m_curState->m_animations;
 	if (all.empty()) { m_whichAnimInCurState = -1; return; }
@@ -276,9 +274,33 @@ void W3DModelDraw::setPauseAnimation(Bool pauseAnim)
 
 // ---- each picture
 
+// ZHE_FLASHES=1: says when a muzzle flash is seen in more than five pictures without a new shot. The names are looked for in the model itself,
+// so a unit is found too that never learned that it has a flash (made at a time when bones may not be looked up, see models::rulesRun).
+static std::unordered_map<const void *, int> s_flashSeen;
+static void checkFlashes(const void *unit, const AsciiString &unitName, RenderObjClass *model, const ModelConditionInfo *state)
+{
+	const char *seen = nullptr;
+	char text[256];
+	for (int slot = 0; model && state && slot < WEAPONSLOT_COUNT; ++slot)
+	{
+		const AsciiString &name = state->m_weaponMuzzleFlashName[slot];
+		for (int i = 0; name.isNotEmpty() && i <= 99; ++i) // 0: the name as it is
+		{
+			if (i) snprintf(text, sizeof text, "%s%02d", name.str(), i); else snprintf(text, sizeof text, "%s", name.str());
+			const Int bone = model->Get_Bone_Index(text);
+			if (!bone) { if (i) break; continue; }
+			RenderObjClass *flash = model->Get_Sub_Object_On_Bone(0, bone);
+			if (!flash) continue;
+			if (flash->Is_Not_Hidden_At_All()) seen = name.str();
+			flash->Release_Ref();
+		}
+	}
+	if (!seen) { s_flashSeen.erase(unit); return; }
+	if (++s_flashSeen[unit] == 6) { printf("FLASH STAYS ON %s %s step %u\n", unitName.str(), seen, TheGameLogic->getFrame()); fflush(stdout); }
+}
+
 void W3DModelDraw::doDrawModule(const Matrix3D *transformMtx)
 {
-	if (isOld()) { oldDoDrawModule(transformMtx); return; }
 	Drawable *draw = getDrawable();
 	const W3DModelDrawModuleData *data = getW3DModelDrawModuleData();
 	setPauseAnimation(!draw->getShouldAnimate(data->m_animationsRequirePower));
@@ -315,12 +337,13 @@ void W3DModelDraw::doDrawModule(const Matrix3D *transformMtx)
 	recalcBonesForClientParticleSystems();
 	if (data->m_particlesAttachedToAnimatedBones) updateBonesForClientParticleSystems();
 	handleClientRecoil();
+	static const bool flashes = getenv("ZHE_FLASHES") != nullptr;
+	if (flashes) checkFlashes(this, getDrawable()->getTemplate()->getName(), m_renderObject, m_curState);
 	updateHeadlightDynamicLight();
 }
 
 void W3DModelDraw::handleClientTurretPositioning()
 {
-	if (isOld()) { oldHandleClientTurretPositioning(); return; }
 	if (!m_curState || !(m_curState->m_validStuff & ModelConditionInfo::TURRETS_VALID)) return;
 	for (int i = 0; i < MAX_TURRETS; ++i)
 	{
@@ -355,7 +378,6 @@ void W3DModelDraw::rebuildWeaponRecoilInfo(const ModelConditionInfo *state)
 // The barrel jumps back, slower and slower, and returns with a steady speed.
 void W3DModelDraw::handleClientRecoil()
 {
-	if (isOld()) { oldHandleClientRecoil(); return; }
 	if (!m_curState || !(m_curState->m_validStuff & ModelConditionInfo::BARRELS_VALID)) return;
 	const W3DModelDrawModuleData *data = getW3DModelDrawModuleData();
 	for (int slot = 0; slot < WEAPONSLOT_COUNT; ++slot)
@@ -422,7 +444,6 @@ void W3DModelDraw::hideOrShow(const ModelConditionInfo::HideShowSubObjInfo *from
 
 void W3DModelDraw::doHideShowSubObjs(const ModelConditionInfo::HideShowSubObjInfo *from, const ModelConditionInfo::HideShowSubObjInfo *to)
 {
-	if (isOld()) { oldDoHideShowSubObjs(from, to); return; }
 	forgetClips();
 	if (!m_renderObject) return;
 	hideOrShow(from, to);
@@ -431,7 +452,6 @@ void W3DModelDraw::doHideShowSubObjs(const ModelConditionInfo::HideShowSubObjInf
 
 void W3DModelDraw::updateSubObjects()
 {
-	if (isOld()) { oldUpdateSubObjects(); return; }
 	forgetClips();
 	if (m_renderObject) hideOrShow(m_subObjectVec.data(), m_subObjectVec.data() + m_subObjectVec.size());
 }
@@ -502,7 +522,6 @@ void W3DModelDraw::stopClientParticleSystems()
 
 void W3DModelDraw::recalcBonesForClientParticleSystems()
 {
-	if (isOld()) { oldRecalcBonesForClientParticleSystems(); return; }
 	if (!m_needRecalcBoneParticleSystems) return;
 	m_needRecalcBoneParticleSystems = false;
 	const Drawable *draw = getDrawable();
@@ -557,7 +576,6 @@ const ModelConditionInfo *W3DModelDraw::findBestInfo(const ModelConditionFlags &
 
 Int W3DModelDraw::getPristineBonePositionsForConditionState(const ModelConditionFlags &condition, const char *boneNamePrefix, Int startIndex, Coord3D *positions, Matrix3D *transforms, Int maxBones) const
 {
-	if (isOld()) return oldGetPristineBonePositionsForConditionState(condition, boneNamePrefix, startIndex, positions, transforms, maxBones);
 	const ModelConditionInfo *state = findBestInfo(condition);
 	if (!state) return 0;
 	state->validate(state == m_curState ? m_renderObject : nullptr, getDrawable()->getScale(), *getW3DModelDrawModuleData());
@@ -573,7 +591,6 @@ Int W3DModelDraw::getPristineBonePositionsForConditionState(const ModelCondition
 
 Int W3DModelDraw::getCurrentBonePositions(const char *boneNamePrefix, Int startIndex, Coord3D *positions, Matrix3D *transforms, Int maxBones) const
 {
-	if (isOld()) return oldGetCurrentBonePositions(boneNamePrefix, startIndex, positions, transforms, maxBones);
 	if (!m_renderObject) return 0;
 	const Matrix3D whole = m_renderObject->Get_Transform();
 	Matrix3D back;
@@ -606,7 +623,6 @@ Bool W3DModelDraw::clientOnly_getRenderObjBoneTransform(const AsciiString &boneN
 
 Bool W3DModelDraw::getProjectileLaunchOffset(const ModelConditionFlags &condition, WeaponSlotType wslot, Int specificBarrelToUse, Matrix3D *launchPos, WhichTurretType tur, Coord3D *turretRotPos, Coord3D *turretPitchPos) const
 {
-	if (isOld()) return oldGetProjectileLaunchOffset(condition, wslot, specificBarrelToUse, launchPos, tur, turretRotPos, turretPitchPos);
 	const ModelConditionInfo *state = findBestInfo(condition);
 	if (!state) return FALSE;
 	const W3DModelDrawModuleData *data = getW3DModelDrawModuleData();
@@ -644,7 +660,7 @@ Int W3DModelDraw::getBarrelCount(WeaponSlotType wslot) const
 
 Bool W3DModelDraw::handleWeaponFireFX(WeaponSlotType wslot, Int specificBarrelToUse, const FXList *fxl, Real weaponSpeed, const Coord3D *victimPos, Real damageRadius)
 {
-	if (isOld()) return oldHandleWeaponFireFX(wslot, specificBarrelToUse, fxl, weaponSpeed, victimPos, damageRadius);
+	s_flashSeen.erase(this);
 	if (getBarrelCount(wslot) == 0) return FALSE;
 	const ModelConditionInfo::WeaponBarrelInfoVec &barrels = m_curState->m_weaponBarrelInfoVec[wslot];
 	if (specificBarrelToUse < 0 || specificBarrelToUse >= (Int)barrels.size()) specificBarrelToUse = 0;

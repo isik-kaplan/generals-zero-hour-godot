@@ -1,18 +1,27 @@
 # The engine as a Godot extension, the headless match player and the relay.
-# The networking core and its sockets, also apart from the engine's headers.
+# The networking core, its sockets and the replay files, also apart from the engine's headers.
 set(ZHE_NET_DIR "${CMAKE_SOURCE_DIR}/../net")
-add_library(zhe_net OBJECT zhe_link.cpp ${ZHE_NET_DIR}/lockstep.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/room.cpp)
+set(ZHE_TICKET ${ZHE_NET_DIR}/ticket.cpp ${ZHE_NET_DIR}/monocypher/monocypher.c ${ZHE_NET_DIR}/monocypher/monocypher-ed25519.c)
+add_library(zhe_net OBJECT zhe_link.cpp zhe_replay.cpp zhe_view.cpp ${ZHE_NET_DIR}/lockstep.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/room.cpp ${ZHE_TICKET})
 target_include_directories(zhe_net PRIVATE ${ZHE_NET_DIR})
+target_link_libraries(zhe_net PRIVATE core_compression) # for zlib, whose names clash with the engine's headers
 set_target_properties(zhe_net PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_compile_features(zhe_net PRIVATE cxx_std_17)
 
 add_executable(relay ${ZHE_NET_DIR}/relay.cpp ${ZHE_NET_DIR}/lockstep.cpp)
-add_executable(server ${ZHE_NET_DIR}/server.cpp ${ZHE_NET_DIR}/room.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/lockstep.cpp)
+add_executable(server ${ZHE_NET_DIR}/server.cpp ${ZHE_NET_DIR}/room.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/lockstep.cpp ${ZHE_TICKET})
 add_executable(test_lockstep ${ZHE_NET_DIR}/test_lockstep.cpp ${ZHE_NET_DIR}/lockstep.cpp)
 set_target_properties(relay server test_lockstep PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_compile_features(relay PRIVATE cxx_std_17)
 target_compile_features(server PRIVATE cxx_std_17)
 target_compile_features(test_lockstep PRIVATE cxx_std_17)
+
+# Replays name the program's version, which stands in version.cpp only.
+set(ZHE_VERSION_FILE "${CMAKE_SOURCE_DIR}/Core/GameEngine/Source/Common/version.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ZHE_VERSION_FILE}")
+file(STRINGS "${ZHE_VERSION_FILE}" ZHE_VERSION REGEX "define COLDWAKE_VERSION")
+string(REGEX REPLACE ".*\"([0-9.]+)\".*" "\\1" ZHE_VERSION "${ZHE_VERSION}")
+set_source_files_properties(zhe_stats.cpp PROPERTIES COMPILE_DEFINITIONS "ZHE_VERSION=\"${ZHE_VERSION}\"")
 
 function(zhe_link_engine target)
     target_include_directories(${target} PRIVATE
@@ -29,9 +38,9 @@ function(zhe_link_engine target)
 endfunction()
 
 # Plays a real match without a window or Godot, for testing.
-add_executable(match_test match_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net>)
+add_executable(match_test match_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp zhe_stats.cpp zhe_viewgame.cpp $<TARGET_OBJECTS:zhe_net>)
 zhe_link_engine(match_test)
-add_executable(app_test app_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net>)
+add_executable(app_test app_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp zhe_stats.cpp zhe_viewgame.cpp $<TARGET_OBJECTS:zhe_net>)
 zhe_link_engine(app_test)
 
 # The extension. Only its entry point is exported, so nothing in here can clash with Godot.
@@ -50,7 +59,7 @@ target_compile_definitions(zhe_binding PRIVATE THREADS_ENABLED)
 set_target_properties(zhe_binding PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_compile_features(zhe_binding PRIVATE cxx_std_17)
 
-add_library(zhe_godot SHARED zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp $<TARGET_OBJECTS:zhe_net> $<TARGET_OBJECTS:zhe_binding>)
+add_library(zhe_godot SHARED zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp zhe_stats.cpp zhe_viewgame.cpp $<TARGET_OBJECTS:zhe_net> $<TARGET_OBJECTS:zhe_binding>)
 zhe_link_engine(zhe_godot)
 target_link_libraries(zhe_godot PRIVATE ${GODOTCPP_LIB})
 if(MSVC)
@@ -59,4 +68,8 @@ endif()
 if(APPLE)
     target_compile_definitions(zhe_binding PRIVATE MACOS_ENABLED UNIX_ENABLED)
     target_link_options(zhe_godot PRIVATE "-Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/exports-mac.txt")
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(zhe_binding PRIVATE LINUX_ENABLED UNIX_ENABLED)
+    target_link_options(zhe_godot PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports-linux.map")
 endif()

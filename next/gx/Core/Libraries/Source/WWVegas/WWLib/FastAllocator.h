@@ -445,9 +445,6 @@ WWINLINE void* FastAllocatorGeneral::Alloc(unsigned int n)
    //in the first 4 bytes, and return the ptr to the rest back
    //to the user.
    n += sizeof(unsigned int);
-#ifdef MEMORY_OVERWRITE_TEST
-	n+=sizeof(unsigned int);
-#endif
 
 	if (re_entrancy==1) {
 		ActualMemoryUsage+=n;
@@ -466,9 +463,6 @@ WWINLINE void* FastAllocatorGeneral::Alloc(unsigned int n)
 		}
       pMemory = ::malloc(n);
 	}
-#ifdef MEMORY_OVERWRITE_TEST
-	*((unsigned int*)((char*)pMemory+n)-1)=0xabbac0de;
-#endif
 
 	re_entrancy--;
    *((unsigned int*)pMemory) = n;     //Write modified (augmented by 4) count into first four bytes.
@@ -486,9 +480,6 @@ WWINLINE void FastAllocatorGeneral::Free(void* pAlloc)
    if (pAlloc) {
       unsigned int* n = ((unsigned int*)pAlloc)-1; //Subtract four bytes and the count is stored there.
 
-#ifdef MEMORY_OVERWRITE_TEST
-		WWASSERT(*((unsigned int*)((char*)n+*n)-1)==0xabbac0de);
-#endif
 
 		unsigned size=*n;
 		ActualMemoryUsage-=size;

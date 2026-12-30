@@ -393,7 +393,6 @@ static inline void aabtri_compute_contact_normal
 	Vector3 &						set_norm
 )
 {
-#if 1
 	switch(CollisionContext.AxisId)
 	{
 		case INTERSECTION:
@@ -453,23 +452,10 @@ static inline void aabtri_compute_contact_normal
 
 	WWASSERT(set_norm.Length2() > 0.0f);
 
-#else
-	set_norm = *CollisionContext.N;
-	set_norm.Normalize();
-	if (Vector3::Dot_Product(set_norm,CollisionContext.Move) > 0.0f) {
-		set_norm = -(set_norm);
-	}
-#endif
 }
 
 inline void VERIFY_CROSS(const Vector3 & a, const Vector3 & b,const Vector3 & cross)
 {
-#ifdef WWDEBUG
-	Vector3 tmp_cross;
-	Vector3::Cross_Product(a,b,&tmp_cross);
-	Vector3 diff = cross - tmp_cross;
-	WWASSERT(WWMath::Fabsf_Legacy(diff.Length()) < 0.0001f);
-#endif
 }
 
 bool CollisionMath::Collide

@@ -18,10 +18,8 @@
 // Coldwake: models. Derived from EA's hlod.cpp, animobj.cpp and composite.cpp.
 #include "models/figure.h"
 #include "models/clip.h"
-#include "models/old_reader.h"
 #include "assetmgr.h"
 #include "boxrobj.h"
-#include "hlod.h"
 #include "predlod.h"
 #include "w3d_file.h"
 #include "ww3d.h"
@@ -33,7 +31,7 @@ using models::Pieces;
 
 // ---- the file
 
-Figure::~Figure() { delete old; }
+Figure::~Figure() {}
 RenderObjClass *Figure::Create() { return new HLodClass(*this); }
 
 static bool readParts(const Piece &from, float &size, std::vector<Figure::Part> &parts)
@@ -70,15 +68,7 @@ bool Figure::load(const Piece &file)
 		while (p.next()) if (p.id == W3D_CHUNK_HLOD_AGGREGATE_ARRAY) readParts(p, size, added);
 		return true;
 	};
-	const bool ok = read();
-	if (mode != OURS)
-	{
-		OldReader reader(file);
-		old = new OldHLodDefClass;
-		const bool was = old->Load_W3D(reader.load) == WW3D_ERROR_OK;
-		if (was != ok) differs("model %s is read: %d, before %d", name.c_str(), ok, was);
-	}
-	return ok;
+	return read();
 }
 
 // ---- parts
@@ -107,7 +97,6 @@ HLodClass::HLodClass(const Figure &figure) : m_name(figure.name)
 		if (part.bone >= 0 && part.bone < m_tree.Num_Pivots()) { object->Set_LOD_Bias(m_bias); hang((int)m_parts.size(), object, part.bone); }
 		else object->Release_Ref();
 	}
-	if (figure.old) m_old = new OldHLodClass(*figure.old);
 	begun();
 }
 
@@ -120,7 +109,6 @@ HLodClass::HLodClass(const HLodClass &from) : RenderObjClass(), m_name(from.m_na
 		object->Set_Container(this);
 		m_parts.push_back({object, part.bone});
 	}
-	if (from.m_old) { from.hideTwin(); m_old = new OldHLodClass(*from.m_old); }
 	begun();
 }
 
@@ -131,39 +119,12 @@ void HLodClass::begun()
 	Set_Sub_Object_Transforms_Dirty(true);
 	Update_Sub_Object_Bits();
 	Update_Obj_Space_Bounding_Volumes();
-	if (models::mode == models::COMPARE)
-	{
-		const int n = Get_Lod_Count();
-		if (n != m_old->Get_Lod_Count() || Get_Num_Sub_Objects() != m_old->Get_Num_Sub_Objects() || Get_Num_Polys() != m_old->Get_Num_Polys() || m_level != m_old->CurLod || Bits != m_old->Bits) models::differs("%s: levels %d %d, parts %d %d, triangles %d %d, shown level %d %d or kind %x %x", Get_Name(), n, m_old->Get_Lod_Count(), Get_Num_Sub_Objects(), m_old->Get_Num_Sub_Objects(), Get_Num_Polys(), m_old->Get_Num_Polys(), m_level, m_old->CurLod, (unsigned)Bits, (unsigned)m_old->Bits);
-		std::vector<float> value(n + 1), cost(n), oldValue(n + 1), oldCost(n);
-		for (float area : {0.0f, 0.001f, 0.1f, 1.0f, 3.0f})
-			if (Calculate_Cost_Value_Arrays(area, value.data(), cost.data()) != m_old->Calculate_Cost_Value_Arrays(area, oldValue.data(), oldCost.data()) || cost != oldCost || value != oldValue) models::differs("%s: what its levels cost", Get_Name());
-		for (int i = 0; i < Get_Num_Sub_Objects(); ++i)
-		{
-			RenderObjClass *was = m_old->Get_Sub_Object(i);
-			if (strcmp(was->Get_Name(), m_parts[i].object->Get_Name()) || m_parts[i].bone != m_old->Get_Sub_Object_Bone_Index(was)) models::differs("%s: part %d is %s, before %s", Get_Name(), i, m_parts[i].object->Get_Name(), was->Get_Name());
-			was->Release_Ref();
-		}
-		++models::compared[models::FIGURES];
-	}
-}
-
-// The game hides parts without asking the model, so the twin does not hear of it.
-void HLodClass::hideTwin() const
-{
-	for (int i = 0; i < Get_Num_Sub_Objects(); ++i)
-	{
-		RenderObjClass *twin = m_old->Get_Sub_Object(i);
-		twin->Set_Hidden(m_parts[i].object->Is_Hidden());
-		twin->Release_Ref();
-	}
 }
 
 HLodClass::~HLodClass()
 {
 	for (const Part &part : m_parts) { part.object->Set_Container(nullptr); part.object->Release_Ref(); }
 	REF_PTR_RELEASE(m_motion);
-	REF_PTR_RELEASE(m_old);
 }
 
 int HLodClass::Get_Num_Polys() const
@@ -179,7 +140,6 @@ int HLodClass::Remove_Sub_Object(RenderObjClass *object)
 	while (i < (int)m_parts.size() && m_parts[i].object != object) ++i;
 	if (!object || i == (int)m_parts.size()) return 0;
 	const bool seen = shown(i);
-	if (m_old) { RenderObjClass *was = m_old->Get_Sub_Object(i); m_old->Remove_Sub_Object(was); was->Release_Ref(); }
 	m_parts.erase(m_parts.begin() + i);
 	for (Level &level : m_levels) if (level.end > i) --level.end;
 	object->Set_Container(nullptr);
@@ -210,7 +170,6 @@ int HLodClass::Get_Sub_Object_Bone_Index(RenderObjClass *object) const
 int HLodClass::Add_Sub_Object_To_Bone(RenderObjClass *object, int bone)
 {
 	if (bone < 0 || bone >= m_tree.Num_Pivots()) return 0;
-	if (m_old) { RenderObjClass *twin = object->Clone(); m_old->Add_Sub_Object_To_Bone(twin, bone); twin->Release_Ref(); }
 	object->Set_LOD_Bias(m_bias);
 	object->Add_Ref();
 	object->Set_Animation_Hidden(!m_tree.Get_Visibility(bone));
@@ -230,7 +189,6 @@ void HLodClass::Set_Transform(const Matrix3D &m)
 	RenderObjClass::Set_Transform(m);
 	m_posed = false;
 	Set_Sub_Object_Transforms_Dirty(true);
-	if (m_old) m_old->Set_Transform(m);
 }
 
 void HLodClass::Set_Position(const Vector3 &v)
@@ -238,7 +196,6 @@ void HLodClass::Set_Position(const Vector3 &v)
 	RenderObjClass::Set_Position(v);
 	m_posed = false;
 	Set_Sub_Object_Transforms_Dirty(true);
-	if (m_old) m_old->Set_Position(v);
 }
 
 void HLodClass::Notify_Added(SceneClass *scene)
@@ -263,7 +220,6 @@ bool HLodClass::Cast_Ray(RayCollisionTestClass &ray)
 
 void HLodClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
 {
-	if (models::mode == models::OLD) { m_old->Get_Obj_Space_Bounding_Box(box); return; }
 	const int last = Get_Lod_Count() - 1;
 	if (m_boxPart < 0 || m_boxPart >= Get_Lod_Model_Count(last)) box = m_box;
 	else
@@ -276,9 +232,6 @@ void HLodClass::Get_Obj_Space_Bounding_Box(AABoxClass &box) const
 		Matrix3D::Multiply(back, place, &here);
 		here.Transform_Center_Extent_AABox(from->Get_Local_Center(), from->Get_Local_Extent(), &box.Center, &box.Extent);
 	}
-	if (!m_old) return;
-	AABoxClass was; m_old->Get_Obj_Space_Bounding_Box(was);
-	if (!models::sameBits(&was.Center, &box.Center, 12) || !models::sameBits(&was.Extent, &box.Extent, 12)) models::differs("the box around %s", Get_Name());
 }
 
 void HLodClass::Get_Obj_Space_Bounding_Sphere(SphereClass &sphere) const
@@ -331,7 +284,6 @@ void HLodClass::Update_Obj_Space_Bounding_Volumes()
 void HLodClass::Scale(float by)
 {
 	if (by == 1.0f) return;
-	if (m_old) m_old->Scale(by);
 	for (const Part &part : m_parts) part.object->Scale(by);
 	m_tree.Scale(by);
 	m_posed = false;
@@ -362,25 +314,21 @@ const Matrix3D &HLodClass::Get_Bone_Transform(int bone)
 void HLodClass::Capture_Bone(int bone)
 {
 	m_tree.Capture_Bone(bone);
-	if (m_old) m_old->Capture_Bone(bone);
 }
 
 void HLodClass::Control_Bone(int bone, const Matrix3D &by, bool worldTranslation)
 {
 	m_tree.Control_Bone(bone, by, worldTranslation);
 	m_posed = false;
-	if (m_old) m_old->Control_Bone(bone, by, worldTranslation);
 }
 
 void HLodClass::Friend_Set_Hierarchy_Valid(bool valid)
 {
 	m_posed = valid;
-	if (m_old) m_old->Friend_Set_Hierarchy_Valid(valid);
 }
 
 void HLodClass::Set_Animation(HAnimClass *motion, float frame, int mode)
 {
-	if (m_old) m_old->Set_Animation(motion ? static_cast<models::Clip *>(motion)->old() : nullptr, frame, mode);
 	REF_PTR_SET(m_motion, motion);
 	if (motion)
 	{
@@ -395,7 +343,6 @@ void HLodClass::Set_Animation(HAnimClass *motion, float frame, int mode)
 void HLodClass::Set_Animation_Frame_Rate_Multiplier(float speed)
 {
 	m_speed = speed;
-	if (m_old) m_old->Set_Animation_Frame_Rate_Multiplier(speed);
 }
 
 float HLodClass::frameNow(float *direction) const
@@ -437,11 +384,6 @@ void HLodClass::Update_Sub_Object_Transforms()
 		m_tree.Anim_Update(Transform, m_motion, m_frame);
 	}
 	else m_tree.Base_Update(Transform);
-	if (m_old)
-	{
-		m_old->Update_Sub_Object_Transforms();
-		if (models::mode == models::OLD) { m_tree.take(*m_old->HTree); if (m_motion) m_frame = m_old->ModeAnim.Frame; }
-	}
 	m_posed = true;
 	for (const Part &part : m_parts)
 	{
@@ -450,20 +392,6 @@ void HLodClass::Update_Sub_Object_Transforms()
 		part.object->Update_Sub_Object_Transforms();
 	}
 	Set_Sub_Object_Transforms_Dirty(false);
-	if (models::mode == models::COMPARE) sameAs(m_motion ? m_motion->Get_Name() : "at rest");
-}
-
-void HLodClass::sameAs(const char *when) const
-{
-	m_tree.sameAs(*m_old->HTree, when);
-	if (m_motion && (!models::sameBits(&m_frame, &m_old->ModeAnim.Frame, 4) || m_direction != m_old->ModeAnim.animDirection)) models::differs("%s, %s: frame %.9g, before %.9g", Get_Name(), when, m_frame, m_old->ModeAnim.Frame);
-	for (int i = 0; i < Get_Num_Sub_Objects(); ++i)
-	{
-		RenderObjClass *was = m_old->Get_Sub_Object(i), *is = m_parts[i].object;
-		if (!models::sameBits(&was->Get_Transform(), &m_tree.Get_Transform(m_parts[i].bone), sizeof(Matrix3D)) || !was->Is_Animation_Hidden() != !is->Is_Animation_Hidden()) models::differs("%s, %s: where part %s is", Get_Name(), when, is->Get_Name());
-		was->Release_Ref();
-	}
-	if (++models::compared[models::POSES] % 200000 == 0) models::report(); // the test programs end without the report at the end
 }
 
 HAnimClass *HLodClass::Peek_Animation_And_Info(float &frame, int &frames, int &mode, float &speed)
@@ -490,7 +418,6 @@ void HLodClass::Recalculate_Static_LOD_Factors()
 		m_levels[l].polygons = polygons ? (float)polygons : 0.000001f;
 		m_levels[l].benefit = polygons ? 1 - (0.5f / (polygons * polygons)) : 0.0f;
 	}
-	if (m_old) { hideTwin(); m_old->Recalculate_Static_LOD_Factors(); }
 }
 
 int HLodClass::Calculate_Cost_Value_Arrays(float area, float *values, float *costs) const
@@ -532,12 +459,10 @@ void HLodClass::Set_LOD_Level(int level)
 	if (Is_In_Scene()) for (int i = begin(m_level); i < m_levels[m_level].end; ++i) m_parts[i].object->Notify_Removed(Scene);
 	m_level = level;
 	if (Is_In_Scene()) for (int i = begin(m_level); i < m_levels[m_level].end; ++i) m_parts[i].object->Notify_Added(Scene);
-	if (m_old) m_old->Set_LOD_Level(level);
 }
 
 void HLodClass::Set_LOD_Bias(float bias)
 {
 	m_bias = std::max(0.0f, bias);
 	for (int i = firstAdded(); i < (int)m_parts.size(); ++i) m_parts[i].object->Set_LOD_Bias(m_bias);
-	if (m_old) m_old->Set_LOD_Bias(bias);
 }

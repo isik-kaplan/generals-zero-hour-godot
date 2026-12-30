@@ -91,11 +91,7 @@ private:
 		char* peek() { return (char*)(this+1); }
 	};
 
-	#ifdef RTS_DEBUG
-	void validate() const;
-	#else
 	void validate() const { }
-	#endif
 
 protected:
 	AsciiStringData* m_data;   // pointer to ref counted string data

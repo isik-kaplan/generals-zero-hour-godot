@@ -7,6 +7,7 @@
 #include "Common/file.h"
 #include "Common/FileSystem.h"
 #include "Common/FramePacer.h"
+#include "Common/HostApp.h"
 #include "Common/GameEngine.h"
 #include "Common/GameUtility.h"
 #include "Common/GlobalData.h"
@@ -51,16 +52,17 @@
 #include "WW3D2/assetmgr.h"
 #include "WWLib/ffactory.h"
 #include "WWLib/WWFILE.h"
-#include "WW3D2/hlod.h"
-#include "WW3D2/htree.h"
+#include "models/figure.h"
+#include "models/skeleton.h"
 #include "WW3D2/mapper.h"
 #include "WW3D2/vertmaterial.h"
 #include "WW3D2/mesh.h"
-#include "WW3D2/meshmdl.h"
+#include "models/mesh_model.h"
 #include "WW3D2/texture.h"
 #include "WW3D2/ww3d.h"
 
 #include "zhe_api.h"
+#include "zhe_stats.h"
 #include "zhe_effects.h"
 #include "zhe_link.h"
 #include "zhe_orders.h"
@@ -261,10 +263,12 @@ bool zheStartEngine(const std::string &gameDir, const std::string &baseDir, cons
 	s_args = {"zhe"};
 	s_args.insert(s_args.end(), args.begin(), args.end());
 	for (std::string &a : s_args) s_argv.push_back(&a[0]);
+	TheHostApp.replayOrderFits = zheReplayOrderFits;
 	__argc = (int)s_argv.size();
 	s_argv.push_back(nullptr);
 	__argv = s_argv.data();
 	zheInstallEffects();
+	zheInstallReplays();
 	try
 	{
 		TheAsciiStringCriticalSection = &critSec1;
@@ -729,8 +733,7 @@ struct Tiles : WorldHeightMap
 	static auto cliffs() { return &Tiles::m_cliffInfoNdxes; }
 };
 enum { TILE = 64 }; // pixels of a tile in the original's files, which covers 2 x 2 cells
-int s_layerTiles = 1; // how many tiles fit into a layer, in each direction
-std::vector<int> s_layerScale; // pixels of the layer for each pixel of the texture when it does not fit evenly, else 0
+std::vector<int> s_layerTurn; // for each texture: how many of its tiles are one turn of its layer, in each direction
 
 int classOf(WorldHeightMap *map, int tile)
 {
@@ -748,15 +751,23 @@ bool zheGroundLayers(ZheGroundLayers &out)
 	map->*Tiles::textureHeight() = TEXTURE_WIDTH; // the coordinates are asked for as if the big texture was square
 	const TXTextureClass *classes = map->*Tiles::classes();
 	const int count = map->*Tiles::classCount();
-	s_layerTiles = 1; s_layerScale.assign(count, 0);
-	for (int i = 0; i < count; ++i) s_layerTiles = std::max(s_layerTiles, classes[i].width);
+	// Layers of one kind must be equally large. Two kinds: as large as the largest texture, and the smaller size that saves the most memory.
+	int largest = 1, less = 1, least = INT_MAX;
+	for (int i = 0; i < count; ++i) largest = std::max(largest, classes[i].width);
+	for (int size = 1; size <= largest; ++size)
+	{
+		int cost = 0;
+		for (int i = 0; i < count; ++i) cost += size % std::max(classes[i].width, 1) == 0 ? size * size : largest * largest;
+		if (cost < least) { least = cost; less = size; }
+	}
+	s_layerTurn.assign(count, 1);
 	out = ZheGroundLayers();
-	out.size = s_layerTiles * TILE;
 	for (int i = 0; i < count; ++i)
 	{
 		// Each texture gets a layer of its own and is repeated in it.
 		const int tiles = std::max(classes[i].width, 1), pixels = tiles * TILE;
-		std::vector<uint8_t> own((size_t)pixels * pixels * 4, 255), layer((size_t)out.size * out.size * 4);
+		const int layerTiles = less % tiles == 0 ? less : largest, size = layerTiles * TILE;
+		std::vector<uint8_t> own((size_t)pixels * pixels * 4, 255), layer((size_t)size * size * 4);
 		for (int ty = 0; ty < tiles; ++ty) for (int tx = 0; tx < tiles; ++tx)
 		{
 			TileData *tile = (map->*Tiles::sources())[classes[i].firstTile + tx + ty * tiles];
@@ -768,14 +779,14 @@ bool zheGroundLayers(ZheGroundLayers &out)
 				o[0] = p[2]; o[1] = p[1]; o[2] = p[0];
 			}
 		}
-		const bool even = s_layerTiles % tiles == 0;
-		s_layerScale[i] = even ? 0 : 1;
-		for (int y = 0; y < out.size; ++y) for (int x = 0; x < out.size; ++x)
+		const bool even = layerTiles % tiles == 0;
+		s_layerTurn[i] = even ? layerTiles : tiles;
+		for (int y = 0; y < size; ++y) for (int x = 0; x < size; ++x)
 		{
-			const int sx = even ? x % pixels : x * pixels / out.size, sy = even ? y % pixels : y * pixels / out.size;
-			memcpy(&layer[((size_t)y * out.size + x) * 4], &own[((size_t)sy * pixels + sx) * 4], 4);
+			const int sx = even ? x % pixels : x * pixels / size, sy = even ? y % pixels : y * pixels / size;
+			memcpy(&layer[((size_t)y * size + x) * 4], &own[((size_t)sy * pixels + sx) * 4], 4);
 		}
-		out.rgba.push_back(std::move(layer));
+		out.rgba.push_back(std::move(layer)); out.sizes.push_back(size);
 	}
 	const size_t cells = (size_t)map->getXExtent() * map->getYExtent();
 	for (size_t i = 0; i < cells; ++i)
@@ -792,7 +803,7 @@ bool zheGroundPiece(int cellX, int cellY, int cells, ZheGroundPiece &out)
 {
 	out = ZheGroundPiece();
 	WorldHeightMap *map = TheTerrainVisual ? TheTerrainVisual->getLogicHeightMap() : nullptr;
-	if (!map || s_layerScale.empty()) return false;
+	if (!map || s_layerTurn.empty()) return false;
 	const int width = map->getXExtent(), height = map->getYExtent(), border = map->getBorderSizeInline(), left = map->getDrawOrgX(), low = map->getDrawOrgY();
 	const auto high = [&](int x, int y) { return map->getHeight(std::clamp(x, 0, width - 1), std::clamp(y, 0, height - 1)) * MAP_HEIGHT_SCALE; };
 	const TXTextureClass *classes = map->*Tiles::classes();
@@ -824,7 +835,7 @@ bool zheGroundPiece(int cellX, int cellY, int cells, ZheGroundPiece &out)
 				{
 					const TXTextureClass &from = classes[layer[k]];
 					// From places in the original's big texture to turns of this one.
-					const float whole = (float)TILE_PIXEL_EXTENT * (s_layerScale[layer[k]] ? from.width : s_layerTiles);
+					const float whole = (float)TILE_PIXEL_EXTENT * s_layerTurn[layer[k]];
 					out.uvs[k].push_back((u[k][c] * TEXTURE_WIDTH - from.positionInTexture.x) / whole);
 					out.uvs[k].push_back((v[k][c] * TEXTURE_WIDTH - from.positionInTexture.y) / whole);
 				}
@@ -1004,15 +1015,14 @@ bool zheFog(ZheFog &out)
 	if (!ThePartitionManager || !ThePartitionManager->hasCells()) return false;
 	const Player *player = rts::getObservedOrLocalPlayer_Safe();
 	if (!player) return false;
-	out.width = ThePartitionManager->getCellCountX(); out.height = ThePartitionManager->getCellCountY(); out.cellSize = ThePartitionManager->getCellSize();
-	out.outside = TheGlobalData->m_shroudAlpha;
-	out.levels.resize((size_t)out.width * out.height);
-	uint8_t *o = out.levels.data();
-	for (int y = 0; y < out.height; ++y)
-		for (int x = 0; x < out.width; ++x)
+	const int across = ThePartitionManager->getCellCountX(), up = ThePartitionManager->getCellCountY();
+	out.width = across + 2; out.height = up + 2; out.cellSize = ThePartitionManager->getCellSize();
+	out.levels.assign((size_t)out.width * out.height, TheHostApp.borderFog < 0 ? TheGlobalData->m_shroudAlpha : (uint8_t)TheHostApp.borderFog);
+	for (int y = 0; y < up; ++y)
+		for (int x = 0; x < across; ++x)
 		{
 			const CellShroudStatus s = ThePartitionManager->getShroudStatusForPlayer(player->getPlayerIndex(), x, y);
-			*o++ = s == CELLSHROUD_CLEAR ? TheGlobalData->m_clearAlpha : s == CELLSHROUD_FOGGED ? TheGlobalData->m_fogAlpha : TheGlobalData->m_shroudAlpha;
+			out.levels[(size_t)(y + 1) * out.width + x + 1] = s == CELLSHROUD_CLEAR ? TheGlobalData->m_clearAlpha : s == CELLSHROUD_FOGGED ? TheGlobalData->m_fogAlpha : TheGlobalData->m_shroudAlpha;
 		}
 	return true;
 }
@@ -1051,7 +1061,7 @@ bool zheReadTexture(const std::string &name, std::vector<uint8_t> &out, bool &dd
 		bool ok = file->Is_Available() && file->Open(FileClass::READ);
 		if (ok) { out.resize(file->Size()); ok = !out.empty() && file->Read(out.data(), (int)out.size()) == (int)out.size(); file->Close(); }
 		_TheFileFactory->Return_File(file);
-		if (ok) { dds = out.size() > 4 && memcmp(out.data(), "DDS ", 4) == 0; return true; } // the name does not tell
+		if (ok) { dds = out.size() > 4 && memcmp(out.data(), "DDS ", 4) == 0; if (dds) TheHostApp.bar.paint(name, out); return true; } // the name does not tell
 	}
 	return false;
 }

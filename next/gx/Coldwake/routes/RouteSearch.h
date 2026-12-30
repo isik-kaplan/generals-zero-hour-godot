@@ -235,6 +235,18 @@ private:
 	}
 	Bool isListed(RouteId id) const { return m_cells[id].search == m_search && (m_cells[id].state & RouteCell::LISTED); }
 
+	/// The last cells that stopped a line, while one route is shortened. Nothing moves meanwhile.
+	struct BlockedCells
+	{
+		enum { COUNT = 4 };
+		ICoord2D cells[COUNT];
+		unsigned next = 0;
+		Bool isOn = false;
+		void start() { std::fill(cells, cells + COUNT, ICoord2D{ -1, -1 }); isOn = true; }
+		void stop() { isOn = false; }
+	} m_blocked;
+	void optimize(Path *path, const Object *obj, LocomotorSurfaceTypeMask surfaces, Bool blocked);
+
 	// one search
 	void begin();
 	void setUnit(const Object *obj, const LocomotorSet &locomotorSet, Int radius, Bool centerInCell);
@@ -263,6 +275,7 @@ private:
 	Int expand(RouteId id, const ICoord2D &place);	///< tries the line to the goal and the 8 neighbours; returns how many cells it reached first
 	void changeLayer(RouteId id, const ICoord2D &place);
 	Bool lineMayPass(RouteId id, uint8_t look, Int x, Int y, uint8_t units) const;
+	Bool visitOnLine(RouteId from, RouteId to, uint32_t turn);
 	void walkTowardsGoal(RouteId id, const ICoord2D &from);
 	void walkOnLayer(RouteId id, PathfindLayerEnum layer, const ICoord2D &from);
 	void relax(RouteId from, UnsignedInt fromCost, RouteId to, uint32_t turn);
@@ -289,6 +302,16 @@ private:
 	RouteCell *m_cells = nullptr;
 	RouteLink *m_links = nullptr;
 	RouteQueue m_queue;
+
+	/// For each ground cell that was listed and may be passed by the line to the goal: lineTag() | cost so far. Entries of older
+	/// searches are higher than everything this search compares them with. Once column by column, like the cells, and once row by
+	/// row, so that the cells of a line are close together in one of them.
+	std::vector<uint32_t> m_lineCosts[2];
+	enum { LAST_SEARCH = 0x7FFF };
+	uint32_t lineTag() const { return static_cast<uint32_t>(LAST_SEARCH - m_search) << 17; } // 17: a cost and a step more must not reach the next one
+	Int m_turnedShift = 0;
+	RouteId turned(RouteId id) const { return (id & ((1u << m_shift) - 1)) << m_turnedShift | id >> m_shift; }
+	void setLineCost(RouteId id, uint16_t cost) { m_lineCosts[0][id] = m_lineCosts[1][turned(id)] = lineTag() | cost; }
 
 	uint16_t m_search = 0;
 	Int m_listed = 0;		///< cells on the open and closed lists

@@ -38,6 +38,7 @@ struct Deep
 	bool pictures = false, path = false, missile = false; // particle systems, which every computer numbers for itself
 	int realsToSkip = 0; // the glow of hidden units is drawn with another random number each time
 	bool bagged = false, named = false; std::vector<std::string> bag; // lists that are sorted by address, so in another order each time
+	bool pairs = false; // who is whose friend: hash tables, which Windows and a Mac walk in another order
 	std::map<std::string, int> numbers; // a unit's own values go on after its parts
 
 	bool names() const { return text || seen || breakNumber >= 0; } // plain hashing needs no names, which makes it many times faster
@@ -59,6 +60,7 @@ struct Deep
 	void bytes(void *data, int size)
 	{
 		if (localOnly()) return;
+		if (pairs && !named && size == 4) { bag.push_back(std::to_string(*(int *)data)); named = true; return; }
 		if (bagged && named && size == 4) { char t[12]; snprintf(t, sizeof t, " %d", *(int *)data); bag.back() += t; named = false; return; }
 		emptyBag();
 		struct After { ~After() { if (s_paint) paint(); } } after;
@@ -92,6 +94,7 @@ struct Deep
 		if (s_paint) paint();
 		emptyBag();
 		if (typeid(*of) == typeid(AttackPriorityInfo) || typeid(*of) == typeid(ScoreKeeper)) bagged = true;
+		if (typeid(*of) == typeid(PlayerRelationMap) || typeid(*of) == typeid(TeamRelationMap)) bagged = pairs = true;
 		if (typeid(*of) == typeid(StealthUpdate)) realsToSkip = 2;
 		if (typeid(*of) == typeid(TransitionDamageFX)) pictures = true;
 		path = typeid(*of) == typeid(Path);
@@ -106,7 +109,7 @@ struct Deep
 			if (dynamic_cast<Object *>(of)) { const std::string kind = unit.substr(unit.find(' ') + 1); if (known.insert("unit " + kind).second) printf("seen unit %s\n", kind.c_str()); }
 		}
 	}
-	void leave(Snapshot *of) { emptyBag(); bagged = pictures = path = missile = false; realsToSkip = 0; if (!names()) return; classes.pop_back(); if (dynamic_cast<Object *>(of)) place("", ""); }
+	void leave(Snapshot *of) { emptyBag(); bagged = pairs = pictures = path = missile = false; realsToSkip = 0; if (!names()) return; classes.pop_back(); if (dynamic_cast<Object *>(of)) place("", ""); }
 };
 
 class DeepSave : public XferSave // what a saved game would hold

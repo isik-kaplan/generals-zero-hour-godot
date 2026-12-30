@@ -35,6 +35,8 @@
 
 #include "Common/UserPreferences.h"
 
+#include <set>
+
 typedef UnsignedInt CursorCaptureMode;
 typedef UnsignedInt ScreenEdgeScrollMode;
 
@@ -43,6 +45,8 @@ typedef UnsignedInt ScreenEdgeScrollMode;
 //-----------------------------------------------------------------------------
 class OptionPreferences : public UserPreferences
 {
+	std::set<AsciiString> m_borrowed; // keys that came from TheHostApp.borrowedOptions
+
 public:
 	OptionPreferences();
 	virtual ~OptionPreferences() override;
@@ -57,6 +61,7 @@ public:
 	};
 
 	Bool loadFromIniFile();
+	virtual Bool write() override;
 
 	WW3D::MultiSampleModeEnum getAntiAliasing() const;
 	TextureFilterClass::TextureFilterMode getTextureFilterMode() const;

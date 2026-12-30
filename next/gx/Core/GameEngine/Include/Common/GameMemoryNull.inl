@@ -42,9 +42,6 @@ public:
 	/// like allocateBytesImplementation, but zeroes the memory before returning
 	void *allocateBytesDoNotZeroImplementation(Int numBytes);
 
-#ifdef MEMORYPOOL_DEBUG
-	void debugIgnoreLeaksForThisBlock(void* pBlockPtr);
-#endif
 
 	/// free the bytes. (assumes allocated by this dma.)
 	void freeBytes(void* pMem) noexcept;
@@ -68,12 +65,6 @@ public:
 
 	void memoryPoolUsageReport( const char* filename, FILE *appendToFileInstead = nullptr );
 
-#ifdef MEMORYPOOL_DEBUG
-
-	void debugMemoryReport(Int flags, Int startCheckpoint, Int endCheckpoint, FILE *fp = nullptr );
-	void debugSetInitFillerIndex(Int index);
-
-#endif
 };
 
 

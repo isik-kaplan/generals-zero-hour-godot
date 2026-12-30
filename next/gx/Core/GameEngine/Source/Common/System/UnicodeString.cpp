@@ -201,15 +201,6 @@ static Bool normalizeWidePrintfFormatForPosix(const WideChar *src, WideChar *dst
 #endif
 
 // -----------------------------------------------------
-#ifdef RTS_DEBUG
-void UnicodeString::validate() const
-{
-	if (!m_data) return;
-	DEBUG_ASSERTCRASH(m_data->m_refCount > 0, ("m_refCount is zero"));
-	DEBUG_ASSERTCRASH(m_data->m_numCharsAllocated > 0, ("m_numCharsAllocated is zero"));
-	DEBUG_ASSERTCRASH(wcslen(m_data->peek())+1 <= m_data->m_numCharsAllocated,("str is too long for storage"));
-}
-#endif
 
 // -----------------------------------------------------
 UnicodeString::UnicodeString(const UnicodeString& stringSrc) : m_data(stringSrc.m_data)

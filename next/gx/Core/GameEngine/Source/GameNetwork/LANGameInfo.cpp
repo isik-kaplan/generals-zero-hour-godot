@@ -109,6 +109,8 @@ Bool LANGameSlot::isLocalPlayer() const
 
 LANGameInfo::LANGameInfo()
 {
+	static UnsignedInt count = 0;
+	m_age = ++count;
 	m_lastHeard = 0;
 	m_next = nullptr;
 	m_isDirectConnect = false;
@@ -219,6 +221,11 @@ void LANGameInfo::resetAccepted()
 
 void LANDisplayGameList( GameWindow *gameListbox, LANGameInfo *gameList )
 {
+	if (LanIsOnline())
+	{
+		LanShowOnlineGames(gameList);
+		return;
+	}
 	LANGameInfo *selectedPtr = nullptr;
 	Int selectedIndex = -1;
 	Int indexToSelect = -1;

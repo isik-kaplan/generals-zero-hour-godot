@@ -40,7 +40,7 @@
 #include "GameLogic/TerrainLogic.h"
 
 #include "WW3D2/hanim.h"
-#include "WW3D2/hlod.h"
+#include "models/figure.h"
 #include "WW3D2/rendobj.h"
 #include "W3DDevice/GameClient/Module/W3DDebrisDraw.h"
 #include "W3DDevice/GameClient/W3DAssetManager.h"

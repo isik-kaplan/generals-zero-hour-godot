@@ -32,7 +32,4 @@ CriticalSection *TheUnicodeStringCriticalSection = nullptr;
 CriticalSection *TheDmaCriticalSection = nullptr;
 CriticalSection *TheMemoryPoolCriticalSection = nullptr;
 
-#ifdef PERF_TIMERS
-PerfGather TheCritSecPerfGather("CritSec");
-#endif
 

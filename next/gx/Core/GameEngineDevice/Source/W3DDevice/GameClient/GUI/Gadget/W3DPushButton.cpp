@@ -308,6 +308,8 @@ void W3DGadgetPushButtonImageDraw( GameWindow *window,
 	{
 		W3DGadgetPushButtonImageDrawOne( window, instData );
 	}
+	extern void drawBarLetter( GameWindow *window );
+	drawBarLetter( window );
 }
 
 void W3DGadgetPushButtonImageDrawOne( GameWindow *window,

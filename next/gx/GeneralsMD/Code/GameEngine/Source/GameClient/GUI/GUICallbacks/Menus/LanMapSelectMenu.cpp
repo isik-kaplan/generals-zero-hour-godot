@@ -65,8 +65,6 @@ static NameKeyType buttonMapStartPositionID[MAX_SLOTS] = { NAMEKEY_INVALID,NAMEK
 
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////////////////////////
 void positionStartSpots( AsciiString mapName, GameWindow *buttonMapStartPositions[], GameWindow *mapWindow);
-static const char *layoutFilename = "LanGameOptionsMenu.wnd";
-static const char *parentName = "LanGameOptionsMenuParent";
 static const char *gadgetsToHide[] =
 {
 	"MapWindow",
@@ -91,8 +89,8 @@ static const char *perPlayerGadgetsToHide[] =
 
 static void showLANGameOptionsUnderlyingGUIElements( Bool show )
 {
-	ShowUnderlyingGUIElements( show, layoutFilename, parentName, gadgetsToHide, perPlayerGadgetsToHide );
-	GameWindow *win	= TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey("LanGameOptionsMenu.wnd:ButtonBack") );
+	ShowUnderlyingGUIElements( show, LanRoomLayout() + strlen("Menus/"), LanIsOnline() ? "GameSpyGameOptionsMenuParent" : "LanGameOptionsMenuParent", gadgetsToHide, perPlayerGadgetsToHide );
+	GameWindow *win	= TheWindowManager->winGetWindowFromId( nullptr, LanRoomKey("ButtonBack") );
 	if(win)
 		win->winEnable( show );
 
@@ -121,7 +119,7 @@ void LanMapSelectMenuInit( WindowLayout *layout, void *userData )
 	showLANGameOptionsUnderlyingGUIElements(FALSE);
 
 	// set keyboard focus to main parent
-	NameKeyType parentID = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:LanMapSelectMenuParent" );
+	NameKeyType parentID = LanMapKey( "LanMapSelectMenuParent", "WOLMapSelectMenuParent" );
 	parent = TheWindowManager->winGetWindowFromId( nullptr, parentID );
 
 	TheWindowManager->winSetFocus( parent );
@@ -136,13 +134,13 @@ void LanMapSelectMenuInit( WindowLayout *layout, void *userData )
 	}
 
 
-	buttonBack = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:ButtonBack" );
-	buttonOK = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:ButtonOK" );
-	listboxMap = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:ListboxMap" );
-	winMapPreviewID = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:WinMapPreview" );
+	buttonBack = LanMapKey( "ButtonBack" );
+	buttonOK = LanMapKey( "ButtonOK" );
+	listboxMap = LanMapKey( "ListboxMap" );
+	winMapPreviewID = LanMapKey( "WinMapPreview" );
 
-	radioButtonSystemMapsID = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:RadioButtonSystemMaps" );
-	radioButtonUserMapsID = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:RadioButtonUserMaps" );
+	radioButtonSystemMapsID = LanMapKey( "RadioButtonSystemMaps" );
+	radioButtonUserMapsID = LanMapKey( "RadioButtonUserMaps" );
 	GameWindow *radioButtonSystemMaps = TheWindowManager->winGetWindowFromId( parent, radioButtonSystemMapsID );
 	GameWindow *radioButtonUserMaps = TheWindowManager->winGetWindowFromId( parent, radioButtonUserMapsID );
 	winMapPreview = TheWindowManager->winGetWindowFromId(parent, winMapPreviewID);
@@ -154,8 +152,8 @@ void LanMapSelectMenuInit( WindowLayout *layout, void *userData )
 	AsciiString tmpString;
 	for (Int i = 0; i < MAX_SLOTS; i++)
 	{
-		tmpString.format("LanMapSelectMenu.wnd:ButtonMapStartPosition%d", i);
-		buttonMapStartPositionID[i] = TheNameKeyGenerator->nameToKey( tmpString );
+		tmpString.format("ButtonMapStartPosition%d", i);
+		buttonMapStartPositionID[i] = LanMapKey( tmpString.str() );
 		buttonMapStartPosition[i] = TheWindowManager->winGetWindowFromId( winMapPreview, buttonMapStartPositionID[i] );
 		DEBUG_ASSERTCRASH(buttonMapStartPosition[i], ("Could not find the ButtonMapStartPosition[%d]",i ));
 		buttonMapStartPosition[i]->winHide(TRUE);
@@ -163,7 +161,7 @@ void LanMapSelectMenuInit( WindowLayout *layout, void *userData )
 	}
 
 	// get the listbox window
-	NameKeyType mapListID = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:ListboxMap" );
+	NameKeyType mapListID = LanMapKey( "ListboxMap" );
 	mapList = TheWindowManager->winGetWindowFromId( parent, mapListID );
 	if( mapList )
 	{
@@ -225,7 +223,7 @@ WindowMsgHandledType LanMapSelectMenuInput( GameWindow *window, UnsignedInt msg,
 					//
 					if( BitIsSet( state, KEY_STATE_UP ) )
 					{
-						NameKeyType buttonID = TheNameKeyGenerator->nameToKey( "LanMapSelectMenu.wnd:ButtonBack" );
+						NameKeyType buttonID = LanMapKey( "ButtonBack" );
 						GameWindow *button = TheWindowManager->winGetWindowFromId( window, buttonID );
 
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,

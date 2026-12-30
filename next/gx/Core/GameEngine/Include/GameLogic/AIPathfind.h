@@ -60,6 +60,9 @@ class PathfindCell;
 #define PATHFIND_CLOSE_ENOUGH 1.0f
 #define PATH_MAX_PRIORITY 0x7FFFFFFF
 
+// Coldwake: goals nearer than this in both directions are searched without the rough search.
+constexpr Real ROUGH_SEARCH_FROM = 30 * PATHFIND_CELL_SIZE_F;
+
 #define INFANTRY_MOVES_THROUGH_INFANTRY
 
 #if !RETAIL_COMPATIBLE_PATHFINDING

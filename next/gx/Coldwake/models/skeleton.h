@@ -26,7 +26,6 @@
 #include <vector>
 
 class HAnimClass;
-class OldHTreeClass;
 
 class HTreeClass
 {
@@ -49,14 +48,10 @@ public:
 	Matrix3D one(int bone, const Matrix3D &root, HAnimClass *motion, float frame) const; // where a bone would be, without what was captured; no motion: at rest
 	void Scale(float by);
 
-	// EA's bones, for ZHE_OLD and ZHE_COMPARE
-	const OldHTreeClass *old() const { return m_rest->old.get(); }
-	void take(const OldHTreeClass &old);
-	void sameAs(const OldHTreeClass &old, const char *when) const;
 
 private:
 	struct Bone { char name[17]; int parent; Matrix3D place; };
-	struct Rest { std::string name; std::vector<Bone> bones; float scale = 1; std::shared_ptr<OldHTreeClass> old; };
+	struct Rest { std::string name; std::vector<Bone> bones; float scale = 1; };
 	struct Now { Matrix3D place; bool visible; };
 	struct Held { int bone; bool worldTranslation; Matrix3D by; };
 	void hold(int bone); // applies what was captured

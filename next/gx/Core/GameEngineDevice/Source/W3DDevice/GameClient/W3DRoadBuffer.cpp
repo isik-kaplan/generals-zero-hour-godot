@@ -63,7 +63,7 @@
 #include "W3DDevice/GameClient/W3DShaderManager.h"
 #include "WW3D2/camera.h"
 #include "WW3D2/mesh.h"
-#include "WW3D2/meshmdl.h"
+#include "models/mesh_model.h"
 
 #include <Utility/algorithm_adapter.h>
 

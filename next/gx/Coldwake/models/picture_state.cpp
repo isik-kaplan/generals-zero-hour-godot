@@ -34,7 +34,7 @@
 #include "W3DDevice/GameClient/W3DAssetManager.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "WW3D2/hanim.h"
-#include "WW3D2/hlod.h"
+#include "models/figure.h"
 #include "Common/BitFlagsIO.h"
 
 #if defined(RTS_DEBUG) || defined(DEBUG_CRASHING)
@@ -272,9 +272,6 @@ void ModelConditionInfo::validate(RenderObjClass *robj, Real scale, const W3DMod
 {
 	enum { ALL = PRISTINE_BONES_VALID | TURRETS_VALID | BARRELS_VALID | PUBLIC_BONES_VALID };
 	if ((m_validStuff & ALL) == ALL) return;
-	if (models::mode == models::OLD) { oldValidateStuff(robj, scale, data.m_extraPublicBones); return; }
-	std::unique_ptr<ModelConditionInfo> old;
-	if (models::mode == models::COMPARE) { old.reset(new ModelConditionInfo(*this)); old->oldValidateStuff(robj, scale, data.m_extraPublicBones); }
 	const bool may = models::rulesRun();
 	if (may && !(m_validStuff & PUBLIC_BONES_VALID))
 	{
@@ -285,27 +282,6 @@ void ModelConditionInfo::validate(RenderObjClass *robj, Real scale, const W3DMod
 	findBones(robj, scale, twin);
 	findTurrets();
 	findBarrels(twin);
-	if (old) sameAs(*old);
-}
-
-void ModelConditionInfo::sameAs(const ModelConditionInfo &old) const
-{
-	const char *name = m_modelName.str();
-	if (m_validStuff != old.m_validStuff) models::differs("%s: what is known: %d, before %d", name, m_validStuff, old.m_validStuff);
-	if (m_pristineBones.size() != old.m_pristineBones.size()) models::differs("%s: %d bones with names, before %d", name, (int)m_pristineBones.size(), (int)old.m_pristineBones.size());
-	for (size_t i = 0; i < m_pristineBones.size(); ++i)
-	{
-		const PristineBoneInfo &a = m_pristineBones[i], &b = old.m_pristineBones[i];
-		if (a.name != b.name || a.boneIndex != b.boneIndex || !models::sameBits(&a.mtx, &b.mtx, sizeof a.mtx)) models::differs("%s: bone %s", name, KEYNAME(b.name).str());
-	}
-	for (int t = 0; t < MAX_TURRETS; ++t) if (!models::sameBits(&m_turrets[t], &old.m_turrets[t], sizeof(TurretInfo))) models::differs("%s: turret %d", name, t);
-	for (int s = 0; s < WEAPONSLOT_COUNT; ++s)
-	{
-		const WeaponBarrelInfoVec &a = m_weaponBarrelInfoVec[s], &b = old.m_weaponBarrelInfoVec[s];
-		if (a.size() != b.size() || m_hasRecoilBonesOrMuzzleFlashes[s] != old.m_hasRecoilBonesOrMuzzleFlashes[s]) models::differs("%s: weapon %d has %d barrels, before %d", name, s, (int)a.size(), (int)b.size());
-		for (size_t i = 0; i < a.size(); ++i) if (!models::sameBits(&a[i], &b[i], sizeof(WeaponBarrelInfo))) models::differs("%s: barrel %d of weapon %d", name, (int)i, s);
-	}
-	++models::compared[models::STATES];
 }
 
 // ---- all situations of a unit
@@ -330,7 +306,6 @@ const ModelConditionInfo *W3DModelDrawModuleData::findBestInfo(const ModelCondit
 {
 	ModelConditionFlags wanted = c;
 	wanted.clear(m_ignoreConditionStates);
-	if (models::mode == models::OLD) return m_conditionStateMap.findBestInfo(m_conditionStates, wanted);
 	const ModelConditionInfo *best = nullptr;
 	const auto known = m_answers.find(wanted);
 	if (known != m_answers.end()) best = &m_conditionStates[known->second];
@@ -347,7 +322,6 @@ const ModelConditionInfo *W3DModelDrawModuleData::findBestInfo(const ModelCondit
 		DEBUG_ASSERTCRASH(best, ("no suitable match for criteria was found!"));
 		if (best) m_answers[wanted] = (UnsignedInt)(best - m_conditionStates.data());
 	}
-	if (models::mode == models::COMPARE && best != m_conditionStateMap.findBestInfo(m_conditionStates, wanted)) models::differs("which situation fits, model %s", best ? best->m_modelName.str() : "none");
 	return best;
 }
 
@@ -537,7 +511,6 @@ void W3DModelDrawModuleData::parseConditionState(INI *ini, void *instance, void 
 		{"AnimationSpeedFactorRange", readSpeeds, nullptr, 0},
 		{nullptr, nullptr, nullptr, 0}
 	};
-	if (models::mode == models::OLD) { oldParseConditionState(ini, instance, nullptr, userData); return; }
 
 	W3DModelDrawModuleData &self = *(W3DModelDrawModuleData *)instance;
 	ModelConditionVector &states = self.m_conditionStates;

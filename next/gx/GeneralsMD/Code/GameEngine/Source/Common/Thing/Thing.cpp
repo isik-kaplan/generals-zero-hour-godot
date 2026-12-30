@@ -69,9 +69,6 @@ Thing::Thing( const ThingTemplate *thingTemplate )
 	m_template = thingTemplate;
 	m_kinds = thingTemplate;
 	if ((const void *)m_kinds != (const void *)thingTemplate) RELEASE_CRASH("KindOfBits must be the first base of ThingTemplate, Thing::getTemplate relies on it");
-#if defined(RTS_DEBUG)
-	m_templateName = thingTemplate->getName();
-#endif
 	m_transform.Make_Identity();
 	m_cachedPos.x = InitialThingPosX;
 	m_cachedPos.y = InitialThingPosY;
@@ -331,11 +328,7 @@ void Thing::convertBonePosToWorldPos(const Coord3D* bonePos, const Matrix3D* bon
 {
 	if (worldTransform)
 	{
-#ifdef ALLOW_TEMPORARIES
-		*worldTransform = m_transform * (*boneTransform);
-#else
 		worldTransform->mul(m_transform, *boneTransform);
-#endif
 	}
 	if (worldPos)
 	{

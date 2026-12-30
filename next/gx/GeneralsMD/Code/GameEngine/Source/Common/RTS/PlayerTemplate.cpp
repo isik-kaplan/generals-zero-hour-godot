@@ -50,6 +50,7 @@
 #include "Common/PlayerTemplate.h"
 #include "Common/Player.h"
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/Science.h"
 #include "GameClient/Image.h"
 
@@ -328,14 +329,8 @@ const PlayerTemplate* PlayerTemplateStore::findPlayerTemplate(NameKeyType nameke
 		namekey = g0;
 // end ugly, hokey code to quietly load old maps...
 
-	#ifdef RTS_DEBUG
-	AsciiString nn = KEYNAME(namekey);
-	#endif
   for (PlayerTemplateVector::const_iterator it = m_playerTemplates.begin(); it != m_playerTemplates.end(); ++it)
 	{
-		#ifdef RTS_DEBUG
-		AsciiString n = KEYNAME((*it).getNameKey());
-		#endif
 		if ((*it).getNameKey() == namekey)
 			return &(*it);
 	}
@@ -392,6 +387,11 @@ void PlayerTemplateStore::getAllSideStrings(AsciiStringList *outStringList)
 	PlayerTemplate* pt = const_cast<PlayerTemplate*>(ThePlayerTemplateStore->findPlayerTemplate(namekey));
 	if (pt)
 	{
+		if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+		{
+			const size_t index = pt - &ThePlayerTemplateStore->m_playerTemplates[0];
+			MapUndo::add([index, old = *pt] { ThePlayerTemplateStore->m_playerTemplates[index] = old; });
+		}
 		ini->initFromINI(pt, pt->getFieldParse() );
 		pt->setNameKey(namekey);
 	}
@@ -401,6 +401,8 @@ void PlayerTemplateStore::getAllSideStrings(AsciiStringList *outStringList)
 		ini->initFromINI( &npt, npt.getFieldParse() );
 		npt.setNameKey(namekey);
 		ThePlayerTemplateStore->m_playerTemplates.push_back(npt);
+		if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+			MapUndo::add([] { ThePlayerTemplateStore->m_playerTemplates.pop_back(); });
 	}
 
 }

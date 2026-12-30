@@ -303,9 +303,6 @@ public:
 
 	static void Lerp(const Matrix3D &A, const Matrix3D &B, float factor, Matrix3D& result);
 
-#ifdef ALLOW_TEMPORARIES
-	// nothing
-#else
 
 	// does "this = that * this"
 	void preMul(const Matrix3D& that);
@@ -319,7 +316,6 @@ public:
 	void mulVector3(const Vector3& in, Vector3& out) const;
 	void mulVector3(Vector3& inout) const { mulVector3(inout, inout); }
 
-#endif
 
 	void mulVector3Array(const Vector3* in, Vector3* out, int count) const;
 	void mulVector3Array(Vector3* inout, int count) const;
@@ -340,9 +336,6 @@ protected:
 
 	Vector4			Row[3];
 
-#ifdef ALLOW_TEMPORARIES
-	WWINLINE friend Vector3 operator * (const Matrix3D &A,const Vector3 &a);
-#endif
 };
 
 
@@ -350,10 +343,6 @@ protected:
 /* ---------------------------------------------------------------
 	Vector Transformation, Matrix concatenation
 --------------------------------------------------------------- */
-#ifdef ALLOW_TEMPORARIES
-Vector3  operator * (const Matrix3D &A,const Vector3 &v);
-Matrix3D operator * (const Matrix3D &A,const Matrix3D &B);
-#endif
 
 /* ---------------------------------------------------------------
    Equality and inequality operators
@@ -1004,48 +993,6 @@ WWINLINE void Matrix3D::In_Place_Pre_Rotate_Z(float s,float c)
 	Row[1][2] = (float)(s*tmp1 + c*tmp2);
 }
 
-#ifdef ALLOW_TEMPORARIES
-WWINLINE Matrix3D operator * (const Matrix3D &A,const Matrix3D &B)
-{
-	Matrix3D C;
-	float tmp1,tmp2,tmp3;
-
-	tmp1 = B[0][0];
-	tmp2 = B[1][0];
-	tmp3 = B[2][0];
-
-	C[0][0] = (float)(A[0][0]*tmp1 + A[0][1]*tmp2 + A[0][2]*tmp3);
-	C[1][0] = (float)(A[1][0]*tmp1 + A[1][1]*tmp2 + A[1][2]*tmp3);
-	C[2][0] = (float)(A[2][0]*tmp1 + A[2][1]*tmp2 + A[2][2]*tmp3);
-
-	tmp1 = B[0][1];
-	tmp2 = B[1][1];
-	tmp3 = B[2][1];
-
-	C[0][1] = (float)(A[0][0]*tmp1 + A[0][1]*tmp2 + A[0][2]*tmp3);
-	C[1][1] = (float)(A[1][0]*tmp1 + A[1][1]*tmp2 + A[1][2]*tmp3);
-	C[2][1] = (float)(A[2][0]*tmp1 + A[2][1]*tmp2 + A[2][2]*tmp3);
-
-	tmp1 = B[0][2];
-	tmp2 = B[1][2];
-	tmp3 = B[2][2];
-
-	C[0][2] = (float)(A[0][0]*tmp1 + A[0][1]*tmp2 + A[0][2]*tmp3);
-	C[1][2] = (float)(A[1][0]*tmp1 + A[1][1]*tmp2 + A[1][2]*tmp3);
-	C[2][2] = (float)(A[2][0]*tmp1 + A[2][1]*tmp2 + A[2][2]*tmp3);
-
-	tmp1 = B[0][3];
-	tmp2 = B[1][3];
-	tmp3 = B[2][3];
-
-	C[0][3] = (float)(A[0][0]*tmp1 + A[0][1]*tmp2 + A[0][2]*tmp3 + A[0][3]);
-	C[1][3] = (float)(A[1][0]*tmp1 + A[1][1]*tmp2 + A[1][2]*tmp3 + A[1][3]);
-	C[2][3] = (float)(A[2][0]*tmp1 + A[2][1]*tmp2 + A[2][2]*tmp3 + A[2][3]);
-
-	return C;
-}
-
-#else
 
 WWINLINE float submul(const Vector4& row, float tmp1, float tmp2, float tmp3)
 {
@@ -1148,29 +1095,7 @@ WWINLINE void Matrix3D::mul(const Matrix3D& A, const Matrix3D& B)
 	this->Row[2].W = submul(A.Row[2], tmp1, tmp2, tmp3) + A.Row[2].W;
 }
 
-#endif
 
-#ifdef ALLOW_TEMPORARIES
-WWINLINE Vector3 operator * (const Matrix3D &A,const Vector3 &a)
-{
-#if 0
-	return Vector3
-	(
-		(A[0][0]*a[0] + A[0][1]*a[1] + A[0][2]*a[2] + A[0][3]),
-		(A[1][0]*a[0] + A[1][1]*a[1] + A[1][2]*a[2] + A[1][3]),
-		(A[2][0]*a[0] + A[2][1]*a[1] + A[2][2]*a[2] + A[2][3])
-	);
-#else
-	return Vector3
-	(
-		(A.Row[0].X*a.X + A.Row[0].Y*a.Y + A.Row[0].Z*a.Z + A.Row[0].W),
-		(A.Row[1].X*a.X + A.Row[1].Y*a.Y + A.Row[1].Z*a.Z + A.Row[1].W),
-		(A.Row[2].X*a.X + A.Row[2].Y*a.Y + A.Row[2].Z*a.Z + A.Row[2].W)
-	);
-#endif
-}
-
-#else
 
 WWINLINE void Matrix3D::mulVector3(const Vector3& in, Vector3& out) const
 {
@@ -1181,17 +1106,10 @@ WWINLINE void Matrix3D::mulVector3(const Vector3& in, Vector3& out) const
 	out.Set(x, y, z);
 }
 
-#endif
 
 WWINLINE void Matrix3D::mulVector3Array(const Vector3* in, Vector3* out, int count) const
 {
 	assert(in != out);
-#ifdef ALLOW_TEMPORARIES
-	for (int i=0; i<count; i++)
-	{
-		out[i] = (*this) * in[i];
-	}
-#else
 	while (count--)
 	{
 		// we know that in != out, so no temps needed
@@ -1201,17 +1119,10 @@ WWINLINE void Matrix3D::mulVector3Array(const Vector3* in, Vector3* out, int cou
 		++in;
 		++out;
 	}
-#endif
 }
 
 WWINLINE void Matrix3D::mulVector3Array(Vector3* inout, int count) const
 {
-#ifdef ALLOW_TEMPORARIES
-	for (int i=0; i<count; i++)
-	{
-		inout[i] = (*this) * inout[i];
-	}
-#else
 	while (count--)
 	{
 		float x = (Row[0].X * inout->X + Row[0].Y * inout->Y + Row[0].Z * inout->Z + Row[0].W);
@@ -1220,7 +1131,6 @@ WWINLINE void Matrix3D::mulVector3Array(Vector3* inout, int count) const
 		inout->Set(x, y, z);
 		++inout;
 	}
-#endif
 }
 
 WWINLINE bool operator == (const Matrix3D &A, const Matrix3D &B)

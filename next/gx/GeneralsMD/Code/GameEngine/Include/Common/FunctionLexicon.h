@@ -115,9 +115,6 @@ protected:
 	to a single table or to ANY of the tables */
 	void *findFunction( NameKeyType key, TableIndex index );
 
-#ifdef NOT_IN_USE
-	const char *funcToName( void *func, TableEntry *table );  ///< internal searching
-#endif
 	void *keyToFunc( NameKeyType key, TableEntry *table );  ///< internal searching
 
 	TableEntry *m_tables[ MAX_FUNCTION_TABLES ];  ///< the lookup tables

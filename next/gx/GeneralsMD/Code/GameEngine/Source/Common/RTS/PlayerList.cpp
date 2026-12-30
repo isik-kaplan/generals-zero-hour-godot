@@ -54,9 +54,6 @@
 #include "Common/Team.h"
 #include "Common/WellKnownKeys.h"
 #include "Common/Xfer.h"
-#ifdef RTS_DEBUG
-#include "GameLogic/Object.h"
-#endif
 #include "GameLogic/SidesList.h"
 #include "GameNetwork/GameInfo.h"
 #include "GameNetwork/NetworkDefs.h"
@@ -340,25 +337,6 @@ void PlayerList::setLocalPlayer(Player *player)
 		player->becomingLocalPlayer(true);
 	}
 
-#ifdef INTENSE_DEBUG
-	if (player)
-	{
-		// did you know? you can use "%ls" to print a doublebyte string, even in a single-byte printf...
-		DEBUG_LOG(("Switching local players. The new player is named '%ls' (%s) and owns the following objects:",
-			player->getPlayerDisplayName().str(),
-			TheNameKeyGenerator->keyToName(player->getPlayerNameKey()).str()
-		));
-		for (Object *obj = player->getFirstOwnedObject(); obj; obj = obj->getNextOwnedObject())
-		{
-			DEBUG_LOG_RAW(("Obj %08lx is of type %s",obj,obj->getTemplate()->getName().str()));
-			if (!player->canBuild(obj->getTemplate()))
-			{
-				DEBUG_LOG_RAW((" (NOT BUILDABLE)"));
-			}
-			DEBUG_LOG_RAW(("\n"));
-		}
-	}
-#endif
 
 }
 

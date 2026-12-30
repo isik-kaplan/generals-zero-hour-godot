@@ -53,7 +53,7 @@
 // addObject //////////////////////////////////////////////////////////////////////////////////////
 void Squad::addObject(Object *objectToAdd)
 {
-	if (objectToAdd) {
+	if (objectToAdd && m_objectIDs.size() < 10000) { // repeated orders could make a selection grow without end
 		m_objectIDs.push_back(objectToAdd->getID());
 	}
 }

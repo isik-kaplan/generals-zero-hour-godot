@@ -547,7 +547,7 @@ TerrainTracksRenderObjClassSystem::TerrainTracksRenderObjClassSystem()
 	m_freeModules = nullptr;
 	m_TerrainTracksScene = nullptr;
 
-	m_maxTankTrackEdges=TheGlobalData->m_maxTankTrackEdges;
+	m_maxTankTrackEdges=std::min<Int>( TheGlobalData->m_maxTankTrackEdges, MAX_TRACK_EDGE_COUNT );
 	m_maxTankTrackOpaqueEdges=TheGlobalData->m_maxTankTrackOpaqueEdges;
 	m_maxTankTrackFadeDelay=TheGlobalData->m_maxTankTrackFadeDelay;
 }
@@ -758,7 +758,7 @@ void TerrainTracksRenderObjClassSystem::setDetail()
 	//Remove all existing track segments from screen.
 	clearTracks();
 
-	m_maxTankTrackEdges=TheGlobalData->m_maxTankTrackEdges;
+	m_maxTankTrackEdges=std::min<Int>( TheGlobalData->m_maxTankTrackEdges, MAX_TRACK_EDGE_COUNT );
 	m_maxTankTrackOpaqueEdges=TheGlobalData->m_maxTankTrackOpaqueEdges;
 	m_maxTankTrackFadeDelay=TheGlobalData->m_maxTankTrackFadeDelay;
 

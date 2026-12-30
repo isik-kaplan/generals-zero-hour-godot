@@ -18,7 +18,6 @@
 
 #include "PreRTS.h"
 
-#ifdef DISABLE_GAMEMEMORY
 
 // GeneralsX @bugfix BenderAI 24/02/2026 Phase 5 - malloc.h not on macOS
 #ifdef __APPLE__
@@ -82,11 +81,6 @@ Int DynamicMemoryAllocator::getActualAllocationSize(Int numBytes)
 	return numBytes;
 }
 
-#ifdef MEMORYPOOL_DEBUG
-void DynamicMemoryAllocator::debugIgnoreLeaksForThisBlock(void* pBlockPtr)
-{
-}
-#endif
 
 //-----------------------------------------------------------------------------
 // METHODS for MemoryPoolFactory
@@ -96,14 +90,6 @@ void MemoryPoolFactory::memoryPoolUsageReport( const char* filename, FILE *appen
 {
 }
 
-#ifdef MEMORYPOOL_DEBUG
-void MemoryPoolFactory::debugMemoryReport(Int flags, Int startCheckpoint, Int endCheckpoint, FILE *fp )
-{
-}
-void MemoryPoolFactory::debugSetInitFillerIndex(Int index)
-{
-}
-#endif
 
 //-----------------------------------------------------------------------------
 // GLOBAL FUNCTIONS
@@ -236,4 +222,3 @@ void __cdecl operator delete[](void *p, const char *, int)
 
 #endif // DISABLE_GAMEMEMORY_NEW_OPERATORS
 
-#endif // DISABLE_GAMEMEMORY

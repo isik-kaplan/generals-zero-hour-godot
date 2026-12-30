@@ -161,9 +161,6 @@ private:
 	// should never be able to change it.
 	OVERRIDE<ThingTemplate> m_template;	///< reference back to template database
 	const KindOfBits *m_kinds;	///< the same template, for the questions above
-#if defined(RTS_DEBUG)
-	AsciiString m_templateName;
-#endif
 	/*
 		yes, private; it's important that some of these only be modified
 		by going thru the right methods, thus we make 'em private to enforce this.

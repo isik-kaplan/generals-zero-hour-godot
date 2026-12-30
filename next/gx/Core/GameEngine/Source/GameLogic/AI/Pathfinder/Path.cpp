@@ -21,6 +21,7 @@
 #include "GameLogic/AI.h"
 #include "GameLogic/AIPathfind.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Pathfinder/PathfindCell.h"
 #include "GameLogic/Pathfinder/Path.h"
 #include "GameLogic/Pathfinder/PathNode.h"
@@ -510,6 +511,32 @@ void Path::oldOptimizeGroundPath( Bool crusher, Int pathDiameter )
 	m_isOptimized = true;
 }
 
+// Coldwake: whether the way is open, or would be half a cell to one side: the cells of a line depend on where it starts, so a line along a wall opens and
+// closes again and again while the unit follows it.
+Bool isWayBeside(const Object *obj, LocomotorSurfaceTypeMask surfaces, PathfindLayerEnum layer, const Coord3D &from, const Coord3D &to)
+{
+	if (TheAI->pathfinder()->isLinePassable(obj, surfaces, layer, from, to, false, true))
+		return true;
+	Coord2D dir;
+	dir.x = to.x - from.x;
+	dir.y = to.y - from.y;
+	const Real length = WWMath::Sqrt(dir.x * dir.x + dir.y * dir.y);
+	if (length < 1.0f)
+		return false;
+	const Real x = -dir.y / length * (PATHFIND_CELL_SIZE_F / 2), y = dir.x / length * (PATHFIND_CELL_SIZE_F / 2);
+	for (Int side = -1; side <= 1; side += 2)
+	{
+		Coord3D a = from, b = to;
+		a.x += x * side;
+		a.y += y * side;
+		b.x += x * side;
+		b.y += y * side;
+		if (TheAI->pathfinder()->isLinePassable(obj, surfaces, layer, a, b, false, true))
+			return true;
+	}
+	return false;
+}
+
 inline Bool isReallyClose(const Coord3D& a, const Coord3D& b)
 {
 	const Real CLOSE_ENOUGH = 0.1f;
@@ -710,6 +737,21 @@ void Path::oldComputePointOnPath(
 		if (k > 1.0f)
 			k = 1.0f;
 
+		// Coldwake: a dozer sent behind the building beside it stopped at the corner and turned to and fro there. Two changes, for dozers only:
+		// - the building it is just coming out of is no obstacle for its steering either, as it is none for its route;
+		// - when the next node is hidden but the way behind it is open, it drives on instead of turning back to the node.
+		const Bool isDozer = obj->isKindOf(KINDOF_DOZER) && obj->getAI();
+		if (isDozer)
+			TheAI->pathfinder()->setIgnoreObstacleID(obj->getAI()->getIgnoredObstacleID());
+		const PathNode *afterNext = isDozer && alongPathDist > segmentLength * 0.5 && closeNext->getCanOptimize() && closeNode->getLayer() == closeNext->getLayer()
+			&& obj->getLayer() == LAYER_GROUND ? closeNext->getNextOptimized() : nullptr;
+		Coord3D beyond = *nextNodePos;
+		if (afterNext)
+		{
+			beyond.x = (nextNodePos->x + afterNext->getPosition()->x) * 0.5;
+			beyond.y = (nextNodePos->y + afterNext->getPosition()->y) * 0.5;
+		}
+
 		Bool gotPos = false;
 		CRCDEBUG_LOG(("Path::computePointOnPath() calling isLinePassable() 1"));
 		if (TheAI->pathfinder()->isLinePassable( obj, locomotorSet.getValidSurfaces(), out.layer, pos, *nextNodePos,
@@ -754,6 +796,11 @@ void Path::oldComputePointOnPath(
 				}
 			}
 		}
+		else if (afterNext && isWayBeside(obj, locomotorSet.getValidSurfaces(), closeNext->getLayer(), pos, beyond))
+		{
+			out.posOnPath = beyond;
+			gotPos = true;
+		}
 		else if (k > 0.5f)
 		{
 			Real tryDist = alongPathDist + (0.5) * (segmentLength - alongPathDist);
@@ -770,6 +817,9 @@ void Path::oldComputePointOnPath(
 				gotPos = true;
 			}
 		}
+
+		if (isDozer)
+			TheAI->pathfinder()->setIgnoreObstacleID(INVALID_ID);
 
 		// if we are on the path (k == 0), then alongPathDist == segmentLength
 		// if we are way off the path (k == 1), then alongPathDist is unchanged, and it projection of actual pos

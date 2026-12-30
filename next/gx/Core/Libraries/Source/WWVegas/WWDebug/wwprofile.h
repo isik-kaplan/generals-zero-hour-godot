@@ -43,9 +43,6 @@ typedef signed long long _int64;
 #endif
 
 // enable profiling by default in debug mode.
-#ifdef WWDEBUG
-#define ENABLE_WWPROFILE
-#endif
 
 extern unsigned WWProfile_Get_System_Time();	// timeGetTime() wrapper
 class FileClass;
@@ -255,13 +252,8 @@ public:
 	}
 };
 
-#ifdef ENABLE_WWPROFILE
-#define	WWPROFILE( name )						WWProfileSampleClass _wwprofile( name, false )
-#define	WWROOTPROFILE( name )				WWProfileSampleClass _wwprofile( name, true )
-#else
 #define	WWPROFILE( name )
 #define	WWROOTPROFILE( name )
-#endif
 
 
 /*
@@ -276,11 +268,7 @@ private:
 	__int64	Time;
 };
 
-#ifdef ENABLE_WWPROFILE
-#define	WWTIMEIT( name )	WWTimeItClass _wwtimeit( name )
-#else
 #define	WWTIMEIT( name )
-#endif
 
 
 

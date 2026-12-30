@@ -41,7 +41,7 @@
 #include "WWMath/Vector3i.h"
 #include "WWLib/RANDOM.h"
 #include "WWMath/v3_rnd.h"
-#include "meshgeometry.h"
+#include "models/mesh_model.h"
 
 #include <Utility/algorithm_adapter.h>
 

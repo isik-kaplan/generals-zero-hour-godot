@@ -26,6 +26,7 @@
 #include "Common/FileSystem.h"
 #include "Common/GameState.h"
 #include "Common/GlobalData.h"
+#include "Common/HostApp.h"
 #include "Common/MessageStream.h"
 #include "Common/MultiplayerSettings.h"
 #include "Common/PlayerTemplate.h"
@@ -57,6 +58,23 @@ const Color chatSystemColor = GameMakeColor(255, 255, 255, 255);
 const Color acceptTrueColor = GameMakeColor(0, 255, 0, 255);
 const Color acceptFalseColor = GameMakeColor(255, 0, 0, 255);
 
+// ---- the layouts
+
+Bool LanIsOnline() { return TheHostApp.lobbyAddress != 0; }
+const char *LanLobbyLayout() { return LanIsOnline() ? "Menus/WOLCustomLobby.wnd" : "Menus/LanLobbyMenu.wnd"; }
+const char *LanRoomLayout() { return LanIsOnline() ? "Menus/GameSpyGameOptionsMenu.wnd" : "Menus/LanGameOptionsMenu.wnd"; }
+const char *LanMapLayout() { return LanIsOnline() ? "Menus/WOLMapSelectMenu.wnd" : "Menus/LanMapSelectMenu.wnd"; }
+
+static NameKeyType layoutKey(const char *layout, const char *name)
+{
+	AsciiString key;
+	key.format("%s:%s", layout + strlen("Menus/"), name);
+	return TheNameKeyGenerator->nameToKey(key);
+}
+NameKeyType LanLobbyKey(const char *name, const char *onlineName) { return layoutKey(LanLobbyLayout(), onlineName && LanIsOnline() ? onlineName : name); }
+NameKeyType LanMapKey(const char *name, const char *onlineName) { return layoutKey(LanMapLayout(), onlineName && LanIsOnline() ? onlineName : name); }
+NameKeyType LanRoomKey(const char *name, const char *onlineName) { return layoutKey(LanRoomLayout(), onlineName && LanIsOnline() ? onlineName : name); }
+
 UnicodeString LANAPIInterface::getErrorStringFromReturnType(ReturnType ret)
 {
 	switch (ret)
@@ -84,6 +102,8 @@ void LANDisplayGameList(GameWindow *gameListbox, LANGameInfo *gameList)
 {
 	if (!gameListbox)
 		return;
+	if (LanIsOnline())
+		return LanShowOnlineGames(gameList);
 	Int row = -1, again = -1;
 	GadgetListBoxGetSelected(gameListbox, &row);
 	const void *selected = row < 0 ? nullptr : GadgetListBoxGetItemData(gameListbox, row, 0); // only compared, the game may be gone
@@ -118,6 +138,33 @@ void Lobby::OnPlayerList(LANPlayer *playerList)
 {
 	if (!m_inLobby || !listboxPlayers)
 		return;
+	if (LanIsOnline())
+	{
+		// By name, in the second column; the first is for a picture. This list allows several choices, so its choice must not be read as one number.
+		std::vector<LANPlayer *> players;
+		for (LANPlayer *p = playerList; p; p = p->getNext())
+			players.push_back(p);
+		std::stable_sort(players.begin(), players.end(), [](LANPlayer *a, LANPlayer *b) { return a->getName().compareNoCase(b->getName()) < 0; });
+		const Int top = GadgetListBoxGetTopVisibleEntry(listboxPlayers);
+		GadgetListBoxReset(listboxPlayers);
+		for (LANPlayer *p : players)
+		{
+			// A name with an account comes from the server and has a mark, which nobody can give themselves.
+			std::string account;
+			const Bool known = TheHostApp.signedInAs && TheHostApp.signedInAs(p->getIP(), account);
+			UnicodeString name = p->getName();
+			if (known)
+				name.translate(account.c_str());
+			const Color color = p->getIP() == m_localIP ? GameMakeColor(255, 0, 0, 255) : known ? GameMakeColor(255, 194, 15, 255) : playerColor;
+			const Int row = GadgetListBoxAddEntryText(listboxPlayers, UnicodeString(known ? L"*" : L" "), color, -1, 0);
+			if (row < 0)
+				break; // the list is full
+			GadgetListBoxAddEntryText(listboxPlayers, name, color, row, 1);
+			GadgetListBoxSetItemData(listboxPlayers, (void *)(uintptr_t)p->getIP(), row, 0);
+		}
+		GadgetListBoxSetTopVisibleEntry(listboxPlayers, top);
+		return;
+	}
 	Int row = -1, again = -1;
 	GadgetListBoxGetSelected(listboxPlayers, &row);
 	const uintptr_t selected = row < 0 ? 0 : (uintptr_t)GadgetListBoxGetItemData(listboxPlayers, row, 0);
@@ -190,6 +237,8 @@ UnicodeString lobby::missingMap(const AsciiString &map, const UnicodeString *who
 		name = known->m_displayName;
 	else
 		name.translate(TheGameState->getMapLeafName(map));
+	if (TheLAN && TheLAN->GetMyGame() && TheLAN->GetMyGame()->getMap() == map && !CanSendMap(TheLAN->GetMyGame()))
+		return MapRulesDifferText(who ? *who : UnicodeString::TheEmptyString, name);
 	const Bool comes = known ? !known->m_isOfficial : WouldMapTransfer(map);
 	if (who)
 		text.format(TheGameText->fetch(comes ? "GUI:PlayerNoMapWillTransfer" : "GUI:PlayerNoMap"), who->str(), name.str());
@@ -205,7 +254,7 @@ void Lobby::OnGameCreate(ReturnType ret)
 	if (ret == RET_OK)
 	{
 		LANbuttonPushed = true;
-		TheShell->push("Menus/LanGameOptionsMenu.wnd");
+		TheShell->push(LanRoomLayout());
 		RequestLobbyLeave(false);
 	}
 	else if (m_inLobby && listboxChatWindow)
@@ -217,7 +266,7 @@ void Lobby::OnGameJoin(ReturnType ret, LANGameInfo *theGame)
 	if (ret == RET_OK)
 	{
 		LANbuttonPushed = true;
-		TheShell->push("Menus/LanGameOptionsMenu.wnd");
+		TheShell->push(LanRoomLayout());
 		AsciiString text;
 		text.format("PlayerTemplate=%d", LANPreferences().getPreferredFaction());
 		RequestGameOptions(text, true);

@@ -109,18 +109,6 @@ void Dict::DictPair::setNameAndType(NameKeyType key, Dict::DataType type)
 }
 
 // -----------------------------------------------------
-#ifdef RTS_DEBUG
-void Dict::validate() const
-{
-	if (!m_data) return;
-	DEBUG_ASSERTCRASH(m_data->m_refCount > 0, ("m_refCount is zero"));
-	DEBUG_ASSERTCRASH(m_data->m_refCount < 32000, ("m_refCount is suspiciously large"));
-	DEBUG_ASSERTCRASH(m_data->m_numPairsAllocated > 0, ("m_numPairsAllocated is zero"));
-	DEBUG_ASSERTCRASH(m_data->m_numPairsUsed >= 0, ("m_numPairsUsed is neg"));
-	DEBUG_ASSERTCRASH(m_data->m_numPairsAllocated >= m_data->m_numPairsUsed, ("m_numPairsAllocated too small"));
-	DEBUG_ASSERTCRASH(m_data->m_numPairsAllocated < 1024, ("m_numPairsAllocated suspiciously large"));
-}
-#endif
 
 // -----------------------------------------------------
 Dict::DictPair* Dict::findPairByKey(NameKeyType key) const

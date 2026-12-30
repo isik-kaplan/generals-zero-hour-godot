@@ -47,7 +47,7 @@
 #include "assetmgr.h"
 #include "formconv.h"
 #include "WWLib/ffactory.h"
-#include "meshmatdesc.h"
+#include "ww3d.h"
 #include "WWDebug/wwprofile.h"
 
 const unsigned DEFAULT_INACTIVATION_TIME=20000;

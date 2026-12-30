@@ -50,22 +50,7 @@
 Bool TheDebugIgnoreSyncErrors = FALSE;
 Bool TheDebugIgnoreReplaySyncErrors = FALSE;
 
-#ifdef DEBUG_CRC
-Int TheCRCFirstFrameToLog = -1;
-UnsignedInt TheCRCLastFrameToLog = 0xffffffff;
-Bool g_keepCRCSaves = FALSE;
-Bool g_saveDebugCRCPerFrame = FALSE;
-AsciiString g_saveDebugCRCPerFrameDir;
-Bool g_crcModuleDataFromLogic = FALSE;
-Bool g_crcModuleDataFromClient = FALSE;
-Bool g_verifyClientCRC = FALSE; // verify that GameLogic CRC doesn't change from client
-Bool g_clientDeepCRC = FALSE;
-Bool g_logObjectCRCs = FALSE;
-#endif
 
-#if defined(RTS_DEBUG)
-extern Bool g_useStringFile;
-#endif
 
 // Retval is number of cmd-line args eaten
 typedef Int (*FuncPtr)( char *args[], int num );
@@ -175,54 +160,11 @@ Int parseFullViewport(char *args[], int num)
 	return 1;
 }
 
-#if defined(RTS_DEBUG)
-
-//=============================================================================
-//=============================================================================
-Int parseUseCSF(char *args[], int)
-{
-	g_useStringFile = FALSE;
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseNoInputDisable(char *args[], int)
-{
-	TheWritableGlobalData->m_disableScriptedInputDisabling = true;
-
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseNoFade(char *args[], int)
-{
-	TheWritableGlobalData->m_disableCameraFade = true;
-
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseNoMilCap(char *args[], int)
-{
-	TheWritableGlobalData->m_disableMilitaryCaption = true;
-
-	return 1;
-}
-#endif // RTS_DEBUG
 
 //=============================================================================
 //=============================================================================
 Int parseDebugCRCFromFrame(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	if (argc > 1)
-	{
-		TheCRCFirstFrameToLog = atoi(args[1]);
-	}
-#endif
 	return 2;
 }
 
@@ -230,12 +172,6 @@ Int parseDebugCRCFromFrame(char *args[], int argc)
 //=============================================================================
 Int parseDebugCRCUntilFrame(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	if (argc > 1)
-	{
-		TheCRCLastFrameToLog = atoi(args[1]);
-	}
-#endif
 	return 2;
 }
 
@@ -243,9 +179,6 @@ Int parseDebugCRCUntilFrame(char *args[], int argc)
 //=============================================================================
 Int parseKeepCRCSave(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	g_keepCRCSaves = TRUE;
-#endif
 	return 1;
 }
 
@@ -253,15 +186,6 @@ Int parseKeepCRCSave(char *args[], int argc)
 //=============================================================================
 Int parseSaveDebugCRCPerFrame(char* args[], int argc)
 {
-#ifdef DEBUG_CRC
-	if (argc > 1)
-	{
-		g_saveDebugCRCPerFrame = TRUE;
-		g_saveDebugCRCPerFrameDir = args[1];
-		if (TheCRCFirstFrameToLog == -1)
-			TheCRCFirstFrameToLog = 0;
-	}
-#endif
 	return 2;
 }
 
@@ -269,9 +193,6 @@ Int parseSaveDebugCRCPerFrame(char* args[], int argc)
 //=============================================================================
 Int parseCRCLogicModuleData(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	g_crcModuleDataFromLogic = TRUE;
-#endif
 	return 1;
 }
 
@@ -279,9 +200,6 @@ Int parseCRCLogicModuleData(char *args[], int argc)
 //=============================================================================
 Int parseCRCClientModuleData(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	g_crcModuleDataFromClient = TRUE;
-#endif
 	return 1;
 }
 
@@ -289,9 +207,6 @@ Int parseCRCClientModuleData(char *args[], int argc)
 //=============================================================================
 Int parseClientDeepCRC(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	g_clientDeepCRC = TRUE;
-#endif
 	return 1;
 }
 
@@ -299,9 +214,6 @@ Int parseClientDeepCRC(char *args[], int argc)
 //=============================================================================
 Int parseVerifyClientCRC(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	g_verifyClientCRC = TRUE;
-#endif
 	return 1;
 }
 
@@ -309,9 +221,6 @@ Int parseVerifyClientCRC(char *args[], int argc)
 //=============================================================================
 Int parseLogObjectCRCs(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	g_logObjectCRCs = TRUE;
-#endif
 	return 1;
 }
 
@@ -319,12 +228,6 @@ Int parseLogObjectCRCs(char *args[], int argc)
 //=============================================================================
 Int parseNetCRCInterval(char *args[], int argc)
 {
-#if defined(DEBUG_CRC) && !RETAIL_COMPATIBLE_NETWORKING
-	if (argc > 1)
-	{
-		NET_CRC_INTERVAL = atoi(args[1]);
-	}
-#endif
 	return 2;
 }
 
@@ -332,12 +235,6 @@ Int parseNetCRCInterval(char *args[], int argc)
 //=============================================================================
 Int parseReplayCRCInterval(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	if (argc > 1)
-	{
-		REPLAY_CRC_INTERVAL = atoi(args[1]);
-	}
-#endif
 	return 2;
 }
 
@@ -345,25 +242,9 @@ Int parseReplayCRCInterval(char *args[], int argc)
 //=============================================================================
 Int parseNoDraw(char *args[], int argc)
 {
-#ifdef DEBUG_CRC
-	TheWritableGlobalData->m_noDraw = TRUE;
-#endif
 	return 1;
 }
 
-#if defined(RTS_DEBUG)
-
-//=============================================================================
-//=============================================================================
-Int parseLogToConsole(char *args[], int)
-{
-#ifdef ALLOW_DEBUG_UTILS
-	DebugSetFlags(DebugGetFlags() | DEBUG_FLAG_LOG_TO_CONSOLE);
-#endif
-	return 1;
-}
-
-#endif // RTS_DEBUG
 
 //=============================================================================
 //=============================================================================
@@ -523,7 +404,6 @@ Int parseAssetPath(char *args[], int num)
 	return 1;
 }
 
-#if RTS_ZEROHOUR
 Int parseGeneralsAssetPath(char *args[], int num)
 {
 	if (num > 1)
@@ -533,7 +413,6 @@ Int parseGeneralsAssetPath(char *args[], int num)
 	}
 	return 1;
 }
-#endif
 
 Int parseDataDir(char* args[], int num)
 {
@@ -573,157 +452,6 @@ Int parseYRes(char *args[], int num)
 	return 1;
 }
 
-#if defined(RTS_DEBUG)
-//=============================================================================
-//=============================================================================
-Int parseLatencyAverage(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_latencyAverage = atoi(args[1]);
-	}
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseLatencyAmplitude(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_latencyAmplitude = atoi(args[1]);
-	}
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseLatencyPeriod(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_latencyPeriod = atoi(args[1]);
-	}
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseLatencyNoise(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_latencyNoise = atoi(args[1]);
-	}
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parsePacketLoss(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_packetLoss = atoi(args[1]);
-	}
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseLowDetail(char *args[], int num)
-{
-	TheWritableGlobalData->m_terrainLOD = TERRAIN_LOD_MIN;
-
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseNoDynamicLOD(char *args[], int num)
-{
-	TheWritableGlobalData->m_enableDynamicLOD = FALSE;
-
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseNoStaticLOD(char *args[], int num)
-{
-	TheWritableGlobalData->m_enableStaticLOD = FALSE;
-
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseFPSLimit(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_framesPerSecondLimit = atoi(args[1]);
-	}
-	return 2;
-}
-
-//=============================================================================
-Int parseNoViewLimit(char *args[], int)
-{
-	TheWritableGlobalData->m_useCameraConstraints = FALSE;
-
-	return 1;
-}
-
-Int parseWireframe(char *args[], int)
-{
-	TheWritableGlobalData->m_wireframe = TRUE;
-
-	return 1;
-}
-
-Int parseShowCollision(char *args[], int)
-{
-	TheWritableGlobalData->m_showCollisionExtents = TRUE;
-
-	return 1;
-}
-
-Int parseNoShowClientPhysics(char *args[], int)
-{
-	TheWritableGlobalData->m_showClientPhysics = FALSE;
-
-	return 1;
-}
-
-Int parseShowTerrainNormals(char *args[], int)
-{
-	TheWritableGlobalData->m_showTerrainNormals = TRUE;
-
-	return 1;
-}
-
-Int parseStateMachineDebug(char *args[], int)
-{
-	TheWritableGlobalData->m_stateMachineDebug = TRUE;
-
-	return 1;
-}
-
-Int parseJabber(char *args[], int)
-{
-	TheWritableGlobalData->m_jabberOn = TRUE;
-
-	return 1;
-}
-
-Int parseMunkee(char *args[], int)
-{
-	TheWritableGlobalData->m_munkeeOn = TRUE;
-
-	return 1;
-}
-#endif // defined(RTS_DEBUG)
 
 Int parseScriptDebug(char *args[], int)
 {
@@ -751,150 +479,8 @@ Int parseBuildMapCache(char *args[], int)
 }
 
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-Int parsePreload( char *args[], int num )
-{
-	TheWritableGlobalData->m_preloadAssets = TRUE;
-
-	return 1;
-}
-#endif
 
 
-#if defined(RTS_DEBUG)
-Int parseDisplayDebug(char *args[], int)
-{
-	TheWritableGlobalData->m_displayDebug = TRUE;
-
-	return 1;
-}
-
-static Bool s_hasSaveTo = FALSE;
-
-static Bool isReservedSaveFilename(const char *filename)
-{
-	const char *reservedNames[] = {
-		"CON", "PRN", "AUX", "NUL",
-		"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-		"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
-	};
-	// Windows reserves device names even when followed by an extension.
-	size_t baseLength = strcspn(filename, ".");
-	while (baseLength > 0 && filename[baseLength - 1] == ' ')
-	{
-		--baseLength;
-	}
-	for (size_t i = 0; i < ARRAY_SIZE(reservedNames); ++i)
-	{
-		if (baseLength == strlen(reservedNames[i]) && strnicmp(filename, reservedNames[i], baseLength) == 0)
-		{
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
-
-Int parseSaveAtFrame(char *args[], int num)
-{
-	if (num <= 1)
-	{
-		printf("Missing frame number for -saveatframe\n");
-		exit(1);
-	}
-
-	if (!TheGlobalData->m_simulateReplays.empty())
-	{
-		printf("-saveatframe cannot be used with -replay\n");
-		exit(1);
-	}
-
-	char *end;
-	errno = 0;
-	const long frame = strtol(args[1], &end, 10);
-	if (errno == ERANGE || end == args[1] || *end != '\0' || frame <= 0 || frame > INT_MAX)
-	{
-		printf("Invalid frame number for -saveatframe: '%s'\n", args[1]);
-		exit(1);
-	}
-
-	TheWritableGlobalData->m_saveAtFrame = static_cast<Int>(frame);
-	return 2;
-}
-
-Int parseSaveTo(char *args[], int num)
-{
-	if (num <= 1 || args[1][0] == '\0' || args[1][0] == '-')
-	{
-		printf("Missing filename for -saveto\n");
-		exit(1);
-	}
-
-	if (strpbrk(args[1], "/\\:") != nullptr || strcmp(args[1], ".") == 0 || strcmp(args[1], "..") == 0)
-	{
-		printf("-saveto requires a filename without a directory\n");
-		exit(1);
-	}
-
-	if (isReservedSaveFilename(args[1]))
-	{
-		printf("-saveto cannot use a reserved Windows device name\n");
-		exit(1);
-	}
-
-	AsciiString filename = args[1];
-	if (!filename.endsWithNoCase(".sav"))
-	{
-		filename.concat(".sav");
-	}
-	TheWritableGlobalData->m_saveToFile = filename;
-	s_hasSaveTo = TRUE;
-	return 2;
-}
-
-Int parseFile(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_initialFile = args[1];
-		ConvertShortMapPathToLongMapPath(TheWritableGlobalData->m_initialFile);
-
-		// GeneralsX @bugfix fadi-labib 24/12/2026 Skip the movies here, because the Intro
-		// reads these flags when GameClient is created, before GameEngine::init handles the map.
-		TheWritableGlobalData->m_playIntro = FALSE;
-		TheWritableGlobalData->m_playSizzle = FALSE;
-	}
-	return 2;
-}
-
-
-Int parsePreloadEverything( char *args[], int num )
-{
-	TheWritableGlobalData->m_preloadAssets = TRUE;
-	TheWritableGlobalData->m_preloadEverything = TRUE;
-
-	return 1;
-}
-
-Int parseLogAssets( char *args[], int num )
-{
-	FILE *logfile=fopen("PreloadedAssets.txt","w");
-	if (logfile)	//clear the file
-		fclose(logfile);
-	TheWritableGlobalData->m_preloadReport = TRUE;
-
-	return 1;
-}
-
-/// begin stuff for VTUNE
-Int parseVTune ( char *args[], int num )
-{
-	TheWritableGlobalData->m_vTune = TRUE;
-
-	return 1;
-}
-/// end stuff for VTUNE
-
-#endif // defined(RTS_DEBUG)
 
 Int parseLoadSave(char *args[], int num)
 {
@@ -941,14 +527,6 @@ Int parseNoFX(char *args[], int)
 	return 1;
 }
 
-#if defined(RTS_DEBUG) && ENABLE_CONFIGURABLE_SHROUD
-Int parseNoShroud(char *args[], int)
-{
-	TheWritableGlobalData->m_shroudOn = FALSE;
-
-	return 1;
-}
-#endif
 
 Int parseForceBenchmark(char *args[], int)
 {
@@ -964,17 +542,6 @@ Int parseNoMoveCamera(char *args[], int)
 	return 1;
 }
 
-#if defined(RTS_DEBUG)
-Int parseNoCinematic(char *args[], int)
-{
-	TheWritableGlobalData->m_disableCameraMovement = true;
-	TheWritableGlobalData->m_disableMilitaryCaption = true;
-	TheWritableGlobalData->m_disableCameraFade = true;
-	TheWritableGlobalData->m_disableScriptedInputDisabling = true;
-
-	return 1;
-}
-#endif
 
 Int parseSync(char *args[], int)
 {
@@ -1043,14 +610,6 @@ Int parseConstantDebug( char *args[], int num )
 	return 1;
 }
 
-#if defined(RTS_DEBUG)
-Int parseExtraLogging( char *args[], int num )
-{
-	TheWritableGlobalData->m_extraLogging = TRUE;
-
-	return 1;
-}
-#endif
 
 //-allAdvice feature
 /*
@@ -1070,14 +629,6 @@ Int parseShowTeamDot( char *args[], int num )
 }
 
 
-#if defined(RTS_DEBUG)
-Int parseSelectAll( char *args[], int num )
-{
-	TheWritableGlobalData->m_allowUnselectableSelection = TRUE;
-
-	return 1;
-}
-#endif
 
 
 Int parseSeed(char *args[], int num)
@@ -1121,99 +672,13 @@ Int parseDemoLoadScreen(char *args[], int num)
 	return 1;
 }
 
-#if defined(RTS_DEBUG)
-Int parseSaveStats(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_saveStats = TRUE;
-		TheWritableGlobalData->m_baseStatsDir = args[1];
-	}
-	return 2;
-}
-#endif
 
-#if defined(RTS_DEBUG)
-Int parseSaveAllStats(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_saveStats = TRUE;
-		TheWritableGlobalData->m_baseStatsDir = args[1];
-		TheWritableGlobalData->m_saveAllStats = TRUE;
-	}
-	return 2;
-}
-#endif
 
-#if defined(RTS_DEBUG)
-Int parseLocalMOTD(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_useLocalMOTD = TRUE;
-		TheWritableGlobalData->m_MOTDPath = args[1];
-	}
-	return 2;
-}
-#endif
 
-#if defined(RTS_DEBUG)
-Int parseCameraDebug(char *args[], int num)
-{
-	TheWritableGlobalData->m_debugCamera = TRUE;
 
-	return 1;
-}
-#endif
 
-#if defined(RTS_DEBUG)
-Int parseBenchmark(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_benchmarkTimer = atoi(args[1]);
-		TheWritableGlobalData->m_playStats  = atoi(args[1]);
-	}
-	return 2;
-}
-#endif
 
-#if defined(RTS_DEBUG)
-#ifdef DUMP_PERF_STATS
-Int parseStats(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_dumpStatsAtInterval = TRUE;
-		TheWritableGlobalData->m_statsInterval  = atoi(args[1]);
-	}
-	return 2;
-}
-#endif
-#endif
 
-#ifdef DEBUG_CRASHING
-Int parseIgnoreAsserts(char *args[], int num)
-{
-	if (num > 0)
-	{
-		TheWritableGlobalData->m_debugIgnoreAsserts = true;
-	}
-	return 1;
-}
-#endif
-
-#ifdef DEBUG_STACKTRACE
-Int parseIgnoreStackTrace(char *args[], int num)
-{
-	if (num > 0)
-	{
-		TheWritableGlobalData->m_debugIgnoreStackTrace = true;
-	}
-	return 1;
-}
-#endif
 
 Int parseNoFPSLimit(char *args[], int num)
 {
@@ -1259,12 +724,7 @@ Int parseMod(char *args[], Int num)
 		}
 		else
 		{
-#if RTS_GENERALS
-			// TheSuperHackers @info L3-M 12/12/2026 GameData.ini has not set the user data folder yet.
-			modPath.format("%s%s", GlobalData::getDefaultUserDataPath().str(), args[1]);
-#else
 			modPath.format("%s%s", TheGlobalData->getPath_UserData().str(), args[1]);
-#endif
 		}
 		DEBUG_LOG(("Looking for mod '%s'", modPath.str()));
 
@@ -1293,41 +753,6 @@ Int parseMod(char *args[], Int num)
 	return 1;
 }
 
-#ifdef DEBUG_LOGGING
-Int parseSetDebugLevel(char *args[], int num)
-{
-	if (num > 1)
-	{
-		AsciiString val = args[1];
-		for (Int i=0; i<DEBUG_LEVEL_MAX; ++i)
-		{
-			if (val == TheDebugLevels[i])
-			{
-				DebugLevelMask |= 1<<i;
-				break;
-			}
-		}
-	}
-	return 2;
-}
-
-Int parseClearDebugLevel(char *args[], int num)
-{
-	if (num > 1)
-	{
-		AsciiString val = args[1];
-		for (Int i=0; i<DEBUG_LEVEL_MAX; ++i)
-		{
-			if (val == TheDebugLevels[i])
-			{
-				DebugLevelMask &= ~(1<<i);
-				break;
-			}
-		}
-	}
-	return 2;
-}
-#endif
 
 // GeneralsX @feature dogefly233/felipebraz 13/11/2026 Allow loose files on disk to override mod archives (#397)
 Int parseLooseWins(char *args[], int num)
@@ -1385,9 +810,7 @@ static CommandLineParam paramsForStartup[] =
 
 	// GeneralsX @feature felipebraz 13/11/2026 Support -assetPath and -generalsAssetPath for launcher workspaces
 	{ "-assetPath", parseAssetPath },
-#if RTS_ZEROHOUR
 	{ "-generalsAssetPath", parseGeneralsAssetPath },
-#endif
 	// TheSuperHackers @feature CryoTheRenegade 17/10/2026
 	// Load .big files from this folder after the game folder. Repeat it for more folders. Earlier folders take priority.
 	// In Zero Hour, the Generals InstallPath registry folder loads after them. Relative paths are resolved from the working directory.
@@ -1433,151 +856,13 @@ static CommandLineParam paramsForEngineInit[] =
 	// TheSuperHackers @feature xezon 03/08/2025 Force full viewport for 'Control Bar Pro' Addons like GenTool did it.
 	{ "-forcefullviewport", parseFullViewport },
 
-#if defined(RTS_DEBUG)
-	{ "-noaudio", parseNoAudio },
-	{ "-map", parseMapName },
-	{ "-nomusic", parseNoMusic },
-	{ "-novideo", parseNoVideo },
-	{ "-noLogOrCrash", parseNoLogOrCrash },
-	{ "-FPUPreserve", parseFPUPreserve },
-	{ "-benchmark", parseBenchmark },
-#ifdef DUMP_PERF_STATS
-	{ "-stats", parseStats },
-#endif
-	{ "-saveStats", parseSaveStats },
-	{ "-localMOTD", parseLocalMOTD },
-	{ "-UseCSF", parseUseCSF },
-	{ "-NoInputDisable", parseNoInputDisable },
-#endif
-#ifdef DEBUG_CRC
-	// TheSuperHackers @info helmutbuhler 04/09/2025
-	// The following arguments are useful for CRC debugging.
-	// Note that you need to have a debug or internal configuration build in order to use this.
-	// Release configuration also works if RELEASE_DEBUG_LOGGING is defined in Debug.h
-	// Also note that all players need to play in the same configuration, otherwise mismatch will
-	// occur almost immediately.
-	// Try this if you want to play the game and have useful debug information in case mismatch occurs:
-	// -ignoreAsserts -DebugCRCFromFrame 0 -VerifyClientCRC -LogObjectCRCs -NetCRCInterval 1
-	// After mismatch occurs, you can examine the logfile and also reproduce the crc from the replay with this (and diff that with the log):
-	// -ignoreAsserts -DebugCRCFromFrame xxx -LogObjectCRCs -SaveDebugCRCPerFrame crc
 
-	// After which frame to log crc logging. Call with 0 to log all frames and with -1 to log none (default).
-	{ "-DebugCRCFromFrame", parseDebugCRCFromFrame },
 
-	// Last frame to log
-	{ "-DebugCRCUntilFrame", parseDebugCRCUntilFrame },
 
-	// Save data involving CRC calculation to a binary file. (This isn't that useful.)
-	{ "-KeepCRCSaves", parseKeepCRCSave },
-
-	// TheSuperHackers @feature helmutbuhler 04/09/2025
-	// Store CRC Debug Logging into a separate file for each frame.
-	// Pass the foldername after this where those files are to be stored.
-	// This is useful for replay analysis.
-	// Note that the passed folder is deleted if it already exists for every started game.
-	{ "-SaveDebugCRCPerFrame", parseSaveDebugCRCPerFrame },
-
-	{ "-CRCLogicModuleData", parseCRCLogicModuleData },
-	{ "-CRCClientModuleData", parseCRCClientModuleData },
-
-	// Verify that Game Logic CRC doesn't change during client update.
-	// Client update is only for visuals and not supposed to change the crc.
-	// (This is implemented using CRCVerification class in GameEngine::update)
-	{ "-VerifyClientCRC", parseVerifyClientCRC },
-
-	// Write out binary crc data pre and post client update to "clientPre.crc" and "clientPost.crc"
-	{ "-ClientDeepCRC", parseClientDeepCRC },
-
-	// Log CRC of Objects and Weapons (See Object::crc and Weapon::crc)
-	{ "-LogObjectCRCs", parseLogObjectCRCs },
-
-	// Number of frames between each CRC check between all players in multiplayer games
-	// (if not all crcs are equal, mismatch occurs).
-	{ "-NetCRCInterval", parseNetCRCInterval },
-
-	// Number of frames between each CRC that is written to replay files in singleplayer games.
-	{ "-ReplayCRCInterval", parseReplayCRCInterval },
-#endif
-#if defined(RTS_DEBUG)
-	{ "-saveAllStats", parseSaveAllStats },
-	{ "-noDraw", parseNoDraw },
-	{ "-nomilcap", parseNoMilCap },
-	{ "-nofade", parseNoFade },
-	{ "-nomovecamera", parseNoMoveCamera },
-	{ "-nocinematic", parseNoCinematic },
-	{ "-packetloss", parsePacketLoss },
-	{ "-latAvg", parseLatencyAverage },
-	{ "-latAmp", parseLatencyAmplitude },
-	{ "-latPeriod", parseLatencyPeriod },
-	{ "-latNoise", parseLatencyNoise },
-	{ "-noViewLimit", parseNoViewLimit },
-	{ "-lowDetail", parseLowDetail },
-	{ "-noDynamicLOD", parseNoDynamicLOD },
-	{ "-noStaticLOD", parseNoStaticLOD },
-	{ "-fps", parseFPSLimit },
-	{ "-wireframe", parseWireframe },
-	{ "-showCollision", parseShowCollision },
-	{ "-noShowClientPhysics", parseNoShowClientPhysics },
-	{ "-showTerrainNormals", parseShowTerrainNormals },
-	{ "-stateMachineDebug", parseStateMachineDebug },
-	{ "-jabber", parseJabber },
-	{ "-munkee", parseMunkee },
-	{ "-displayDebug", parseDisplayDebug },
-	{ "-file", parseFile },
-	// TheSuperHackers @feature bobtista 14/08/2026 Save at a chosen logic frame and quit for unattended save/load tests.
-	{ "-saveatframe", parseSaveAtFrame },
-	{ "-saveto", parseSaveTo },
-
-//	{ "-preload", parsePreload },
-
-	{ "-preloadEverything", parsePreloadEverything },
-	{ "-logAssets", parseLogAssets },
-	{ "-netMinPlayers", parseNetMinPlayers },
-	{ "-DemoLoadScreen", parseDemoLoadScreen },
-	{ "-cameraDebug", parseCameraDebug },
-	{ "-logToCon", parseLogToConsole },
-	{ "-vTune", parseVTune },
-	{ "-selectTheUnselectable", parseSelectAll },
-#if ENABLE_CONFIGURABLE_SHROUD
-	{ "-noshroud", parseNoShroud },
-#endif
-	{ "-forceBenchmark", parseForceBenchmark },
-	{ "-buildmapcache", parseBuildMapCache },
-	{ "-noshadowvolumes", parseNoShadows },
-	{ "-nofx", parseNoFX },
-	{ "-ignoresync", parseSync },
-	{ "-shellmap", parseShellMap },
-	{ "-winCursors", parseWinCursors },
-	{ "-constantDebug", parseConstantDebug },
-	{ "-seed", parseSeed },
-	{ "-noagpfix", parseIncrAGPBuf },
-	{ "-noFPSLimit", parseNoFPSLimit },
-	{ "-dumpAssetUsage", parseDumpAssetUsage },
-	{ "-jumpToFrame", parseJumpToFrame },
-	{ "-updateImages", parseUpdateImages },
-	{ "-showTeamDot", parseShowTeamDot },
-	{ "-extraLogging", parseExtraLogging },
-#endif
-
-#ifdef DEBUG_LOGGING
-	{ "-setDebugLevel", parseSetDebugLevel },
-	{ "-clearDebugLevel", parseClearDebugLevel },
-#endif
-
-#ifdef DEBUG_CRASHING
-	{ "-ignoreAsserts", parseIgnoreAsserts },
-#endif
-
-#ifdef DEBUG_STACKTRACE
-	{ "-ignoreStackTrace", parseIgnoreStackTrace },
-#endif
 
 	//-allAdvice feature
 	//{ "-allAdvice", parseAllAdvice },
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-	{ "-preload", parsePreload },
-#endif
 
 
 };
@@ -1601,17 +886,6 @@ static void parseCommandLine(const CommandLineParam* params, int numParams, Bool
 	// Preserve arguments recorded by the earlier parsing phase.
 	parsedArguments.resize(argc, FALSE);
 
-#ifdef DEBUG_LOGGING
-	DEBUG_LOG(("Command-line args:"));
-	int debugFlags = DebugGetFlags();
-	DebugSetFlags(debugFlags & ~DEBUG_FLAG_PREPEND_TIME); // turn off timestamps
-	for (int debugArg = 0; debugArg < argc; ++debugArg)
-	{
-		DEBUG_LOG((" %s", argv[debugArg]));
-	}
-	DEBUG_LOG_RAW(("\n"));
-	DebugSetFlags(debugFlags); // turn timestamps back on iff they were on before
-#endif // DEBUG_LOGGING
 
 	// Match complete option names without case sensitivity. Each handler returns
 	// the number of arguments consumed, including the option itself.
@@ -1713,11 +987,4 @@ void CommandLine::parseCommandLineForEngineInit()
 	parseCommandLine(paramsForEngineInit, ARRAY_SIZE(paramsForEngineInit),
 		TheWritableGlobalData->m_commandLineData.m_parsedArguments);
 
-#if defined(RTS_DEBUG)
-	if (s_hasSaveTo && TheGlobalData->m_saveAtFrame <= 0)
-	{
-		printf("-saveto requires -saveatframe\n");
-		exit(1);
-	}
-#endif
 }

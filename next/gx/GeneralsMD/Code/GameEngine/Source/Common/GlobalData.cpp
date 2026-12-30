@@ -35,6 +35,8 @@
 #include "WW3D2/ww3d.h"
 #include "WW3D2/texturefilter.h"
 
+#include <algorithm>
+#include <string>
 #include "Common/GlobalData.h"
 
 #define DEFINE_TERRAIN_LOD_NAMES
@@ -224,9 +226,7 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{ "ViewportHeightScale", INI::parseReal, nullptr, offsetof( GlobalData, m_viewportHeightScale ) },
 	{ "CameraPitch",								INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraPitch ) },
 	{ "CameraYaw",									INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraYaw ) },
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	{ "CameraHeight",								INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraHeight ) },
-#endif
 	{ "MaxCameraHeight",						INI::parseReal,				nullptr,			offsetof( GlobalData, m_maxCameraHeight ) },
 	{ "MinCameraHeight",						INI::parseReal,				nullptr,			offsetof( GlobalData, m_minCameraHeight ) },
 	{ "TerrainDrawDistanceScale",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_terrainDrawDistanceScale ) },
@@ -492,9 +492,6 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{	"CameraAudibleRadius",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_cameraAudibleRadius ) },
 	{ "GroupMoveClickToGatherAreaFactor", INI::parseReal,	nullptr,			offsetof( GlobalData, m_groupMoveClickToGatherFactor ) },
 
-#if ALLOW_MONEY_PER_MINUTE_FOR_PLAYER
-	{ "AllowMoneyPerMinuteForPlayer",	INI::parseBool,			nullptr,			offsetof( GlobalData, m_allowMoneyPerMinuteForPlayer ) },
-#endif
 
 	{ "ShakeSubtleIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeSubtleIntensity ) },
 	{ "ShakeNormalIntensity",				INI::parseReal,				nullptr,			offsetof( GlobalData, m_shakeNormalIntensity ) },
@@ -508,10 +505,6 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 	{ "BaseRegenHealthPercentPerSecond", INI::parsePercentToReal, nullptr,	offsetof( GlobalData, m_baseRegenHealthPercentPerSecond ) },
 	{ "BaseRegenDelay",							INI::parseDurationUnsignedInt, nullptr,offsetof( GlobalData, m_baseRegenDelay ) },
 
-#ifdef ALLOW_SURRENDER
-	{ "PrisonBountyMultiplier",			INI::parseReal,				nullptr,			offsetof( GlobalData, m_prisonBountyMultiplier ) },
-	{ "PrisonBountyTextColor",			INI::parseColorInt,		nullptr,			offsetof( GlobalData, m_prisonBountyTextColor ) },
-#endif
 
 	{ "SpecialPowerViewObject",			INI::parseAsciiString,	nullptr,			offsetof( GlobalData, m_specialPowerViewObjectName ) },
 
@@ -551,39 +544,6 @@ GlobalData* GlobalData::m_theOriginal = nullptr;
 
 	{ "PlayStats",									INI::parseInt,				nullptr,			offsetof( GlobalData, m_playStats ) },
 
-#if defined(RTS_DEBUG)
-	{ "DisableCameraFade",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_disableCameraFade ) },
-	{ "DisableScriptedInputDisabling",			INI::parseBool,		nullptr,			offsetof( GlobalData, m_disableScriptedInputDisabling ) },
-	{ "DisableMilitaryCaption",			INI::parseBool,				nullptr,			offsetof( GlobalData, m_disableMilitaryCaption ) },
-	{ "BenchmarkTimer",			INI::parseInt,				nullptr,			offsetof( GlobalData, m_benchmarkTimer ) },
-	{ "CheckMemoryLeaks", INI::parseBool, nullptr, offsetof(GlobalData, m_checkForLeaks) },
-	{ "Wireframe",								INI::parseBool,				nullptr,			offsetof( GlobalData, m_wireframe ) },
-	{ "StateMachineDebug",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_stateMachineDebug ) },
-	{ "UseCameraConstraints",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_useCameraConstraints ) },
-	{ "ShroudOn",										INI::parseBool,				nullptr,			offsetof( GlobalData, m_shroudOn ) },
-	{ "FogOfWarOn",										INI::parseBool,				nullptr,			offsetof( GlobalData, m_fogOfWarOn ) },
-	{ "ShowCollisionExtents",				INI::parseBool,				nullptr,			offsetof( GlobalData, m_showCollisionExtents ) },
-  { "ShowAudioLocations",  				INI::parseBool,				nullptr,			offsetof( GlobalData, m_showAudioLocations ) },
-	{ "DebugProjectileTileWidth",		INI::parseReal,				nullptr,			offsetof( GlobalData, m_debugProjectileTileWidth) },
-	{ "DebugProjectileTileDuration",INI::parseInt,				nullptr,			offsetof( GlobalData, m_debugProjectileTileDuration) },
-	{ "DebugProjectileTileColor",		INI::parseRGBColor,		nullptr,			offsetof( GlobalData, m_debugProjectileTileColor) },
-	{ "DebugVisibilityTileCount",		INI::parseInt,				nullptr,			offsetof( GlobalData, m_debugVisibilityTileCount) },
-	{ "DebugVisibilityTileWidth",		INI::parseReal,				nullptr,			offsetof( GlobalData, m_debugVisibilityTileWidth) },
-	{ "DebugVisibilityTileDuration",INI::parseInt,				nullptr,			offsetof( GlobalData, m_debugVisibilityTileDuration) },
-	{ "DebugVisibilityTileTargettableColor",INI::parseRGBColor, nullptr,	offsetof( GlobalData, m_debugVisibilityTargettableColor) },
-	{ "DebugVisibilityTileDeshroudColor",		INI::parseRGBColor,	nullptr,	offsetof( GlobalData, m_debugVisibilityDeshroudColor) },
-	{ "DebugVisibilityTileGapColor",				INI::parseRGBColor,	nullptr,	offsetof( GlobalData, m_debugVisibilityGapColor) },
-	{ "DebugThreatMapTileDuration",					INI::parseInt,							nullptr,	offsetof( GlobalData, m_debugThreatMapTileDuration) },
-	{ "MaxDebugThreatMapValue",							INI::parseUnsignedInt,			nullptr,	offsetof( GlobalData, m_maxDebugThreat) },
-	{ "DebugCashValueMapTileDuration",			INI::parseInt,							nullptr,	offsetof( GlobalData, m_debugCashValueMapTileDuration) },
-	{ "MaxDebugCashValueMapValue",					INI::parseUnsignedInt,			nullptr,	offsetof( GlobalData, m_maxDebugValue) },
-	{ "VTune", INI::parseBool,	nullptr,			offsetof( GlobalData, m_vTune ) },
-	{ "SaveStats",									INI::parseBool,				nullptr,			offsetof( GlobalData, m_saveStats ) },
-	{ "UseLocalMOTD",								INI::parseBool,				nullptr,			offsetof( GlobalData, m_useLocalMOTD ) },
-	{ "BaseStatsDir",								INI::parseAsciiString,nullptr,			offsetof( GlobalData, m_baseStatsDir ) },
-	{ "LocalMOTDPath",							INI::parseAsciiString,nullptr,			offsetof( GlobalData, m_MOTDPath ) },
-	{ "ExtraLogging",								INI::parseBool,				nullptr,			offsetof( GlobalData, m_extraLogging ) },
-#endif
 
 	{ nullptr,					nullptr,						nullptr,						0 }
 
@@ -606,68 +566,12 @@ GlobalData::GlobalData()
 		m_theOriginal = this;
 	m_next = nullptr;
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-	m_specialPowerUsesDelay = TRUE;
-#endif
   m_TiVOFastMode = FALSE;
 
-#if defined(RTS_DEBUG) || ENABLE_CONFIGURABLE_SHROUD
 	m_shroudOn = TRUE;
-#endif
-
-#if defined(RTS_DEBUG)
-	m_wireframe = 0;
-	m_stateMachineDebug = FALSE;
-	m_useCameraConstraints = TRUE;
-	m_fogOfWarOn = FALSE;
-	m_jabberOn = FALSE;
-	m_munkeeOn = FALSE;
-	m_showCollisionExtents = FALSE;
-  m_showAudioLocations = FALSE;
-	m_debugCamera = FALSE;
-	m_debugVisibility = FALSE;
-	m_debugVisibilityTileCount = 32;	// default to 32.
-	m_debugVisibilityTileDuration = LOGICFRAMES_PER_SECOND;
-	m_debugProjectilePath = FALSE;
-	m_debugProjectileTileWidth = 10;
-	m_debugProjectileTileDuration = LOGICFRAMES_PER_SECOND;
-	m_debugThreatMap = FALSE;
-	m_maxDebugThreat = 5000;
-	m_debugThreatMapTileDuration = LOGICFRAMES_PER_SECOND;
-	m_debugCashValueMap = FALSE;
-	m_maxDebugValue = 10000;
-	m_debugCashValueMapTileDuration = LOGICFRAMES_PER_SECOND;
-	m_vTune = false;
-	m_checkForLeaks = TRUE;
-	m_benchmarkTimer = -1;
-	m_saveAtFrame = 0;
-	m_saveToFile = "commandline.sav";
 
 
-	m_allowUnselectableSelection = FALSE;
-	m_disableCameraFade = false;
-	m_disableScriptedInputDisabling = false;
-	m_disableMilitaryCaption = false;
-	m_latencyAverage = 0;
-	m_latencyAmplitude = 0;
-	m_latencyPeriod = 0;
-	m_latencyNoise = 0;
-	m_packetLoss = 0;
-	m_saveStats = FALSE;
-	m_saveAllStats = FALSE;
-	m_useLocalMOTD = FALSE;
-	m_baseStatsDir = ".\\";
-	m_MOTDPath = "MOTD.txt";
-	m_extraLogging = FALSE;
-#endif
 
-#ifdef DEBUG_CRASHING
-	m_debugIgnoreAsserts = FALSE;
-#endif
-
-#ifdef DEBUG_STACKTRACE
-	m_debugIgnoreStackTrace = FALSE;
-#endif
 
 	m_playStats = -1;
 	m_incrementalAGPBuf = FALSE;
@@ -915,9 +819,7 @@ GlobalData::GlobalData()
 
 	m_cameraPitch = 0.0f;
 	m_cameraYaw = 0.0f;
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
 	m_cameraHeight = 0.0f;
-#endif
 	m_minCameraHeight = 100.0f;
 	m_maxCameraHeight = 300.0f;
 	m_terrainDrawDistanceScale = 1.0f;
@@ -985,10 +887,6 @@ GlobalData::GlobalData()
 	m_baseRegenHealthPercentPerSecond = 0.0f;
 	m_baseRegenDelay = 0;
 
-#ifdef ALLOW_SURRENDER
-	m_prisonBountyMultiplier = 1.0f;
-	m_prisonBountyTextColor = GameMakeColor( 255, 255, 255, 255 );
-#endif
 
 	m_hotKeyTextColor = GameMakeColor(255,255,0,255);
 
@@ -1112,11 +1010,6 @@ GlobalData::GlobalData()
 	// Default DoubleClickTime to System double click time.
 	m_doubleClickTimeMS = GetDoubleClickTime(); // Note: This is actual MS, not frames.
 
-#ifdef DUMP_PERF_STATS
-	m_dumpPerformanceStatistics = FALSE;
-  m_dumpStatsAtInterval = FALSE;
-  m_statsInterval = 30;
-#endif
 
 	m_forceBenchmark = FALSE;	///<forces running of CPU detection benchmark, even on known cpu's.
 
@@ -1195,7 +1088,11 @@ GlobalData *GlobalData::newOverride()
 
 	// copy the data from the latest override (TheWritableGlobalData) to the newly created instance
 	DEBUG_ASSERTCRASH( TheWritableGlobalData, ("GlobalData::newOverride() - no existing data") );
+	// The bonuses are copied, not shared: the override deletes its own in the destructor, and what a map sets must end with the map
+	WeaponBonusSet *bonuses = overrideData->m_weaponBonusSet;
 	*overrideData = *TheWritableGlobalData;
+	*bonuses = *overrideData->m_weaponBonusSet;
+	overrideData->m_weaponBonusSet = bonuses;
 
 	//
 	// link the override to the previously created one, the link order is important here
@@ -1233,7 +1130,7 @@ void GlobalData::reset()
 	{
 
 		// get next instance
-		GlobalData* next = m_next;
+		GlobalData* next = TheWritableGlobalData->m_next; // not our own: the original is asked to reset, and it has none, so this never ended
 
 		// delete the head of the global data list (the latest override)
 		delete TheWritableGlobalData;
@@ -1409,16 +1306,7 @@ UnsignedInt GlobalData::generateExeCRC()
 	File *fp;
 	// TheSuperHackers @tweak SkyAero/xezon 27/05/2025
 	// Simulate the EXE's CRC value to force Network and Replay compatibility with another build.
-#if (defined(_MSC_VER) && _MSC_VER < 1300) && RETAIL_COMPATIBLE_CRC
-
-#define GENERALSMD_104_CD_EXE_CRC    0x3b6fb2cfu
-#define GENERALSMD_104_STEAM_EXE_CRC 0xf6a4221bu
-#define GENERALSMD_104_EAAPP_EXE_CRC 0xc4181eb9u
-
-	exeCRC.set(GENERALSMD_104_CD_EXE_CRC);
-	DEBUG_LOG(("Fake EXE CRC is 0x%8.8X", exeCRC.get()));
-
-#elif defined(__linux__)
+#if   defined(__linux__)
 	// GeneralsX @bugfix BenderAI 18/02/2026
 	// On Linux, reading the entire 180MB+ binary for CRC is prohibitively slow
 	// and unnecessary. Instead, use version-based CRC which is fast and sufficient.
@@ -1515,8 +1403,13 @@ AsciiString GlobalData::BuildUserDataPathFromRegistry()
 		if (userDataDir.isNotEmpty())
 		{
 #ifdef _WIN32
-			if (!userDataDir.endsWith("\\"))
-				userDataDir.concat('\\');
+			// Godot names it with '/'. The paths of maps are compared with this one letter by letter, and they have '\\'.
+			std::string native = overridePath;
+			std::replace(native.begin(), native.end(), '/', '\\');
+			while (!native.empty() && native.back() == '\\')
+				native.pop_back();
+			userDataDir = native.c_str();
+			userDataDir.concat('\\');
 #else
 			if (!userDataDir.endsWith("/"))
 				userDataDir.concat('/');

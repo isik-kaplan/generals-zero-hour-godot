@@ -108,11 +108,7 @@ static Int s_totalOpen = 0;
 //=================================================================
 
 LocalFile::LocalFile()
-#if USE_BUFFERED_IO
 	: m_file(nullptr)
-#else
-	: m_handle(-1)
-#endif
 {
 }
 
@@ -151,7 +147,6 @@ Bool LocalFile::open( const Char *filename, Int access, size_t bufferSize )
 	}
 
 	/* here we translate WSYS file access to the std C equivalent */
-#if USE_BUFFERED_IO
 
 	// r    open for reading (The file must exist)
 	// w    open for writing (creates file if it doesn't exist). Deletes content and overwrites the file.
@@ -219,53 +214,6 @@ Bool LocalFile::open( const Char *filename, Int access, size_t bufferSize )
 		DEBUG_ASSERTCRASH(result == 0, ("LocalFile::open - setvbuf failed"));
 	}
 
-#else
-
-	int flags = 0;
-
-	if (m_access & CREATE)
-	{
-		flags |= _O_CREAT;
-	}
-	if (m_access & TRUNCATE)
-	{
-		flags |= _O_TRUNC;
-	}
-	if (m_access & APPEND)
-	{
-		flags |= _O_APPEND;
-	}
-	if (m_access & TEXT)
-	{
-		flags |= _O_TEXT;
-	}
-	if (m_access & BINARY)
-	{
-		flags |= _O_BINARY;
-	}
-
-	if((m_access & READWRITE )== READWRITE )
-	{
-		flags |= _O_RDWR;
-	}
-	else if(m_access & WRITE)
-	{
-		flags |= _O_WRONLY;
-		flags |= _O_CREAT;
-	}
-	else // implicitly read-only
-	{
-		flags |= _O_RDONLY;
-	}
-
-	m_handle = _open( filename, flags , _S_IREAD | _S_IWRITE);
-
-	if( m_handle == -1 )
-	{
-		goto error;
-	}
-
-#endif
 
 	++s_totalOpen;
 ///	DEBUG_LOG(("LocalFile::open %s (total %d)",filename,s_totalOpen));
@@ -314,21 +262,12 @@ void LocalFile::closeWithoutDelete()
 
 void LocalFile::closeFile()
 {
-#if USE_BUFFERED_IO
 	if (m_file)
 	{
 		fclose(m_file);
 		m_file = nullptr;
 		--s_totalOpen;
 	}
-#else
-	if( m_handle != -1 )
-	{
-		_close( m_handle );
-		m_handle = -1;
-		--s_totalOpen;
-	}
-#endif
 }
 
 //=================================================================
@@ -345,19 +284,11 @@ Int LocalFile::read( void *buffer, Int bytes )
 
 	if (buffer == nullptr)
 	{
-#if USE_BUFFERED_IO
 		fseek(m_file, bytes, SEEK_CUR);
-#else
-		_lseek(m_handle, bytes, SEEK_CUR);
-#endif
 		return bytes;
 	}
 
-#if USE_BUFFERED_IO
 	Int ret = fread(buffer, 1, bytes, m_file);
-#else
-	Int ret = _read( m_handle, buffer, bytes );
-#endif
 
 	return ret;
 }
@@ -406,11 +337,7 @@ Int LocalFile::write( const void *buffer, Int bytes )
 		return -1;
 	}
 
-#if USE_BUFFERED_IO
 	Int ret = fwrite(buffer, 1, bytes, m_file);
-#else
-	Int ret = _write( m_handle, buffer, bytes );
-#endif
 	return ret;
 }
 
@@ -501,15 +428,11 @@ Int LocalFile::seek( Int pos, seekMode mode)
 			return -1;
 	}
 
-#if USE_BUFFERED_IO
 	Int ret = fseek(m_file, pos, lmode);
 	if (ret == 0)
 		return ftell(m_file);
 	else
 		return -1;
-#else
-	Int ret = _lseek( m_handle, pos, lmode );
-#endif
 	return ret;
 }
 
@@ -536,11 +459,7 @@ Bool LocalFile::scanInt(Int &newInt)
 
 	// skip preceding non-numeric characters
 	do {
-#if USE_BUFFERED_IO
 		val = fread(&c, 1, 1, m_file);
-#else
-		val = _read( m_handle, &c, 1);
-#endif
 	} while ((val != 0) && (((c < '0') || (c > '9')) && (c != '-')));
 
 	if (val == 0) {
@@ -549,20 +468,12 @@ Bool LocalFile::scanInt(Int &newInt)
 
 	do {
 		tempstr.concat(c);
-#if USE_BUFFERED_IO
 		val = fread(&c, 1, 1, m_file);
-#else
-		val = _read( m_handle, &c, 1);
-#endif
 	} while ((val != 0) && ((c >= '0') && (c <= '9')));
 
 	// put the last read char back, since we didn't use it.
 	if (val != 0) {
-#if USE_BUFFERED_IO
 		fseek(m_file, -1, SEEK_CUR);
-#else
-		_lseek(m_handle, -1, SEEK_CUR);
-#endif
 	}
 
 	newInt = atoi(tempstr.str());
@@ -584,11 +495,7 @@ Bool LocalFile::scanReal(Real &newReal)
 
 	// skip the preceding white space
 	do {
-#if USE_BUFFERED_IO
 		val = fread(&c, 1, 1, m_file);
-#else
-		val = _read( m_handle, &c, 1);
-#endif
 	} while ((val != 0) && (((c < '0') || (c > '9')) && (c != '-') && (c != '.')));
 
 	if (val == 0) {
@@ -600,19 +507,11 @@ Bool LocalFile::scanReal(Real &newReal)
 		if (c == '.') {
 			sawDec = TRUE;
 		}
-#if USE_BUFFERED_IO
 		val = fread(&c, 1, 1, m_file);
-#else
-		val = _read(m_handle, &c, 1);
-#endif
 	} while ((val != 0) && (((c >= '0') && (c <= '9')) || ((c == '.') && !sawDec)));
 
 	if (val != 0) {
-#if USE_BUFFERED_IO
 		fseek(m_file, -1, SEEK_CUR);
-#else
-		_lseek(m_handle, -1, SEEK_CUR);
-#endif
 	}
 
 	newReal = atof(tempstr.str());
@@ -633,11 +532,7 @@ Bool LocalFile::scanString(AsciiString &newString)
 
 	// skip the preceding whitespace
 	do {
-#if USE_BUFFERED_IO
 		val = fread(&c, 1, 1, m_file);
-#else
-		val = _read(m_handle, &c, 1);
-#endif
 	} while ((val != 0) && (isspace(c)));
 
 	if (val == 0) {
@@ -646,19 +541,11 @@ Bool LocalFile::scanString(AsciiString &newString)
 
 	do {
 		newString.concat(c);
-#if USE_BUFFERED_IO
 		val = fread(&c, 1, 1, m_file);
-#else
-		val = _read(m_handle, &c, 1);
-#endif
 	} while ((val != 0) && (!isspace(c)));
 
 	if (val != 0) {
-#if USE_BUFFERED_IO
 		fseek(m_file, -1, SEEK_CUR);
-#else
-		_lseek(m_handle, -1, SEEK_CUR);
-#endif
 	}
 
 	return TRUE;
@@ -677,17 +564,9 @@ void LocalFile::nextLine(Char *buf, Int bufSize)
 	// seek to the next new-line.
 	do {
 		if ((buf == nullptr) || (i >= (bufSize-1))) {
-#if USE_BUFFERED_IO
 			val = fread(&c, 1, 1, m_file);
-#else
-			val = _read(m_handle, &c, 1);
-#endif
 		} else {
-#if USE_BUFFERED_IO
 			val = fread(buf + i, 1, 1, m_file);
-#else
-			val = _read(m_handle, buf + i, 1);
-#endif
 			c = buf[i];
 		}
 		++i;

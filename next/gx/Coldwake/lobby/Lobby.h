@@ -48,6 +48,7 @@ public:
 	void RequestChat(UnicodeString message, ChatType format) override;
 	void RequestPlayerChat(UnicodeString message) override;
 	void RequestGameStart() override;
+	void repeatGameStart(); // for a guest who did not get it
 	void RequestGameStartTimer(Int seconds) override;
 	void RequestGameOptions(AsciiString gameOptions, Bool isPublic, UnsignedInt ip = 0) override;
 	void RequestGameCreate(UnicodeString gameName, Bool isDirectConnect) override;
@@ -126,6 +127,7 @@ private:
 	std::map<UnsignedInt, std::pair<UnsignedInt, Int>> m_talkers; // when somebody's current second of talking began, lines in it
 	UnsignedInt m_seated[MAX_SLOTS] = {};                       // who got the settings last
 	UnsignedInt m_missing[MAX_SLOTS] = {};                      // host: the map that a guest lacks, already told
+	Bool m_saidStart = false;                                   // host: everybody was told that the match begins
 	Bool m_starting = false;                                    // nothing may change any more
 	Bool m_gamesChanged = false, m_playersChanged = false;      // shown once, after all messages
 };

@@ -146,7 +146,7 @@ void describe(GameWindow *w, const char *word)
 	else if (BitIsSet(style, GWS_ENTRY_FIELD)) more = " \"" + narrow(GadgetTextEntryGetText(w)) + "\"";
 	else if (BitIsSet(style, GWS_SCROLL_LISTBOX))
 	{
-		const Int rows = GadgetListBoxGetNumEntries(w); Int at = -1; GadgetListBoxGetSelected(w, &at); more = " " + std::to_string(rows) + " rows, chosen " + std::to_string(at);
+		const Int rows = GadgetListBoxGetNumEntries(w); Int at = -1, *several = nullptr; if (((ListboxData *)w->winGetUserData())->multiSelect) { GadgetListBoxGetSelected(w, (Int *)&several); at = several[0]; } else GadgetListBoxGetSelected(w, &at); more = " " + std::to_string(rows) + " rows, chosen " + std::to_string(at);
 		for (Int i = 0; i < rows && i < 12; ++i) more += "\n         " + narrow(GadgetListBoxGetText(w, i, 0));
 	}
 	else more = " \"" + narrow(w->winGetText()) + "\"";
@@ -274,7 +274,13 @@ void drawn(const std::string &word)
 		for (size_t i = 0; i < n; ++i) { x += g.positions[i * 3]; z += g.positions[i * 3 + 1]; y -= g.positions[i * 3 + 2]; for (int k = 0; k < 4; ++k) c[k] += g.colors[i * 4 + k]; }
 		printf("DRAWN line %s blend %d points %zu middle %.0f %.0f %.0f colour %.2f %.2f %.2f %.2f\n", g.texture.c_str(), g.blend, n, x / n, y / n, z / n, c[0] / n, c[1] / n, c[2] / n, c[3] / n);
 	}
-	for (const ZheSprites &b : e.sprites) if (b.texture.find(word) != std::string::npos) printf("DRAWN sprite %s blend %d flat %d floats %zu\n", b.texture.c_str(), b.blend, (int)b.flat, b.data.size());
+	for (const ZheSprites &b : e.sprites) for (const auto &l : b.layers) if (l.second.find(word) != std::string::npos)
+	{
+		size_t n = 0;
+		for (size_t i = 0; i < b.data.size(); i += 16) n += (int)b.data[i + 9] == l.first;
+		printf("DRAWN sorted %s floats %zu\n", l.second.c_str(), n * 16);
+	}
+	for (const ZheSprites &b : e.sprites) if (b.blend != ZHE_SORTED && b.texture.find(word) != std::string::npos) printf("DRAWN sprite %s blend %d flat %d floats %zu\n", b.texture.c_str(), b.blend, (int)b.flat, b.data.size());
 }
 void closing()
 {
@@ -295,6 +301,7 @@ void closing()
 }
 
 #include "test-deep.inl"
+#include "test-trace.inl"
 #include "test-deep-chance.inl"
 #include "Common/AiMatch.h"
 bool zhePlaying() { return TheGameLogic->isInGame() && !TheGameLogic->isInShellGame() && !TheGameLogic->isLoadingMap() && !TheGlobalData->m_loadScreenRender && TheGameLogic->getFrame() > 30 && TheInGameUI->getInputEnabled(); }
@@ -441,11 +448,21 @@ void zheChecks(uint32_t step, bool newStep)
 			const size_t comma = value.find(','); const int x = atoi(value.c_str()), y = atoi(value.c_str() + comma + 1), button = name == "click" ? 1 : 2;
 			zheInput({ZHE_MOUSE_MOVE, x, y}); zheInput({ZHE_MOUSE_BUTTON, x, y, button, true}); zheInput({ZHE_MOUSE_BUTTON, x, y, button, false}); due = timeGetTime() + 300;
 		}
+		else if (name == "double" || name == "drag" || name == "pull") // x,y: a double click; x,y,x2,y2 with the left or the right button
+		{
+			int x = 0, y = 0, x2 = 0, y2 = 0; const int n = sscanf(value.c_str(), "%d,%d,%d,%d", &x, &y, &x2, &y2), button = name == "pull" ? 2 : 1;
+			zheInput({ZHE_MOUSE_MOVE, x, y}); zheInput({ZHE_MOUSE_BUTTON, x, y, button, true});
+			if (n == 4) for (int i = 1; i <= 4; ++i) zheInput({ZHE_MOUSE_MOVE, x + (x2 - x) * i / 4, y + (y2 - y) * i / 4});
+			else { x2 = x; y2 = y; zheInput({ZHE_MOUSE_BUTTON, x, y, button, false}); zheInput({ZHE_MOUSE_BUTTON, x, y, button, true, true}); }
+			zheInput({ZHE_MOUSE_BUTTON, x2, y2, button, false}); due = timeGetTime() + 300;
+		}
+		else if (name == "wheel") zheInput({ZHE_MOUSE_WHEEL, 800, 400, atoi(value.c_str())});
 		else if (name == "chosen") printf("CHECK %d things are selected, waypoint mode %d\n", TheInGameUI->getSelectCount(), (int)TheInGameUI->isInWaypointMode());
 		else if (name == "none") { TheInGameUI->deselectAllDrawables(); due = timeGetTime() + 100; }
 		else if (name == "drawn") drawn(value);
 		else if (name == "closing") closing();
 		else if (name == "quit") zheInput({ZHE_QUIT});
+		else if (name == "finish") { printf("STEPS DONE by the script\n"); fflush(stdout); fflush(nullptr); _Exit(0); }
 		else if (name != "at" && name != "until" && name != "nothing") printf("CHECK does not know %s\n", c.c_str());
 		if (name != "nothing") fflush(stdout);
 	}

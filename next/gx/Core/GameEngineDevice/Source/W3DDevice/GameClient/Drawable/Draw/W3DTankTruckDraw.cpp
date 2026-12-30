@@ -45,7 +45,10 @@
 #include "GameClient/ParticleSys.h"
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameClient/Module/W3DTankTruckDraw.h"
-#include "WW3D2/matinfo.h"
+#include "models/mesh_model.h"
+#include "WW3D2/vertmaterial.h"
+#include "WW3D2/mapper.h"
+#include "WW3D2/ww3d.h"
 
 // TheSuperHackers @info Is disabled by default and therefore compatible with the Retail INI setups.
 #define SHOW_DEFAULT_TANK_DEBRIS (0)

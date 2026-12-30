@@ -135,9 +135,6 @@ Real SoundManager::getCameraAudibleDistance()
 Bool SoundManager::addAudioEvent(DynamicAudioEventRTS *eventToAdd)
 {
 	if (canPlayNow(eventToAdd)) {
-#ifdef INTENSIVE_AUDIO_DEBUG
-		DEBUG_LOG((" - appended to request list with handle '%d'.", (UnsignedInt) eventToAdd->getPlayingHandle()));
-#endif
 		AudioRequest *audioRequest = theOldAudio()->allocateAudioRequest();
 		audioRequest->m_pendingEvent = eventToAdd;
 		audioRequest->m_request = AR_Play;
@@ -178,9 +175,6 @@ Bool SoundManager::canPlayNow( AudioEventRTS *event )
 			distance.sub(*pos);
 			if (distance.length() >= event->getAudioEventInfo()->m_maxDistance)
 			{
-#ifdef INTENSIVE_AUDIO_DEBUG
-				DEBUG_LOG(("- culled due to distance (%.2f).", distance.length()));
-#endif
 				return false;
 			}
 
@@ -189,9 +183,6 @@ Bool SoundManager::canPlayNow( AudioEventRTS *event )
 			if( (event->getAudioEventInfo()->m_type & ST_SHROUDED) &&
 					 ThePartitionManager->getShroudStatusForPlayer(localPlayerIndex, pos) != CELLSHROUD_CLEAR )
 			{
-#ifdef INTENSIVE_AUDIO_DEBUG
-				DEBUG_LOG(("- culled due to shroud."));
-#endif
 				return false;
 			}
 		}
@@ -206,18 +197,12 @@ Bool SoundManager::canPlayNow( AudioEventRTS *event )
 		}
 		else
 		{
-#ifdef INTENSIVE_AUDIO_DEBUG
-		DEBUG_LOG(("- culled due to voice."));
-#endif
 			return false;
 		}
 	}
 
 	if( theOldAudio()->doesViolateLimit( event ) )
 	{
-#ifdef INTENSIVE_AUDIO_DEBUG
-		DEBUG_LOG(("- culled due to limit." ));
-#endif
 		return false;
 	}
 	else if( isInterrupting( event ) )
@@ -231,10 +216,6 @@ Bool SoundManager::canPlayNow( AudioEventRTS *event )
 		{
 			return true;
 		}
-#ifdef INTENSIVE_AUDIO_DEBUG
-		DEBUG_LOG(("- %d samples playing, %d samples available",
-			theOldAudio()->getNum3DSamples() - theOldAudio()->getNumAvailable3DSamples(), theOldAudio()->getNum3DSamples()));
-#endif
 	}
 	else
 	{
@@ -259,15 +240,9 @@ Bool SoundManager::canPlayNow( AudioEventRTS *event )
 		}
 		else
 		{
-#ifdef INTENSIVE_AUDIO_DEBUG
-			DEBUG_LOG(("- culled due to no channels available and non-interrupting." ));
-#endif
 			return false;
 		}
 	}
-#ifdef INTENSIVE_AUDIO_DEBUG
-	DEBUG_LOG(("culled due to unavailable channels"));
-#endif
 	return false;
 }
 

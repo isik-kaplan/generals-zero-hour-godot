@@ -17,11 +17,8 @@
 */
 // Coldwake: animations. Derived from EA's hrawanim.cpp, hcanim.cpp and motchan.cpp.
 #include "models/clip.h"
-#include "models/old_reader.h"
 #include "models/skeleton.h"
 #include "assetmgr.h"
-#include "hcanim.h"
-#include "hrawanim.h"
 #include "w3d_file.h"
 #include "WWMath/matrix3d.h"
 #include "WWMath/quat.h"
@@ -34,7 +31,6 @@ namespace models
 Clip::~Clip()
 {
 	free(m_tracks);
-	REF_PTR_RELEASE(m_old);
 }
 
 // ---- questions. A frame between two frames gives something between them.
@@ -196,7 +192,7 @@ static void unpack(const Piece &from, uint32 frames, uint32 length, float scale,
 	if (factors[0] == 0)
 	{
 		static const float tens[TENS] = {0.00000001f, 0.0000001f, 0.000001f, 0.00001f, 0.0001f, 0.001f, 0.01f, 0.1f, 1.0f, 10.0f, 100.0f, 1000.0f, 10000.0f, 100000.0f, 1000000.0f, 10000000.0f};
-		for (int i = TENS; i < FACTORS; ++i) { float ratio = (float)(i - TENS); ratio /= (float)(FACTORS - TENS); factors[i] = 1.0f - sinf(DEG_TO_RAD(90.0f * ratio)); }
+		for (int i = TENS; i < FACTORS; ++i) { float ratio = (float)(i - TENS); ratio /= (float)(FACTORS - TENS); factors[i] = 1.0f - WWMath::Sinf(DEG_TO_RAD(90.0f * ratio)); }
 		std::copy(tens, tens + TENS, factors);
 	}
 	out.assign((size_t)frames * length, 0);
@@ -280,7 +276,7 @@ bool Clip::readTrack(const Piece &p, Reading &r)
 	return true;
 }
 
-bool Clip::read(const Piece &file)
+bool Clip::load(const Piece &file)
 {
 	const bool packed = file.id == W3D_CHUNK_COMPRESSED_ANIMATION;
 	Pieces p = file.inside();
@@ -311,36 +307,4 @@ bool Clip::read(const Piece &file)
 	return true;
 }
 
-bool Clip::load(const Piece &file)
-{
-	const bool ok = read(file);
-	if (mode == OURS) return ok;
-	OldReader reader(file);
-	bool was;
-	if (file.id == W3D_CHUNK_COMPRESSED_ANIMATION) { HCompressedAnimClass *old = NEW_REF(HCompressedAnimClass, ()); m_old = old; was = old->Load_W3D(reader.load) == HCompressedAnimClass::OK; }
-	else { HRawAnimClass *old = NEW_REF(HRawAnimClass, ()); m_old = old; was = old->Load_W3D(reader.load) == HRawAnimClass::OK; }
-	if (ok != was) differs("animation %s is read: %d, before %d", m_name.c_str(), ok, was);
-	if (ok && mode == COMPARE) sameAs(*m_old);
-	return ok;
-}
-
-void Clip::sameAs(HAnimClass &old)
-{
-	const char *name = m_name.c_str();
-	if (strcmp(name, old.Get_Name()) || m_frames != old.Get_Num_Frames() || m_bones != old.Get_Num_Pivots() || m_rate != old.Get_Frame_Rate()) differs("animation %s: name, length, speed or bones", name);
-	for (int f = 0; f < m_frames; ++f) for (float part : {0.0f, 0.3f, 0.499999f, 0.75f}) for (int b = 0; b < m_bones; ++b)
-	{
-		const float at = f + part;
-		Vector3 v, w; Quaternion q, r; Matrix3D m, n;
-		Get_Translation(v, b, at); old.Get_Translation(w, b, at);
-		if (!sameBits(&v, &w, sizeof v)) differs("animation %s: where bone %d is in frame %g: %.9g %.9g %.9g, before %.9g %.9g %.9g", name, b, at, v.X, v.Y, v.Z, w.X, w.Y, w.Z);
-		Get_Orientation(q, b, at); old.Get_Orientation(r, b, at);
-		if (!sameBits(&q, &r, sizeof q)) differs("animation %s: how bone %d is turned in frame %g", name, b, at);
-		Get_Transform(m, b, at); old.Get_Transform(n, b, at);
-		if (!sameBits(&m, &n, sizeof m)) differs("animation %s: place and turn of bone %d in frame %g", name, b, at);
-		if (visible(b, at) != old.Get_Visibility(b, at)) differs("animation %s: bone %d is seen in frame %g: %d", name, b, at, visible(b, at));
-		++compared[FRAMES];
-	}
-	++compared[CLIPS];
-}
 }

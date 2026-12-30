@@ -7,8 +7,6 @@ set(WW3D2_SRC
     #agg_def.h
     #animatedsoundmgr.cpp
     #animatedsoundmgr.h
-    animobj.cpp
-    animobj.h
     assetmgr.cpp
     assetmgr.h
     #assetstatus.cpp
@@ -64,12 +62,8 @@ set(WW3D2_SRC
     #framgrab.h
     #hanim.cpp
     #hanim.h
-    #hanimmgr.cpp
-    #hanimmgr.h
     #hcanim.cpp
     #hcanim.h
-    hlod.cpp
-    hlod.h
     #hmdldef.cpp
     #hmdldef.h
 #    hmorphanim.cpp
@@ -78,8 +72,6 @@ set(WW3D2_SRC
 #    hrawanim.h
     #htree.cpp
     #htree.h
-    #htreemgr.cpp
-    #htreemgr.h
     #intersec.cpp
     #intersec.h
     #intersec.inl
@@ -108,8 +100,6 @@ set(WW3D2_SRC
     #meshdam.h
 #    meshgeometry.cpp
 #    meshgeometry.h
-    meshmatdesc.cpp
-    meshmatdesc.h
 #    meshmdl.cpp
 #    meshmdl.h
 #    meshmdlio.cpp
@@ -218,10 +208,8 @@ set(WW3D2_SRC
 
 # Coldwake: 3D models
 list(APPEND WW3D2_SRC
-    ${CMAKE_SOURCE_DIR}/Coldwake/models/models.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/models/mesh.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/models/mesh_load.cpp
-    ${CMAKE_SOURCE_DIR}/Coldwake/models/mesh_old.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/models/clip.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/models/figure.cpp
     ${CMAKE_SOURCE_DIR}/Coldwake/models/skeleton.cpp
@@ -231,14 +219,6 @@ add_library(z_ww3d2 STATIC)
 set_target_properties(z_ww3d2 PROPERTIES OUTPUT_NAME ww3d2)
 
 target_sources(z_ww3d2 PRIVATE ${WW3D2_SRC})
-
-if(EMSCRIPTEN)
-    # GeneralsX @build Mr. Meeseeks 25/12/2026 Avoid LLVM 24 WebAssembly LowerBUILD_VECTOR ICE on aabtreebuilder.cpp under -msimd128.
-    set_source_files_properties(
-        "${CMAKE_SOURCE_DIR}/Core/Libraries/Source/WWVegas/WW3D2/aabtreebuilder.cpp"
-        PROPERTIES COMPILE_OPTIONS "-mno-simd128"
-    )
-endif()
 
 target_include_directories(z_ww3d2 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"

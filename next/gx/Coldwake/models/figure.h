@@ -28,8 +28,6 @@
 #include <string>
 #include <vector>
 
-class OldHLodClass;
-class OldHLodDefClass;
 
 namespace models
 {
@@ -47,7 +45,6 @@ public:
 	std::string name, skeleton;
 	std::vector<Level> levels; // from coarse to fine
 	std::vector<Part> added;   // seen at every level
-	OldHLodDefClass *old = nullptr;
 protected:
 	virtual ~Figure() override;
 };
@@ -131,8 +128,6 @@ private:
 	void begun(); // after all parts are there
 	void chooseLevel(float area);
 	float frameNow(float *direction) const;
-	void hideTwin() const;
-	void sameAs(const char *when) const;
 
 	std::string m_name;
 	HTreeClass m_tree;
@@ -144,6 +139,4 @@ private:
 	int m_mode = ANIM_MODE_MANUAL, m_since = 0, m_level = 0;
 	int m_boxPart = -1; // the part that gives the box around all, or none
 	bool m_posed = false; // the bones are where they should be
-	OldHLodClass *m_old = nullptr; // EA's model with its own parts, for ZHE_OLD and ZHE_COMPARE: it gets the same orders
-	friend class OldHLodClass;
 };

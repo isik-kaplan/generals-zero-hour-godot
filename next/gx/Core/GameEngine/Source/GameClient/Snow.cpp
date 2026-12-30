@@ -127,7 +127,8 @@ void INI::parseWeatherDefinition( INI *ini )
 	if (TheWeatherSetting == nullptr) {
 		TheWeatherSetting = newInstance(WeatherSetting);
 	} else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES) {
-		WeatherSetting* ws = (WeatherSetting*) (TheWeatherSetting.getNonOverloadedPointer());
+		// A second block goes behind the last one. A copy of the first instance would point back to an override that is there, a ring without end
+		WeatherSetting* ws = (WeatherSetting*) ((Overridable*) TheWeatherSetting.getNonOverloadedPointer())->friend_getFinalOverride();
 		WeatherSetting* wsOverride = newInstance(WeatherSetting);
 		*wsOverride = *ws;
 

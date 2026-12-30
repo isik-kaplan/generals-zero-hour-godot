@@ -47,6 +47,7 @@
 
 #include "Common/AudioSettings.h"
 #include "Common/GameAudio.h"
+#include "Common/HostApp.h"
 #include "Common/MiscAudio.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
@@ -56,11 +57,6 @@
 // ------------------------------------------------------------------------------------------------
 UnsignedInt Money::withdraw(UnsignedInt amountToWithdraw, Bool playSound)
 {
-#if defined(RTS_DEBUG)
-	Player* player = ThePlayerList->getNthPlayer(m_playerIndex);
-	if (player != nullptr && player->buildsForFree())
-		return 0;
-#endif
 
 	if (amountToWithdraw > m_money)
 		amountToWithdraw = m_money;
@@ -93,6 +89,7 @@ void Money::deposit(UnsignedInt amountToDeposit, Bool playSound, Bool trackIncom
 	{
 		m_incomeBuckets[m_currentBucket] += amountToDeposit;
 		m_cashPerMinute += amountToDeposit;
+		if (TheHostApp.moneyEarned) TheHostApp.moneyEarned(m_playerIndex, amountToDeposit);
 	}
 
 	m_money += amountToDeposit;
@@ -168,11 +165,7 @@ void Money::xfer( Xfer *xfer )
 {
 
 	// version
-#if RETAIL_COMPATIBLE_XFER_SAVE
-	XferVersion currentVersion = 1;
-#else
 	XferVersion currentVersion = 2;
-#endif
 	XferVersion version = currentVersion;
 	xfer->xferVersion( &version, currentVersion );
 

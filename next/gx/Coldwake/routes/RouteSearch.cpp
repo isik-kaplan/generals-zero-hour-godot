@@ -31,6 +31,9 @@
 
 #include <cstring>
 
+enum { LINE_BITS = 40 };	// of the fraction in walkTowardsGoal
+constexpr uint32_t LINE_STEP = COST_ORTHOGONAL / 2;	// what a cell on the line to the goal costs
+
 void RouteSearch::setMap()
 {
 	m_look = TheRouteTerrain.look();
@@ -43,10 +46,13 @@ void RouteSearch::setMap()
 		m_spans[i] = Span{ end, layer.m_xOrigin, layer.m_yOrigin, layer.m_width, layer.m_height };
 		end += layer.m_width * layer.m_height;
 	}
-	if (m_cellMemory.size() == end)
+	if (m_cellMemory.size() == end && m_lineCosts[0].size() == m_groundEnd)
 		return;
 	m_cellMemory.assign(end, RouteCell());
 	m_linkMemory.assign(end, RouteLink());
+	m_lineCosts[0].assign(m_groundEnd, ~0u);
+	m_turnedShift = std::bit_width((m_groundEnd >> m_shift) - 1);
+	m_lineCosts[1].assign(size_t(1) << (m_shift + m_turnedShift), ~0u);
 	m_cells = m_cellMemory.data();
 	m_links = m_linkMemory.data();
 	std::fill(m_knownUnits, m_knownUnits + KNOWN_UNITS, KnownUnit());
@@ -57,6 +63,8 @@ void RouteSearch::clear()
 {
 	m_cellMemory.clear();
 	m_linkMemory.clear();
+	m_lineCosts[0].clear();
+	m_lineCosts[1].clear();
 	m_look = nullptr;
 	m_groundEnd = 0;
 	std::fill(m_spans, m_spans + LAYER_LAST + 1, Span());
@@ -114,8 +122,10 @@ PathfindCell *RouteSearch::cellOf(RouteId id) const
 
 void RouteSearch::begin()
 {
-	if (++m_search == 0)
+	if (++m_search == LAST_SEARCH)
 	{
+		for (std::vector<uint32_t> &costs : m_lineCosts)
+			std::fill(costs.begin(), costs.end(), ~0u);
 		std::fill(m_cellMemory.begin(), m_cellMemory.end(), RouteCell());
 		std::fill(m_knownUnits, m_knownUnits + KNOWN_UNITS, KnownUnit());
 		m_search = 1;
@@ -195,6 +205,8 @@ void RouteSearch::list(RouteId id, RouteId parent, uint32_t turn, uint16_t cost,
 	cell.state |= RouteCell::LISTED | RouteCell::OPEN;
 	cell.cost = cost;
 	cell.total = total;
+	if (cell.state & RouteCell::LINE_OPEN)
+		setLineCost(id, cost);
 	m_links[id].parent = parent;
 	m_links[id].turn = turn;
 	m_queue.push(m_links, id, total);
@@ -293,9 +305,64 @@ void RouteSearch::relax(RouteId from, UnsignedInt fromCost, RouteId to, uint32_t
 	keep(to, true);
 }
 
+// Goes over the steps of a line that change nothing: every cell is listed, may be passed, and costs no more than over the cell before it.
+// A step sideways has a corner cell. Without one, the cell of the last step stands for it, which changes nothing.
+// A function of its own, and only these few instructions for each step, because long searches spend much of their time here.
+static Int skipSettled(const uint32_t *costs, ptrdiff_t forward, int64_t sideways, int64_t addSideways, Int shift, Int step, Int last)
+{
+	const Int toStride = LINE_BITS - shift;
+	const int64_t strides = -(int64_t(1) << shift);
+	sideways += addSideways * step;
+	costs += forward * step;
+	uint32_t cost = costs[(sideways >> toStride) & strides];
+	while (step < last)
+	{
+		sideways += addSideways;
+		const uint32_t *corner = costs + ((sideways >> toStride) & strides);
+		if (corner[0] > cost + LINE_STEP || corner[forward] > corner[0] + LINE_STEP)
+			break;
+		cost = corner[forward];
+		costs += forward;
+		++step;
+	}
+	return step;
+}
+
+// Offers the next cell of the line to the goal the way through the cell before it. false: the line ends here.
+Bool RouteSearch::visitOnLine(RouteId from, RouteId to, uint32_t turn)
+{
+	const uint32_t fromCost = m_cells[from].cost;
+	if (m_lineCosts[0][to] <= (lineTag() | fromCost) + LINE_STEP)
+		return true;
+	const uint8_t look = m_look[to];
+	if ((look & RouteTerrain::TYPE) == RouteTerrain::OFF_MAP)
+		return false;
+	RouteCell &cell = touch(to);
+	if (cell.state & RouteCell::LINE_SHUT)
+		return false;
+	if (!(cell.state & RouteCell::LINE_OPEN))
+	{
+		const ICoord2D place = placeOf(to);
+		if (!lineMayPass(to, look, place.x, place.y, unitsAt(cell, place.x, place.y)))
+		{
+			cell.state |= RouteCell::LINE_SHUT;
+			return false;
+		}
+		cell.state |= RouteCell::LINE_OPEN;
+		if (cell.state & RouteCell::BLOCKED_BY_ALLY)
+		{
+			cell.state &= ~RouteCell::BLOCKED_BY_ALLY;
+			keep(to, true);
+		}
+	}
+	relax(from, fromCost, to, turn);
+	setLineCost(to, cell.cost);
+	return true;
+}
+
 // Every cell that is taken from the queue offers all cells on the direct line to the goal a cheap way, until something is in the way.
-// Long searches spend much of their time here, nearly always on cells that need no change: those take one load and no branch
-// that is hard to predict.
+// The line goes a step forward each time. How often it has gone sideways after so many steps is a multiplication with a fraction,
+// which is exact for maps of up to 8192 cells.
 void RouteSearch::walkTowardsGoal(RouteId id, const ICoord2D &from)
 {
 	const ICoord2D &end = m_goalPlace;
@@ -303,63 +370,40 @@ void RouteSearch::walkTowardsGoal(RouteId id, const ICoord2D &from)
 	const Int signX = end.x >= from.x ? 1 : -1, signY = end.y >= from.y ? 1 : -1;
 	const Bool alongX = deltaX >= deltaY;
 	const Int den = alongX ? deltaX : deltaY, add = alongX ? deltaY : deltaX;
+	const Int signForward = alongX ? signX : signY, signSideways = alongX ? signY : signX;
 	const RouteId stepX = static_cast<RouteId>(signX) << m_shift, stepY = static_cast<RouteId>(signY);
 	const RouteId forward = alongX ? stepX : stepY, sideways = alongX ? stepY : stepX;
 	const uint32_t forwardTurn = alongX ? turnOf(-signX, 0) : turnOf(0, -signY), sidewaysTurn = alongX ? turnOf(0, -signY) : turnOf(-signX, 0);
 
-	// The original visits the corner cell of a sideways step as well, and goes one step beyond the goal in that case.
-	Int visits = den + add + (den / 2 + add >= den ? 1 : 0);
+	// In units of 1 / 2^LINE_BITS; when it goes down, the whole part is minus what it would be going up.
+	const int64_t one = int64_t(1) << LINE_BITS, part = one / std::max(den, 1) + 1;
+	const int64_t start = signSideways > 0 ? den / 2 * part : one - 1 - den / 2 * part, each = signSideways * (add * part);
+	const uint32_t *costs = m_lineCosts[alongX].data() + (alongX ? turned(id) : id);
+	const Int shift = alongX ? m_turnedShift : m_shift;
+	const auto sidewaysAt = [&](Int step) { return static_cast<Int>((start + each * step) >> LINE_BITS); };
 
-	RouteCell *const cells = m_cells;
-	const uint64_t settledState = RouteCell::LISTED | RouteCell::LINE_OPEN;
-	const uint64_t settledMask = 0xFFFFull | settledState << 32, settled = m_search | settledState << 32;
-	UnsignedInt cost = cells[id].cost;
+	Int step = 0, side = 0;
 	RouteId at = id;
-	Int num = den / 2;
-	Int addNow = add; // a sideways step is always followed by a step forward, which adds nothing
-
-	for (; visits > 0; --visits)
+	while (step < den)
 	{
-		const RouteId previous = at;
-		num += addNow;
-		const bool turn = num >= den;
-		num -= turn ? den : 0;
-		addNow = turn ? 0 : add;
-		at += turn ? sideways : forward;
-
-		uint64_t bits;
-		memcpy(&bits, &cells[at], sizeof(bits));
-		const UnsignedInt cellCost = static_cast<UnsignedInt>(bits >> 16) & 0xFFFFu;
-		if ((bits & settledMask) == settled && cellCost <= cost + COST_ORTHOGONAL / 2)
+		++step;
+		const Int before = side;
+		side = sidewaysAt(step);
+		if (side != before)
 		{
-			cost = cellCost;
-			continue;
-		}
-
-		const uint8_t look = m_look[at];
-		if ((look & RouteTerrain::TYPE) == RouteTerrain::OFF_MAP)
-			return;
-		RouteCell &cell = touch(at);
-		if (!(cell.state & (RouteCell::LINE_OPEN | RouteCell::LINE_SHUT)))
-		{
-			const ICoord2D place = placeOf(at);
-			if (!lineMayPass(at, look, place.x, place.y, unitsAt(cell, place.x, place.y)))
-			{
-				cell.state |= RouteCell::LINE_SHUT;
+			if (!visitOnLine(at, at + sideways, sidewaysTurn))
 				return;
-			}
-			cell.state |= RouteCell::LINE_OPEN;
-			if (cell.state & RouteCell::BLOCKED_BY_ALLY)
-			{
-				cell.state &= ~RouteCell::BLOCKED_BY_ALLY;
-				keep(at, true);
-			}
+			at += sideways;
 		}
-		else if (cell.state & RouteCell::LINE_SHUT)
+		if (!visitOnLine(at, at + forward, forwardTurn))
 			return;
-		relax(previous, cost, at, turn ? sidewaysTurn : forwardTurn);
-		cost = cell.cost;
+		step = skipSettled(costs, signForward, start, each, shift, step, den);
+		side = sidewaysAt(step);
+		at = id + forward * static_cast<RouteId>(step) + (alongX ? static_cast<RouteId>(side) : static_cast<RouteId>(side) << m_shift);
 	}
+	// The original visits the corner cell of a sideways step as well, and goes one step beyond the goal when one is due there.
+	if (den / 2 + add >= den)
+		visitOnLine(at, at + sideways, sidewaysTurn);
 }
 
 // The same on a bridge or wall. The line can leave it and goes on over the ground then.
@@ -421,6 +465,13 @@ Int RouteSearch::expand(RouteId id, const ICoord2D &place)
 		else
 			walkOnLayer(id, layer, place);
 	}
+
+	// A cell that got a cheaper way after its turn is tried again. Every neighbour that could be reached is listed by then, so only the
+	// line above can change something. (While tunneling, more can be reached.)
+	if (m_cells[id].state & RouteCell::EXPANDED)
+		return 0;
+	if (!m_map.m_isTunneling)
+		m_cells[id].state |= RouteCell::EXPANDED;
 
 	const UnsignedInt parentCost = m_cells[id].cost;
 	const uint8_t *turnCosts = s_turns.cost[m_links[id].turn];
@@ -588,6 +639,13 @@ void RouteSearch::addCells(Path *path, const Coord3D *from, RouteId goal, Bool c
 		path->prependNode(from, layer);
 }
 
+void RouteSearch::optimize(Path *path, const Object *obj, LocomotorSurfaceTypeMask surfaces, Bool blocked)
+{
+	m_blocked.start();
+	path->optimize(obj, surfaces, blocked);
+	m_blocked.stop();
+}
+
 Path *RouteSearch::makePath(const Object *obj, LocomotorSurfaceTypeMask surfaces, const Coord3D *from, RouteId goal, Bool center, Bool blocked)
 {
 	Path *path = newInstance(Path);
@@ -595,6 +653,6 @@ Path *RouteSearch::makePath(const Object *obj, LocomotorSurfaceTypeMask surfaces
 	if (parent && (lookOf(goal) & RouteTerrain::PINCHED) && !(lookOf(parent) & RouteTerrain::PINCHED))
 		goal = parent;
 	addCells(path, from, goal, center);
-	path->optimize(obj, surfaces, blocked);
+	optimize(path, obj, surfaces, blocked);
 	return path;
 }

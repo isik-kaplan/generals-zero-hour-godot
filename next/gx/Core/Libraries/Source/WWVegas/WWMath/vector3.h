@@ -116,9 +116,6 @@ public:
 	static WWINLINE float Dot_Product(const Vector3 &a,const Vector3 &b);
 
 	// cross product / outer product
-#ifdef ALLOW_TEMPORARIES
-	static WWINLINE Vector3 Cross_Product(const Vector3 &a,const Vector3 &b);
-#endif
 	static WWINLINE void Cross_Product(const Vector3 &a,const Vector3 &b,Vector3 * result);
 	static WWINLINE void Normalized_Cross_Product(const Vector3 &a, const Vector3 &b, Vector3 * result);
 	static WWINLINE float Cross_Product_X(const Vector3 &a,const Vector3 &b);
@@ -151,9 +148,6 @@ public:
 	// Linearly interpolate two Vector3's
 	static void Lerp(const Vector3 & a, const Vector3 & b, float alpha,Vector3 * set_result);
 
-#ifdef ALLOW_TEMPORARIES
-	static Vector3 Lerp(const Vector3 & a, const Vector3 & b, float alpha);
-#endif
 
 	// Color Conversion
 	WWINLINE unsigned	long	Convert_To_ABGR() const;
@@ -229,16 +223,6 @@ WWINLINE bool Equal_Within_Epsilon(const Vector3 &a,const Vector3 &b,float epsil
 }
 
 
-#ifdef ALLOW_TEMPORARIES
-WWINLINE Vector3 Vector3::Cross_Product(const Vector3 &a,const Vector3 &b)
-{
-	return Vector3(
-		(a.Y * b.Z - a.Z * b.Y),
-		(a.Z * b.X - a.X * b.Z),
-		(a.X * b.Y - a.Y * b.X)
-	);
-}
-#endif
 
 WWINLINE void Vector3::Cross_Product(const Vector3 &a,const Vector3 &b,Vector3 * set_result)
 {
@@ -284,18 +268,6 @@ WWINLINE void Vector3::Normalize()
 	}
 }
 
-#ifdef ALLOW_TEMPORARIES
-WWINLINE Vector3 Normalize(const Vector3 & vec)
-{
-	float len2 = vec.Length2();
-	if (len2 != 0.0f)
-	{
-		float oolen = WWMath::Inv_Sqrt_Legacy(len2);
-		return vec * oolen;
-	}
-	return vec;
-}
-#endif
 
 WWINLINE float Vector3::Length() const
 {
@@ -342,14 +314,6 @@ WWINLINE void Vector3::Lerp(const Vector3 & a, const Vector3 & b, float alpha,Ve
 }
 
 
-#ifdef ALLOW_TEMPORARIES
-WWINLINE Vector3 Vector3::Lerp(const Vector3 & a, const Vector3 & b, float alpha)
-{
-	Vector3 set_result;
-	Vector3::Lerp(a, b, alpha, &set_result);
-	return set_result;
-}
-#endif
 
 WWINLINE void Vector3::Add(const Vector3 &a,const Vector3 &b,Vector3 * set_result)
 {

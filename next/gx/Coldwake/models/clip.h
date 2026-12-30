@@ -43,7 +43,6 @@ public:
 	virtual bool Get_Visibility(int bone, float frame) override { return visible(bone, frame); }
 	bool visible(int bone, float frame) const;
 
-	HAnimClass *old() const { return m_old; } // EA's animation, for ZHE_OLD and ZHE_COMPARE
 
 private:
 	// RAW: a value for each frame from first to last, else nothing happens. CODED: values with the frame where they begin. DELTA: small steps in the
@@ -65,9 +64,7 @@ private:
 	Quaternion turned(const Track &t, float frame) const;
 
 	struct Reading;
-	bool read(const Piece &file);
 	bool readTrack(const Piece &from, Reading &r);
-	void sameAs(HAnimClass &old);
 
 	std::string m_name;
 	int m_frames = 0, m_bones = 0;
@@ -75,6 +72,5 @@ private:
 	Kind m_kind = RAW;
 	Track *m_tracks = nullptr; // one block of memory with m_data
 	float *m_data = nullptr;
-	HAnimClass *m_old = nullptr;
 };
 }

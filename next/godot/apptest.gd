@@ -23,6 +23,17 @@ func _ready() -> void:
 				app.app.input(0, at.x, at.y, 0, false, false)
 			"click", "rclick":
 				var button := 1 if name == "click" else 2
+				if app.bar_page or app.box.over(at): # our own pages take their clicks from Godot, not from the engine
+					for down: bool in [true, false]:
+						var press := InputEventMouseButton.new()
+						press.position = at
+						press.global_position = at
+						press.button_index = button
+						press.button_mask = button if down else 0
+						press.pressed = down
+						get_viewport().push_input(press, true)
+						await get_tree().create_timer(0.1).timeout
+					continue
 				app.app.input(0, at.x, at.y, 0, false, false)
 				await get_tree().create_timer(0.1).timeout
 				app.app.input(1, at.x, at.y, button, true, false)
@@ -37,10 +48,69 @@ func _ready() -> void:
 					var p := Vector2i(Vector2(at).lerp(Vector2(to), (i + 1) / 10.0))
 					app.app.input(0, p.x, p.y, 0, false, false)
 				app.app.input(1, to.x, to.y, 1, false, false)
+			"pan": # x,y,x2,y2,milliseconds: the camera's way with the right button held away from where it was pressed
+				var part := value.split(",")
+				var off := Vector2i(int(part[2]), int(part[3]))
+				app.app.input(0, at.x, at.y, 0, false, false)
+				app.app.input(1, at.x, at.y, 2, true, false)
+				app.app.input(0, off.x, off.y, 0, false, false)
+				await get_tree().create_timer(0.3).timeout
+				var from: Vector3 = app.camera.position
+				var start := Time.get_ticks_usec()
+				await get_tree().create_timer(int(part[4]) / 1000.0).timeout
+				var way: Vector3 = app.camera.position - from
+				var seconds := (Time.get_ticks_usec() - start) / 1000000.0
+				app.app.input(1, off.x, off.y, 2, false, false)
+				print("live: pan %d,%d pixels: %.1f, %.1f units a second" % [off.x - at.x, off.y - at.y, way.x / seconds, way.z / seconds])
+			"tour": # milliseconds: the camera goes over the whole map with the right button held, and slow pictures are printed
+				var over := Time.get_ticks_msec() + int(value)
+				var middle: Vector2i = app.size / 2
+				frames.clear()
+				measuring = true
+				var turn := 0
+				while Time.get_ticks_msec() < over:
+					var way: Vector2i = [Vector2i(250, 0), Vector2i(0, 200), Vector2i(-250, 0), Vector2i(0, 200), Vector2i(250, 0), Vector2i(0, -250), Vector2i(-250, -150)][turn % 7]
+					app.app.input(0, middle.x, middle.y, 0, false, false)
+					app.app.input(1, middle.x, middle.y, 2, true, false)
+					app.app.input(0, middle.x + way.x, middle.y + way.y, 0, false, false)
+					await get_tree().create_timer(2.0).timeout
+					app.app.input(1, middle.x + way.x, middle.y + way.y, 2, false, false)
+					await get_tree().create_timer(0.1).timeout
+					turn += 1
+				measuring = false
+				frames.sort()
+				print("live: tour: %d pictures, median %.1f ms, slowest 1%% %.1f ms, longest %.1f ms, over 25 ms: %d" % [frames.size(), frames[frames.size() / 2], frames[int(frames.size() * 0.99)], frames[-1], frames.filter(func(x: float) -> bool: return x > 25.0).size()])
+			"wheel": # parts of a notch, 120 is one: the camera's height before and after
+				var high: float = app.camera.position.y
+				app.app.input(2, 800, 400, int(value), false, false)
+				await get_tree().create_timer(1.5).timeout
+				print("live: wheel %s: height %.1f to %.1f" % [value, high, app.camera.position.y])
+			"screen": # pictures a second, as a screen would take them; a hidden window has no limit
+				Engine.max_fps = int(value)
+			"rhythm": # milliseconds: pictures on the screen that showed nothing new, and how uneven the time between new ones is
+				var end := Time.get_ticks_msec() + int(value)
+				var shown := 0
+				var same := 0
+				var seen: int = app.taken
+				var last := Time.get_ticks_usec()
+				var gaps: Array[float] = []
+				while Time.get_ticks_msec() < end:
+					await get_tree().process_frame
+					shown += 1
+					if app.taken == seen:
+						same += 1
+						continue
+					seen = app.taken
+					gaps.append((Time.get_ticks_usec() - last) / 1000.0)
+					last = Time.get_ticks_usec()
+				gaps.sort()
+				print("live: rhythm: %d pictures, %d without anything new, gaps middle %.1f, 99 of 100 below %.1f, longest %.1f ms" % [shown, same, gaps[gaps.size() / 2], gaps[int(gaps.size() * 0.99)], gaps[-1]])
 			"key":
 				app.app.input(3, 0, 0, int(value), true, false)
 				await get_tree().create_timer(0.1).timeout
 				app.app.input(3, 0, 0, int(value), false, false)
+			"down", "up":
+				app.app.input(3, 0, 0, int(value), name == "down", false)
 			"text":
 				for c in value:
 					app.app.input(4, 0, 0, c.unicode_at(0), true, false)
@@ -214,9 +284,13 @@ func _ready() -> void:
 			"quit":
 				app.app.quit()
 
-func _process(delta: float) -> void:
+var clock := 0
+
+func _process(_smoothed: float) -> void:
+	var delta := (Time.get_ticks_usec() - clock) / 1000000.0 # Godot evens out the time it hands over
+	clock = Time.get_ticks_usec()
 	if measuring:
 		frames.append(delta * 1000.0)
-		if delta > 0.03:
+		if delta > 0.025:
 			var l: Dictionary = get_parent().last
 			print("live: slow picture %.0f ms at %.1f s: new textures %d, new meshes %s, shaders %d, terrain pieces %d, ground kinds %s, scene %.1f ms, engine %.1f ms, script %.1f ms, pipelines %d" % [delta * 1000.0, Time.get_ticks_msec() / 1000.0, l.get("textures", {}).size(), l.get("new_meshes", {}).keys(), get_parent().shaders.size(), l.get("chunks", []).size(), l.get("ground", {}).keys(), l.get("scene_ms", 0.0), l.get("engine_ms", 0.0), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)])

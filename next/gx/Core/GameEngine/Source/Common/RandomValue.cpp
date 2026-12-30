@@ -96,36 +96,22 @@ static void seedRandom(UnsignedInt SEED, UnsignedInt (&seed)[6])
 
 void InitRandom()
 {
-#ifdef DETERMINISTIC
-	// needs to be the same every time
-	seedRandom(0, theGameAudioSeed);
-	seedRandom(0, theGameClientSeed);
-	seedRandom(0, theGameLogicSeed);
-	theGameLogicBaseSeed = 0;
-#else
 	const time_t seconds = time( nullptr );
 
 	seedRandom(seconds, theGameAudioSeed);
 	seedRandom(seconds, theGameClientSeed);
 	seedRandom(seconds, theGameLogicSeed);
 	theGameLogicBaseSeed = seconds;
-#endif
 }
 
 void InitRandom( UnsignedInt seed )
 {
-#ifdef DETERMINISTIC
-	seed = 0;
-#endif
 
 	seedRandom(seed, theGameAudioSeed);
 	seedRandom(seed, theGameClientSeed);
 	seedRandom(seed, theGameLogicSeed);
 	theGameLogicBaseSeed = seed;
 
-#ifdef DEBUG_RANDOM_LOGIC
-	DEBUG_LOG(("InitRandom %08lx", seed));
-#endif
 }
 
 // Add with carry. SUM is replaced with A + B + C, C is replaced with 1 if there was a carry, 0 if there wasn't.
@@ -192,10 +178,6 @@ Int GetGameAudioRandomValue( int lo, int hi, const char *file, int line )
 	const UnsignedInt delta = hi - lo + 1;
 	const Int rval = ((Int)(randomValue(theGameAudioSeed) % delta)) + lo;
 
-#ifdef DEBUG_RANDOM_AUDIO
-	DEBUG_LOG(( "%d: GetGameAudioRandomValue = %d (%d - %d), %s line %d",
-		TheGameLogic->getFrame(), rval, lo, hi, file, line ));
-#endif
 
 	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
@@ -212,10 +194,6 @@ Real GetGameAudioRandomValueReal( Real lo, Real hi, const char *file, int line )
 	const Real delta = hi - lo;
 	const Real rval = ((Real)(randomValue(theGameAudioSeed)) * theMultFactor) * delta + lo;
 
-#ifdef DEBUG_RANDOM_AUDIO
-	DEBUG_LOG(( "%d: GetGameAudioRandomValueReal = %f, %s line %d",
-		TheGameLogic->getFrame(), rval, file, line ));
-#endif
 
 	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
@@ -232,10 +210,6 @@ Int GetGameClientRandomValue( int lo, int hi, const char *file, int line )
 	const UnsignedInt delta = hi - lo + 1;
 	const Int rval = ((Int)(randomValue(theGameClientSeed) % delta)) + lo;
 
-#ifdef DEBUG_RANDOM_CLIENT
-	DEBUG_LOG(( "%d: GetGameClientRandomValue = %d (%d - %d), %s line %d",
-		TheGameLogic ? TheGameLogic->getFrame() : -1, rval, lo, hi, file, line ));
-#endif
 
 	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
@@ -252,10 +226,6 @@ Real GetGameClientRandomValueReal( Real lo, Real hi, const char *file, int line 
 	const Real delta = hi - lo;
 	const Real rval = ((Real)(randomValue(theGameClientSeed)) * theMultFactor) * delta + lo;
 
-#ifdef DEBUG_RANDOM_CLIENT
-	DEBUG_LOG(( "%d: GetGameClientRandomValueReal = %f, %s line %d",
-		TheGameLogic->getFrame(), rval, file, line ));
-#endif
 
 	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
@@ -266,23 +236,13 @@ Real GetGameClientRandomValueReal( Real lo, Real hi, const char *file, int line 
 //
 Int GetGameLogicRandomValue( int lo, int hi, const char *file, int line )
 {
-#if RETAIL_COMPATIBLE_CRC
-	const UnsignedInt delta = hi - lo + 1;
-	if (delta == 0)
-		return hi;
-#else
 	if (lo >= hi)
 		return hi;
 
 	const UnsignedInt delta = hi - lo + 1;
-#endif
 
 	const Int rval = ((Int)(randomValue(theGameLogicSeed) % delta)) + lo;
 
-#ifdef DEBUG_RANDOM_LOGIC
-	DEBUG_LOG(( "%d: GetGameLogicRandomValue = %d (%d - %d), %s line %d",
-		TheGameLogic->getFrame(), rval, lo, hi, file, line ));
-#endif
 
 	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
@@ -293,23 +253,13 @@ Int GetGameLogicRandomValue( int lo, int hi, const char *file, int line )
 //
 Real GetGameLogicRandomValueReal( Real lo, Real hi, const char *file, int line )
 {
-#if RETAIL_COMPATIBLE_CRC
-	const Real delta = hi - lo;
-	if (delta <= 0.0f)
-		return hi;
-#else
 	if (lo >= hi)
 		return hi;
 
 	const Real delta = hi - lo;
-#endif
 
 	const Real rval = ((Real)(randomValue(theGameLogicSeed)) * theMultFactor) * delta + lo;
 
-#ifdef DEBUG_RANDOM_LOGIC
-	DEBUG_LOG(( "%d: GetGameLogicRandomValueReal = %f, %s line %d",
-		TheGameLogic->getFrame(), rval, file, line ));
-#endif
 
 	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
@@ -323,9 +273,6 @@ Real GetGameLogicRandomValueReal( Real lo, Real hi, const char *file, int line )
 //
 Int GetGameLogicRandomValueUnchanged( int lo, int hi, const char *file, int line )
 {
-#if RETAIL_COMPATIBLE_CRC
-	return GetGameLogicRandomValue(lo, hi, file, line);
-#endif
 
 	if (lo >= hi)
 		return hi;
@@ -336,10 +283,6 @@ Int GetGameLogicRandomValueUnchanged( int lo, int hi, const char *file, int line
 	const UnsignedInt delta = hi - lo + 1;
 	const Int rval = ((Int)(randomValue(seed) % delta)) + lo;
 
-#ifdef DEBUG_RANDOM_LOGIC
-	DEBUG_LOG(( "%d: GetGameLogicRandomValueUnchanged = %d (%d - %d), %s line %d",
-		TheGameLogic->getFrame(), rval, lo, hi, file, line ));
-#endif
 
 	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;
@@ -353,9 +296,6 @@ Int GetGameLogicRandomValueUnchanged( int lo, int hi, const char *file, int line
 //
 Real GetGameLogicRandomValueRealUnchanged( Real lo, Real hi, const char *file, int line )
 {
-#if RETAIL_COMPATIBLE_CRC
-	return GetGameLogicRandomValueReal(lo, hi, file, line);
-#endif
 
 	if (lo >= hi)
 		return hi;
@@ -366,10 +306,6 @@ Real GetGameLogicRandomValueRealUnchanged( Real lo, Real hi, const char *file, i
 	const Real delta = hi - lo;
 	const Real rval = ((Real)(randomValue(seed)) * theMultFactor) * delta + lo;
 
-#ifdef DEBUG_RANDOM_LOGIC
-	DEBUG_LOG(( "%d: GetGameLogicRandomValueRealUnchanged = %f, %s line %d",
-		TheGameLogic->getFrame(), rval, file, line ));
-#endif
 
 	DEBUG_ASSERTCRASH(rval >= lo && rval <= hi, ("Bad random val"));
 	return rval;

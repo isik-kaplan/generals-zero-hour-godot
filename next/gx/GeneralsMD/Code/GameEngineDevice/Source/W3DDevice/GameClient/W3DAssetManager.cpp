@@ -47,9 +47,8 @@
 #include "WW3D2/rendobj.h"
 #include <WWMath/vector3.h>
 #include "WW3D2/mesh.h"
-#include "WW3D2/hlod.h"
-#include "WW3D2/matinfo.h"
-#include "WW3D2/meshmdl.h"
+#include "models/figure.h"
+#include "models/mesh_model.h"
 #include "WW3D2/vertmaterial.h"
 #include "WW3D2/texture.h"
 #include "WW3D2/surfaceclass.h"
@@ -392,7 +391,7 @@ RenderObjClass * W3DAssetManager::Create_Render_Obj(
 	PrototypeClass * proto = Find_Prototype(name);
 
 	Set_WW3D_Load_On_Demand(true); // Auto Load.
-	if (WW3D_Load_On_Demand && proto == nullptr)
+	if (WW3D_Load_On_Demand && proto == nullptr && strlen(name) + sizeof(".w3d") <= MAX_PATH)
 	{
 		// If we didn't find one, try to load on demand
 		char filename [MAX_PATH];
@@ -766,7 +765,7 @@ RenderObjClass * W3DAssetManager::Create_Render_Obj(const char * name,float scal
 	PrototypeClass * proto = Find_Prototype(name);
 
 	Set_WW3D_Load_On_Demand(true); // Auto Load.
-	if (WW3D_Load_On_Demand && proto == nullptr) {
+	if (WW3D_Load_On_Demand && proto == nullptr && strlen(name) + sizeof(".w3d") <= MAX_PATH) {
 		// If we didn't find one, try to load on demand
 		char filename [MAX_PATH];
 		char *mesh_name = ::strchr (name, '.');

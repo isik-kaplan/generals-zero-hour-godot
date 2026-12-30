@@ -4,6 +4,7 @@
 // Everybody in a room has a made-up address (100.64.0.0/10), chosen by their own computer.
 #pragma once
 #include "match_host.h"
+#include "ticket.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -19,6 +20,7 @@ public:
 	RoomServer();
 	~RoomServer();
 	bool open(uint16_t port);
+	void tickets(const uint8_t key[32]); // the website's public key, before open; without it everybody is a guest
 	void arrived(const sockaddr_in &from, const uint8_t *data, size_t size); // for tests: as if it came from the network
 	void fixedKey(uint64_t a, uint64_t b); // for tests
 	std::string status(); // one line
@@ -44,6 +46,17 @@ public:
 	void startMatch(uint32_t match, const std::vector<uint32_t> &people); // made-up addresses by seat, 0 without a person
 	uint64_t token(uint32_t match, uint32_t host) const; // for this computer's seat in the match that this made-up address has started
 	void offer(uint32_t match, uint16_t file, Bytes data);
+
+	// Players with an account. An older server knows nothing of this and never answers.
+	uint64_t connection() const; // what the website must make this connection's ticket for; the secret cannot be worked out from it
+	void ticket(Bytes ticket); // empty: a guest again
+	enum Known : int { NO_ANSWER = -1, GUEST, SIGNED_IN, REFUSED };
+	Known known(); // what the server says of this computer's ticket
+	bool who(uint32_t address, Person &person); // the server's word for who this is; asks for it, so false at first, and for guests
+	unsigned peopleChanged(); // another number: who() has something new to say
+	// The match that this address started: a number that nobody can guess, and who has which seat, the same for all its players.
+	struct Seats { uint8_t key[16] = {}; std::vector<Person> people; };
+	bool seats(uint32_t match, uint32_t host, Seats &seats); // asks for it, so false at first
 
 private:
 	struct Impl;

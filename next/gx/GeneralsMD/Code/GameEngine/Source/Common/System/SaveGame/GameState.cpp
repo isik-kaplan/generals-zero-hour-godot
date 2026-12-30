@@ -1145,6 +1145,13 @@ AsciiString GameState::realMapPathToPortableMapPath(const AsciiString& in) const
 // ------------------------------------------------------------------------------------------------
 AsciiString GameState::portableMapPathToRealMapPath(const AsciiString& in) const
 {
+	// The name can come from another player. No file has these characters, and "name:stream" is a hidden part of a file.
+	for (const char *c = in.str(); *c; ++c)
+	{
+		if ((UnsignedByte)*c < ' ' || strchr(":*?\"<>|", *c))
+			return AsciiString::TheEmptyString;
+	}
+
 	AsciiString prefix;
 	// The directory where the real map path should be contained in.
 	AsciiString containingBasePath;
@@ -1507,19 +1514,11 @@ void GameState::populateSaveGameListbox( GameWindow *listbox, SaveLoadLayoutType
 			color = GameMakeColor( 200, 255, 200, 255 );
 		else if( count & 0x1 )
 		{
-#if RTS_GENERALS
-			color = GameMakeColor( 255, 128, 0, 255 );
-#else
 			color = GameMakeColor( 255, 255, 255, 255 );
-#endif
 		}
 		else
 		{
-#if RTS_GENERALS
-			color = GameMakeColor( 255, 192, 0, 255 );
-#else
 			color = GameMakeColor( 170, 170, 235, 255 );
-#endif
 		}
 
 		// add string to listbox
@@ -1590,26 +1589,14 @@ void GameState::iterateSaveFiles(const AsciiString &saveDirPath, IterateSaveFile
 			}
 		}
 	} catch( const std::filesystem::filesystem_error &e ) {
-#ifdef _DEBUG
-		DEBUG_LOG(( "GameState::iterateSaveFiles failed while iterating save directory '%s': %s\r\n", saveDirPath.str(), e.what() ));
-#endif
 	} catch( ... ) {
-#ifdef _DEBUG
-		DEBUG_LOG(( "GameState::iterateSaveFiles failed with unknown exception while iterating save directory '%s'\r\n", saveDirPath.str() ));
-#endif
 	}
 
 	if( changedDirectory ) {
 		try {
 			std::filesystem::current_path( currentDirectory );
 		} catch( const std::filesystem::filesystem_error &e ) {
-#ifdef _DEBUG
-			DEBUG_LOG(( "GameState::iterateSaveFiles failed to restore current directory '%s': %s\r\n", currentDirectory.string().c_str(), e.what() ));
-#endif
 		} catch( ... ) {
-#ifdef _DEBUG
-			DEBUG_LOG(( "GameState::iterateSaveFiles failed with unknown exception while restoring current directory\r\n" ));
-#endif
 		}
 	}
 	return;

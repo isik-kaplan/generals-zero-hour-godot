@@ -586,6 +586,7 @@ public:
 	void validate();
 
 	const AsciiString& getName() const { return m_name; }
+	const ParticleSystemInfo &getInfo() const { return *this; }
 
 	// This function was made const because of update modules' module data being all const.
 	ParticleSystem *createSlaveSystem( Bool createSlaves = TRUE ) const ;					///< if returns non-null, it is a slave system for use
@@ -857,6 +858,7 @@ public:
 	ParticleSystemTemplate *findTemplate( const AsciiString &name ) const;
 	ParticleSystemTemplate *findParentTemplate( const AsciiString &name, int parentNum ) const;
 	ParticleSystemTemplate *newTemplate( const AsciiString &name );
+	void forgetTemplate( const AsciiString &name ) { m_templateMap.erase( name ); }
 
 	/// given a template, instantiate a particle system
 #if RETAIL_COMPATIBLE_CRC

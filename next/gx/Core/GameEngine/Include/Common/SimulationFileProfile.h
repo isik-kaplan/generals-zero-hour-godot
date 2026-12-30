@@ -9,13 +9,8 @@ namespace SimulationFileProfile
 	// GeneralsX @feature Captain97r 05/12/2026 Recognize both simulation clocks.
 	// GeneralsX @build Captain97r 08/12/2026 Share the signature arrays across translation units.
 	inline constexpr char retailReplay[] = "GENREP";
-#if RTS_ZEROHOUR
 	inline constexpr char nativeReplay[] = "GX60Z4";
 	constexpr unsigned char nativeSaveVersion = 0x62;
-#else
-	inline constexpr char nativeReplay[] = "GX60G4";
-	constexpr unsigned char nativeSaveVersion = 0x63;
-#endif
 	constexpr unsigned char retailSaveVersion = 2;
 	constexpr int signatureLength = sizeof(retailReplay) - 1;
 	static_assert(sizeof(nativeReplay) == sizeof(retailReplay), "Replay signatures must have equal width");

@@ -21,6 +21,8 @@
 #include "PreRTS.h"
 #include "files/files.h"
 
+#include "Common/GlobalData.h"
+
 #include <chrono>
 #include <filesystem>
 
@@ -69,7 +71,14 @@ void Disk::setAssetRootPath(const AsciiString &path)
 }
 
 #ifdef _WIN32
-std::string Disk::find(const char *name, bool) const { return name; }
+// A map of another player could name a file on their computer, and Windows would send this user's login there.
+static bool isElsewhere(const char *path)
+{
+	static const bool runsFromShare = fs::current_path().native().compare(0, 2, L"\\\\") == 0;
+	return isPathSeparator(path[0]) && isPathSeparator(path[1]) && !runsFromShare && !(TheGlobalData && TheGlobalData->getPath_UserData().startsWith("\\\\"));
+}
+
+std::string Disk::find(const char *name, bool) const { return isElsewhere(name) ? std::string() : name; }
 #else
 static bool exists(const std::string &path)
 {
@@ -193,6 +202,9 @@ void Disk::getFileListInDirectory(const AsciiString &current, const AsciiString 
 	if (!folder.empty() && !current.isEmpty() && !isPathSeparator(folder.back())) folder += '/';
 	folder += current.str();
 	folder = folder.empty() ? "." : slashes(folder.c_str());
+#ifdef _WIN32
+	if (isElsewhere(folder.c_str())) return;
+#endif
 
 	const std::string ending = fs::path(search.str()).extension().string(); // of the search only the ending counts
 	std::vector<std::string> inside;

@@ -33,6 +33,7 @@
 
 #include "Common/Player.h"
 #include "Common/Science.h"
+#include "Common/MapUndo.h"
 #include "Common/SpecialPower.h"
 #include "GameLogic/Object.h"
 #include "Common/BitFlagsIO.h"
@@ -69,11 +70,7 @@ const char* const SpecialPowerMaskType::s_bitNameList[] =
 	"SPECIAL_BLACK_MARKET_NUKE",
 	"SPECIAL_ANTHRAX_BOMB",
 	"SPECIAL_SCUD_STORM",
-#ifdef ALLOW_DEMORALIZE
-	"SPECIAL_DEMORALIZE",
-#else
 	"SPECIAL_DEMORALIZE_OBSOLETE",
-#endif
 	"SPECIAL_CRATE_DROP",
 	"SPECIAL_A10_THUNDERBOLT_STRIKE",
 	"SPECIAL_DETONATE_DIRTY_NUKE",
@@ -160,8 +157,10 @@ void SpecialPowerStore::parseSpecialPowerDefinition( INI *ini )
 			const SpecialPowerTemplate *defaultTemplate = TheSpecialPowerStore->findSpecialPowerTemplate( "DefaultSpecialPower" );
 			if( defaultTemplate )
 				*specialPower = *defaultTemplate;
+			specialPower->setNextOverride(nullptr);	// the override belongs to the default and would be deleted twice
 			specialPower->friend_setNameAndID(name, ++TheSpecialPowerStore->m_nextSpecialPowerID);
 			specialPower->markAsOverride();
+			MapUndo::add([] { --TheSpecialPowerStore->m_nextSpecialPowerID; }); // orders carry this number
 			TheSpecialPowerStore->m_specialPowerTemplates.push_back(specialPower);
 		}
 	}

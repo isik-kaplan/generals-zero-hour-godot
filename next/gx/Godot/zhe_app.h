@@ -4,7 +4,8 @@
 #include "zhe_api.h"
 #include <functional>
 
-struct ZheAppOptions { std::string gameDir, baseDir, userDir; int width = 1600, height = 900, fps = 60; int sound = 0; /* 0 none, 1 silent, 2 audible */ std::vector<std::string> args;
+struct ZheAppOptions { std::string gameDir, baseDir, userDir, oldOptions; /* the Options.ini of the player's Zero Hour, only read; may be empty */ int width = 1600, height = 900, fps = 60; int sound = 0; /* 0 none, 1 silent, 2 audible */ std::vector<std::string> args;
+	std::string ownBar; // the file Coldwake.bar
 	std::string server, room; /* host or host:port, and a name that friends share: matches go through that server; empty: the local network */
 	struct Agreed { std::string map; int seat = 0, people = 0, computers = 0, seed = 1, loss = 0; } agreed; /* for tests: an online match without a lobby */ };
 // The network of matches from the lobby (zhe_network.cpp).
@@ -18,13 +19,35 @@ void zheWatchStep(); // for tests (zhe_lab.cpp)
 bool zheStillHosting();
 void zheOfferReturn(); // for every picture: offers the way back into a match that was interrupted by the program's end
 bool zheUseServer(const std::string &server, const std::string &room); // before the engine starts; false when the name cannot be looked up
+bool zheGoOnline(bool online); // the public server for everybody, or back to the local network
+// The player's account. The program around the engine signs in, gets tickets and sends reports; from any thread.
+struct ZheOnline
+{
+	int wish = 0;                  // HostApp::AccountWish, told once
+	std::string connection;        // to the server, 16 hex digits: what a ticket must be made for; empty without one
+	int known = -1;                // what the server says of the ticket: RoomClient::Known
+	bool playing = false;          // a match is running: do nothing else now
+	// The match of a signed-in player as JSON for the website, told every few seconds, as if the program stopped now. Empty text: it does not count.
+	std::string key, report;       // key: which match, empty when there is nothing new
+	bool ended = false;            // it is final, and the replay is complete
+	std::string replay, view;      // its file, and the one with what this player saw (may be empty)
+};
+ZheOnline zheOnline();
+void zheAccount(int state, const std::string &name, int uploads, const std::string &message); // HostApp::AccountState; uploads: see HostApp::Account; message: empty for none
+void zheTicket(std::vector<uint8_t> ticket); // empty: none
+void zheAccountStep(); // for every picture, on the engine's thread
 bool zheStartAgreedMatch(const std::string &map, int seat, int people, int computers, int seed, int loss);
 
 // Input may be given from any thread. Positions are in the pixels of the size above.
-enum ZheInputKind { ZHE_MOUSE_MOVE, ZHE_MOUSE_BUTTON, ZHE_MOUSE_WHEEL, ZHE_KEY, ZHE_TEXT, ZHE_FOCUS, ZHE_QUIT, ZHE_SPEED }; // speed: steps per second, for testing
+enum ZheInputKind { ZHE_MOUSE_MOVE, ZHE_MOUSE_BUTTON, ZHE_MOUSE_WHEEL, ZHE_KEY, ZHE_TEXT, ZHE_FOCUS, ZHE_QUIT, ZHE_SPEED, ZHE_LOBBY }; // speed: steps per second, for testing; lobby: in the main menu, as a click on ONLINE
 // Button: 1 left, 2 right, 3 middle. Key: scan code of a PC keyboard, extended keys plus 128. Text: a character. Wheel: notches, up is positive.
 struct ZheInput { int kind; int x = 0, y = 0, code = 0; bool down = false, twice = false; };
 void zheInput(const ZheInput &input);
+// The control bar's settings, see BarSettings.h; from any thread. side: 0 to 11 shows them on this general's bar in the main menu,
+// -1 ends that. The settings count from then on; the caller saves them. Returns the text with everything that is not allowed taken out.
+std::string zheBarText(const std::string &text);
+void zheSetBar(const std::string &text, int side);
+unsigned zheBarColors(); // engine's thread: changes when the bar's pictures have other colours
 
 struct ZheUiVertex { float x, y, u, v; uint32_t argb; };
 enum ZheUiBlend { ZHE_UI_ALPHA, ZHE_UI_ADD, ZHE_UI_SOLID };
@@ -49,6 +72,8 @@ struct ZheAppFrame
 	float brightness = 1;           // the gamma of the options, 1 changes nothing
 	bool sunShadows = true;         // the shadows of things in the sun, a choice in the options
 	bool typing = false;            // a text field wants characters
+	bool barPage = false;           // the player wants to change the control bar
+	bool menu = false;              // the main menu is open, and no match runs
 };
 // Runs until the player quits. onFrame is called on this thread after every drawn frame.
 bool zheRunApp(const ZheAppOptions &options, const std::function<void(ZheAppFrame &)> &onFrame, std::string &error);

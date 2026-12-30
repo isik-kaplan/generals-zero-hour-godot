@@ -138,14 +138,12 @@ static const Char* getPathKeyPairEnd(const Char* path)
 	return path;
 }
 
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 // Returns the key under which a file is held in the file exist cache.
 // A path that is too long for a path key is held under its own spelling.
 static const Char* getFileExistKey(Char* keyBuffer, size_t keyBufferSize, const Char* filename)
 {
 	return FileSystem::makePathKey(keyBuffer, keyBufferSize, filename) ? keyBuffer : filename;
 }
-#endif
 
 
 //----------------------------------------------------------------------------
@@ -215,10 +213,15 @@ File*		FileSystem::oldOpenFile( const Char *filename, Int access, size_t bufferS
 	// GeneralsX @feature Codex 25/11/2026 Reject write modes before looking up a loose file or archive entry.
 	if (!File::isValidIndependentStreamAccess(access)) return nullptr;
 
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 	Char keyBuffer[_MAX_PATH];
 	const Char* key = getFileExistKey(keyBuffer, ARRAY_SIZE(keyBuffer), filename);
-#endif
+
+	// Not even a loose file in the game folder replaces a part of our control bar.
+	if (instance == 0 && !(access & (File::WRITE | File::CREATE)))
+	{
+		file = ArchiveFileSystem::openOwnBarFile(filename, access);
+		if (file != nullptr) return file;
+	}
 
 	// GeneralsX @bugfix felipebraz 02/10/2026 Allow mod archives (e.g. !*.big, custom SkirmishScripts)
 	// to override stock loose files that otherwise shadow mod contents.
@@ -251,7 +254,6 @@ File*		FileSystem::oldOpenFile( const Char *filename, Int access, size_t bufferS
 		{
 			file = TheOldLocalFileSystem->openFile( filename, access, bufferSize );
 
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 			if (file != nullptr && (file->getAccess() & File::CREATE))
 			{
 				FastCriticalSectionClass::LockClass lock(m_fileExistMutex);
@@ -267,7 +269,6 @@ File*		FileSystem::oldOpenFile( const Char *filename, Int access, size_t bufferS
 					m_fileExist[key];
 				}
 			}
-#endif
 		}
 	}
 
@@ -290,7 +291,6 @@ Bool FileSystem::oldDoesFileExist(const Char *filename, FileInstance instance) c
 {
 	USE_PERF_TIMER(FileSystem)
 
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 	Char keyBuffer[_MAX_PATH];
 	const Char* key = getFileExistKey(keyBuffer, ARRAY_SIZE(keyBuffer), filename);
 
@@ -306,7 +306,6 @@ Bool FileSystem::oldDoesFileExist(const Char *filename, FileInstance instance) c
 				return TRUE;
 		}
 	}
-#endif
 
 	const FileInstance requestedInstance = instance;
 	FileInstance remainingInstance = instance;
@@ -320,13 +319,11 @@ Bool FileSystem::oldDoesFileExist(const Char *filename, FileInstance instance) c
 		FileInstance modArchiveCount = TheOldArchiveFileSystem->getFileCount(filename, ArchiveFileSystem::ARCHIVE_FILTER_MOD_ONLY);
 		if (remainingInstance < modArchiveCount)
 		{
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 			{
 				FastCriticalSectionClass::LockClass lock(m_fileExistMutex);
 				FileExistMap::mapped_type& value = m_fileExist[key];
 				value.instanceExists = std::max(value.instanceExists, requestedInstance);
 			}
-#endif
 			return TRUE;
 		}
 		remainingInstance -= modArchiveCount;
@@ -336,13 +333,11 @@ Bool FileSystem::oldDoesFileExist(const Char *filename, FileInstance instance) c
 	{
 		if (remainingInstance == 0)
 		{
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 			{
 				FastCriticalSectionClass::LockClass lock(m_fileExistMutex);
 				FileExistMap::mapped_type& value = m_fileExist[key];
 				value.instanceExists = std::max(value.instanceExists, requestedInstance);
 			}
-#endif
 			return TRUE;
 		}
 
@@ -352,23 +347,19 @@ Bool FileSystem::oldDoesFileExist(const Char *filename, FileInstance instance) c
 	ArchiveFileSystem::ArchiveFilter filter = hasModOverride ? ArchiveFileSystem::ARCHIVE_FILTER_NON_MOD_ONLY : ArchiveFileSystem::ARCHIVE_FILTER_ALL;
 	if (TheOldArchiveFileSystem->doesFileExist(filename, remainingInstance, filter))
 	{
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 		{
 			FastCriticalSectionClass::LockClass lock(m_fileExistMutex);
 			FileExistMap::mapped_type& value = m_fileExist[key];
 			value.instanceExists = std::max(value.instanceExists, requestedInstance);
 		}
-#endif
 		return TRUE;
 	}
 
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 	{
 		FastCriticalSectionClass::LockClass lock(m_fileExistMutex);
 		FileExistMap::mapped_type& value = m_fileExist[key];
 		value.instanceDoesNotExist = std::min(value.instanceDoesNotExist, requestedInstance);
 	}
-#endif
 	return FALSE;
 }
 
@@ -430,9 +421,7 @@ Bool FileSystem::oldGetFileInfo(const AsciiString& filename, FileInfo *fileInfo,
 
 void FileSystem::oldForget()
 {
-#if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 	m_fileExist.clear();
-#endif
 }
 
 //============================================================================

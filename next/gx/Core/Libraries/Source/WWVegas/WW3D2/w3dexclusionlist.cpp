@@ -36,7 +36,7 @@
 
 #include "w3dexclusionlist.h"
 #include "proto.h"
-#include "htree.h"
+#include "models/skeleton.h"
 #include "hanim.h"
 
 

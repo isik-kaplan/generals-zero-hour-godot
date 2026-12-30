@@ -128,32 +128,10 @@ AsciiString::AsciiString(const AsciiString& stringSrc) : m_data(stringSrc.m_data
 }
 
 // -----------------------------------------------------
-#ifdef RTS_DEBUG
-void AsciiString::validate() const
-{
-	if (!m_data)
-		return;
-	DEBUG_ASSERTCRASH(m_data->m_refCount > 0, ("m_refCount is zero"));
-	DEBUG_ASSERTCRASH(m_data->m_refCount < 32000, ("m_refCount is suspiciously large"));
-	DEBUG_ASSERTCRASH(m_data->m_numCharsAllocated > 0, ("m_numCharsAllocated is zero"));
-//	DEBUG_ASSERTCRASH(m_data->m_numCharsAllocated < 1024, ("m_numCharsAllocated suspiciously large"));
-	DEBUG_ASSERTCRASH(strlen(m_data->peek())+1 <= m_data->m_numCharsAllocated,("str is too long (%d) for storage",strlen(m_data->peek())+1));
-}
-#endif
 
 // -----------------------------------------------------
 void AsciiString::debugIgnoreLeaks()
 {
-#ifdef MEMORYPOOL_DEBUG
-	if (m_data)
-	{
-		TheDynamicMemoryAllocator->debugIgnoreLeaksForThisBlock(m_data);
-	}
-	else
-	{
-		DEBUG_LOG(("cannot ignore the leak (no data)"));
-	}
-#endif
 }
 
 // -----------------------------------------------------

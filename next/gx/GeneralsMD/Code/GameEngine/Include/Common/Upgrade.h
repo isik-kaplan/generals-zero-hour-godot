@@ -238,6 +238,23 @@ public:
 	virtual void update() override { }										///< subsystem interface
 
 	UpgradeTemplate *firstUpgradeTemplate(); ///< return the first upgrade template
+
+	/// the place of an upgrade in the list, -1 for none
+	Int getPlace( NameKeyType key ) const
+	{
+		Int place = 0;
+		for( const UpgradeTemplate *u = m_upgradeList; u; u = u->friend_getNext(), ++place )
+			if( u->getUpgradeNameKey() == key )
+				return place;
+		return -1;
+	}
+	NameKeyType getAtPlace( Int place ) const
+	{
+		const UpgradeTemplate *u = m_upgradeList;
+		for( ; u && place > 0; --place )
+			u = u->friend_getNext();
+		return u && place == 0 ? u->getUpgradeNameKey() : NAMEKEY_INVALID;
+	}
 	const UpgradeTemplate *findUpgradeByKey( NameKeyType key ) const; ///< find upgrade by name key
 	const UpgradeTemplate *findUpgrade( const AsciiString& name ) const; ///< find and return upgrade by name
 	const UpgradeTemplate *findUpgrade( const char* name ) const; ///< find and return upgrade by name

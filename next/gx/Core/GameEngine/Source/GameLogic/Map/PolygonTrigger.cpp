@@ -172,6 +172,9 @@ Bool PolygonTrigger::ParsePolygonTriggersDataChunk(DataChunkInput &file, DataChu
 		}
 
 		numPoints = file.readInt();
+		if (numPoints < 0 || (UnsignedInt)numPoints > file.getChunkDataSizeLeft() / (3 * sizeof(Int))) {
+			throw ERROR_CORRUPT_FILE_FORMAT;
+		}
 		PolygonTrigger *pTrig = newInstance(PolygonTrigger)(numPoints+1);
 		pTrig->setTriggerName(triggerName);
 		if (info->version >= K_TRIGGERS_VERSION_4) {

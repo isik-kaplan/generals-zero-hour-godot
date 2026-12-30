@@ -181,7 +181,7 @@ static void doSetRallyPoint( Object *obj, const Coord3D& pos )
 		UnicodeString info;
 		info.format( TheGameText->fetch( "GUI:RallyPointSet" ),
 								 obj->getTemplate()->getDisplayName().str() );
-		TheInGameUI->message( info );
+		TheInGameUI->messageNoFormat( info );
 
 		// play a sound for setting the rally point
 		static AudioEventRTS rallyPointSet("RallyPointSet");
@@ -344,6 +344,9 @@ void GameLogic::clearGameData( Bool showScoreScreen )
 
 	setClearingGameData( FALSE );
 
+	if( TheRecorder && !interfaceIsOff( TheGlobalData->m_headless ) )
+		TheRecorder->showBadOrder();
+
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -459,6 +462,10 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 	}
 #endif
 #endif // DEBUG_LOGGING
+
+#if RETAIL_COMPATIBLE_AIGROUP
+	const UnsignedInt selectedGroupID = currentlySelectedGroup ? currentlySelectedGroup->getID() : 0;
+#endif
 
 	// process the message
 	GameMessage::Type msgType = msg->getType();
@@ -858,9 +865,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 
 #if RETAIL_COMPATIBLE_AIGROUP
 	// TheSuperHackers @bugfix xezon 28/06/2025 This hack avoids crashing when players are selected during Replay playback.
-	// It can read data from an already deleted AIGroup and return this function when its member size is 0, signifying that
-	// it is indeed deleted.
-	if (currentlySelectedGroup && currentlySelectedGroup->getCount() == 0)
+	// The message can have deleted the group, for example when the same objects are selected again: then it is no longer found.
+	if (currentlySelectedGroup && (TheAI->findGroup(selectedGroupID) != currentlySelectedGroup || currentlySelectedGroup->getCount() == 0))
 		return;
 #endif
 
@@ -2180,7 +2186,7 @@ bool GameLogic::onPlaceBeacon(MAYBE_UNUSED GameMessage *msg)
 			// tell the user
 			UnicodeString s;
 			s.format(TheGameText->fetch("GUI:BeaconPlaced"), msgPlayer->getPlayerDisplayName().str());
-			TheInGameUI->message( s );
+			TheInGameUI->messageNoFormat( s ); // holds the name of a player, which is no format
 
 			// play a sound
 			static AudioEventRTS aSound("BeaconPlaced");

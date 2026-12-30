@@ -1411,6 +1411,8 @@ void ControlBar::reset()
 	m_genStarFlash = TRUE;
 }
 
+static const CommandSet *s_shownCommands = nullptr; // see showBarInMenu
+
 //-------------------------------------------------------------------------------------------------
 /** Update phase, we can track if our selected object is destroyed, update button
 	* percentages, status, enabled status etc */
@@ -1549,6 +1551,15 @@ void ControlBar::update()
 	if( m_UIDirty )
 	{
 		evaluateContextUI();
+		if (s_shownCommands && !TheGameLogic->isInShellGame()) s_shownCommands = nullptr;
+		for (Int i = 0; s_shownCommands && i < MAX_COMMANDS_PER_SET; ++i)
+		{
+			const CommandButton *command = s_shownCommands->getCommandButton( i );
+			m_contextParent[ CP_COMMAND ]->winHide( FALSE );
+			if (!m_commandWindows[i]) continue;
+			m_commandWindows[i]->winHide( !command );
+			if (command) setControlCommand( m_commandWindows[i], command );
+		}
 		populateSpecialPowerShortcut(ThePlayerList->getLocalPlayer());
 		// if we have a build tooltip layout, update it with the new data.
 		repopulateBuildTooltipLayout();
@@ -3078,6 +3089,25 @@ void ControlBar::switchControlBarStage( ControlBarStages stage )
 	}
 
 }
+// The page "Control bar" of the main menu shows there how the bar of a general looks, with the buttons of its builder. Null ends it.
+void ControlBar::showBarInMenu( const PlayerTemplate *pt )
+{
+	s_shownCommands = nullptr;
+	if (!pt)
+	{
+		switchToContext( CB_CONTEXT_NONE, nullptr );
+		HideControlBar( TRUE );
+		return;
+	}
+	const AsciiString side = pt->getBaseSide();
+	s_shownCommands = findCommandSet( side == "USA" ? "AmericaDozerCommandSet" : side == "China" ? "ChinaDozerCommandSet" : "GLAWorkerCommandSet" );
+	m_controlBarSchemeManager->setControlBarSchemeByPlayerTemplate( pt, FALSE );
+	markUIDirty();
+}
+
+extern Int ownBarRaised();
+extern Int ownBarRoom( Bool right, Int bottom );
+
 void ControlBar::setDefaultControlBarConfig()
 {
 //	if(m_currentControlBarStage == CONTROL_BAR_STAGE_SQUISHED)
@@ -3087,7 +3117,7 @@ void ControlBar::setDefaultControlBarConfig()
 //	}
 	m_currentControlBarStage = CONTROL_BAR_STAGE_DEFAULT;
 	setScaledViewportHeight();
-	m_contextParent[ CP_MASTER ]->winSetPosition(m_defaultControlBarPosition.x, m_defaultControlBarPosition.y);
+	m_contextParent[ CP_MASTER ]->winSetPosition(m_defaultControlBarPosition.x, m_defaultControlBarPosition.y - ownBarRaised());
 	m_contextParent[ CP_MASTER ]->winHide(FALSE);
 	repopulateBuildTooltipLayout();
 	setUpDownImages();
@@ -3118,7 +3148,7 @@ void ControlBar::setLowControlBarConfig()
 	m_currentControlBarStage = CONTROL_BAR_STAGE_LOW;
 	ICoord2D pos;
 	pos.x = m_defaultControlBarPosition.x;
-	pos.y = TheDisplay->getHeight() - .1 * TheDisplay->getHeight();
+	pos.y = TheDisplay->getHeight() - .1 * TheDisplay->getHeight() - ownBarRaised();
 	// GeneralsX @tweak ClaudeCode 22/11/2026 With the centred UI rect the world is already drawn at full height
 	// behind the bar, so lowering the bar only needs to move the bar. Keeping the camera framing avoids the
 	// picture jumping down. Without the centred UI rect the view grows as before.
@@ -3327,6 +3357,12 @@ void ControlBar::initSpecialPowershortcutBar( Player *player)
 			Int x, y;
 			m_specialPowerShortcutParent->winGetPosition(&x, &y);
 			m_specialPowerShortcutParent->winSetPosition(x + sideMargin, y);
+		}
+		else if (const Int up = ownBarRoom( TRUE, 788 ))
+		{
+			Int x, y;
+			m_specialPowerShortcutParent->winGetPosition(&x, &y);
+			m_specialPowerShortcutParent->winSetPosition(x, y - up);
 		}
 	}
 

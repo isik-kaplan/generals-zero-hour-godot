@@ -82,13 +82,6 @@ void Radar::deleteListResources()
 	deleteList(&m_objectList);
 	deleteList(&m_localObjectList);
 
-#ifdef DEBUG_CRASHING
-	for( Object *obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject() )
-	{
-		DEBUG_ASSERTCRASH( obj->friend_getRadarData() == nullptr,
-			("Radar::deleteListResources: Unexpectedly an object still has radar data assigned") );
-	}
-#endif
 }
 
 // PUBLIC METHODS /////////////////////////////////////////////////////////////////////////////////
@@ -1190,11 +1183,9 @@ Bool Radar::tryEvent( RadarEventType event, const Coord3D *pos )
 			const Real distSquared = sqr(m_event[ i ].worldLoc.x - pos->x) + sqr(m_event[ i ].worldLoc.y - pos->y);
 
 			Bool isClose = distSquared <= closeEnoughDistanceSq;
-			#if PRESERVE_RADAR_WARNING_SUPPRESSION
 				// TheSuperHackers @tweak Preserve retail map-wide suppression for under attack events
 				// because otherwise they trigger way too frequent from cargo planes.
 				isClose |= (event == RADAR_EVENT_UNDER_ATTACK);
-			#endif
 
 			if( isClose )
 			{
@@ -1300,7 +1291,6 @@ static void xferRadarObjectList( Xfer *xfer, RadarObject **head )
 		// the list should be empty at this point as we are loading it as a whole
 		if( *head != nullptr )
 		{
-#if 1
 			// srj sez: yeah, it SHOULD be, but a few rogue things come into existence (via their ctor) preloaded
 			// with stuff (eg, "CabooseFullOfTerrorists"). we immediately destroy 'em, but they don't go away just yet.
 			// so just ignore 'em if possible.
@@ -1312,10 +1302,6 @@ static void xferRadarObjectList( Xfer *xfer, RadarObject **head )
 					throw SC_INVALID_DATA;
 				}
 			}
-#else
-			DEBUG_CRASH(( "xferRadarObjectList - List head should be null, but isn't" ));
-			throw SC_INVALID_DATA;
-#endif
 		}
 
 		// read each element
@@ -1361,11 +1347,7 @@ void Radar::xfer( Xfer *xfer )
 {
 
 	// version
-#if RETAIL_COMPATIBLE_XFER_SAVE
-	XferVersion currentVersion = 1;
-#else
 	XferVersion currentVersion = 2;
-#endif
 	XferVersion version = currentVersion;
 	xfer->xferVersion( &version, currentVersion );
 

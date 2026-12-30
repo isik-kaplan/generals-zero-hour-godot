@@ -41,6 +41,7 @@
 #include "Common/DrawModule.h"
 #include "Common/GlobalData.h"
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/ThingTemplate.h"
@@ -1635,6 +1636,16 @@ void ObjectCreationListStore::addObjectCreationNugget(ObjectCreationNugget* nugg
 	// read the ObjectCreationList name
 	const char *c = ini->getNextToken();
 	NameKeyType key = TheNameKeyGenerator->nameToKey(c);
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+	{
+		const size_t nuggets = TheObjectCreationListStore->m_nuggets.size();
+		MapUndo::add([nuggets] {
+			ObjectCreationNuggetVector &all = TheObjectCreationListStore->m_nuggets;
+			for (; all.size() > nuggets; all.pop_back())
+				deleteInstance(all.back());
+		});
+		MapUndo::entry(TheObjectCreationListStore->m_ocls, key);
+	}
 	ObjectCreationList& ocl = TheObjectCreationListStore->m_ocls[key];
 	ocl.clear();
 	ini->initFromINI(&ocl, TheObjectCreationListFieldParse);

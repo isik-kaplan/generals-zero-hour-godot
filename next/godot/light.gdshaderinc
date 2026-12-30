@@ -1,7 +1,7 @@
 // Light and fog of war as in the original: worked out for the points of a mesh, limited to full brightness, on colours as
 // stored in the textures (see view.gd). LIGHT_SET must be defined before: 0 for the ground, 1 for objects.
 global uniform sampler2D fog : filter_linear, repeat_disable;
-global uniform vec4 fog_area; // 1 / size of the map, level outside of it
+global uniform vec4 fog_area; // 1 / size of the fog's picture, how far it goes beyond the map
 global uniform sampler2D lights : filter_nearest, repeat_disable; // a row for each set: ambient, then colour and direction of each lamp, what a shadow leaves
 global uniform sampler2D flashes : filter_nearest, repeat_disable; // place and inner radius, colour and outer radius of each explosion
 global uniform int flash_count;
@@ -9,8 +9,8 @@ varying vec3 world_at;
 varying float in_lamp; // 0 where the surface faces away from the first lamp, so its own shadow does not flicker there
 
 float seen(vec3 at) {
-	vec2 uv = vec2(at.x, -at.z) * fog_area.xy;
-	return texture(fog, uv).r; // beyond the edge as at the edge, so wide screens do not end in black
+	vec2 uv = (vec2(at.x, -at.z) + fog_area.z) * fog_area.xy;
+	return texture(fog, uv).r; // its outermost squares are the land beyond the map: black, unless a script lights it
 }
 // added: on the ambient light and on every lamp (selection, damage). more: times the lamps, up to full brightness (infantry).
 void shine(vec3 at, vec3 n, vec3 added, float more, out vec3 ambient, out vec3 direct) {

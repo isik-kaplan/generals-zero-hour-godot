@@ -33,8 +33,6 @@
 #include "WWMath/colmath.h"
 #include "WWMath/sphere.h"
 #include "WWMath/tri.h"
-#include "matinfo.h"
-#include "meshmdl.h"
 #include <map>
 #include <string>
 
@@ -192,7 +190,6 @@ MeshModelClass::MeshModelClass(const MeshModelClass &from) : RefCountClass(), m_
 	// The textures that move start anew.
 	for (int i = 0; i < m_materialCount; ++i) { VertexMaterialClass *m = m_materials[i]; if (m->Peek_Mapper(0) || m->Peek_Mapper(1)) m_materials[i] = m->Clone(); else m->Add_Ref(); }
 	for (int i = 0; i < m_textureCount; ++i) if (m_textures[i]) m_textures[i]->Add_Ref();
-	if (from.m_old) m_old = NEW_REF(OldMeshModelClass, (*from.m_old));
 }
 
 MeshModelClass::~MeshModelClass()
@@ -201,7 +198,6 @@ MeshModelClass::~MeshModelClass()
 	for (int i = 0; i < m_textureCount; ++i) if (m_textures[i]) m_textures[i]->Release_Ref();
 	if (m_ownName) free((void *)m_name);
 	free(m_memory);
-	REF_PTR_RELEASE(m_old);
 }
 
 void MeshModelClass::Set_Name(const char *name)
@@ -213,7 +209,6 @@ void MeshModelClass::Set_Name(const char *name)
 
 void MeshModelClass::setTexture(int i, TextureClass *texture)
 {
-	if (m_old) { m_old->Replace_Texture(m_textures[i], texture); m_old->MatInfo->Replace_Texture(i, texture); }
 	REF_PTR_SET(m_textures[i], texture);
 }
 
@@ -303,7 +298,7 @@ bool MeshModelClass::readMaterials(const Piece &from, Reading &r)
 	return true;
 }
 
-bool MeshModelClass::read(const Piece &file)
+bool MeshModelClass::load(const Piece &file)
 {
 	Pieces p = file.inside();
 	Reading r;
@@ -452,17 +447,6 @@ void MeshModelClass::paint(Reading &r)
 	for (int i = 0; i < m_materialCount; ++i) m_materials[i] = ::material(r.looks[i], i);
 }
 
-bool MeshModelClass::load(const Piece &file)
-{
-	if (models::mode == models::OURS) return read(file);
-	OldMeshModelClass *old = before(file);
-	if (models::mode == models::OLD) { if (!old) return false; take(*old); m_old = old; return true; }
-	const bool ok = read(file);
-	if (ok != (old != nullptr)) models::differs("a part is read: %d, before %d", ok, old != nullptr);
-	if (ok) { m_old = old; sameAs(*old); }
-	return ok;
-}
-
 // ---- questions
 
 void MeshModelClass::Get_Bounding_Box(AABoxClass *box) const { box->Center = (m_high + m_low) * 0.5f; box->Extent = (m_high - m_low) * 0.5f; }
@@ -470,9 +454,7 @@ void MeshModelClass::Get_Bounding_Sphere(SphereClass *sphere) const { sphere->Ce
 
 bool MeshModelClass::Cast_Ray(RayCollisionTestClass &ray)
 {
-	CastResultStruct before; if (m_old) before = *ray.Result;
 	bool hit = false;
-	if (models::mode == models::OLD) return m_old->Cast_Ray(ray);
 	for (int i = 0; i < m_polygons; ++i)
 	{
 		Vector3 normal; TriClass t; t.N = &normal;
@@ -480,13 +462,6 @@ bool MeshModelClass::Cast_Ray(RayCollisionTestClass &ray)
 		t.Compute_Normal();
 		if (CollisionMath::Collide(ray.Ray, t, ray.Result)) hit = true;
 		if (ray.Result->StartBad) { hit = true; break; }
-	}
-	if (m_old)
-	{
-		RayCollisionTestClass again(ray.Ray, &before, ray.CollisionType, ray.CheckTranslucent, ray.CheckHidden);
-		const bool was = m_old->Cast_Ray(again);
-		if (was != hit || !models::sameBits(&before.Fraction, &ray.Result->Fraction, 4) || before.StartBad != ray.Result->StartBad) models::differs("a ray at %s: hit %d at %.9g, before %d at %.9g", m_name, hit, ray.Result->Fraction, was, before.Fraction);
-		++models::compared[models::RAYS];
 	}
 	return hit;
 }
@@ -496,9 +471,4 @@ void MeshModelClass::scale(float by)
 	const Vector3 all(by, by, by);
 	for (int i = 0; i < m_vertices; ++i) { m_places[i].X *= by; m_places[i].Y *= by; m_places[i].Z *= by; }
 	m_low.Scale(all); m_high.Scale(all); m_middle.Scale(all); m_radius *= by;
-	if (m_old)
-	{
-		m_old->Make_Geometry_Unique(); m_old->Scale(all);
-		if (models::mode == models::COMPARE) sameAs(*m_old);
-	}
 }

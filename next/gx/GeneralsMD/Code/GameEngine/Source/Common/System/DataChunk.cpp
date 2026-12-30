@@ -39,7 +39,7 @@
 // If verbose, lots of debug logging.
 #define not_VERBOSE
 
-CachedFileInputStream::CachedFileInputStream():m_buffer(nullptr),m_size(0)
+CachedFileInputStream::CachedFileInputStream():m_buffer(nullptr),m_size(0),m_pos(0)
 {
 }
 
@@ -72,9 +72,11 @@ Bool CachedFileInputStream::open(AsciiString path)
 		Int uncompLen = CompressionManager::getUncompressedSize(m_buffer, m_size);
 		//DEBUG_LOG(("CachedFileInputStream::open() - file %s is compressed!  It should go from %d to %d", path.str(),
 		//	m_size, uncompLen));
+		if (uncompLen < 0 || uncompLen > 64*1024*1024)	// no map is that large: the file is damaged or a trap
+			uncompLen = 0;
 		char *uncompBuffer = NEW char[uncompLen];
 		Int actualLen = CompressionManager::decompressData(m_buffer, m_size, uncompBuffer, uncompLen);
-		if (actualLen == uncompLen)
+		if (actualLen == uncompLen && uncompLen > 0)
 		{
 			//DEBUG_LOG(("Using uncompressed data"));
 			delete[] m_buffer;
@@ -288,9 +290,6 @@ void DataChunkOutput::openDataChunk( const char *name, DataChunkVersionType ver 
 
 	// remember this m_tmp_file position so we can write the real data size later
 	c->filepos = ::ftell(m_tmp_file);
-#ifdef VERBOSE
-	DEBUG_LOG(("Writing chunk %s at %d (%x)", name, ::ftell(m_tmp_file), ::ftell(m_tmp_file)));
-#endif
 	// store a placeholder for the data size
 	Int dummy = 0xffff;
 	::fwrite( (const char *)&dummy, sizeof(Int), 1, m_tmp_file  );
@@ -321,9 +320,6 @@ void DataChunkOutput::closeDataChunk()
 
 	// pop the chunk off the stack
 	OutputChunk *c = m_chunkStack;
-#ifdef VERBOSE
-	DEBUG_LOG(("Closing chunk %s at %d (%x)", m_contents.getName(c->id).str(), here, here));
-#endif
 	m_chunkStack = m_chunkStack->next;
 	deleteInstance(c);
 }
@@ -540,9 +536,9 @@ void DataChunkTableOfContents::write( OutputStream &s )
 // Append symbols to table
 void DataChunkTableOfContents::read( ChunkInputStream &s)
 {
-	Int count, i;
+	Int count = 0, i;
 	UnsignedInt maxID = 0;
-	unsigned char len;
+	unsigned char len = 0;
 	Mapping *m;
 
 	Byte tag[4]={'x','x', 'x', 'x'};	// Chunky height map. jba.
@@ -556,8 +552,13 @@ void DataChunkTableOfContents::read( ChunkInputStream &s)
 
 	for( i=0; i<count; i++ )
 	{
+		if (s.eof())	// a damaged file can claim any count
+			break;
+
 		// allocate new id mapping
 		m = newInstance(Mapping);
+		m->id = 0;
+		len = 0;
 
 		// read string length
 		s.read( (char *)&len, sizeof(unsigned char) );
@@ -565,8 +566,8 @@ void DataChunkTableOfContents::read( ChunkInputStream &s)
 		// allocate and read in string
 		if (len>0) {
 			char *str = m->name.getBufferForRead(len);
+			memset( str, 0, len + 1 );
 			s.read( str, len );
-			str[len] = '\000';
 		}
 
 		// read id
@@ -750,6 +751,12 @@ AsciiString DataChunkInput::openDataChunk(DataChunkVersionType *ver )
 	m_file->read( (char *)&c->dataSize, sizeof(Int) );
 	decrementDataLeft( sizeof(Int) );
 
+	// a chunk lies inside its parent
+	if (c->dataSize < 0 || (m_chunkStack && c->dataSize > m_chunkStack->dataLeft)) {
+		deleteInstance(c);
+		throw ERROR_CORRUPT_FILE_FORMAT;
+	}
+
 	// all of the data remains to be read
 	c->dataLeft = c->dataSize;
 	c->chunkStart = m_file->tell();
@@ -868,47 +875,43 @@ void DataChunkInput::decrementDataLeft( Int size )
 	// The sizes of the parent chunks on the stack are adjusted in closeDataChunk.
 }
 
+// A map may come from a stranger: what the file does not hold is never handed on as if it had been read.
+void DataChunkInput::readExact( void *ptr, Int len )
+{
+	if (m_chunkStack == nullptr || len < 0 || m_chunkStack->dataLeft < len || m_file->read( ptr, len ) != len)
+		throw ERROR_CORRUPT_FILE_FORMAT;
+	decrementDataLeft( len );
+}
+
 Real DataChunkInput::readReal()
 {
 	Real r;
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=sizeof(Real), ("Read past end of chunk."));
-	m_file->read( (char *)&r, sizeof(Real) );
-	decrementDataLeft( sizeof(Real) );
+	readExact( (char *)&r, sizeof(Real) );
 	return r;
 }
 
 Int DataChunkInput::readInt()
 {
 	Int i;
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=sizeof(Int), ("Read past end of chunk."));
-	m_file->read( (char *)&i, sizeof(Int) );
-	decrementDataLeft( sizeof(Int) );
+	readExact( (char *)&i, sizeof(Int) );
 	return i;
 }
 
 Byte DataChunkInput::readByte()
 {
 	Byte b;
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=sizeof(Byte), ("Read past end of chunk."));
-	m_file->read( (char *)&b, sizeof(Byte) );
-	decrementDataLeft( sizeof(Byte) );
+	readExact( (char *)&b, sizeof(Byte) );
 	return b;
 }
 
 void DataChunkInput::readArrayOfBytes(char *ptr, Int len)
 {
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=len, ("Read past end of chunk."));
-	m_file->read( ptr, len );
-	decrementDataLeft( len );
+	readExact( ptr, len );
 }
 
 NameKeyType DataChunkInput::readNameKey()
 {
 		Int keyAndType = readInt();
-#ifdef DEBUG_CRASHING
-		Dict::DataType t = (Dict::DataType)(keyAndType & 0xff);
-		DEBUG_ASSERTCRASH(t==Dict::DICT_ASCIISTRING,("Invalid key data."));
-#endif
 		keyAndType >>= 8;
 
 		AsciiString kname = m_contents.getName(keyAndType);
@@ -919,10 +922,7 @@ NameKeyType DataChunkInput::readNameKey()
 Dict DataChunkInput::readDict()
 {
 	UnsignedShort len;
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=sizeof(UnsignedShort), ("Read past end of chunk."));
-	m_file->read( &len, sizeof(UnsignedShort) );
-	decrementDataLeft( sizeof(UnsignedShort) );
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=len, ("Read past end of chunk."));
+	readExact( &len, sizeof(UnsignedShort) );
 
 	Dict d(len);
 
@@ -964,15 +964,11 @@ Dict DataChunkInput::readDict()
 AsciiString DataChunkInput::readAsciiString()
 {
 	UnsignedShort len;
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=sizeof(UnsignedShort), ("Read past end of chunk."));
-	m_file->read( &len, sizeof(UnsignedShort) );
-	decrementDataLeft( sizeof(UnsignedShort) );
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=len, ("Read past end of chunk."));
+	readExact( &len, sizeof(UnsignedShort) );
 	AsciiString theString;
 	if (len>0) {
 		char *str = theString.getBufferForRead(len);
-		m_file->read( str, len );
-		decrementDataLeft( len );
+		readExact( str, len );
 		// add null delimiter to string.  Note that getBufferForRead allocates space for terminating null.
 		str[len] = '\000';
 	}
@@ -986,29 +982,25 @@ UnicodeString DataChunkInput::readUnicodeString()
 	// On Linux sizeof(WideChar)==4; reading len*sizeof(WideChar) bytes over-consumed file data,
 	// corrupting chunk dataLeft and preventing PlayerScriptsList from being parsed (no scripts/camera).
 	UnsignedShort len;
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=sizeof(UnsignedShort), ("Read past end of chunk."));
-	m_file->read( &len, sizeof(UnsignedShort) );
-	decrementDataLeft( sizeof(UnsignedShort) );
+	readExact( &len, sizeof(UnsignedShort) );
 	const Int bytesInFile = (Int)len * (Int)sizeof(UnsignedShort);  // always 2 bytes/char in file
-	DEBUG_ASSERTCRASH(m_chunkStack->dataLeft>=bytesInFile, ("Read past end of chunk."));
 	UnicodeString theString;
 	if (len>0) {
 		WideChar *str = theString.getBufferForRead(len);
 		if (sizeof(WideChar) == sizeof(UnsignedShort))
 		{
 			// Windows: WideChar is 2 bytes - read directly
-			m_file->read( (char*)str, bytesInFile );
+			readExact( (char*)str, bytesInFile );
 		}
 		else
 		{
 			// Linux: WideChar is 4 bytes - read UTF-16 then widen each char
 			UnsignedShort *tmp = NEW UnsignedShort[len + 1];
-			m_file->read( (char*)tmp, bytesInFile );
+			readExact( (char*)tmp, bytesInFile );
 			for (Int i = 0; i < (Int)len; i++)
 				str[i] = (WideChar)tmp[i];
 			delete[] tmp;
 		}
-		decrementDataLeft( bytesInFile );
 		// add null delimiter to string.  Note that getBufferForRead allocates space for terminating null.
 		str[len] = '\000';
 	}

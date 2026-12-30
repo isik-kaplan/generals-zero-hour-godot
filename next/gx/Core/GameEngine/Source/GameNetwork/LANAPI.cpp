@@ -28,6 +28,7 @@
 #include "Common/crc.h"
 #include "Common/GameState.h"
 #include "Common/Registry.h"
+#include "GameNetwork/FileTransfer.h"
 #include "GameNetwork/LANAPI.h"
 #include "GameNetwork/SimulationRules.h"
 #include "GameNetwork/networkutil.h"
@@ -1130,7 +1131,9 @@ void LANAPI::RequestHasMap()
 			mapDisplayName.format(L"%hs", TheGameState->getMapLeafName(m_currentGame->getMap()).str());
 			willTransfer = WouldMapTransfer(m_currentGame->getMap());
 		}
-		if (willTransfer)
+		if (!CanSendMap(m_currentGame))
+			text = MapRulesDifferText(UnicodeString::TheEmptyString, mapDisplayName);
+		else if (willTransfer)
 			text.format(TheGameText->fetch("GUI:LocalPlayerNoMapWillTransfer"), mapDisplayName.str());
 		else
 			text.format(TheGameText->fetch("GUI:LocalPlayerNoMap"), mapDisplayName.str());
@@ -1158,6 +1161,18 @@ void LANAPI::RequestGameStart()
 	if (m_inLobby || !AmIHost())
 		return;
 
+	m_saidGameStart = TRUE;
+	repeatGameStart();
+	OnGameStart();
+}
+
+// Coldwake: the original said it once, and a guest who did not get it stayed in the lobby while the host waited in the match. A guest who is
+// in the match or in another room ignores it.
+void LANAPI::repeatGameStart()
+{
+	if (!m_saidGameStart || m_inLobby || !m_currentGame || !AmIHost())
+		return;
+
 	LANMessage msg;
 	msg.messageType = LANMessage::MSG_GAME_START;
 	msg.StartTimer.seconds = 0;
@@ -1166,8 +1181,6 @@ void LANAPI::RequestGameStart()
 	fillInLANMessage( &msg );
 	sendMessage(&msg);
 	m_transport->update(); // force a send
-
-	OnGameStart();
 }
 
 void LANAPI::ResetGameStartTimer()

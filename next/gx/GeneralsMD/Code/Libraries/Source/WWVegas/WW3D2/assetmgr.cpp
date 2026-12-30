@@ -354,7 +354,7 @@ RenderObjClass * WW3DAssetManager::Create_Render_Obj(const char * name)
 	// Try to find a prototype
 	PrototypeClass * proto = Find_Prototype(name);
 
-	if (WW3D_Load_On_Demand && proto == nullptr) {
+	if (WW3D_Load_On_Demand && proto == nullptr && strlen(name) + sizeof(".w3d") <= MAX_PATH) {
 		// If we didn't find one, try to load on demand
 		AssetStatusClass::Peek_Instance()->Report_Load_On_Demand_RObj(name);
 

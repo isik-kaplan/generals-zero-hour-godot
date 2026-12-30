@@ -24,7 +24,9 @@
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/W3DScorch.h"
 #include "W3DDevice/GameClient/W3DTerrainTracks.h"
+#include "W3DDevice/GameClient/W3DView.h"
 #include "W3DDevice/GameClient/WorldHeightMap.h"
+#include "WW3D2/camera.h"
 #include "WW3D2/dx8fvf.h"
 #include "WW3D2/line3d.h"
 #include "WW3D2/segline.h"
@@ -101,15 +103,44 @@ void addRibbon(ZheGeometry &g, const std::vector<LinePoint> &points)
 	}
 }
 
+// Which layer a texture has among the sorted particles, ZHE_LAYERS when all are taken.
+int layerOf(const std::string &texture)
+{
+	static std::map<std::string, int> layers;
+	const auto known = layers.find(texture);
+	if (known != layers.end()) return known->second;
+	if (layers.size() >= ZHE_LAYERS) return ZHE_LAYERS;
+	const int layer = (int)layers.size();
+	return layers[texture] = layer;
+}
+
 void collectParticles(ZheEffects &out, Lines &lines)
 {
+	// As in the original, whatever turns to the viewer and is see-through is drawn from far to near.
+	const CameraClass *camera = TheHostApp.runsUi && TheTacticalView ? static_cast<W3DView *>(TheTacticalView)->get3DCamera() : nullptr;
+	const Vector3 eye = camera ? camera->Get_Position() : Vector3(0, 0, 1000);
+	const Vector3 ahead = camera ? -camera->Get_Transform().Get_Z_Vector() : Vector3(0, 0.6f, -0.8f);
+	ZheSprites sorted = {"", ZHE_SORTED, false, {}, {}};
+	static bool first = true;
+	if (first) // all of them once: reading one in the middle of a battle takes up to 10 ms
+		for (auto t = TheParticleSystemManager->beginParticleSystemTemplate(); t != TheParticleSystemManager->endParticleSystemTemplate(); ++t)
+		{
+			const ParticleSystemInfo &info = t->second->getInfo();
+			const int blend = blendOf(info.m_shaderType), layer = (info.m_particleType == ParticleSystemInfo::PARTICLE || info.m_particleType == ParticleSystemInfo::VOLUME_PARTICLE)
+				&& info.m_particleAlignment == ParticleSystemInfo::PARTICLE_ALIGNMENT_BILLBOARD && (blend == ZHE_ALPHA || blend == ZHE_ADD) ? layerOf(info.m_particleTypeName.str()) : ZHE_LAYERS;
+			if (layer < ZHE_LAYERS) sorted.layers[layer] = info.m_particleTypeName.str();
+		}
+	first = false;
+	std::vector<std::pair<float, size_t>> order; // how far, and where in loose
+	std::vector<float> loose;
 	std::map<std::tuple<std::string, int, bool>, size_t> batches;
 	std::vector<LinePoint> streak;
 	for (ParticleSystem *sys : TheParticleSystemManager->getAllParticleSystems())
 	{
 		if (!sys || sys->isUsingDrawables() || (sys->isUsingSmudge() && !TheGlobalData->m_useHeatEffects) || !sys->getFirstParticle()) continue;
 		const int blend = sys->isUsingSmudge() ? ZHE_HAZE : blendOf(sys->getShaderType());
-		if (sys->isUsingStreak())
+		const bool streaks = sys->isUsingStreak() && sys->getParticleCount() > 1; // a single one is drawn like any other particle
+		if (streaks)
 		{
 			streak.clear();
 			for (Particle *p = sys->getFirstParticle(); p; p = p->m_systemNext)
@@ -125,6 +156,8 @@ void collectParticles(ZheEffects &out, Lines &lines)
 		}
 		const char *texture = blend == ZHE_HAZE ? "" : sys->getParticleTypeName().str();
 		const bool flat = blend != ZHE_HAZE && sys->getParticleAlignment() != ParticleSystemInfo::PARTICLE_ALIGNMENT_BILLBOARD;
+		const int layer = !flat && (blend == ZHE_ALPHA || blend == ZHE_ADD) ? layerOf(texture) : ZHE_LAYERS;
+		const int depth = sys->isUsingVolumeParticles() ? (int)std::min(sys->getVolumeParticleDepth(), 16u) : 1; // so many pictures close behind each other
 		size_t batch = SIZE_MAX;
 		for (Particle *p = sys->getFirstParticle(); p; p = p->m_systemNext)
 		{
@@ -134,10 +167,25 @@ void collectParticles(ZheEffects &out, Lines &lines)
 			const Real sizeBefore = p->m_hostSeen ? p->m_hostSize : size;
 			p->m_hostPosition = at; p->m_hostSize = size; p->m_hostSeen = TRUE;
 			if (!g_view.has(at.x, at.y, size)) continue;
+			if (layer < ZHE_LAYERS)
+			{
+				if (batch == SIZE_MAX) { sorted.layers[layer] = texture; batch = 0; }
+				const RGBColor *c = p->getColor();
+				Vector3 toEye = eye - Vector3(at.x, at.y, at.z);
+				toEye.Normalize();
+				for (int t = 0; t < std::max(depth, 1); ++t)
+				{
+					const Vector3 s = toEye * (t * size * 0.1f / std::max(depth, 1));
+					order.push_back({Vector3::Dot_Product(Vector3(at.x, at.y, at.z) + s, ahead), loose.size()});
+					loose.insert(loose.end(), {at.x + s.X, at.z + s.Z, -at.y - s.Y, size, before.x + s.X, before.z + s.Z, -before.y - s.Y, sizeBefore, p->getAngle(), (float)layer, blend == ZHE_ADD ? 1.0f : 0.0f, 0,
+						c->red, c->green, c->blue, p->getAlpha()});
+				}
+				continue;
+			}
 			if (batch == SIZE_MAX)
 			{
 				const auto added = batches.emplace(std::make_tuple(std::string(texture), blend, flat), out.sprites.size());
-				if (added.second) out.sprites.push_back({texture, blend, flat, {}});
+				if (added.second) out.sprites.push_back({texture, blend, flat, {}, {}});
 				batch = added.first->second;
 			}
 			std::vector<float> &d = out.sprites[batch].data;
@@ -145,6 +193,11 @@ void collectParticles(ZheEffects &out, Lines &lines)
 			d.insert(d.end(), {at.x, at.z, -at.y, size, before.x, before.z, -before.y, sizeBefore, p->getAngle(), 0, 0, 0, c->red, c->green, c->blue, p->getAlpha()});
 		}
 	}
+	if (order.empty() && sorted.layers.empty()) return;
+	std::sort(order.begin(), order.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+	sorted.data.reserve(loose.size());
+	for (const auto &o : order) sorted.data.insert(sorted.data.end(), loose.begin() + o.second, loose.begin() + o.second + 16);
+	out.sprites.push_back(std::move(sorted));
 }
 
 void collectLines(Lines &lines)

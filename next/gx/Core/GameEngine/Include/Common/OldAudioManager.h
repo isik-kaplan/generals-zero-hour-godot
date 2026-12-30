@@ -104,8 +104,6 @@ class OldAudioManager : public AudioManager
 
 		OldAudioManager();
 		virtual ~OldAudioManager() override;
-#if defined(RTS_DEBUG)
-#endif
 
 		// From SubsystemInterface
 		virtual void init() override;

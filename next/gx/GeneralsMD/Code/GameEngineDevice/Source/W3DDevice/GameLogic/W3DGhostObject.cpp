@@ -48,9 +48,11 @@
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameLogic/W3DGhostObject.h"
 #include "WW3D2/rendobj.h"
-#include "WW3D2/hlod.h"
+#include "models/figure.h"
 #include "WW3D2/scene.h"
-#include "WW3D2/matinfo.h"
+#include "models/mesh_model.h"
+#include "WW3D2/vertmaterial.h"
+#include "WW3D2/mapper.h"
 
 
 

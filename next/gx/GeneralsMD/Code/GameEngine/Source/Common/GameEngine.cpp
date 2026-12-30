@@ -115,40 +115,6 @@
 
 //-------------------------------------------------------------------------------------------------
 
-#ifdef DEBUG_CRC
-class DeepCRCSanityCheck : public SubsystemInterface
-{
-public:
-	DeepCRCSanityCheck() {}
-	virtual ~DeepCRCSanityCheck() {}
-
-	virtual void init() {}
-	virtual void reset();
-	virtual void update() {}
-
-protected:
-};
-
-DeepCRCSanityCheck *TheDeepCRCSanityCheck = nullptr;
-
-void DeepCRCSanityCheck::reset()
-{
-	static Int timesThrough = 0;
-	static UnsignedInt lastCRC = 0;
-
-	AsciiString fname;
-	fname.format("%sCRCAfter%dMaps.dat", TheGlobalData->getPath_UserData().str(), timesThrough);
-	UnsignedInt thisCRC = TheGameLogic->getCRC( CRC_RECALC, fname );
-
-	DEBUG_LOG(("DeepCRCSanityCheck: CRC is %X", thisCRC));
-	DEBUG_ASSERTCRASH(timesThrough == 0 || thisCRC == lastCRC,
-		("CRC after reset did not match beginning CRC!\nNetwork games won't work after this.\nOld: 0x%8.8X, New: 0x%8.8X",
-		lastCRC, thisCRC));
-	lastCRC = thisCRC;
-
-	timesThrough++;
-}
-#endif // DEBUG_CRC
 
 //-------------------------------------------------------------------------------------------------
 /// The GameEngine singleton instance
@@ -203,11 +169,7 @@ static void updateWindowTitle()
 		title.concat(productString);
 	}
 
-#if RTS_GENERALS
-	UnicodeString gameTitle = TheGameText->FETCH_OR_SUBSTITUTE("GUI:Command&ConquerGenerals", L"Command and Conquer Generals");
-#elif RTS_ZEROHOUR
 	UnicodeString gameTitle = TheGameText->FETCH_OR_SUBSTITUTE("GUI:Command&ConquerGenerals", L"Command and Conquer Generals Zero Hour");
-#endif
 
 	if (!gameTitle.isEmpty())
 	{
@@ -304,9 +266,6 @@ GameEngine::~GameEngine()
 
 	Drawable::killStaticImages();
 
-#ifdef PERF_TIMERS
-	PerfGather::termPerfDump();
-#endif
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -357,39 +316,11 @@ void GameEngine::init()
 		//create an INI object to use for loading stuff
 		INI ini;
 
-#ifdef DEBUG_LOGGING
-		if (TheVersion)
-		{
-			DEBUG_LOG(("================================================================================"));
-			DEBUG_LOG(("Generals version %s", TheVersion->getAsciiVersion().str()));
-			DEBUG_LOG(("Build date: %s", TheVersion->getAsciiBuildTime().str()));
-			DEBUG_LOG(("Build location: %s", TheVersion->getAsciiBuildLocation().str()));
-			DEBUG_LOG(("Build user: %s", TheVersion->getAsciiBuildUser().str()));
-			DEBUG_LOG(("Build git revision: %s", TheVersion->getAsciiGitCommitCount().str()));
-			DEBUG_LOG(("Build git version: %s", TheVersion->getAsciiGitTagOrHash().str()));
-			DEBUG_LOG(("Build git commit time: %s", TheVersion->getAsciiGitCommitTime().str()));
-			DEBUG_LOG(("Build git commit author: %s", Version::getGitCommitAuthorName()));
-			DEBUG_LOG(("================================================================================"));
-		}
-#endif
-
-	#if defined(PERF_TIMERS) || defined(DUMP_PERF_STATS)
-		DEBUG_LOG(("Calculating CPU frequency for performance timers."));
-		InitPrecisionTimer();
-	#endif
-	#ifdef PERF_TIMERS
-		PerfGather::initPerfDump("AAAPerfStats", PerfGather::PERF_NETTIME);
-	#endif
 
 
 
 
-	#ifdef DUMP_PERF_STATS////////////////////////////////////////////////////////////
-	__int64 startTime64;//////////////////////////////////////////////////////////////
-	__int64 endTime64,freq64;///////////////////////////////////////////////////////////
-	GetPrecisionTimerTicksPerSec(&freq64);///////////////////////////////////////////////
-	GetPrecisionTimer(&startTime64);////////////////////////////////////////////////////
-	#endif//////////////////////////////////////////////////////////////////////////////
+
 
 
 		TheSubsystemList = MSGNEW("GameEngineSubsystem") SubsystemInterfaceList;
@@ -407,22 +338,12 @@ void GameEngine::init()
 		TheNameKeyGenerator->init();
 
 
-    	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheNameKeyGenerator  = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		// not part of the subsystem list, because it should normally never be reset!
 		TheCommandList = MSGNEW("GameEngineSubsystem") CommandList;
 		TheCommandList->init();
 
-    	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheCommandList  = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		XferCRC xferCRC;
@@ -432,20 +353,10 @@ void GameEngine::init()
 		initSubsystem(TheLocalFileSystem, "TheLocalFileSystem", createLocalFileSystem(), nullptr);
 
 
-    	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheLocalFileSystem  = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		initSubsystem(TheArchiveFileSystem, "TheArchiveFileSystem", createArchiveFileSystem(), nullptr); // this MUST come after TheLocalFileSystem creation
 
-    	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheArchiveFileSystem  = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		// Mods must be mounted before GameData.ini is loaded, or the mod's GameData.ini is ignored.
@@ -542,18 +453,9 @@ void GameEngine::init()
 		}
 	}
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After  TheWritableGlobalData = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 
-	#if defined(RTS_DEBUG)
-		// If we're in Debug, load the Debug settings as well.
-		ini.loadFileDirectory( "Data\\INI\\GameDataDebug", INI_LOAD_OVERWRITE, nullptr );
-	#endif
 
 		// special-case: parse command-line parameters after loading global data
 		CommandLine::parseCommandLineForEngineInit();
@@ -576,30 +478,13 @@ void GameEngine::init()
 
 
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After water INI's = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
-#ifdef DEBUG_CRC
-		initSubsystem(TheDeepCRCSanityCheck, "TheDeepCRCSanityCheck", MSGNEW("GameEngineSubystem") DeepCRCSanityCheck, nullptr);
-#endif // DEBUG_CRC
 		initSubsystem(TheGameText, "TheGameText", CreateGameTextInterface(), nullptr);
 		updateWindowTitle();
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheGameText = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
-#if RETAIL_COMPATIBLE_CRC
-		if (xferCRC.getCRC() == 0xA1E7F8E6)
-			TheNameKeyGenerator->verifyNameKeyID(1);
-#endif
 
 		initSubsystem(TheScienceStore,"TheScienceStore", MSGNEW("GameEngineSubsystem") ScienceStore(), &xferCRC, "Data\\INI\\Default\\Science", "Data\\INI\\Science");
 		initSubsystem(TheMultiplayerSettings,"TheMultiplayerSettings", MSGNEW("GameEngineSubsystem") MultiplayerSettings(), &xferCRC, "Data\\INI\\Default\\Multiplayer", "Data\\INI\\Multiplayer");
@@ -607,25 +492,12 @@ void GameEngine::init()
 		initSubsystem(TheTerrainRoads,"TheTerrainRoads", MSGNEW("GameEngineSubsystem") TerrainRoadCollection(), &xferCRC, "Data\\INI\\Default\\Roads", "Data\\INI\\Roads");
 		initSubsystem(TheGlobalLanguageData,"TheGlobalLanguageData",MSGNEW("GameEngineSubsystem") GlobalLanguage, nullptr); // must be before the game text
 		TheGlobalLanguageData->parseCustomDefinition();
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheGlobalLanguageData = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 		initSubsystem(TheAudio,"TheAudio", createAudioManager(TheGlobalData->m_headless), nullptr);
 		// GeneralsX @bugfix fbraz3 28/11/2026 Do not abort headless replay simulation when music files are absent.
 		if (!TheGlobalData->m_headless && !TheAudio->isMusicAlreadyLoaded())
 			setQuitting(TRUE);
 
-#if RTS_ZEROHOUR && RETAIL_COMPATIBLE_CRC
-		TheNameKeyGenerator->syncNameKeyID();
-#endif
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheAudio = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		initSubsystem(TheFunctionLexicon,"TheFunctionLexicon", createFunctionLexicon(), nullptr);
@@ -637,11 +509,6 @@ void GameEngine::init()
 		initSubsystem(ThePlayerTemplateStore,"ThePlayerTemplateStore", MSGNEW("GameEngineSubsystem") PlayerTemplateStore(), &xferCRC, "Data\\INI\\Default\\PlayerTemplate", "Data\\INI\\PlayerTemplate");
 		initSubsystem(TheParticleSystemManager,"TheParticleSystemManager", createParticleSystemManager(TheGlobalData->m_headless), nullptr);
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheParticleSystemManager = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		initSubsystem(TheFXListStore,"TheFXListStore", MSGNEW("GameEngineSubsystem") FXListStore(), &xferCRC, "Data\\INI\\Default\\FXList", "Data\\INI\\FXList");
@@ -673,37 +540,18 @@ void GameEngine::init()
 		initSubsystem(TheBuildAssistant,"TheBuildAssistant", MSGNEW("GameEngineSubsystem") BuildAssistant, nullptr);
 
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheBuildAssistant = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 
 		initSubsystem(TheThingFactory,"TheThingFactory", createThingFactory(), &xferCRC, "Data\\INI\\Default\\Object", "Data\\INI\\Object");
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheThingFactory = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
-#if RETAIL_COMPATIBLE_CRC
-		if (xferCRC.getCRC() == 0x6209AF6E)
-			TheNameKeyGenerator->verifyNameKeyID(2265);
-#endif
 
 		initSubsystem(TheUpgradeCenter,"TheUpgradeCenter", MSGNEW("GameEngineSubsystem") UpgradeCenter, &xferCRC, "Data\\INI\\Default\\Upgrade", "Data\\INI\\Upgrade");
 		initSubsystem(TheGameClient,"TheGameClient", createGameClient(), nullptr);
 
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheGameClient = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		initSubsystem(TheAI,"TheAI", MSGNEW("GameEngineSubsystem") AI(), &xferCRC,  "Data\\INI\\Default\\AIData", "Data\\INI\\AIData");
@@ -717,24 +565,13 @@ void GameEngine::init()
 
 
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheVictoryConditions = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		AsciiString fname;
 		fname.format("Data\\%s\\CommandMap", GetRegistryLanguage().str());
 		initSubsystem(TheMetaMap,"TheMetaMap", MSGNEW("GameEngineSubsystem") MetaMap(), nullptr, fname.str(), "Data\\INI\\CommandMap");
 
-#if defined(RTS_DEBUG)
-		ini.loadFileDirectory("Data\\INI\\CommandMapDebug", INI_LOAD_MULTIFILE, nullptr);
-#endif
 
-#if defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-		ini.loadFileDirectory("Data\\INI\\CommandMapDemo", INI_LOAD_MULTIFILE, nullptr, INI::LoadFlags_SearchSubDirs); // Added in Zero Hour
-#endif
 
 		TheMetaMap->generateMetaMap();
 		TheMetaMap->verifyMetaMap();
@@ -746,11 +583,6 @@ void GameEngine::init()
 
 
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheGameResultsQueue = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		xferCRC.close();
@@ -789,11 +621,6 @@ void GameEngine::init()
 		TheMapCache->updateCache();
 
 
-	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
-	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	DEBUG_LOG(("----------------------------------------------------------------------------After TheMapCache->updateCache = %f seconds", ((double)(endTime64-startTime64)/(double)(freq64))));////////////////////////////////////////////////////////////////////////////
-  startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
-	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
 		if (TheGlobalData->m_buildMapCache)
@@ -955,11 +782,7 @@ Bool GameEngine::canUpdateNetworkGameLogic()
 /// -----------------------------------------------------------------------------------------------
 Int GameEngine::getPendingOfflineLogicFrames(MAYBE_UNUSED UnsignedInt logicTimeQueryFlags)
 {
-#if defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-	const Bool useFastMode = TheGlobalData->m_TiVOFastMode;
-#else	//always allow this cheat key if we're in a replay game.
 	const Bool useFastMode = TheGlobalData->m_TiVOFastMode && TheGameLogic->isInReplayGame();
-#endif
 	if (getSimulationRate() == 60)
 		return TheFramePacer->takeOfflineLogicFrames(useFastMode);
 	const Int logicTimeScaleFps = TheFramePacer->getActualLogicTimeScaleFps(logicTimeQueryFlags);
@@ -1073,40 +896,13 @@ void GameEngine::executeFrame()
 	PROFILER_SECTION_NAME("GameEngine::executeFrame");
 	const bool perfEnabled = GeneralsX::Diagnostics::PerfStats::isEnabled();
 	const auto perfFrameStart = perfEnabled ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-#if defined(RTS_DEBUG)
-	static const DWORD startTime = timeGetTime() / 1000;
-#endif
 
 	//if (TheGlobalData->m_vTune)
 	{
-#ifdef PERF_TIMERS
-		PerfGather::resetAll();
-#endif
 	}
 
 	{
 
-#if defined(RTS_DEBUG)
-		{
-			// enter only if in benchmark mode
-			if (TheGlobalData->m_benchmarkTimer > 0)
-			{
-				DWORD currentTime = timeGetTime() / 1000;
-				if (TheGlobalData->m_benchmarkTimer < currentTime - startTime)
-				{
-					if (TheGameLogic->isInGame())
-					{
-						if (TheRecorder->getMode() == RECORDERMODETYPE_RECORD)
-						{
-							TheRecorder->stopRecording();
-						}
-						TheGameLogic->clearGameData();
-					}
-					TheGameEngine->setQuitting(TRUE);
-				}
-			}
-		}
-#endif
 
 		{
 			try
@@ -1156,14 +952,6 @@ void GameEngine::executeFrame()
 		// Do NOT add an extra draw() call here - it would double-present per frame.
 	}
 
-#ifdef PERF_TIMERS
-	if (!m_quitting && TheGameLogic->isInGame() && !TheGameLogic->isInShellGame() && !TheGameLogic->isGamePaused())
-	{
-		PerfGather::dumpAll(TheGameLogic->getFrame());
-		PerfGather::displayGraph(TheGameLogic->getFrame());
-		PerfGather::resetAll();
-	}
-#endif
 }
 
 void GameEngine::execute()

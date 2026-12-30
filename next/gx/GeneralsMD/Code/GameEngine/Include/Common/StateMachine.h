@@ -45,9 +45,6 @@ class StateMachine;
 class Object;
 
 //#undef STATE_MACHINE_DEBUG
-#if defined(RTS_DEBUG)
-	#define STATE_MACHINE_DEBUG
-#endif
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
@@ -164,10 +161,6 @@ public:
 	const Object* getMachineGoalObject() const;
 	const Coord3D* getMachineGoalPosition() const;
 
-#ifdef STATE_MACHINE_DEBUG
-	virtual AsciiString getName() const {return m_name;}
-	std::vector<StateID> *getTransitions();
-#endif
 
 	// for internal use by the StateMachine class ---------------------------------------------------------
 	void friend_setID( StateID id ) { m_ID = id; }			///< define this state's id (for use only by StateMachine class)
@@ -179,9 +172,6 @@ public:
 
 protected:
 
-#ifdef STATE_MACHINE_DEBUG
-	inline void setName(AsciiString n) { m_name = n; }
-#endif
 
 private:
 
@@ -190,17 +180,11 @@ private:
 		StateTransFuncPtr		test;											///< the condition evaluation function
 		StateID							toStateID;								///< the state to transition to
 		void*								userData;									///< data passed to transFuncPtr.
-#ifdef STATE_MACHINE_DEBUG
-		const char*					description;							///< description (for debugging purposes)
-#endif
 
 		TransitionInfo(StateTransFuncPtr t, StateID id, void* ud, const char* desc) :
 			test(t),
 			toStateID(id),
 			userData(ud)
-#ifdef STATE_MACHINE_DEBUG
-			, description(desc)
-#endif
 		{ }
 	};
 
@@ -211,9 +195,6 @@ private:
 
 	StateMachine *m_machine;										///< the state machine this state is part of
 protected:
-#ifdef STATE_MACHINE_DEBUG
-	AsciiString m_name;													///< Human readable name of this state - for debugging.  jba.
-#endif
 };
 inline State::~State() { }
 
@@ -274,17 +255,11 @@ public:
 	void lock(const char* msg)
 	{
 		m_locked = true;
-#ifdef STATE_MACHINE_DEBUG
-		m_lockedby = msg;
-#endif
 	}
 
 	void unlock()
 	{
 		m_locked = false;
-#ifdef STATE_MACHINE_DEBUG
-		m_lockedby = nullptr;
-#endif
 	}
 
 	Bool isLocked() const { return m_locked; }
@@ -312,20 +287,9 @@ public:
 	//
 	StateReturnType internalSetState( StateID newStateID );	///< for internal use only - change the current state of the machine
 
-#if defined(RTS_DEBUG)
-	UnsignedInt peekSleepTill() const { return m_sleepTill; }
-#endif
 
-#ifdef STATE_MACHINE_DEBUG
-	Bool getWantsDebugOutput() const;
-	void setDebugOutput( Bool output ) { m_debugOutput = output; }
-	void setName( AsciiString name) {m_name = name;}
-	inline AsciiString getName() const {return m_name;}
-	virtual AsciiString getCurrentStateName() const { return m_currentState ? m_currentState->getName() : AsciiString::TheEmptyString;}
-#else
 	Bool getWantsDebugOutput() const { return false; }
 	AsciiString getCurrentStateName() const { return AsciiString::TheEmptyString;}
-#endif
 
 protected:
 	// snapshot interface
@@ -371,11 +335,6 @@ private:
 
 	RefCountValue<UnsignedByte> m_refCount;
 
-#ifdef STATE_MACHINE_DEBUG
-	Bool					m_debugOutput;
-	AsciiString		m_name;													///< Human readable name of this state - for debugging.  jba.
-	const char*		m_lockedby;
-#endif
 };
 
 //-----------------------------------------------------------------------------

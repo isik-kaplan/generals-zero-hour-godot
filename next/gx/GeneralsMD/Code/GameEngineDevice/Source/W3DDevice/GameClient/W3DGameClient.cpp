@@ -55,8 +55,8 @@
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/HeightMap.h"
 #include "WW3D2/hanim.h"
-#include "WW3D2/htree.h"
-#include "WW3D2/animobj.h"  ///< @todo superhack for demo, remove!
+#include "models/skeleton.h"
+#include "models/figure.h"
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------

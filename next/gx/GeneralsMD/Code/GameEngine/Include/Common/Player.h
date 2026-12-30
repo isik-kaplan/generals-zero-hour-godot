@@ -329,25 +329,7 @@ public:
 	void onUpgradeCompleted( const UpgradeTemplate *upgradeTemplate );				///< An upgrade just finished, do things like tell all objects to recheck UpgradeModules
 	void onUpgradeRemoved(){}					///< An upgrade just got removed, this doesn't do anything now.
 
-#if defined(RTS_DEBUG)
-	/// Prereq disabling cheat key
-	void toggleIgnorePrereqs(){ m_DEMO_ignorePrereqs = !m_DEMO_ignorePrereqs; }
-	void enableIgnorePrereqs(Bool enable) { m_DEMO_ignorePrereqs = enable; }
-	Bool ignoresPrereqs() const { return m_DEMO_ignorePrereqs; }
 
-	/// No cost building cheat key
-	void toggleFreeBuild(){ m_DEMO_freeBuild = !m_DEMO_freeBuild; }
-	void enableFreeBuild(Bool enable) { m_DEMO_freeBuild = enable; }
-	Bool buildsForFree() const { return m_DEMO_freeBuild; }
-
-#endif
-
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-	/// No time building cheat key
-	void toggleInstantBuild(){ m_DEMO_instantBuild = !m_DEMO_instantBuild; }
-	void enableInstantBuild(Bool enable) { m_DEMO_instantBuild = enable; }
-	Bool buildsInstantly() const { return m_DEMO_instantBuild; }
-#endif
 
 	///< Power just changed at all.  Didn't make two functions so you can't forget to undo something you didin one of them.
 	///< @todo Can't do edge trigger until after demo; make things check for power on creation
@@ -812,14 +794,7 @@ private:
 	Real									m_cashBountyPercent;
 
 	/// @todo REMOVE (not disable) these cheat keys
-#if defined(RTS_DEBUG)
-	Bool									m_DEMO_ignorePrereqs;		///< Can I ignore prereq checks?
-	Bool									m_DEMO_freeBuild;				///< Can I build everything for no money?
-#endif
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-	Bool									m_DEMO_instantBuild;		///< Can I build anything in one frame?
-#endif
 
 	ScoreKeeper						m_scoreKeeper;					///< The local scorekeeper for this player
 

@@ -102,20 +102,6 @@ void StatsCollector::reset()
 {
 
 	// make sure we have a stats Dir.
-#if defined(RTS_DEBUG)
-	if (TheGlobalData->m_saveStats)
-	{
-		AsciiString playtestDir = TheGlobalData->m_baseStatsDir;
-		playtestDir.concat(statsDir);
-		if (TheNetwork)
-		{
-			if (TheLAN)
-			{
-				TheFileSystem->createDirectory(playtestDir);
-			}
-		}
-	}
-#endif
 	TheFileSystem->createDirectory(AsciiString(statsDir));
 	createFileName();
 	writeInitialFileInfo();
@@ -248,15 +234,6 @@ void StatsCollector::writeFileEnd()
 	fprintf(f, "===================================================\n");
 	fprintf(f, "* Times are in Game Seconds which are based off of frames. Current fps is set to %d\n", LOGICFRAMES_PER_SECOND);
 
-#if defined(RTS_DEBUG)
-	if (TheGlobalData->m_benchmarkTimer > 0)
-	{
-		fprintf(f, "\n*** BENCHMARK MODE STATS ***\n");
-		fprintf(f, " Frames = %d\n", TheGameLogic->getFrame()-m_startFrame);
-		fprintf(f, "Seconds = %d\n", TheGlobalData->m_benchmarkTimer);
-		fprintf(f, "    FPS = %.2f\n", ((Real)TheGameLogic->getFrame()-(Real)m_startFrame)/(Real)TheGlobalData->m_benchmarkTimer);
-	}
-#endif
 
 	fclose(f);
 
@@ -310,43 +287,6 @@ void StatsCollector::createFileName()
 	AsciiString name = getFileName(TheGlobalData->m_mapName.str());
 	name.truncateBy(4); // ".map"
 	m_statsFileName.clear();
-#if defined(RTS_DEBUG)
-	if (TheGlobalData->m_saveStats)
-	{
-		m_statsFileName.set(TheGlobalData->m_baseStatsDir);
-		m_statsFileName.concat(statsDir);
-
-		if (TheNetwork)
-		{
-			if (TheLAN)
-			{
-				GameInfo *game = TheLAN->GetMyGame();
-				AsciiString players;
-				AsciiString full;
-				AsciiString fullPlusNum;
-				for (Int i=0; i<MAX_SLOTS; ++i)
-				{
-					GameSlot *slot = game->getSlot(i);
-					if (slot && slot->isHuman())
-					{
-						AsciiString player;
-						player.format("%ls_", slot->getName().str());
-						players.concat(player);
-					}
-				}
-				full.format("%s%s_%d_%d", players.str(), name.str(), game->getSeed(), game->getLocalSlotNum());
-				AsciiString testString;
-				testString.format("%s%s.txt", m_statsFileName.str(), full.str());
-				m_statsFileName = testString;
-			}
-		}
-		else
-		{
-			m_statsFileName.format("%s%s%s.txt",statsDir, name.str(),datestr);
-		}
-	}
-	else
-#endif
 	{
 		m_statsFileName.format("%s%s%s.txt",statsDir, name.str(),datestr);
 	}

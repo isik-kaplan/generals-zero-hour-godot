@@ -94,6 +94,7 @@ public:
 	Bool canFallBack() const { return m_simulationRate == 60 && m_allowFallback && !isGameInProgress(); }
 	void allowFallback(Bool enabled) { m_allowFallback = enabled; }
 	void setSimulationRate(Int rate) { m_simulationRate = rate == BaseFps || rate == 60 ? rate : 0; }
+	UnsignedInt getAge() const { return m_age; } ///< Higher: this computer heard of it later
 	LANGameInfo *getNext() { return m_next; }
 	void setNext( LANGameInfo *next ) { m_next = next; }
 
@@ -171,6 +172,7 @@ public:
 
 private:
 	Int m_simulationRate = 0;
+	UnsignedInt m_age;
 	Bool m_allowFallback = false;
 	LANGameInfo *m_next;																///< Pointer for linked list
 	UnsignedInt m_lastHeard;														///< The last time we heard from this game (for timeout purposes)

@@ -208,11 +208,7 @@ inline void SphereClass::Init(const Vector3 & pos,float radius)
 
 inline void SphereClass::Init(const Matrix3D& mtx, const Vector3 & pos,float radius)
 {
-#ifdef ALLOW_TEMPORARIES
-	Center = mtx * pos;
-#else
 	mtx.mulVector3(pos, Center);
-#endif
 	Radius = radius;
 }
 
@@ -262,11 +258,7 @@ inline void SphereClass::Add_Sphere(const SphereClass & s)
 inline void SphereClass::Transform(const Matrix3D & tm)
 {
 	// warning, assumes Orthogonal matrix
-#ifdef ALLOW_TEMPORARIES
-	Center = tm * Center;
-#else
 	tm.mulVector3(Center, Center);
-#endif
 }
 
 
@@ -330,11 +322,7 @@ inline SphereClass Transform_Sphere(const Matrix3D & m, const SphereClass & s)
 inline void Transform_Sphere(const Matrix3D & m, const SphereClass & s,SphereClass & res)
 {
 	// warning, assumes Orthogonal matrix
-#ifdef ALLOW_TEMPORARIES
-	res.Center = m*s.Center;
-#else
 	m.mulVector3(s.Center, res.Center);
-#endif
 	res.Radius = s.Radius;
 }
 

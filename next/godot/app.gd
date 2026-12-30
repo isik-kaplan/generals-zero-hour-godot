@@ -24,6 +24,9 @@ var chunks := {}
 var units := {}
 var materials := {}
 var part_textures: Array[ImageTexture] = [null, null]
+var part_turn := 0
+var part_rows := 1 # never less again: a texture of another size costs much more than a few empty rows
+var shown := {} # the meshes of the last picture
 var effects := preload("res://effects.gd").new()
 var camera := Camera3D.new()
 var sun := DirectionalLight3D.new()
@@ -34,16 +37,30 @@ var taken := 0
 var maps := 0
 var user_folder := ""
 var leaving := false
+var box := preload("res://box.gd").new()
+var link := preload("res://link.gd").new()
+var updater := preload("res://updater.gd").new()
 var shaders := {} # by their text
+var warm: RefCounted = preload("res://warm.gd").new()
+var ready_to_show := false
+var opened := 0 # when, in ms
 var sky := MeshInstance3D.new()
 var sky_height := 0.0
 var snow := preload("res://snow.gd").new()
 var flood: MeshInstance3D # water that a broken dam lets go; only three missions have it
 var flood_pictures: Array[ImageTexture] = [null, null] # its heights now and one step before
 var flood_moved := false
+var bar_page: CanvasLayer # while the player changes the control bar
 var last := {} # numbers of the newest picture, for the tests
 
 func _ready() -> void:
+	link.app = self
+	updater.app = self
+	updater.box = box
+	if link.handed_over(): # this start only brought a link
+		set_process(false)
+		get_tree().quit()
+		return
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		options[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -65,11 +82,34 @@ func _ready() -> void:
 	build()
 	var online := ConfigFile.new() # [server] address="example.org:8089" room="our secret name": matches through a server
 	online.load(user + "/server.cfg")
-	app.start({server = options.get("server", online.get_value("server", "address", "")), room = options.get("room", online.get_value("server", "room", "")), game_dir = game, base_dir = options.get("base", find_base(game)), user_dir = user + "/", width = size.x, height = size.y,
+	app.start({server = options.get("server", online.get_value("server", "address", "")), room = options.get("room", online.get_value("server", "room", "")), game_dir = game, base_dir = options.get("base", find_base(game)), user_dir = user + "/", old_options = options.get("old_options", old_options()), own_bar = own_bar(), width = size.x, height = size.y,
 		fps = maxi(60, int(DisplayServer.screen_get_refresh_rate())) if not options.has("script") else 60, sound = 1 if AudioServer.get_driver_name() == "Dummy" else 2, args = arguments(), agreed = agreed()})
 	get_tree().auto_accept_quit = false
 	if options.has("script"):
 		add_child(preload("res://apptest.gd").new())
+	var account := preload("res://account.gd")
+	if account.OPEN or options.has("site"):
+		add_child(account.new())
+	opened = Time.get_ticks_msec()
+	print("APP window after %d ms" % opened)
+	await warm.run(self)
+	ready_to_show = true
+	for part: Node in [box, link, updater]:
+		add_child(part)
+
+# Our control bar: next to the program, inside the Mac's app, or in the project.
+func own_bar() -> String:
+	var here := OS.get_executable_path().get_base_dir()
+	for p in [here.path_join("Coldwake.bar"), here.path_join("../Resources/Coldwake.bar").simplify_path(), ProjectSettings.globalize_path("res://Coldwake.bar")]:
+		if FileAccess.file_exists(p):
+			return p
+	return ProjectSettings.globalize_path("res://Coldwake.bar")
+
+# The options of the player's own Zero Hour. Tests have a folder of their own and take nothing from there.
+func old_options() -> String:
+	if OS.get_name() != "Windows" or options.has("user"):
+		return ""
+	return OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Command and Conquer Generals Zero Hour Data/Options.ini")
 
 # The player's own Zero Hour: chosen earlier, next to this program, what the installer noted, or a Steam library. Nothing is written there.
 func find_game() -> String:
@@ -210,6 +250,8 @@ void fragment() { COLOR = vec4(pow(texture(screen, SCREEN_UV).rgb, vec3(power)),
 	world.add_child(effects)
 
 func _process(_delta: float) -> void:
+	if not ready_to_show and Time.get_ticks_msec() < opened + 4500: # a slow computer goes on with it behind the menu
+		return
 	var f: Dictionary = app.take()
 	if f.is_empty():
 		if not app.is_running():
@@ -219,6 +261,8 @@ func _process(_delta: float) -> void:
 			leave(1 if problem else 0)
 		return
 	taken += 1
+	if taken == 1:
+		print("APP engine's first picture after %d ms" % Time.get_ticks_msec())
 	if f.has("forget"):
 		forget()
 	for key: String in f.textures:
@@ -255,6 +299,7 @@ func _process(_delta: float) -> void:
 			snow.fall(f.snow_time, camera.position)
 		camera.set_frustum((v.w - v.z) * near, Vector2(v.x + v.y, v.z + v.w) * near / 2, near, 12000)
 	typing = f.typing
+	box.in_menu = f.menu
 	bright.visible = absf(f.brightness - 1.0) > 0.001
 	bright.material.set_shader_parameter("power", 1.0 / f.brightness)
 	if sun.shadow_enabled != f.sun_shadows:
@@ -262,6 +307,12 @@ func _process(_delta: float) -> void:
 	if f.has("cursor_file"):
 		cursors.add(f.cursor, f.cursor_file)
 	cursors.show(f.cursor)
+	if f.has("bar_page") and bar_page == null:
+		bar_page = preload("res://bar_page.gd").new()
+		bar_page.app = app
+		bar_page.file = user_folder.path_join("bar.cfg")
+		bar_page.closed.connect(func() -> void: bar_page = null)
+		add_child(bar_page)
 	if f.has("screenshot"):
 		screenshot(f.screenshot)
 	last = f
@@ -306,6 +357,7 @@ func forget() -> void:
 	for id: int in units:
 		units[id].queue_free()
 	units.clear()
+	shown = {}
 	textures.clear()
 	for all: Dictionary in [materials, effects.materials]:
 		for key in all.keys():
@@ -370,6 +422,8 @@ func new_map(f: Dictionary) -> void:
 		land.add_child(node)
 var water_look := {}
 var mirrored := {} # cell -> copies beyond the edge of the map
+var beyond: Node3D # holds them; they know nothing of the fog, so they show only while a script lights the land there
+var beyond_lit := false
 var light_texture: ImageTexture
 var flash_texture: ImageTexture
 
@@ -388,41 +442,61 @@ const GROUND_POINT := """	vec3 ambient_light, direct_light;
 
 # The ground: up to three textures blended over each other, then light, pattern, clouds and fog.
 func land_material(info: Dictionary) -> ShaderMaterial:
-	print("live: ground: %d textures, cells: %d plain, %d blended, %d with a third texture, %d stretched on cliffs, %d with a drawn border" % [info.images.size(), info.plain, info.blended, info.third, info.stretched, info.edges])
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
+	if info.has("plain"):
+		print("live: ground: %d textures, cells: %d plain, %d blended, %d with a third texture, %d stretched on cliffs, %d with a drawn border" % [info.images.size(), info.plain, info.blended, info.third, info.stretched, info.edges])
+	var shader := compiled("""shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled, depth_draw_opaque;
 #define LIGHT_SET 0
 #include "res://light.gdshaderinc"
 %suniform sampler2DArray layers : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray small_layers : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float places[256]; // where each texture is: its layer, or -1 - its layer among the small ones
+vec3 look(vec2 at, float place) {
+	if (place < 0.0) {
+		return texture(small_layers, vec3(at, -1.0 - place)).rgb;
+	}
+	return texture(layers, vec3(at, place)).rgb;
+}
 varying vec2 third_at;
 varying vec2 cover;
 varying flat vec3 number;
 void vertex() {
-%s	number = floor(CUSTOM1.rgb * 255.0 + 0.5);
+%s	ivec3 which = ivec3(CUSTOM1.rgb * 255.0 + 0.5);
+	number = vec3(places[which.x], places[which.y], places[which.z]);
 	third_at = CUSTOM0.xy;
 	cover = COLOR.rg;
 }
 void fragment() {
-	vec3 c = mix(texture(layers, vec3(UV, number.x)).rgb, texture(layers, vec3(UV2, number.y)).rgb, cover.x);
-	c = mix(c, texture(layers, vec3(third_at, number.z)).rgb, cover.y);
+	vec3 c = mix(look(UV, number.x), look(UV2, number.y), cover.x);
+	c = mix(c, look(third_at, number.z), cover.y);
 	ALBEDO = c * shade * overlay(world_at, TIME) * seen(world_at);
 }
 #include "res://lit.gdshaderinc"
-""" % [CLOUDS, GROUND_POINT]
+""" % [CLOUDS, GROUND_POINT])
 	var m := ShaderMaterial.new()
 	m.shader = shader
-	var layers := Texture2DArray.new()
-	if layers.create_from_images(info.images) == OK:
-		m.set_shader_parameter("layers", layers)
+	var largest := 0
+	for i: Image in info.images:
+		largest = maxi(largest, i.get_width())
+	var sets := {layers = [], small_layers = []}
+	var places := PackedFloat32Array()
+	places.resize(256)
+	for i: int in info.images.size():
+		var little: bool = info.images[i].get_width() < largest
+		var list: Array = sets.small_layers if little else sets.layers
+		places[i] = -1.0 - list.size() if little else float(list.size())
+		list.append(info.images[i])
+	m.set_shader_parameter("places", places)
+	for k: String in sets:
+		var layers := Texture2DArray.new()
+		if sets[k] and layers.create_from_images(sets[k]) == OK:
+			m.set_shader_parameter(k, layers)
 	return m
 
 # For things that lie on the ground and do not move.
 func lit_material(t: Texture2D, modes: String, alpha: String, bridge := false) -> ShaderMaterial:
-	var key := "lit|%s|%s|%s" % [modes, alpha, bridge]
-	if not materials.has(key):
-		var shader := Shader.new()
-		shader.code = """shader_type spatial;
+	var m := ShaderMaterial.new()
+	m.shader = compiled("""shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled, %s;
 #define LIGHT_SET 0
 #include "res://light.gdshaderinc"
@@ -435,10 +509,7 @@ void fragment() {
 	%s
 }
 #include "res://lit.gdshaderinc"
-""" % [modes, CLOUDS, "	world_at = VERTEX;\n	shade = COLOR.rgb;\n	in_lamp = 1.0;\n" if bridge else GROUND_POINT, "cloud(world_at, TIME)" if bridge else "overlay(world_at, TIME)", alpha]
-		materials[key] = shader
-	var m := ShaderMaterial.new()
-	m.shader = materials[key]
+""" % [modes, CLOUDS, "	world_at = VERTEX;\n	shade = COLOR.rgb;\n	in_lamp = 1.0;\n" if bridge else GROUND_POINT, "cloud(world_at, TIME)" if bridge else "overlay(world_at, TIME)", alpha])
 	m.set_shader_parameter("albedo", t)
 	return m
 
@@ -451,8 +522,7 @@ func ground_material(kind: int, file: String) -> Material:
 
 # As the original: a wobbling texture with sparkles, clear at the shore and more solid with depth.
 func water_material(look: Dictionary, moving := false) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
+	var shader := compiled("""shader_type spatial;
 render_mode cull_disabled, unshaded, depth_draw_never, %s;
 #define LIGHT_SET 0
 #include "res://light.gdshaderinc"
@@ -474,7 +544,7 @@ void fragment() {
 	ALBEDO = clamp(c, 0.0, 1.0) * seen(world_at);
 	ALPHA = full_depth > 0.0 ? clamp(deep / full_depth, 0.0, opacity) : opacity;
 }
-""" % ["blend_add" if look.additive else "blend_mix", FLOOD if moving else "void vertex() { world_at = VERTEX; }"]
+""" % ["blend_add" if look.additive else "blend_mix", FLOOD if moving else "void vertex() { world_at = VERTEX; }"])
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.render_priority = -10
@@ -485,8 +555,11 @@ void fragment() {
 		m.set_shader_parameter(k, look[k])
 	return m
 
-# Wide screens see past the end of the map. The outermost land goes on there as in a mirror, instead of ending in black.
+# Wide screens see past the end of the map. It is black there, as in the original, but a script can light it: then the outermost land goes on as in a mirror.
 func mirror_edges() -> void:
+	beyond = Node3D.new()
+	beyond.visible = beyond_lit
+	land.add_child(beyond)
 	var all := AABB()
 	for cell: Vector2i in chunks:
 		var box: AABB = chunks[cell].mesh.get_aabb()
@@ -508,7 +581,7 @@ func mirror_edges() -> void:
 				copy.material_override = source.material_override
 				copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				copy.transform = Transform3D(Basis.from_scale(Vector3(-1 if x else 1, 1, -1 if z else 1)), Vector3(2 * edge.x if x else 0.0, 0, 2 * edge.z if z else 0.0))
-				land.add_child(copy)
+				beyond.add_child(copy)
 				if not mirrored.has(cell):
 					mirrored[cell] = []
 				mirrored[cell].append(copy)
@@ -573,8 +646,7 @@ func add_waves(w: PackedFloat32Array) -> void:
 			st.set_uv(Vector2(corner & 1, corner >> 1))
 			st.set_uv2(Vector2(w[i + 7], 0))
 			st.add_vertex(Vector3(w[i], w[i + 1], -w[i + 2]))
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
+	var shader := compiled("""shader_type spatial;
 render_mode cull_disabled, unshaded, depth_draw_never;
 #define LIGHT_SET 0
 #include "res://light.gdshaderinc"
@@ -615,7 +687,7 @@ void fragment() {
 	ALBEDO = c.rgb * seen(world_at);
 	ALPHA = c.a * strength;
 }
-"""
+""")
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.render_priority = -9
@@ -627,16 +699,20 @@ void fragment() {
 	node.extra_cull_margin = 100
 	land.add_child(node)
 
+# Many textures, few kinds of shader: compiling one takes long.
+func compiled(code: String) -> Shader:
+	if not shaders.has(code):
+		shaders[code] = Shader.new()
+		shaders[code].code = code
+	return shaders[code]
+
 func unit_material(s: Dictionary, skinned: bool, fade: bool, kind: int) -> ShaderMaterial:
 	var key := "%s|%s|%s|%s|%s|%d" % [s.passes, s.two_sided, s.house, skinned, fade, kind]
 	if materials.has(key):
 		return materials[key]
 	var code := SURFACE.code(s, fade, kind)
-	if not shaders.has(code): # many textures, few kinds of shader: compiling one takes long
-		shaders[code] = Shader.new()
-		shaders[code].code = code
 	var m := ShaderMaterial.new()
-	m.shader = shaders[code]
+	m.shader = compiled(code)
 	m.set_shader_parameter("skinned", skinned)
 	if kind < SURFACE.COVERED:
 		SURFACE.fill(m, s, texture)
@@ -645,10 +721,48 @@ func unit_material(s: Dictionary, skinned: bool, fade: bool, kind: int) -> Shade
 	materials[key] = m
 	return m
 
+# For a surface of a mod or another map that looks.gd does not know: its picture, plainly lit, for the seconds until its shader is ready.
+func simple_look(s: Dictionary) -> Dictionary:
+	var p: Dictionary = s.passes[0].duplicate()
+	var stage: Dictionary = p.stages[0].duplicate()
+	stage.merge({mapping = 0, uvs = 0, slides = false}, true)
+	p.merge({stages = [stage, {texture = "", mapping = 0, uvs = 0, slides = false, scale = Vector2.ONE}], gradient = 1, detail_color = 0, detail_alpha = 0, alpha_test = false, lit = true, ambient_from_mesh = false, diffuse_from_mesh = false}, true)
+	if p.dst != SURFACE.ZERO:
+		p.merge({src = 2, dst = SURFACE.ONE_MINUS_SRC_ALPHA}, true)
+	return {two_sided = false, house = 0, passes = [p]}
+
+func finish_later(mesh: ArrayMesh, late: Dictionary) -> void:
+	for m: ShaderMaterial in late.values():
+		m.shader.get_rid() # starts the work; whoever draws it too early waits for it
+	await get_tree().create_timer(1.0).timeout
+	var unseen := MeshInstance3D.new()
+	unseen.mesh = mesh
+	unseen.visible = false
+	for i: int in late:
+		unseen.set_surface_override_material(i, late[i])
+	world.add_child(unseen)
+	await get_tree().create_timer(6.0).timeout
+	for i: int in late:
+		mesh.surface_set_material(i, late[i])
+	unseen.queue_free()
+
 func add_mesh(id: int, info: Dictionary) -> void:
 	var mesh: ArrayMesh = info.mesh
+	var late := {}
 	for i in mesh.get_surface_count():
-		mesh.surface_set_material(i, unit_material(info.surfaces[i], info.skinned, id < 0, maxi(id, 0) >> 24))
+		var s: Dictionary = info.surfaces[i]
+		var known := shaders.size()
+		var m := unit_material(s, info.skinned, id < 0, maxi(id, 0) >> 24)
+		if shaders.size() > known and ready_to_show:
+			late[i] = m
+			print("live: not in looks.gd: %s, %s" % [warm.line(s, mesh.surface_get_format(i), id < 0, maxi(id, 0) >> 24), info.name])
+			known = shaders.size()
+			var simple := unit_material(simple_look(s), info.skinned, id < 0, maxi(id, 0) >> 24)
+			if shaders.size() == known:
+				m = simple
+		mesh.surface_set_material(i, m)
+	if late:
+		finish_later(mesh, late)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -659,6 +773,7 @@ func add_mesh(id: int, info: Dictionary) -> void:
 	node.multimesh = mm
 	if id < 0 or id >> 24 >= SURFACE.COVERED:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visible = false
 	world.add_child(node)
 	units[id] = node
 
@@ -667,9 +782,12 @@ func show_world(f: Dictionary) -> void:
 		add_mesh(id, f.new_meshes[id])
 	update_parts(f.matrices)
 	var meshes: Dictionary = f.meshes
-	for id: int in units:
-		units[id].visible = meshes.has(id)
+	for id: int in shown:
+		if not meshes.has(id):
+			units[id].visible = false
+	shown = meshes
 	for id: int in meshes:
+		units[id].visible = true
 		var mm: MultiMesh = units[id].multimesh
 		var buffer: PackedFloat32Array = meshes[id]
 		var count := buffer.size() / 20
@@ -688,12 +806,15 @@ func show_world(f: Dictionary) -> void:
 	for kind: int in f.ground:
 		effects.show_ground_kind(kind, f.ground[kind])
 	if f.has("fog"):
+		beyond_lit = f.fog.get_pixel(0, 0).r > 0.0
+		if is_instance_valid(beyond):
+			beyond.visible = beyond_lit
 		if fog and Vector2i(fog.get_size()) == f.fog.get_size():
 			fog.update(f.fog)
 		else:
 			fog = ImageTexture.create_from_image(f.fog)
-		RenderingServer.global_shader_parameter_set("fog", fog)
-		RenderingServer.global_shader_parameter_set("fog_area", Vector4(1.0 / f.fog_size.x, 1.0 / f.fog_size.y, f.fog_outside, 0))
+			RenderingServer.global_shader_parameter_set("fog", fog)
+		RenderingServer.global_shader_parameter_set("fog_area", Vector4(1.0 / f.fog_size.x, 1.0 / f.fog_size.y, f.fog_border, 0))
 
 # Some missions show a sky. It stays around the camera and has no light or fog of its own.
 func show_sky(f: Dictionary) -> void:
@@ -705,8 +826,7 @@ func show_sky(f: Dictionary) -> void:
 		sky.mesh = f.sky_mesh
 		for i in sky.mesh.get_surface_count():
 			var m := ShaderMaterial.new()
-			m.shader = Shader.new()
-			m.shader.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled;\nuniform sampler2D albedo : filter_linear_mipmap, repeat_disable;\nvoid fragment() { ALBEDO = texture(albedo, UV).rgb; }\n"
+			m.shader = compiled("shader_type spatial;\nrender_mode unshaded, cull_disabled;\nuniform sampler2D albedo : filter_linear_mipmap, repeat_disable;\nvoid fragment() { ALBEDO = texture(albedo, UV).rgb; }\n")
 			m.set_shader_parameter("albedo", texture(f.sky_textures[i]))
 			sky.set_surface_override_material(i, m)
 
@@ -730,18 +850,18 @@ func show_flashes(list: PackedFloat32Array) -> void:
 		RenderingServer.global_shader_parameter_set("flashes", flash_texture)
 
 func update_parts(data: PackedFloat32Array) -> void:
-	var rows := 64
-	while rows * BONE_WIDTH * 4 < data.size():
-		rows *= 2
-	data.resize(rows * BONE_WIDTH * 4)
-	var image := Image.create_from_data(BONE_WIDTH, rows, false, Image.FORMAT_RGBAF, data.to_byte_array())
-	part_textures.reverse()
-	if part_textures[0] and part_textures[0].get_height() == rows:
-		part_textures[0].update(image)
+	while part_rows * BONE_WIDTH * 4 < data.size():
+		part_rows *= 2
+	data.resize(part_rows * BONE_WIDTH * 4)
+	var image := Image.create_from_data(BONE_WIDTH, part_rows, false, Image.FORMAT_RGBAF, data.to_byte_array())
+	part_turn = 1 - part_turn
+	if part_textures[part_turn] and part_textures[part_turn].get_height() == part_rows:
+		part_textures[part_turn].update(image)
 	else:
-		part_textures[0] = ImageTexture.create_from_image(image)
-	RenderingServer.global_shader_parameter_set("parts_now", part_textures[0])
-	RenderingServer.global_shader_parameter_set("parts_before", part_textures[1] if part_textures[1] else part_textures[0])
+		part_textures[part_turn] = ImageTexture.create_from_image(image)
+		for i in 2: # another texture means work for every material, so only when it must be larger
+			RenderingServer.global_shader_parameter_set(["parts_first", "parts_second"][i], part_textures[i] if part_textures[i] else part_textures[part_turn])
+	RenderingServer.global_shader_parameter_set("parts_turn", part_turn)
 
 # Others may still play a match that runs through this computer: then the program stays as a small window until they are done.
 # Closing it once more ends it at once.
@@ -759,6 +879,7 @@ func leave(code := 0) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 		while app.still_hosting():
 			await get_tree().create_timer(1.0).timeout
+	updater.replace() # nothing may be loaded from our files after this
 	app.quit()
 	get_tree().quit(code)
 
@@ -769,13 +890,15 @@ func _notification(what: int) -> void:
 		app.input(5, 0, 0, 0, what == NOTIFICATION_APPLICATION_FOCUS_IN, false)
 
 func _input(event: InputEvent) -> void:
+	if bar_page or box.takes(event): # the page has the mouse and the keys
+		return
 	if event is InputEventMouse:
 		var at := Vector2i(event.position / ui_root.scale)
 		if event is InputEventMouseMotion:
 			app.input(0, at.x, at.y, 0, false, false)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			if event.pressed:
-				app.input(2, at.x, at.y, 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1, false, false)
+			if event.pressed: # touchpads and fine wheels send parts of a notch, which is 120
+				app.input(2, at.x, at.y, roundi(120 * event.factor) * (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1), false, false)
 		elif event.button_index <= MOUSE_BUTTON_MIDDLE:
 			app.input(1, at.x, at.y, event.button_index, event.pressed, event.double_click)
 	elif event is InputEventKey:

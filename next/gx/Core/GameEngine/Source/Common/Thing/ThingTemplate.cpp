@@ -90,21 +90,6 @@ static void parseKindOfFromINI(INI* ini, void* instance, void *store, const void
 {
 	KindOfMaskType::parseFromINI(ini, instance, store, userData);
 
-#if RTS_GENERALS
-	KindOfMaskType* kindOf = reinterpret_cast<KindOfMaskType*>(store);
-
-	if (kindOf->test(KINDOF_AIRFIELD))
-	{
-		// KINDOF_AIRFIELD became KINDOF_FS_AIRFIELD in Zero Hour.
-		kindOf->set(KINDOF_FS_AIRFIELD);
-	}
-
-	if (kindOf->test(KINDOF_DRONE))
-	{
-		// KINDOF_DRONE was implicitly KINDOF_NO_SELECT in Generals.
-		kindOf->set(KINDOF_NO_SELECT);
-	}
-#endif
 }
 
 /*
@@ -210,9 +195,6 @@ const FieldParse ThingTemplate::s_objectFieldParseTable[] =
 	{ "VoiceTaskComplete",		INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_voiceTaskComplete ]) },
 	{ "VoiceMeetEnemy",				INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_voiceMeetEnemy]) },
 	{ "VoiceGarrison",				INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_voiceGarrison]) },
-#ifdef ALLOW_SURRENDER
-	{ "VoiceSurrender",				INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_voiceSurrender]) },
-#endif
 	{ "VoiceDefect",					INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_voiceDefect]) },
 	{ "VoiceAttackSpecial",		INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_voiceAttackSpecial ]) },
 	{ "VoiceAttackAir",				INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_voiceAttackAir ]) },
@@ -221,12 +203,6 @@ const FieldParse ThingTemplate::s_objectFieldParseTable[] =
 	{ "SoundMoveStartDamaged",INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundMoveStartDamaged]) },
 	{ "SoundMoveLoop",				INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundMoveLoop]) },
 	{ "SoundMoveLoopDamaged",	INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundMoveLoopDamaged]) },
-#if RTS_GENERALS && RETAIL_COMPATIBLE_DATA
-	{ "SoundDie",							INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundDie]) },
-	{ "SoundDieFire",					INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundDieFire ]) },
-	{ "SoundDieToxin",				INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundDieToxin ]) },
-	{ "SoundCrush",						INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundCrush ]) },
-#endif
 	{ "SoundAmbient",					INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundAmbient ]) },
 	{ "SoundAmbientDamaged",	INI::parseDynamicAudioEventRTS,	nullptr,		offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundAmbientDamaged ]) },
 	{ "SoundAmbientReallyDamaged",INI::parseDynamicAudioEventRTS,	nullptr,offsetof( ThingTemplate, m_audioarray.m_audio[TTAUDIO_soundAmbientReallyDamaged ]) },
@@ -333,64 +309,6 @@ void ModuleInfo::addModuleInfo(ThingTemplate *thingTemplate,
 	// there must be a module tag present, and it must be unique across all module infos
 	// for this thing template
 	//
-#if defined(RTS_DEBUG)
-	// get module info
-	const Nugget *nugget;
-
-	nugget = thingTemplate->getBehaviorModuleInfo().getNuggetWithTag( moduleTag );
-	if( nugget != nullptr )
-	{
-
-		// compare this nugget tag against the tag for the new data we're going to submit
-		DEBUG_ASSERTCRASH( nugget->m_moduleTag != moduleTag,
-											 ("addModuleInfo - ERROR defining module '%s' on thing template '%s'.  The module '%s' has the tag '%s' which must be unique among all modules for this object, but the tag '%s' is also already on module '%s' within this object.\n\nPlease make unique tag names within an object definition",
-												name.str(),
-												thingTemplate->getName().str(),
-												name.str(),
-												moduleTag.str(),
-												moduleTag.str(),
-												nugget->first.str()) );
-
-		// srj sez: prevent people from ignoring this.
-		throw INI_INVALID_DATA;
-	}
-
-	nugget = thingTemplate->getDrawModuleInfo().getNuggetWithTag( moduleTag );
-	if( nugget != nullptr )
-	{
-
-		// compare this nugget tag against the tag for the new data we're going to submit
-		DEBUG_ASSERTCRASH( nugget->m_moduleTag != moduleTag,
-											 ("addModuleInfo - ERROR defining module '%s' on thing template '%s'.  The module '%s' has the tag '%s' which must be unique among all modules for this object, but the tag '%s' is also already on module '%s' within this object.\n\nPlease make unique tag names within an object definition",
-												name.str(),
-												thingTemplate->getName().str(),
-												name.str(),
-												moduleTag.str(),
-												moduleTag.str(),
-												nugget->first.str()) );
-
-		// srj sez: prevent people from ignoring this.
-		throw INI_INVALID_DATA;
-	}
-
-	nugget = thingTemplate->getClientUpdateModuleInfo().getNuggetWithTag( moduleTag );
-	if( nugget != nullptr )
-	{
-
-		// compare this nugget tag against the tag for the new data we're going to submit
-		DEBUG_ASSERTCRASH( nugget->m_moduleTag != moduleTag,
-											 ("addModuleInfo - ERROR defining module '%s' on thing template '%s'.  The module '%s' has the tag '%s' which must be unique among all modules for this object, but the tag '%s' is also already on module '%s' within this object.\n\nPlease make unique tag names within an object definition",
-												name.str(),
-												thingTemplate->getName().str(),
-												name.str(),
-												moduleTag.str(),
-												moduleTag.str(),
-												nugget->first.str()) );
-		// srj sez: prevent people from ignoring this.
-		throw INI_INVALID_DATA;
-	}
-
-#endif
 
 	m_info.push_back(Nugget(name, moduleTag, data, interfaceMask, inheritable, overrideableByLikeKind));
 
@@ -465,7 +383,6 @@ Bool ModuleInfo::clearCopiedFromDefaultEntries(Int interfaceMask, const AsciiStr
 		{
       if ( it->inheritable )
 			{
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 				if( it->m_moduleTag.compare("ModuleTag_DefaultAutoHealBehavior") == 0  && !fullTemplate->isTrainable() )
 				{
 					// Don't inherit this module if it is entirely useless to us.
@@ -473,7 +390,6 @@ Bool ModuleInfo::clearCopiedFromDefaultEntries(Int interfaceMask, const AsciiStr
 			    ret = true;
 				}
 				else
-#endif
 				{
 					++it;//skip to the next nugget, 'cause we inherit this one
 				}
@@ -625,6 +541,9 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 	}
 
 	ModuleData* data = TheModuleFactory->newModuleDataFromINI(ini, tokenStr, type, moduleTagStr);
+
+	if (!data)	// a map.ini can name a module that does not exist
+		throw INI_INVALID_DATA;
 
 	if (data->isAiModuleData())
 	{
@@ -934,18 +853,6 @@ void ThingTemplate::parseArmorTemplateSet( INI* ini, void *instance, void * /*st
 
 	ArmorTemplateSet ws;
 	ws.parseArmorTemplateSet(ini);
-#if defined(RTS_DEBUG)
-	if (ini->getLoadType() != INI_LOAD_CREATE_OVERRIDES)
-	{
-		for (ArmorTemplateSetVector::const_iterator it = self->m_armorTemplateSets.begin(); it != self->m_armorTemplateSets.end(); ++it)
-		{
-			if (it->getNthConditionsYes(0) == ws.getNthConditionsYes(0))
-			{
-				DEBUG_CRASH(("dup armorset condition in %s",self->getName().str()));
-			}
-		}
-	}
-#endif
 	self->m_armorTemplateSets.push_back(ws);
 	self->m_armorTemplateSetFinder.clear();
 }
@@ -962,18 +869,6 @@ void ThingTemplate::parseWeaponTemplateSet( INI* ini, void *instance, void * /*s
 
 	WeaponTemplateSet ws;
 	ws.parseWeaponTemplateSet(ini, self);
-#if defined(RTS_DEBUG)
-	if (ini->getLoadType() != INI_LOAD_CREATE_OVERRIDES)
-	{
-		for (WeaponTemplateSetVector::const_iterator it = self->m_weaponTemplateSets.begin(); it != self->m_weaponTemplateSets.end(); ++it)
-		{
-			if (it->getNthConditionsYes(0) == ws.getNthConditionsYes(0))
-			{
-				DEBUG_CRASH(("dup weaponset condition in %s",self->getName().str()));
-			}
-		}
-	}
-#endif
 	self->m_weaponTemplateSets.push_back(ws);
 	self->m_weaponTemplateSetFinder.clear();
 }
@@ -1094,80 +989,6 @@ AIUpdateModuleData *ThingTemplate::friend_getAIModuleInfo()
 //-------------------------------------------------------------------------------------------------
 void ThingTemplate::validateAudio()
 {
-#if defined(RTS_DEBUG)
-
-	#define AUDIO_TEST(y) \
-		if (!get##y()->getEventName().isEmpty() && get##y()->getEventName().compareNoCase("NoSound") != 0) { \
-			DEBUG_ASSERTLOG(TheAudio->isValidAudioEvent(get##y()), ("Invalid Sound '%s' in Object '%s'. (%s?)", #y, getName().str(), get##y()->getEventName().str())); \
-		}
-
-	AUDIO_TEST(VoiceSelect)
-	AUDIO_TEST(VoiceGroupSelect)
-	AUDIO_TEST(VoiceMove)
-	AUDIO_TEST(VoiceAttack)
-	AUDIO_TEST(VoiceEnter)
-	AUDIO_TEST(VoiceFear)
-	AUDIO_TEST(VoiceSelectElite)
-	AUDIO_TEST(VoiceCreated)
-	AUDIO_TEST(VoiceNearEnemy)
-	AUDIO_TEST(VoiceTaskUnable)
-	AUDIO_TEST(VoiceTaskComplete)
-	AUDIO_TEST(VoiceMeetEnemy)
-	AUDIO_TEST(VoiceGarrison)
-#ifdef ALLOW_SURRENDER
-	AUDIO_TEST(VoiceSurrender)
-#endif
-	AUDIO_TEST(VoiceDefect)
-	AUDIO_TEST(VoiceAttackSpecial)
-	AUDIO_TEST(VoiceAttackAir)
-	AUDIO_TEST(VoiceGuard)
-
-	AUDIO_TEST(SoundMoveStart)
-	AUDIO_TEST(SoundMoveStartDamaged)
-	AUDIO_TEST(SoundMoveLoop)
-	AUDIO_TEST(SoundMoveLoopDamaged)
-#if RTS_GENERALS && RETAIL_COMPATIBLE_DATA
-	AUDIO_TEST(SoundDie)
-	AUDIO_TEST(SoundDieFire)
-	AUDIO_TEST(SoundDieToxin)
-	AUDIO_TEST(SoundCrush)
-#endif
-	AUDIO_TEST(SoundAmbient)
-	AUDIO_TEST(SoundAmbientDamaged)
-	AUDIO_TEST(SoundAmbientReallyDamaged)
-	AUDIO_TEST(SoundAmbientRubble)
-	AUDIO_TEST(SoundStealthOn)
-	AUDIO_TEST(SoundStealthOff)
-	AUDIO_TEST(SoundCreated)
-
-	AUDIO_TEST(SoundOnDamaged)
-	AUDIO_TEST(SoundOnReallyDamaged)
-	AUDIO_TEST(SoundEnter)
-	AUDIO_TEST(SoundExit)
-	AUDIO_TEST(SoundPromotedVeteran)
-	AUDIO_TEST(SoundPromotedElite)
-	AUDIO_TEST(SoundPromotedHero)
-
-	#undef AUDIO_TEST
-
-	const PerUnitSoundMap *perUnitSounds = getAllPerUnitSounds();
-	if (!perUnitSounds)
-	{
-		return;
-	}
-
-	for (PerUnitSoundMap::const_iterator it = perUnitSounds->begin(); it != perUnitSounds->end(); ++it)
-	{
-		if (!it->second.getEventName().isEmpty() && it->second.getEventName().compareNoCase("NoSound") != 0)
-		{
-			DEBUG_ASSERTCRASH(TheAudio->isValidAudioEvent(&it->second),
-												("Invalid UnitSpecificSound '%s' in Object '%s'. (%s?)",
-												it->first.str(),
-												getName().str(),
-												it->second.getEventName().str()));
-		}
-	}
-#endif
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1190,60 +1011,6 @@ void ThingTemplate::validate()
 
 	validateAudio();
 
-#if defined(RTS_DEBUG)
-
-	if (getName() == "DefaultThingTemplate")
-		return;
-
-	// neutron missile is an old special case....
-	if (getName() == "NeutronMissile")
-		return;
-
-	// another cheesy special case....
-	if (getName() == "FlamethrowerProjectileStream")
-		return;
-
-	// drawable-only templates are exempt from further checks.
-	if (isKindOf(KINDOF_DRAWABLE_ONLY))
-		return;
-
-	// build-variation templates are exempt from further checks.
-	if (!m_buildVariations.empty())
-		return;
-
-	Bool isImmobile = isKindOf(KINDOF_IMMOBILE);
-
-	if (isKindOf(KINDOF_SHRUBBERY) && !isImmobile)
-	{
-		DEBUG_CRASH(("SHRUBBERY %s must be marked IMMOBILE!",getName().str()));
-	}
-
-	if (isKindOf(KINDOF_STRUCTURE) && !isImmobile)
-	{
-		DEBUG_CRASH(("Structure %s is not marked immobile, but probably should be -- please fix it. (If we ever add mobile structures, this debug sniffer will need to be revised.)",getName().str()));
-	}
-
-	if (isKindOf(KINDOF_STICK_TO_TERRAIN_SLOPE) && !isImmobile)
-	{
-		DEBUG_CRASH(("item %s is marked STICK_TO_TERRAIN_SLOPE but not IMMOBILE -- please fix it.",getName().str()));
-	}
-
-	if (isKindOf(KINDOF_STRUCTURE))
-	{
-		if (m_armorTemplateSets.empty() || (m_armorTemplateSets.size() == 1 && m_armorTemplateSets[0].getArmorTemplate() == nullptr))
-		{
-			DEBUG_CRASH(("Structure %s has no armor, but probably should (StructureArmor) -- please fix it.)",getName().str()));
-		}
-		for (ArmorTemplateSetVector::const_iterator it = m_armorTemplateSets.begin(); it != m_armorTemplateSets.end(); ++it)
-		{
-			if (it->getDamageFX() == nullptr)
-			{
-				DEBUG_CRASH(("Structure %s has no ArmorDamageFX, and really should.",getName().str()));
-			}
-		}
-	}
-
-#endif
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1258,6 +1025,7 @@ void ThingTemplate::copyFrom(const ThingTemplate* that)
 	AsciiString name = this->m_nameString;
 
 	*this = *that;
+	setNextOverride(nullptr);	// the override belongs to 'that' and would be deleted twice
 
 	this->m_nextThingTemplate = next;
 	this->m_templateID = id;
@@ -1347,51 +1115,6 @@ void ThingTemplate::resolveNames()
 }
 
 //=============================================================================
-#ifdef LOAD_TEST_ASSETS
-void ThingTemplate::initForLTA(const AsciiString& name)
-{
-	m_nameString = name;
-
-	char buffer[1024];
-	strlcpy(buffer, name.str(), sizeof(buffer));
-	int i=0;
-	for (; buffer[i]; i++) {
-		if (buffer[i] == '/') {
-			i++;
-			break;
-		}
-	}
-	m_LTAName = AsciiString(buffer+i);
-
-	m_behaviorModuleInfo.clear();
-	m_drawModuleInfo.clear();
-	m_clientUpdateModuleInfo.clear();
-
-	AsciiString moduleTag;
-
-	moduleTag.format( "LTA_%sDestroyDie", m_LTAName.str() );
-	m_behaviorModuleInfo.addModuleInfo(this, "DestroyDie", moduleTag, TheModuleFactory->newModuleDataFromINI(nullptr, "DestroyDie", MODULETYPE_BEHAVIOR, moduleTag), (MODULEINTERFACE_DIE), false);
-
-	moduleTag.format( "LTA_%sInactiveBody", m_LTAName.str() );
-	m_behaviorModuleInfo.addModuleInfo(this, "InactiveBody", moduleTag, TheModuleFactory->newModuleDataFromINI(nullptr, "InactiveBody", MODULETYPE_BEHAVIOR, moduleTag), (MODULEINTERFACE_BODY), false);
-
-	moduleTag.format( "LTA_%sW3DDefaultDraw", m_LTAName.str() );
-	m_drawModuleInfo.addModuleInfo(this, "W3DDefaultDraw", moduleTag, TheModuleFactory->newModuleDataFromINI(nullptr, "W3DDefaultDraw", MODULETYPE_DRAW, moduleTag), (MODULEINTERFACE_DRAW), false);
-
-	m_armorCopiedFromDefault = false;
-	m_weaponsCopiedFromDefault = false;
-
-	m_kindof = KINDOFMASK_NONE;
-	m_assetScale = 1.0f;
-	m_instanceScaleFuzziness = 0.0f;	///< tolerance to randomly vary scale per instance
-	m_structureRubbleHeight = 0.0f;		// zero means "use global default"
-	m_displayName.translate( name );
-	m_shadowType = SHADOW_VOLUME;
-
-	m_geometryInfo.set(GEOMETRY_SPHERE, false, 10.0, 10.0, 10.0);
-
-}
-#endif
 
 
 //=============================================================================
@@ -1484,9 +1207,7 @@ const AudioEventRTS *ThingTemplate::getPerUnitSound(const AsciiString& soundName
 	PerUnitSoundMap::const_iterator it = m_perUnitSounds.find(soundName);
 	if (it == m_perUnitSounds.end())
 	{
-#ifndef DO_UNIT_TIMINGS
     DEBUG_LOG(("Unknown Audio name (%s) asked for in ThingTemplate (%s).", soundName.str(), m_nameString.str()));
-#endif
     return &s_audioEventNoSound;
 	}
 
@@ -1586,12 +1307,6 @@ Int ThingTemplate::calcTimeToBuild( const Player* player) const
 	Real factionModifier = 1 + player->getProductionTimeChangePercent( getName() );
 	buildTime *= factionModifier;
 
-#if defined(RTS_DEBUG) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
-	if( player->buildsInstantly() )
-	{
-		buildTime = 1;
-	}
-#endif
 
 	// Adjust build time based on energy supply.
 

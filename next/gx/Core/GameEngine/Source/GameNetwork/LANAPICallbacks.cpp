@@ -42,6 +42,8 @@
 #include "Common/RandomValue.h"
 #include "Common/UserPreferences.h"
 #include "GameClient/GameText.h"
+#include "Common/HostApp.h"
+#include "Common/PlayerTemplate.h"
 #include "GameClient/LanguageFilter.h"
 #include "GameClient/MapUtil.h"
 #include "GameClient/MessageBox.h"
@@ -186,7 +188,9 @@ void LANAPI::OnHasMap( UnsignedInt playerIP, Bool status )
 			if (!status)
 			{
 				UnicodeString text;
-				if (willTransfer)
+				if (!CanSendMap(m_currentGame))
+					text = MapRulesDifferText(m_currentGame->getLANSlot(i)->getName(), mapDisplayName);
+				else if (willTransfer)
 					text.format(TheGameText->fetch("GUI:PlayerNoMapWillTransfer"), m_currentGame->getLANSlot(i)->getName().str(), mapDisplayName.str());
 				else
 					text.format(TheGameText->fetch("GUI:PlayerNoMap"), m_currentGame->getLANSlot(i)->getName().str(), mapDisplayName.str());
@@ -348,12 +352,12 @@ void LANAPI::OnGameOptions( UnsignedInt playerIP, Int playerSlot, AsciiString op
 
 			if (key == "User")
 			{
-				slot->setLogin(munkee.str()+1);
+				slot->setLogin(munkee.isEmpty() ? "" : munkee.str()+1);
 				return;
 			}
 			else if (key == "Host")
 			{
-				slot->setHost(munkee.str()+1);
+				slot->setHost(munkee.isEmpty() ? "" : munkee.str()+1);
 				return;
 			}
 		}
@@ -372,7 +376,7 @@ void LANAPI::OnGameOptions( UnsignedInt playerIP, Int playerSlot, AsciiString op
 				Bool shouldUnaccept = false;
 				AsciiString key;
 				options.nextToken(&key, "=");
-				Int val = atoi(options.str()+1);
+				Int val = options.isEmpty() ? 0 : atoi(options.str()+1);
 				DEBUG_LOG(("GameOpt request: key=%s, val=%s from player %d", key.str(), options.str(), playerSlot));
 
 				LANGameSlot *slot = m_currentGame->getLANSlot(playerSlot);
@@ -407,7 +411,12 @@ void LANAPI::OnGameOptions( UnsignedInt playerIP, Int playerSlot, AsciiString op
 				}
 				else if (key == "PlayerTemplate")
 				{
-					if (val >= PLAYERTEMPLATE_MIN && val < ThePlayerTemplateStore->getPlayerTemplateCount() && val != slot->getPlayerTemplate())
+					const PlayerTemplate *army = val >= 0 ? ThePlayerTemplateStore->getNthPlayerTemplate(val) : nullptr;
+					if (army && m_currentGame->oldFactionsOnly() && !army->isOldFaction())
+					{
+						change = true; // not in this match: tell him again what he has
+					}
+					else if (val >= PLAYERTEMPLATE_MIN && val < ThePlayerTemplateStore->getPlayerTemplateCount() && val != slot->getPlayerTemplate())
 					{
 						slot->setPlayerTemplate(val);
 						if (val == PLAYERTEMPLATE_OBSERVER)
@@ -539,7 +548,7 @@ void LANAPI::OnGameJoin( ReturnType ret, LANGameInfo *theGame )
 	if (ret == RET_OK)
 	{
 		LANbuttonPushed = true;
-		TheShell->push( "Menus/LanGameOptionsMenu.wnd" );
+		TheShell->push( LanRoomLayout() );
 		//lanUpdateSlotList();
 
 		LANPreferences pref;
@@ -630,7 +639,7 @@ void LANAPI::OnGameCreate( ReturnType ret )
 	{
 
 		LANbuttonPushed = true;
-		TheShell->push( "Menus/LanGameOptionsMenu.wnd" );
+		TheShell->push( LanRoomLayout() );
 
 		RequestLobbyLeave( false );
 		//RequestGameAnnounce(); // can't do this here, since we don't have a map set
@@ -657,6 +666,33 @@ void LANAPI::OnGameCreate( ReturnType ret )
 
 void LANAPI::OnPlayerList( LANPlayer *playerList )
 {
+	if (m_inLobby && LanIsOnline())
+	{
+		// By name, in the second column; the first is for a picture. This list allows several choices, so its choice must not be read as one number.
+		std::vector<LANPlayer *> players;
+		for (LANPlayer *p = m_lobbyPlayers; p; p = p->getNext()) players.push_back(p);
+		std::stable_sort(players.begin(), players.end(), [](LANPlayer *a, LANPlayer *b) { return a->getName().compareNoCase(b->getName()) < 0; });
+		const Int top = GadgetListBoxGetTopVisibleEntry(listboxPlayers);
+		GadgetListBoxReset(listboxPlayers);
+		for (LANPlayer *p : players)
+		{
+			// A name with an account comes from the server and has a mark, which nobody can give themselves.
+			std::string account;
+			const Bool known = TheHostApp.signedInAs && TheHostApp.signedInAs(p->getIP(), account);
+			UnicodeString name = p->getName();
+			if (known)
+				name.translate(account.c_str());
+			const Color color = p->getIP() == m_localIP ? GameMakeColor(255, 0, 0, 255) : known ? GameMakeColor(255, 194, 15, 255) : playerColor;
+			const Int row = GadgetListBoxAddEntryText(listboxPlayers, UnicodeString(known ? L"*" : L" "), color, -1, 0);
+			if (row < 0)
+				break; // the list is full
+			GadgetListBoxAddEntryText(listboxPlayers, name, color, row, 1);
+			GadgetListBoxSetItemData(listboxPlayers, reinterpret_cast<void*>(std::uintptr_t(p->getIP())), row, 0);
+		}
+		GadgetListBoxSetTopVisibleEntry(listboxPlayers, top);
+		return;
+	}
+
 	if (m_inLobby)
 	{
 

@@ -37,6 +37,7 @@
 
 
 #include "camera.h"
+#include "hostrender.h"
 #include "ww3d.h"
 #include "WWMath/matrix4.h"
 
@@ -292,9 +293,8 @@ void CameraClass::Update_Frustum() const
 
 void CameraClass::Device_To_View_Space(const Vector2 & device_coord,Vector3 * set_view)
 {
-	// Scrolling speed is tuned to these values: they were the size of the old graphics device, which our game never opened.
-	const int res_width = 640;
-	const int res_height = 480;
+	const int res_width = TheHostRenderer.width;
+	const int res_height = TheHostRenderer.height;
 
 	// convert the device coordinates into normalized device coordinates:
 	Vector2 ndev;

@@ -47,6 +47,7 @@
 #include "GameClient/GameClient.h"
 #include "GameClient/Drawable.h"
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 
 
 enum { TEMPLATE_HASH_SIZE = 12288 };
@@ -106,11 +107,7 @@ ThingFactory::ThingFactory()
 	m_firstTemplate = nullptr;
 	m_nextTemplateID = 1;	// not zero!
 
-#ifdef USING_STLPORT
-	m_templateHashMap.resize( TEMPLATE_HASH_SIZE );
-#else
 	m_templateHashMap.reserve( TEMPLATE_HASH_SIZE );
-#endif
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -140,6 +137,7 @@ ThingTemplate *ThingFactory::newTemplate( const AsciiString& name )
 
 		// copy over static data
 		*newTemplate = *defaultT;
+		newTemplate->setNextOverride(nullptr);	// the override belongs to the default and would be deleted twice
 		newTemplate->setCopiedFromDefault();
 
 	}
@@ -207,6 +205,8 @@ void ThingFactory::init()
 //-------------------------------------------------------------------------------------------------
 void ThingFactory::reset()
 {
+	MapUndo::run();
+
 	ThingTemplate *t;
 	// go through all templates and delete any overrides
 	for( t = m_firstTemplate; t; /* empty */ )
@@ -279,24 +279,6 @@ ThingTemplate *ThingFactory::findTemplateInternal( const AsciiString& name, Bool
 		return tIt->second;
 	}
 
-#ifdef LOAD_TEST_ASSETS
-	if (!strncmp(name.str(), TEST_STRING, strlen(TEST_STRING)))
-	{
-		ThingTemplate *tmplate = newTemplate( "Un-namedTemplate" );
-
-		// load the values
-		tmplate->initForLTA( name );
-
-		// Kinda lame, but necessary.
-		m_templateHashMap.erase("Un-namedTemplate");
-		m_templateHashMap[name] = tmplate;
-
-		// add tmplate template to the database
-		return findTemplateInternal( name );
-
-	}
-
-#endif
 
 	if( check && name.isNotEmpty() )
 	{
@@ -367,18 +349,12 @@ Drawable *ThingFactory::newDrawable(const ThingTemplate *tmplate, DrawableStatus
 
 }
 
-#if defined(RTS_DEBUG) || defined(DEBUG_CRASHING)
-AsciiString TheThingTemplateBeingParsedName;
-#endif
 
 //-------------------------------------------------------------------------------------------------
 /** Parse Object entry */
 //-------------------------------------------------------------------------------------------------
 /*static*/ void ThingFactory::parseObjectDefinition( INI* ini, const AsciiString& name, const AsciiString& reskinFrom )
 {
-#if defined(RTS_DEBUG) || defined(DEBUG_CRASHING)
-	TheThingTemplateBeingParsedName = name;
-#endif
 
 	// find existing item if present
 	ThingTemplate *thingTemplate = TheThingFactory->findTemplateInternal( name, FALSE );
@@ -413,6 +389,8 @@ AsciiString TheThingTemplateBeingParsedName;
 		if (reskinTmpl)
 		{
 			thingTemplate->copyFrom(reskinTmpl);
+			if ( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+				thingTemplate->markAsOverride();	// the copy took the mark away: the object stayed after the match and gave the next one other template ids
 			thingTemplate->setCopiedFromDefault();
 			thingTemplate->setReskinnedFrom(reskinTmpl);
 			ini->initFromINI( thingTemplate, thingTemplate->getReskinFieldParse() );
@@ -435,92 +413,15 @@ AsciiString TheThingTemplateBeingParsedName;
 		thingTemplate->resolveNames();
 	}
 
-#if defined(RTS_DEBUG) || defined(DEBUG_CRASHING)
-	TheThingTemplateBeingParsedName.clear();
-#endif
 }
 
 //#define CHECK_THING_NAMES
-#ifdef CHECK_THING_NAMES
-
-#include "Common/STLTypedefs.h"
-
-const char *outFilenameINI				= "thing.txt";
-const char *outFilenameStringFile	= "thingString.txt";
-
-void resetReportFile()
-{
-	FILE *fp = fopen(outFilenameINI, "w");
-	if (fp)
-	{
-		fprintf(fp, "-- ThingTemplate INI Report --\n\n");
-		fclose(fp);
-	}
-
-	fp = fopen(outFilenameStringFile, "w");
-	if (fp)
-	{
-		fprintf(fp, "-- ThingTemplate String File Report --\n\n");
-		fclose(fp);
-	}
-}
-
-AsciiStringList missingStrings;
-void reportMissingNameInStringFile( AsciiString templateName )
-{
-	// see if we've seen it before
-	AsciiStringListConstIterator cit = std::find(missingStrings.begin(), missingStrings.end(), templateName);
-	if (cit != missingStrings.end())
-		return;
-
-	missingStrings.push_back(templateName);
-}
-
-void dumpMissingStringNames()
-{
-	missingStrings.sort();
-	FILE *fp = fopen(outFilenameStringFile, "w");
-	if (fp)
-	{
-		fprintf(fp, "-- ThingTemplate String File Report --\n\n");
-		for (AsciiStringListConstIterator cit = missingStrings.begin(); cit!=missingStrings.end(); cit++)
-		{
-			fprintf(fp, "OBJECT:%s\n\"%s\"\nEND\n\n", cit->str(), cit->str());
-		}
-		fclose(fp);
-	}
-}
-
-AsciiStringList missingNames;
-void reportMissingNameInTemplate( AsciiString templateName )
-{
-	// see if we've seen it before
-	AsciiStringListConstIterator cit = std::find(missingNames.begin(), missingNames.end(), templateName);
-	if (cit != missingNames.end())
-		return;
-
-	missingNames.push_back(templateName);
-
-	FILE *fp = fopen(outFilenameINI, "a+");
-	if (fp)
-	{
-		fprintf(fp, "  DisplayName      = OBJECT:%s\n", templateName.str());
-		fclose(fp);
-	}
-
-	//reportMissingNameInStringFile( templateName );
-}
-
-#endif
 
 //-------------------------------------------------------------------------------------------------
 /** Post process phase after loading the database files */
 //-------------------------------------------------------------------------------------------------
 void ThingFactory::postProcessLoad()
 {
-#ifdef CHECK_THING_NAMES
-	//resetReportFile();
-#endif
 
 	// go through all thing templates
 	for( ThingTemplate *thingTemplate = m_firstTemplate;
@@ -531,25 +432,7 @@ void ThingFactory::postProcessLoad()
 		// resolve the prerequisite names
 		thingTemplate->resolveNames();
 
-#ifdef CHECK_THING_NAMES
-		if (thingTemplate->getDisplayName().isEmpty())
-		{
-			reportMissingNameInTemplate( thingTemplate->getName() );
-		}
-		else if (wcsstr(thingTemplate->getDisplayName().str(), L"MISSING:"))
-		{
-			AsciiString asciiName;
-			asciiName.translate(thingTemplate->getDisplayName());
-			asciiName.removeLastChar();
-			asciiName = asciiName.str() + 17;
-			reportMissingNameInStringFile( asciiName );
-		}
-#endif
 
 	}
 
-#ifdef CHECK_THING_NAMES
-	dumpMissingStringNames();
-	exit(0);
-#endif
 }

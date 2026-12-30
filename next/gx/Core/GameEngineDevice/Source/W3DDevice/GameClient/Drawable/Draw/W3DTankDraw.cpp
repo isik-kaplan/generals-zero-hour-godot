@@ -46,7 +46,10 @@
 #include "GameClient/ParticleSys.h"
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameClient/Module/W3DTankDraw.h"
-#include "WW3D2/matinfo.h"
+#include "models/mesh_model.h"
+#include "WW3D2/vertmaterial.h"
+#include "WW3D2/mapper.h"
+#include "WW3D2/ww3d.h"
 
 
 class Matrix3D;

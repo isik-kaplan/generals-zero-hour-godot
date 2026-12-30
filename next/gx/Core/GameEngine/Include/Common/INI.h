@@ -488,7 +488,4 @@ private:
 	unsigned m_readBufferUsed = 0;
 	char m_buffer[ INI_MAX_CHARS_PER_LINE+1 ] = {};
 	Bool m_oldEndOfFile = FALSE;
-#ifdef DEBUG_CRASHING
-	char m_curBlockStart[ INI_MAX_CHARS_PER_LINE+1 ] = {};
-#endif
 };

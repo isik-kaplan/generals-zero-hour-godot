@@ -112,12 +112,6 @@ enum ThingTemplateAudioType CPP_11(: Int)
 	TTAUDIO_soundMoveStartDamaged,		///< Sound when unit starts moving and is damaged
 	TTAUDIO_soundMoveLoop,						///< Sound when unit is moving
 	TTAUDIO_soundMoveLoopDamaged,			///< Sound when unit is moving and is damaged
-#if RTS_GENERALS && RETAIL_COMPATIBLE_DATA
-	TTAUDIO_soundDie,									///< Sound when unit is dieing
-	TTAUDIO_soundDieFire,							///< Sound when unit dies by fire. NOTE: Replaces soundDie if present and unit dies by fire.
-	TTAUDIO_soundDieToxin,						///< Sound when unit dies by Toxin. NOTE: Replaces soundDie if present and unit dies by fire.
-	TTAUDIO_soundCrush,								///< Sound when unit is crushed
-#endif
 	TTAUDIO_soundAmbient,							///< Ambient sound for unit during normal status. Also the default sound
 	TTAUDIO_soundAmbientDamaged,			///< Ambient sound for unit if damaged. Corresponds to body info damage
 	TTAUDIO_soundAmbientReallyDamaged,///< Ambient sound for unit if badly damaged.
@@ -135,9 +129,6 @@ enum ThingTemplateAudioType CPP_11(: Int)
 	TTAUDIO_voiceGarrison,						///< Unit is ordered to enter a garrisonable building
 	TTAUDIO_soundFalling,							///< This sound is actually called on a unit when it is exiting another.
 																		///< However, there is a soundExit which refers to the container, and this is only used for bombs falling from planes.
-#ifdef ALLOW_SURRENDER
-	TTAUDIO_voiceSurrender,						///< Unit surrenders
-#endif
 	TTAUDIO_voiceDefect,							///< Unit is forced to defect
 	TTAUDIO_voiceAttackSpecial,				///< Unit is ordered to use a special attack
 	TTAUDIO_voiceAttackAir,						///< Unit is ordered to attack an airborne unit
@@ -285,15 +276,6 @@ public:
 		return m_info.size();
 	}
 
-#if defined(RTS_DEBUG)
-	Bool containsPartialName(const char* n) const
-	{
-		for (size_t i = 0; i < m_info.size(); i++)
-			if (strstr(m_info[i].first.str(), n) != nullptr)
-				return true;
-		return false;
-	}
-#endif
 
 	AsciiString getNthName(size_t i) const
 	{
@@ -371,10 +353,6 @@ public:
 	/// called by ThingFactory after all templates have been loaded.
 	void resolveNames();
 
-#ifdef LOAD_TEST_ASSETS
-	void initForLTA(const AsciiString& name);
-	inline AsciiString getLTAName() const { return m_LTAName; }
-#endif
 
 	/**
 		return a unique identifier suitable for identifying this ThingTemplate on machines playing
@@ -480,9 +458,6 @@ public:
 	const AudioEventRTS *getVoiceTaskComplete() const					{ return getAudio(TTAUDIO_voiceTaskComplete); }
 	const AudioEventRTS *getVoiceMeetEnemy() const						{ return getAudio(TTAUDIO_voiceMeetEnemy); }
 	const AudioEventRTS *getVoiceGarrison() const							{ return getAudio(TTAUDIO_voiceGarrison); }
-#ifdef ALLOW_SURRENDER
-	const AudioEventRTS *getVoiceSurrender() const						{ return getAudio(TTAUDIO_voiceSurrender); }
-#endif
 	const AudioEventRTS *getVoiceDefect() const								{ return getAudio(TTAUDIO_voiceDefect); }
 	const AudioEventRTS *getVoiceAttackSpecial() const				{ return getAudio(TTAUDIO_voiceAttackSpecial); }
 	const AudioEventRTS *getVoiceAttackAir() const						{ return getAudio(TTAUDIO_voiceAttackAir); }
@@ -491,12 +466,6 @@ public:
 	const AudioEventRTS *getSoundMoveStartDamaged() const			{ return getAudio(TTAUDIO_soundMoveStartDamaged); }
 	const AudioEventRTS *getSoundMoveLoop() const							{ return getAudio(TTAUDIO_soundMoveLoop); }
 	const AudioEventRTS *getSoundMoveLoopDamaged() const			{ return getAudio(TTAUDIO_soundMoveLoopDamaged); }
-#if RTS_GENERALS && RETAIL_COMPATIBLE_DATA
-	const AudioEventRTS *getSoundDie() const									{ return getAudio(TTAUDIO_soundDie); }
-	const AudioEventRTS *getSoundDieFire() const							{ return getAudio(TTAUDIO_soundDieFire); }
-	const AudioEventRTS *getSoundDieToxin() const							{ return getAudio(TTAUDIO_soundDieToxin); }
-	const AudioEventRTS *getSoundCrush() const								{ return getAudio(TTAUDIO_soundCrush); }
-#endif
 	const AudioEventRTS *getSoundAmbient() const							{ return getAudio(TTAUDIO_soundAmbient); }
 	const AudioEventRTS *getSoundAmbientDamaged() const				{ return getAudio(TTAUDIO_soundAmbientDamaged); }
 	const AudioEventRTS *getSoundAmbientReallyDamaged() const	{ return getAudio(TTAUDIO_soundAmbientReallyDamaged); }
@@ -684,9 +653,6 @@ private:
 	AsciiString				m_shadowTextureName;					///< name of texture to use for shadow decal
 	AsciiString				m_moduleBeingReplacedName;		///< used only during map.ini loading... name (not tag) of Module being replaced, or empty if not inside ReplaceModule block
 	AsciiString				m_moduleBeingReplacedTag;			///< used only during map.ini loading... tag (not name) of Module being replaced, or empty if not inside ReplaceModule block
-#ifdef LOAD_TEST_ASSETS
-	AsciiString				m_LTAName;
-#endif
 
 	// ---- Misc Larger-than-int things
 	GeometryInfo			m_geometryInfo;			///< geometry information

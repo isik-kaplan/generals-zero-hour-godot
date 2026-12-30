@@ -1,6 +1,7 @@
 extends Node3D
 # Particles, lines, roads, scorch marks and bridges, with colours as they are stored (see view.gd). The data comes from the engine after every step.
-const BLEND := ["blend_mix", "blend_mix", "blend_mix", "blend_add", "blend_mul", "blend_mix", "blend_mix", "blend_add", "blend_mix", "blend_add"]
+const BLEND := ["blend_mix", "blend_mix", "blend_mix", "blend_add", "blend_mul", "blend_mix", "blend_mix", "blend_add", "blend_mix", "blend_add", "blend_premul_alpha"]
+const LAYERS := 96 # as ZHE_LAYERS in zhe_api.h
 const SPRITE := """
 global uniform float phase;
 uniform sampler2D albedo : filter_linear_mipmap, repeat_disable;
@@ -54,8 +55,13 @@ var ground := [Node3D.new(), Node3D.new(), Node3D.new()]
 var versions := [-1, -1, -1]
 var quad := QuadMesh.new()
 var particles := 0
+var layers := Texture2DArray.new() # the textures of the sorted particles, filled as they come up
 
 func _ready() -> void:
+	var empty: Array[Image] = []
+	empty.resize(LAYERS)
+	empty.fill(Image.create(256, 256, true, Image.FORMAT_RGBA8))
+	layers.create_from_images(empty)
 	for g in ground:
 		add_child(g)
 
@@ -77,6 +83,10 @@ func material(kind: String, code: String, file: String, blend: int) -> ShaderMat
 		body = "void fragment() {\n\tALBEDO = (texture(albedo, UV) * tint).rgb;\n\tALPHA = 1.0;\n"
 	elif blend == 5:
 		body = "void fragment() {\n\tvec3 c = (texture(albedo, UV) * tint).rgb;\n\tALPHA = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);\n\tALBEDO = c / max(ALPHA, 0.01);\n"
+	elif blend == 10: # smoke and fire in one list from far to near: each covers what is behind it, or adds to it
+		# It gets thinner just before it enters the ground or a unit: the original cuts it off there in a straight line.
+		code = SPRITE.replace("uniform sampler2D albedo", "uniform sampler2DArray albedo").replace("void vertex() {\n", "uniform sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;\nvarying flat vec2 which;\nvarying flat float reach;\nvoid vertex() {\n\twhich = MODEL_MATRIX[2].xy;\n\treach = clamp(mix(MODEL_MATRIX[1].y, MODEL_MATRIX[1].x, phase) * 0.1, 0.01, 4.0);\n")
+		body = "void fragment() {\n\tvec4 c = texture(albedo, vec3(UV, floor(which.x + 0.5))) * tint;\n\tvec4 back = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depths, SCREEN_UV).r, 1.0);\n\tfloat soft = clamp((VERTEX.z - back.z / back.w) / reach, 0.0, 1.0);\n\tbool adds = which.y > 0.5;\n\tALBEDO = (adds ? c.rgb : c.rgb * c.a) * soft;\n\tALPHA = adds ? 0.0 : c.a * soft;\n"
 	elif blend == 9:
 		body = HAZE_LOOK
 	elif blend == 6 or blend == 7: # a picture on the ground, with nothing beside it
@@ -89,8 +99,18 @@ func material(kind: String, code: String, file: String, blend: int) -> ShaderMat
 	var shader: Shader = shaders[text]
 	var m := ShaderMaterial.new()
 	m.shader = shader
-	m.render_priority = -15 if blend == 8 else 1 if blend == 9 else -10 if blend >= 6 else 0
-	var t: Texture2D = texture.call(file)
+	# Pictures on the ground, then smoke trails, then all sorted particles, then beams of light, hot air last.
+	if blend == 10:
+		m.render_priority = 2
+	elif blend == 9:
+		m.render_priority = 4
+	elif blend == 8:
+		m.render_priority = -15
+	elif blend >= 6:
+		m.render_priority = -10
+	elif code == LINE:
+		m.render_priority = 3 if blend == 3 or blend == 5 else 1
+	var t: Texture = layers if blend == 10 else texture.call(file)
 	if t:
 		m.set_shader_parameter("albedo", t)
 	materials[kind] = m
@@ -106,6 +126,8 @@ func show_step() -> void:
 
 func show_effects(e: Dictionary) -> void:
 	particles = 0
+	for i: int in e.layers:
+		layers.update_layer(e.layers[i], i)
 	for n in sprites.values():
 		n.visible = false
 	for s in e.sprites:
@@ -115,9 +137,12 @@ func show_effects(e: Dictionary) -> void:
 		var node: MultiMeshInstance3D = sprites[kind]
 		var count: int = s.buffer.size() / 16
 		particles += count
-		if node.multimesh.instance_count != count:
-			node.multimesh.instance_count = count
-		node.multimesh.buffer = s.buffer
+		if node.multimesh.instance_count < count:
+			node.multimesh.instance_count = nearest_po2(count) # the number changes all the time: not a new buffer for each
+		var buffer: PackedFloat32Array = s.buffer
+		buffer.resize(node.multimesh.instance_count * 16)
+		node.multimesh.buffer = buffer
+		node.multimesh.visible_instance_count = count
 		node.visible = true
 	for n in lines.values():
 		n.visible = false

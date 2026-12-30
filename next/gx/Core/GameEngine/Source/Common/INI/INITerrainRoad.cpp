@@ -31,6 +31,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "GameClient/TerrainRoads.h"
 
 //-------------------------------------------------------------------------------------------------
@@ -60,7 +61,12 @@ void INI::parseTerrainRoadDefinition( INI* ini )
 	}
 
 	if( road == nullptr )
+	{
 		road = TheTerrainRoads->newRoad( name );
+		// Else the map could not be played a second time: its road would be there already.
+		if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+			MapUndo::add( [] { TheTerrainRoads->removeNewestRoad(); } );
+	}
 
 	DEBUG_ASSERTCRASH( road, ("Unable to allocate road '%s'", name.str()) );
 

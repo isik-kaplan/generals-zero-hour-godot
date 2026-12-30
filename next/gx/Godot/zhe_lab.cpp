@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // For tests: plays small scenes on flat ground as fast as the computer can and prints what happens, in seconds of the game.
 // check-play.py writes the scenes and compares 30 with 60 steps a second.
+// ZHE_LAB_ZOOM=0.4: closer, with ZHE_LAB_SLOW.
+// ZHE_LAB_SLOW=1: at normal speed, with the camera on the scene and without fog, to look at it in the game.
 // ZHE_LAB=<file> with lines:
 //   scene <name> <seconds> <repeats>
 //   put <id> <template> me|foe|none <x> <y> <degrees> [endless] [ws=<weapon set condition>] [slot=0..2] [noattack] [hold] [vet=0..3] [health=0..1] [up=<upgrade>] [track]
@@ -26,12 +28,14 @@
 #include "GameClient/ControlBar.h"
 #include "GameClient/GameClient.h"
 #include "GameClient/ParticleSys.h"
+#include "GameClient/View.h"
 #include "GameLogic/Module/CreateModule.h"
 #include "GameLogic/AI.h"
 #include "GameLogic/Damage.h"
 #include "GameLogic/ExperienceTracker.h"
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/PartitionManager.h"
 #include "GameLogic/TerrainLogic.h"
 #include "GameLogic/VictoryConditions.h"
 #include "GameLogic/Weapon.h"
@@ -113,6 +117,11 @@ bool order(const Words &w) // id verb ...
 		else if (w.size() == 4) { other = find(w[3]); if (!other) return false; o->doSpecialPowerAtObject(t, other, 0, FALSE); }
 		else { const Coord3D p = place(value(3), value(4)); o->doSpecialPowerAtLocation(t, &p, INVALID_ANGLE, 0, FALSE); }
 		return true;
+	}
+	if (verb == "readyin") // name, seconds: the special power charges up by then, with everything that shows it
+	{
+		const SpecialPowerTemplate *t = TheSpecialPowerStore->findSpecialPowerTemplate(text(2)); if (!t || !o->getSpecialPowerModule(t)) return false;
+		o->getSpecialPowerModule(t)->setReadyFrame(TheGameLogic->getFrame() + (UnsignedInt)(value(3) * LOGICFRAMES_PER_SECOND)); return true;
 	}
 	if (verb == "charge") // how full a special power is
 	{
@@ -210,6 +219,7 @@ void begin(const Scene &s)
 	s_me->getMoney()->setStartingCash(100000); s_money = 100000;
 	s_oldest = INVALID_ID;
 	printf("LAB scene %s repeat %d rate %d\n", s.name.c_str(), s_repeat, getSimulationRate());
+	if (getenv("ZHE_LAB_SLOW")) { fflush(stdout); ThePartitionManager->revealMapForPlayerPermanently(s_me->getPlayerIndex()); TheTacticalView->lookAt(&s_middle); if (getenv("ZHE_LAB_ZOOM")) TheTacticalView->setZoom((Real)atof(getenv("ZHE_LAB_ZOOM"))); } // to be looked at
 	for (const Words &w : s.puts)
 	{
 		const ThingTemplate *t = TheThingFactory->findTemplate(w[2].c_str(), FALSE);
@@ -250,7 +260,7 @@ void look()
 	const float t = now(); const int rate = getSimulationRate();
 	const unsigned step = TheGameLogic->getFrame() - s_begin;
 	if (const unsigned m = s_me->getMoney()->countMoney(); m != s_money) { printf("LAB E %.4f money %d\n", t, (int)(m - s_money)); s_money = m; }
-	WW3D::Update_Logic_Frame_Time(1000.0f / rate); WW3D::Sync(true); // nothing is drawn here, so the clock of the drawing is moved by hand
+	if (!getenv("ZHE_LAB_SLOW")) { WW3D::Update_Logic_Frame_Time(1000.0f / rate); WW3D::Sync(true); } // nothing is drawn, so the clock of the drawing is moved by hand
 	std::map<ObjectID, bool> there;
 	for (Object *o = TheGameLogic->getFirstObject(); o; o = o->getNextObject())
 	{

@@ -43,10 +43,8 @@
 #include <assert.h>
 #include "Lib/BaseDefines.h"
 
-#if USE_DETERMINISTIC_MATH
 #include <gmath.h>
 #include <Utility/algorithm_adapter.h>
-#endif
 
 /*
 ** Some global constants.
@@ -219,20 +217,12 @@ static WWINLINE double	Div_Safe(double dividend, double divisor, double epsilon 
 
 WWINLINE double WWMath::Pow(double x, double y)
 {
-#if USE_DETERMINISTIC_MATH
 	return (double)gm_powf((float)x, (float)y); // gm_pow diverges on x87, gm_powf is bit-identical
-#else
-	return pow(x, y);
-#endif
 }
 
 WWINLINE float WWMath::Powf(float x, float y)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_powf(x, y);
-#else
-	return powf(x, y);
-#endif
 }
 
 // The processor's square roots are correctly rounded (IEEE 754), as those of the software library are, so both give the same
@@ -254,62 +244,8 @@ WWINLINE float WWMath::Sqrtf(float x)
 
 WWINLINE float WWMath::Inv_Sqrt_Legacy(float a)
 {
-#if USE_DETERMINISTIC_MATH
 	return 1.0f / sqrtf(a);
 
-#elif defined(_MSC_VER) && defined(_M_IX86)
-	// Some 30% faster inverse square root than regular C++ compiled, from Intel's math library
-	float retval;
-
-	__asm {
-		mov		eax, 0be6eb508h
-		mov		DWORD PTR [esp-12],03fc00000h ;  1.5 on the stack
-		sub		eax, DWORD PTR [a]; a
-		sub		DWORD PTR [a], 800000h ; a/2 a=Y0
-		shr		eax, 1     ; firs approx in eax=R0
-		mov		DWORD PTR [esp-8], eax
-
-		fld		DWORD PTR [esp-8] ;r
-		fmul	st, st            ;r*r
-		fld		DWORD PTR [esp-8] ;r
-		fxch	st(1)
-		fmul	DWORD PTR [a];a ;r*r*y0
-		fld		DWORD PTR [esp-12];load 1.5
-		fld		st(0)
-		fsub	st,st(2)			   ;r1 = 1.5 - y1
-		;x1 = st(3)
-		;y1 = st(2)
-		;1.5 = st(1)
-		;r1 = st(0)
-
-		fld		st(1)
-		fxch	st(1)
-		fmul	st(3),st			; y2=y1*r1*...
-		fmul	st(3),st			; y2=y1*r1*r1
-		fmulp	st(4),st            ; x2=x1*r1
-		fsub	st,st(2)               ; r2=1.5-y2
-		;x2=st(3)
-		;y2=st(2)
-		;1.5=st(1)
-		;r2 = st(0)
-
-		fmul	st(2),st			;y3=y2*r2*...
-		fmul	st(3),st			;x3=x2*r2
-		fmulp	st(2),st			;y3=y2*r2*r2
-		fxch	st(1)
-		fsubp	st(1),st			;r3= 1.5 - y3
-		;x3 = st(1)
-		;r3 = st(0)
-		fmulp	st(1), st
-
-		fstp retval
-	}
-
-	return retval;
-
-#else
-	return 1.0f / (float)sqrt((double)a);
-#endif
 }
 
 WWINLINE double WWMath::Inv_Sqrt(double x)
@@ -372,110 +308,62 @@ WWINLINE float WWMath::Fast_Asin(float val)
 
 WWINLINE float WWMath::Acos(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_acosf(x);
-#else
-	return (float)acos((double)x);
-#endif
 }
 
 WWINLINE double WWMath::Acos(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_acos(x);
-#else
-	return acos(x);
-#endif
 }
 
 WWINLINE float WWMath::Acosf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_acosf(x);
-#else
-	return acosf(x);
-#endif
 }
 
 WWINLINE float WWMath::Asin(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_asinf(x);
-#else
-	return (float)asin((double)x);
-#endif
 }
 
 WWINLINE double WWMath::Asin(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_asin(x);
-#else
-	return asin(x);
-#endif
 }
 
 WWINLINE float WWMath::Asinf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_asinf(x);
-#else
-	return asinf(x);
-#endif
 }
 
 WWINLINE float WWMath::Atan(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_atanf(x);
-#else
-	return (float)atan((double)x);
-#endif
 }
 
 WWINLINE double WWMath::Atan(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return (double) gm_atanf((float)x); // gm_atan diverges on x87, gm_atanf is bit-identical
-#else
-	return atan(x);
-#endif
 }
 
 WWINLINE float WWMath::Atanf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_atanf(x);
-#else
-	return atanf(x);
-#endif
 }
 
 WWINLINE float WWMath::Atan2(float x, float y)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_atan2f(x, y);
-#else
-	return (float)atan2((double)x, (double)y);
-#endif
 }
 
 WWINLINE double WWMath::Atan2(double x, double y)
 {
-#if USE_DETERMINISTIC_MATH
 	return (double) gm_atan2f((float)x, (float)y); // gm_atan2 diverges on x87, gm_atan2f is bit-identical
-#else
-	return atan2(x, y);
-#endif
 }
 
 WWINLINE float WWMath::Atan2f(float x, float y)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_atan2f(x, y);
-#else
-	return atan2f(x, y);
-#endif
 }
 
 WWINLINE float WWMath::Fast_Cos(float val)
@@ -495,26 +383,7 @@ WWINLINE float WWMath::Fast_Cos(float val)
 
 WWINLINE float WWMath::Fast_Inv_Cos(float val)
 {
-#if 0 // TODO: more testing, not reliable!
-	float index = val + (WWMATH_PI * 0.5f);
-	index *= float(SIN_TABLE_SIZE) / (2.0f * WWMATH_PI);
-
-	int idx0=Float_To_Int_Chop(index);
-	int idx1=idx0+1;
-	float frac=val-(float)idx0;
-
-	idx0 = ((unsigned)idx0) & (SIN_TABLE_SIZE-1);
-	idx1 = ((unsigned)idx1) & (SIN_TABLE_SIZE-1);
-
-	// The table becomes inaccurate near 0 and 2pi so fall back to doing a divide.
-	if ((idx0 <= 2) || (idx0 >= SIN_TABLE_SIZE-3)) {
-		return 1.0f / Fast_Cos(val);
-	} else {
-		return (1.0f - frac) * _FastInvSinTable[idx0] + frac * _FastInvSinTable[idx1];
-	}
-#else
 	return 1.0f / Fast_Cos(val);
-#endif
 }
 
 WWINLINE float WWMath::Fast_Sin(float val)
@@ -533,331 +402,165 @@ WWINLINE float WWMath::Fast_Sin(float val)
 
 WWINLINE float WWMath::Fast_Inv_Sin(float val)
 {
-#if 0 // TODO: more testing, not reliable!
-	float index = val * float(SIN_TABLE_SIZE) / (2.0f * WWMATH_PI);
-
-	int idx0=Float_To_Int_Floor(index);
-	int idx1=idx0+1;
-	float frac=val-(float)idx0;
-
-	idx0 = ((unsigned)idx0) & (SIN_TABLE_SIZE-1);
-	idx1 = ((unsigned)idx1) & (SIN_TABLE_SIZE-1);
-
-	// The table becomes inaccurate near 0 and 2pi so fall back to doing a divide.
-	const int BUFFER = 16;
-	if ((idx0 <= BUFFER) || (idx0 >= SIN_TABLE_SIZE-BUFFER-1)) {
-		return 1.0f / Fast_Sin(val);
-	} else {
-		return (1.0f - frac) * _FastInvSinTable[idx0] + frac * _FastInvSinTable[idx1];
-	}
-#else
 	return 1.0f / Fast_Sin(val);
-#endif
 }
 
 WWINLINE float WWMath::Cos(float val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_cosf(val);
-#else
-	return (float)cos((double)val);
-#endif
 }
 
 WWINLINE double WWMath::Cos(double val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_cos(val);
-#else
-	return cos(val);
-#endif
 }
 
 WWINLINE float WWMath::Cosf(float val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_cosf(val);
-#else
-	return cosf(val);
-#endif
 }
 
 WWINLINE float WWMath::Cosf_Legacy(float val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_cosf(val);
 
-#elif defined(_MSC_VER) && defined(_M_IX86)
-	float retval;
-	__asm {
-		fld [val]
-		fcos
-		fstp [retval]
-	}
-	return retval;
-
-#else
-	return cosf(val);
-#endif
 }
 
 WWINLINE float WWMath::Sin(float val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_sinf(val);
-#else
-	return (float)sin((double)val);
-#endif
 }
 
 WWINLINE double WWMath::Sin(double val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_sin(val);
-#else
-	return sin(val);
-#endif
 }
 
 WWINLINE float WWMath::Sinf(float val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_sinf(val);
-#else
-	return sinf(val);
-#endif
 }
 
 WWINLINE float WWMath::Sinf_Legacy(float val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_sinf(val);
 
-#elif defined(_MSC_VER) && defined(_M_IX86)
-	float retval;
-	__asm {
-		fld [val]
-		fsin
-		fstp [retval]
-	}
-	return retval;
-
-#else
-	return sinf(val);
-#endif
 }
 
 WWINLINE float WWMath::Tan(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_tanf(x);
-#else
-	return (float)tan((double)x);
-#endif
 }
 
 WWINLINE double WWMath::Tan(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_tan(x);
-#else
-	return tan(x);
-#endif
 }
 
 WWINLINE float WWMath::Tanf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_tanf(x);
-#else
-	return tanf(x);
-#endif
 }
 
 WWINLINE double WWMath::Cosh(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_cosh(x);
-#else
-	return cosh(x);
-#endif
 }
 
 WWINLINE float WWMath::Coshf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_coshf(x);
-#else
-	return coshf(x);
-#endif
 }
 
 WWINLINE double WWMath::Sinh(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_sinh(x);
-#else
-	return sinh(x);
-#endif
 }
 
 WWINLINE float WWMath::Sinhf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_sinhf(x);
-#else
-	return sinhf(x);
-#endif
 }
 
 WWINLINE double WWMath::Tanh(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_tanh(x);
-#else
-	return tanh(x);
-#endif
 }
 
 WWINLINE float WWMath::Tanhf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_tanhf(x);
-#else
-	return tanhf(x);
-#endif
 }
 
 WWINLINE float WWMath::Fabs(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_fabsf(x);
-#else
-	return (float)fabs((double)x);
-#endif
 }
 
 WWINLINE double WWMath::Fabs(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_fabs(x);
-#else
-	return fabs(x);
-#endif
 }
 
 WWINLINE float WWMath::Fabsf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_fabsf(x);
-#else
-	return fabsf(x);
-#endif
 }
 
 WWINLINE float WWMath::Fabsf_Legacy(float val)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_fabsf(val);
 
-#elif defined(_MSC_VER) && defined(_M_IX86)
-	int value=std::bit_cast<int>(val);
-	value&=0x7fffffff;
-	return std::bit_cast<float>(value);
-
-#else
-	return fabsf(val);
-#endif
 }
 
 WWINLINE double WWMath::Ceil(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_ceil(x);
-#else
-	return ceil(x);
-#endif
 }
 
 WWINLINE float WWMath::Ceilf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_ceilf(x);
-#else
-	return ceilf(x);
-#endif
 }
 
 WWINLINE double WWMath::Floor(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_floor(x);
-#else
-	return floor(x);
-#endif
 }
 
 WWINLINE float WWMath::Floorf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_floorf(x);
-#else
-	return floorf(x);
-#endif
 }
 
 WWINLINE double WWMath::Exp(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_exp(x);
-#else
-	return exp(x);
-#endif
 }
 
 WWINLINE float WWMath::Expf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_expf(x);
-#else
-	return expf(x);
-#endif
 }
 
 WWINLINE double WWMath::Log10(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_log10(x);
-#else
-	return log10(x);
-#endif
 }
 
 WWINLINE float WWMath::Log10f(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_log10f(x);
-#else
-	return log10f(x);
-#endif
 }
 
 WWINLINE double WWMath::Log(double x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_log(x);
-#else
-	return log(x);
-#endif
 }
 
 WWINLINE float WWMath::Logf(float x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_logf(x);
-#else
-	return logf(x);
-#endif
 }
 
 WWINLINE bool WWMath::Fast_Is_Float_Positive(const float & val)
@@ -1000,38 +703,14 @@ WWINLINE bool WWMath::Is_Valid_Double(double x)
 
 WWINLINE long WWMath::Float_To_Long(float f)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_lrintf(f);
 
-#elif defined(_MSC_VER) && defined(_M_IX86)
-	long i;
-	__asm {
-		fld [f]
-		fistp [i]
-	}
-	return i;
-
-#else
-	return (long)f;
-#endif
 }
 
 WWINLINE long WWMath::Float_To_Long(double f)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_lrint(f);
 
-#elif defined(_MSC_VER) && defined(_M_IX86)
-	long retval;
-	__asm {
-		fld	qword ptr [f]
-		fistp dword ptr [retval]
-	}
-	return retval;
-
-#else
-	return (long)f;
-#endif
 }
 
 WWINLINE int WWMath::Float_To_Int_Chop(float f)
@@ -1067,18 +746,10 @@ WWINLINE float WWMath::Normalize_Angle(float angle)
 
 WWINLINE float WWMath::Div_Safe(float dividend, float divisor, float epsilon)
 {
-#if USE_DETERMINISTIC_MATH
 	return dividend / std::max(epsilon, divisor);
-#else
-	return dividend / divisor;
-#endif
 }
 
 WWINLINE double WWMath::Div_Safe(double dividend, double divisor, double epsilon)
 {
-#if USE_DETERMINISTIC_MATH
 	return dividend / std::max(epsilon, divisor);
-#else
-	return dividend / divisor;
-#endif
 }

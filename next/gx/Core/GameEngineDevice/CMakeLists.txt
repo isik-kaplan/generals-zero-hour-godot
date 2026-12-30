@@ -9,6 +9,7 @@ set(GAMEENGINEDEVICE_SRC
     Include/W3DDevice/GameClient/Scenery.h
 #    Include/W3DDevice/GameClient/camerashakesystem.h
     Include/W3DDevice/GameClient/HeightMap.h
+    Include/W3DDevice/GameClient/Scenery.h
     Include/W3DDevice/GameClient/Module/W3DDebrisDraw.h
     Include/W3DDevice/GameClient/Module/W3DDefaultDraw.h
     Include/W3DDevice/GameClient/Module/W3DDependencyModelDraw.h

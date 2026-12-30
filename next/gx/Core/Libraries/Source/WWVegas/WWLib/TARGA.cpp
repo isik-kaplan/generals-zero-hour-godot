@@ -117,7 +117,7 @@ long TGAHeader::ImageBufferSize() const
 {
 	const long pixel_count = ImagePixelCount();
 	const long depth_bytes = ImageBytesPerPixel();
-	if ((depth_bytes == 0) || (pixel_count > (LONG_MAX / depth_bytes))) {
+	if ((depth_bytes == 0) || (pixel_count > (INT_MAX / depth_bytes))) {
 		return 0;
 	}
 	return pixel_count * depth_bytes;
@@ -704,18 +704,6 @@ long Targa::Save(const char* name, long flags, bool addextension)
 				memcpy(temppal, palette, size);
 				ptr = temppal;
 
-				#if(0)
-				/* Swap the byte ordering of the palette entries. */
-				for (i = 0; i < Header.CMapLength; i++)
-					{
-					c = *ptr;
-					*ptr = *(ptr + (depth - 1));
-					*(ptr + (depth - 1)) = c;
-
-					/* Next entry */
-					palette += depth;
-					}
-				#endif
 
 				/* Write the palette. */
 				if (File_Write(temppal, size) != size)

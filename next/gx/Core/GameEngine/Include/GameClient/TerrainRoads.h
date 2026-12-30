@@ -216,12 +216,23 @@ public:
 	TerrainRoadType *firstBridge() { return m_bridgeList; } ///< return first bridge
 	TerrainRoadType *nextBridge( TerrainRoadType *bridge );				///< get next bridge
 
+	void removeNewestRoad() { removeNewest( m_roadList ); }		///< take back the last newRoad()
+	void removeNewestBridge() { removeNewest( m_bridgeList ); }	///< take back the last newBridge()
+
 	TerrainRoadType *findRoadOrBridge( AsciiString name );				///< search roads and bridges
 
 protected:
 
 	TerrainRoadType *m_roadList;				///< list of available roads
 	TerrainRoadType *m_bridgeList;			///< list of available bridges
+	static void removeNewest( TerrainRoadType *&list )
+	{
+		TerrainRoadType *newest = list;
+		list = newest->friend_getNext();
+		deleteInstance(newest);
+		--m_idCounter;
+	}
+
 	static UnsignedInt m_idCounter;			///< unique id counter when allocating roads/bridges
 
 };

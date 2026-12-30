@@ -31,6 +31,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/TerrainTypes.h"
 
 //-------------------------------------------------------------------------------------------------
@@ -48,7 +49,17 @@ void INI::parseTerrainDefinition( INI* ini )
 	// find existing item if present
 	terrainType = TheTerrainTypes->findTerrain( name );
 	if( terrainType == nullptr )
+	{
 		terrainType = TheTerrainTypes->newTerrain( name );
+		if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+			MapUndo::add( [] { TheTerrainTypes->removeNewest(); } );
+	}
+	else if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+	{
+		TerrainType *old = newInstance(TerrainType);
+		*old = *terrainType;
+		MapUndo::add( [terrainType, old] { *terrainType = *old; deleteInstance(old); } );
+	}
 
 	// sanity
 	DEBUG_ASSERTCRASH( terrainType, ("Unable to allocate terrain type '%s'", name.str()) );

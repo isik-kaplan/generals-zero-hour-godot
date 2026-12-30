@@ -28,32 +28,6 @@
 
 #pragma once
 
-#ifdef RTS_DEBUG
-
-class CRC
-{
-public:
-	CRC() { crc = 0; }
-
-	void computeCRC( const void *buf, Int len );		///< Compute the CRC for a buffer, added into current CRC
-	void clear() { crc = 0; }									///< Clears the CRC to 0
-//	UnsignedInt get() { return htonl(crc); }	///< Get the combined CRC
-	UnsignedInt get();
-
-#if (defined(_MSC_VER) && _MSC_VER < 1300) && RETAIL_COMPATIBLE_CRC
-  void set( UnsignedInt v )
-  {
-    crc = v;
-  }
-#endif
-
-private:
-	void addCRC( UnsignedByte val );									///< CRC a 4-byte block
-
-	UnsignedInt crc;
-};
-
-#else
 
 // optimized inline only version
 class CRC
@@ -120,15 +94,8 @@ public:
     return crc;
   }
 
-#if (defined(_MSC_VER) && _MSC_VER < 1300) && RETAIL_COMPATIBLE_CRC
-  void set( UnsignedInt v )
-  {
-    crc = v;
-  }
-#endif
 
 private:
 	UnsignedInt crc;
 };
 
-#endif

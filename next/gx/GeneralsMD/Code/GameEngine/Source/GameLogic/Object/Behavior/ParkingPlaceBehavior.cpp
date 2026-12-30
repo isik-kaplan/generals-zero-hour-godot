@@ -521,7 +521,7 @@ Bool ParkingPlaceBehavior::reserveRunway(ObjectID id, Bool forLanding)
 	{
 		if (m_spaces[i].m_objectInSpace == id)
 		{
-#if !RETAIL_COMPATIBLE_CRC
+#if !(RETAIL_COMPATIBLE_CRC || PRESERVE_RUNWAY_ON_FIRST_REQUEST)
 			if (postponeRunwayReservation(i, forLanding))
 				return false;
 #endif

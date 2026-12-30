@@ -33,11 +33,7 @@
 #include "Common/BitFlags.h"
 #include "Common/STLTypedefs.h"
 
-#if defined(RTS_DEBUG)
-	#define SPARSEMATCH_DEBUG
-#else
 	#undef SPARSEMATCH_DEBUG
-#endif
 
 typedef UnsignedInt SparseMatchFinderFlags;
 enum SparseMatchFinderFlags_ CPP_11(: SparseMatchFinderFlags)
@@ -129,10 +125,6 @@ private:
 		Int bestYesMatch = 0;							// want to maximize this
 		Int bestYesExtraneousBits = 999;	// want to minimize this
 
-	#ifdef SPARSEMATCH_DEBUG
-		Int numDupMatches = 0;
-		AsciiString curBestMatchStr, dupMatchStr;
-	#endif
 
 		for (typename std::vector<MATCHABLE>::const_iterator it = v.begin(); it != v.end(); ++it)
 		{
@@ -148,14 +140,6 @@ private:
 				Int yesMatch = countConditionIntersection(bits, yesFlags);
 				Int yesExtraneousBits = countConditionInverseIntersection(bits, yesFlags);
 
-	#ifdef SPARSEMATCH_DEBUG
-				if (yesMatch == bestYesMatch &&
-						yesExtraneousBits == bestYesExtraneousBits)
-				{
-					++numDupMatches;
-					dupMatchStr = it->getDescription();
-				}
-	#endif
 
 				if ((yesMatch > bestYesMatch) ||
 						(yesMatch >= bestYesMatch && yesExtraneousBits < bestYesExtraneousBits))
@@ -163,27 +147,11 @@ private:
 					result = &(*it);
 					bestYesMatch = yesMatch;
 					bestYesExtraneousBits = yesExtraneousBits;
-	#ifdef SPARSEMATCH_DEBUG
-					numDupMatches = 0;
-					curBestMatchStr = it->getDescription();
-	#endif
 				}
 			}
 
 		}
 
-#ifdef SPARSEMATCH_DEBUG
-		if (numDupMatches > 0)
-		{
-			AsciiString curConditionStr;
-			bits.buildDescription(&curConditionStr);
-			DEBUG_CRASH(("ambiguous model match in findBestInfoSlow \n\nbetween \n(%s)\n<and>\n(%s)\n\n(%d extra matches found)\n\ncurrent bits are (\n%s)",
-					curBestMatchStr.str(),
-					dupMatchStr.str(),
-					numDupMatches,
-					curConditionStr.str()));
-		}
-#endif
 
 		return result;
 	}

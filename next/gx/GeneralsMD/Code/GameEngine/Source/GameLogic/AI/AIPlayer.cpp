@@ -972,8 +972,8 @@ Bool AIPlayer::isSupplySourceAttacked()
 	// TheSuperHackers @bugfix WebbontheWeb 27/09/2026 No longer scans for supply source attacks for just the last 10 frames.
 	// A prior EA comment indicated that the intent was to look for 10 seconds into the attack history.
 	const Int RefreshRate = logicFramesFromBaseFrames(10);
-#if RETAIL_COMPATIBLE_CRC
-	const Int ScanWindow = 10;
+#if RETAIL_COMPATIBLE_CRC || PRESERVE_SHORT_SUPPLY_ATTACK_MEMORY
+	const Int ScanWindow = logicFramesFromBaseFrames(10);
 #else
 	const Int ScanWindow = 10 * LOGICFRAMES_PER_SECOND;
 #endif

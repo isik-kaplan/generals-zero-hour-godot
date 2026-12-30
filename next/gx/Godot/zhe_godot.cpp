@@ -13,6 +13,7 @@
 #include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <map>
+#include <set>
 #include <string>
 
 using namespace godot;
@@ -23,6 +24,7 @@ class ZeroHour : public RefCounted
 
 	ZheScene m_scene;
 	ZheEffects m_effects;
+	std::set<int> m_layers; // that were given to the program
 	ZheTerrain m_terrain;
 	uint32_t m_terrainVersion = 0;
 	double m_stepMs = 0, m_sceneMs = 0;
@@ -200,25 +202,47 @@ public:
 		return out;
 	}
 
-	// Call after scene. {sprites: [{texture, blend, flat, buffer: MultiMesh buffer}], lines: [{texture, blend, mesh}]}
-	// The transform columns hold: previous position, (size, previous size, angle), nothing, position.
+	// The picture for a layer of the sorted particles: all have one size.
+	static Ref<Image> layer_image(const std::string &file)
+	{
+		std::vector<uint8_t> data; bool dds = false;
+		Ref<Image> image; image.instantiate();
+		const bool read = zheReadTexture(file, data, dds);
+		const PackedByteArray bytes = packed<PackedByteArray>(data);
+		if (!read || (dds ? image->load_dds_from_buffer(bytes) : image->load_tga_from_buffer(bytes)) != OK || image->is_empty() || (image->is_compressed() && image->decompress() != OK))
+		{
+			printf("texture missing: %s\n", file.c_str());
+			return Image::create(256, 256, true, Image::FORMAT_RGBA8); // nothing to see
+		}
+		image->clear_mipmaps();
+		image->convert(Image::FORMAT_RGBA8);
+		if (image->get_width() != 256 || image->get_height() != 256) image->resize(256, 256, Image::INTERPOLATE_BILINEAR);
+		image->generate_mipmaps();
+		return image;
+	}
+
+	// Call after scene. {sprites: [{texture, blend, flat, buffer: MultiMesh buffer}], lines: [{texture, blend, mesh}], layers: {number: Image}, each only once}
+	// The transform columns hold: previous position, (size, previous size, angle), (layer, 1 if it adds), position.
 	Dictionary effects()
 	{
 		zheEffects(m_effects);
 		Array sprites;
+		Dictionary layers;
 		for (const ZheSprites &b : m_effects.sprites)
 		{
+			for (const auto &l : b.layers) if (m_layers.insert(l.first).second) layers[l.first] = layer_image(l.second);
+			if (b.data.empty()) continue;
 			PackedFloat32Array buffer; buffer.resize((int64_t)b.data.size());
 			float *o = buffer.ptrw();
 			for (size_t i = 0; i < b.data.size(); i += 16, o += 16)
 			{
 				const float *p = &b.data[i];
-				const float v[16] = {p[4], p[3], 0, p[0], p[5], p[7], 0, p[1], p[6], p[8], 0, p[2], p[12], p[13], p[14], p[15]};
+				const float v[16] = {p[4], p[3], p[9], p[0], p[5], p[7], p[10], p[1], p[6], p[8], 0, p[2], p[12], p[13], p[14], p[15]};
 				memcpy(o, v, sizeof v);
 			}
 			Dictionary d; d["texture"] = String::utf8(b.texture.c_str()); d["blend"] = b.blend; d["flat"] = b.flat; d["buffer"] = buffer; sprites.push_back(d);
 		}
-		Dictionary out; out["sprites"] = sprites; out["lines"] = list(m_effects.lines);
+		Dictionary out; out["sprites"] = sprites; out["layers"] = layers; out["lines"] = list(m_effects.lines);
 		return out;
 	}
 
@@ -326,15 +350,15 @@ public:
 		return out;
 	}
 
-	// The textures of the ground, all of one size, and how many cells use them in which way.
+	// The textures of the ground, of at most two sizes, and how many cells use them in which way.
 	Dictionary ground_layers()
 	{
 		Dictionary out; ZheGroundLayers l;
 		if (!zheGroundLayers(l)) return out;
 		Array images;
-		for (const std::vector<uint8_t> &one : l.rgba)
+		for (size_t i = 0; i < l.rgba.size(); ++i)
 		{
-			Ref<Image> image = Image::create_from_data(l.size, l.size, false, Image::FORMAT_RGBA8, packed<PackedByteArray>(one));
+			Ref<Image> image = Image::create_from_data(l.sizes[i], l.sizes[i], false, Image::FORMAT_RGBA8, packed<PackedByteArray>(l.rgba[i]));
 			image->generate_mipmaps();
 			images.push_back(image);
 		}

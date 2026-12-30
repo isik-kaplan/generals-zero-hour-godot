@@ -75,9 +75,6 @@ public:
 	virtual void releaseShadows() = 0;	///< frees all shadow resources used by this module - used by Options screen.
 	virtual void allocateShadows() = 0; ///< create shadow resources if not already present. Used by Options screen.
 
-#if defined(RTS_DEBUG)
-	virtual void getRenderCost(RenderCost & rc) const { };  ///< estimates the render cost of this draw module
-#endif
 
 	virtual void setTerrainDecal(TerrainDecalType type) {};
 	virtual void setTerrainDecalSize(Real x, Real y) {};

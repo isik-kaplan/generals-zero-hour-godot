@@ -25,6 +25,17 @@
 
 #include <cstring>
 
+// Whether the line visits this cell. The step beyond its end is left out.
+static Bool visits(const LineWalk &line, const ICoord2D &from, const ICoord2D &cell)
+{
+	const Int x = (cell.x - from.x) * line.signX, y = (cell.y - from.y) * line.signY;
+	const Int ahead = line.alongX ? x : y, aside = line.alongX ? y : x;
+	if (ahead < 0 || ahead > line.den || aside < 0 || aside > line.add || line.den == 0)
+		return false;
+	const Int sum = line.den / 2 + ahead * line.add;
+	return aside == sum / line.den || (ahead < line.den && aside == (sum + line.add) / line.den); // the second: the corner before the next step
+}
+
 Bool RouteSearch::isLinePassable(const Object *obj, LocomotorSurfaceTypeMask surfaces, PathfindLayerEnum layer,
 	const Coord3D &from, const Coord3D &to, Bool blocked, Bool allowPinched)
 {
@@ -87,6 +98,17 @@ Bool RouteSearch::isLinePassable(const Object *obj, LocomotorSurfaceTypeMask sur
 		}
 	}
 
+	// Routes are shortened by trying many lines that end next to each other, and most fail at the same cell.
+	for (const ICoord2D &cell : m_blocked.cells)
+		if (m_blocked.isOn && cell.x >= 0 && visits(walk, at, cell))
+			return false;
+	const auto isBlocked = [&]
+	{
+		if (m_blocked.isOn)
+			m_blocked.cells[m_blocked.next++ % BlockedCells::COUNT] = at;
+		return false;
+	};
+
 	// On the ground. A step brings only one new row or column of cells below the unit, so that is all that has to be looked at.
 	// When somebody is there, the whole place is checked until we are past him.
 	const Int width = 2 * radius + (centerInCell ? 1 : 0);
@@ -103,14 +125,14 @@ Bool RouteSearch::isLinePassable(const Object *obj, LocomotorSurfaceTypeMask sur
 		if (here != lastGood)
 		{
 			if (!terrainLetsPass(static_cast<RouteId>(look - m_look), here))
-				return false;
+				return isBlocked();
 			lastGood = (here & RouteTerrain::TYPE) == PathfindCell::CELL_OBSTACLE ? uint8_t(RouteTerrain::OFF_MAP) : here;
 		}
 		if (checks > 0)
 		{
 			--checks;
 			if (!unitsLetPass(LAYER_GROUND))
-				return false;
+				return isBlocked();
 		}
 		if (walk.visits == 0)
 			return true;

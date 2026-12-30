@@ -685,9 +685,7 @@ LegalBuildCode BuildAssistant::isLocationClearOfObjects( const Coord3D *worldPos
 					}
 					else
 					{
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 						continue;
-#endif
 					}
 				}
 			}
@@ -712,12 +710,9 @@ LegalBuildCode BuildAssistant::isLocationClearOfObjects( const Coord3D *worldPos
 				continue;
 		}
 
-#if !RETAIL_COMPATIBLE_CRC
 		if (builderObject && them->getShroudedStatus(builderObject->getControllingPlayer()->getPlayerIndex()) >= OBJECTSHROUD_FOGGED)
 			return LBC_SHROUD;
-#endif
 
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 		//Kris: Patch 1.01 - November 5, 2003
 		//Prevent busy units (black lotus hacking from being moved by trying to place a building -- exploit).
 		if (rel == ALLIES)
@@ -727,7 +722,6 @@ LegalBuildCode BuildAssistant::isLocationClearOfObjects( const Coord3D *worldPos
 				return LBC_OBJECTS_IN_THE_WAY;
 			}
 		}
-#endif
 
 		// an immobile object may obstruct our building depending on flags.
 		if( them->isKindOf( KINDOF_IMMOBILE ) )
@@ -740,7 +734,6 @@ LegalBuildCode BuildAssistant::isLocationClearOfObjects( const Coord3D *worldPos
 			return LBC_GENERIC_FAILURE;
 		}
 
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 		if( them->isDisabled() )
 		{
 			//Kris: If object is disabled, it can't move out of the way, thus you can't build there.
@@ -751,7 +744,6 @@ LegalBuildCode BuildAssistant::isLocationClearOfObjects( const Coord3D *worldPos
 			}
 			return LBC_GENERIC_FAILURE;
 		}
-#endif
 
 		//
 		// if this is an enemy object of the builder object (and therefore the thing
@@ -823,7 +815,6 @@ LegalBuildCode BuildAssistant::isLocationClearOfObjects( const Coord3D *worldPos
 	for( them = iter2->first(); them; them = iter2->next() )
 	{
 
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 		Relationship rel = builderObject ? builderObject->getRelationship( them ) : NEUTRAL;
 		//Kris: If the building is stealthed and we can't see it, pretend we can build there.
 		if( BitIsSet( options, IGNORE_STEALTHED ) )
@@ -836,7 +827,6 @@ LegalBuildCode BuildAssistant::isLocationClearOfObjects( const Coord3D *worldPos
 				}
 			}
 		}
-#endif
 
 		// ignore any kind of class of objects that we will "remove" for building
 		if( isRemovableForConstruction( them ) == TRUE )
@@ -960,18 +950,11 @@ LegalBuildCode BuildAssistant::isLocationLegalToBuild( const Coord3D *worldPos,
 	if( BitIsSet( options, NO_OBJECT_OVERLAP ) )
 	{
 		// TheSuperHackers @todo Investigate Zero Hour logic. Generals function calls seem more logical.
-#if RTS_GENERALS && RETAIL_COMPATIBLE_CRC
-		if (isLocationClearOfObjects(worldPos, build, angle, builderObject, NO_OBJECT_OVERLAP, player) != LBC_OK)
-		{
-			return LBC_OBJECTS_IN_THE_WAY;
-		}
-#else
 		LegalBuildCode code = isLocationClearOfObjects(worldPos, build, angle, builderObject, options, player);
 		if( code != LBC_OK )
 		{
 			return code;
 		}
-#endif
 
 	}
 	//
@@ -981,18 +964,11 @@ LegalBuildCode BuildAssistant::isLocationLegalToBuild( const Coord3D *worldPos,
 	if( BitIsSet( options, NO_ENEMY_OBJECT_OVERLAP ) )
 	{
 		// TheSuperHackers @todo Investigate Zero Hour logic. Generals function calls seem more logical.
-#if RTS_GENERALS && RETAIL_COMPATIBLE_CRC
-		if (isLocationClearOfObjects(worldPos, build, angle, builderObject, NO_ENEMY_OBJECT_OVERLAP, player) != LBC_OK)
-		{
-			return LBC_OBJECTS_IN_THE_WAY;
-		}
-#else
 		LegalBuildCode code = isLocationClearOfObjects(worldPos, build, angle, builderObject, options, player);
 		if( code != LBC_OK )
 		{
 			return code;
 		}
-#endif
 
 	}
 
@@ -1025,11 +1001,7 @@ LegalBuildCode BuildAssistant::isLocationLegalToBuild( const Coord3D *worldPos,
 	}
 
 	// if clear path is requested check to see if the builder object can get there (unless it's a structure)
-#if RTS_GENERALS && RETAIL_COMPATIBLE_CRC
-	if( BitIsSet( options, CLEAR_PATH ) && builderObject )
-#else
 	if( BitIsSet( options, CLEAR_PATH ) && builderObject && !builderObject->isKindOf( KINDOF_IMMOBILE ) )
-#endif
 	{
 		const AIUpdateInterface *ai = builderObject->getAIUpdateInterface();
 
@@ -1329,33 +1301,6 @@ Bool BuildAssistant::isPossibleToMakeUnit( Object *builder, const ThingTemplate 
 
 }
 
-#if RTS_GENERALS && RETAIL_COMPATIBLE_CRC
-// ------------------------------------------------------------------------------------------------
-struct ProductionCountData
-{
-	UnsignedInt count;
-	const ThingTemplate *type;
-};
-
-// ------------------------------------------------------------------------------------------------
-/** Count all the units of a given type that are in any production queues for a player */
-// ------------------------------------------------------------------------------------------------
-static void countInProduction( Object *obj, void *userData )
-{
-
-	// only consider objects that have a production update interface
-	ProductionUpdateInterface *pui = ProductionUpdate::getProductionUpdateInterfaceFromObject( obj );
-	if( pui )
-	{
-		ProductionCountData *productionCountData = (ProductionCountData *)userData;
-
-		// add the count of this type that are in the queue
-		productionCountData->count += pui->countUnitTypeInQueue( productionCountData->type );
-
-	}
-
-}
-#endif
 
 //-------------------------------------------------------------------------------------------------
 /** This method will check to make sure it is possible to build the requested unit. and
@@ -1374,7 +1319,6 @@ CanMakeType BuildAssistant::canMakeUnit( Object *builder, const ThingTemplate *w
 	ProductionUpdateInterface* pu = builder->getProductionUpdateInterface();
 	Player *player = builder->getControllingPlayer();
 
-#if !(RTS_GENERALS && RETAIL_COMPATIBLE_CRC)
 	//If our builder is actually constructing an object via a special power, then allow it if the templates match.
 	//It's possible they won't match because a GLA command center could be in "place sneak attack" mode, and queue
 	//up a worker in the meantime.
@@ -1388,7 +1332,6 @@ CanMakeType BuildAssistant::canMakeUnit( Object *builder, const ThingTemplate *w
   // canBuildMoreOfType(), so do this check first
   if ( player && !player->canBuildMoreOfType( whatToBuild ) )
     return CANMAKE_MAXED_OUT_FOR_PLAYER;
-#endif
 
 	if (!isPossibleToMakeUnit(builder, whatToBuild))
 		return CANMAKE_NO_PREREQ;
@@ -1405,27 +1348,6 @@ CanMakeType BuildAssistant::canMakeUnit( Object *builder, const ThingTemplate *w
 	if( whatToBuild->calcCostToBuild( player ) > money->countMoney() )
 		return CANMAKE_NO_MONEY;
 
-#if RTS_GENERALS && RETAIL_COMPATIBLE_CRC
-	// make sure we're not maxed out for this type of unit.
-	if (whatToBuild->getMaxSimultaneousOfType() != 0)
-	{
-		const Bool ignoreDead = true;
-		const Bool ignoreUnderConstruction = FALSE;// Most people don't want to count under construction, but I totally do
-		Int existingCount;
-		player->countObjectsByThingTemplate(1, &whatToBuild, ignoreDead, &existingCount, ignoreUnderConstruction);
-		if (existingCount >= whatToBuild->getMaxSimultaneousOfType())
-			return CANMAKE_MAXED_OUT_FOR_PLAYER;
-
-		// also check objects that are in production
-		ProductionCountData productionCountData;
-		productionCountData.count = 0;
-		productionCountData.type = whatToBuild;
-		player->iterateObjects( countInProduction, &productionCountData );
-		if( productionCountData.count + existingCount >= whatToBuild->getMaxSimultaneousOfType() )
-			return CANMAKE_MAXED_OUT_FOR_PLAYER;
-
-	}
-#endif
 
 	// get the command set for the producer object
 	return CANMAKE_OK;
@@ -1622,13 +1544,11 @@ void BuildAssistant::sellObject( Object *obj )
 	//
 	obj->setModelConditionFlags( MAKE_MODELCONDITION_MASK2( MODELCONDITION_PARTIALLY_CONSTRUCTED, MODELCONDITION_ACTIVELY_BEING_CONSTRUCTED) );
 
-#if RETAIL_COMPATIBLE_AIGROUP
 	//
 	// set this object as under de-construction (sold).  It is still a legal target, since you get the money at
 	// the completion of sale.
 	//
 	obj->setStatus( MAKE_OBJECT_STATUS_MASK2( OBJECT_STATUS_SOLD, OBJECT_STATUS_UNSELECTABLE ) );
-#endif
 
 	// TheSuperHackers @bugfix Mauller 27/06/2025 we need to deselect the object before setting it as unselectable
 	// If the object is set unselectable too soon, it fails to be removed from the selection group
@@ -1636,13 +1556,6 @@ void BuildAssistant::sellObject( Object *obj )
 	// for everybody, unselect them at this time.  You can't just deselect a drawable.  Selection is a logic property.
 	TheGameLogic->deselectObject(obj, PLAYERMASK_ALL, TRUE);
 
-#if !RETAIL_COMPATIBLE_AIGROUP
-	//
-	// set this object as under de-construction (sold).  It is still a legal target, since you get the money at
-	// the completion of sale.
-	//
-	obj->setStatus( MAKE_OBJECT_STATUS_MASK2( OBJECT_STATUS_SOLD, OBJECT_STATUS_UNSELECTABLE ) );
-#endif
 
 	//
 	// set the animation durations so that the regular build up loop animations can be

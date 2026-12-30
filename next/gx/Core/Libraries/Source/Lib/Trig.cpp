@@ -32,53 +32,31 @@
 #include "Lib/BaseDefines.h"
 #include "Lib/trig.h"
 
-#if USE_DETERMINISTIC_MATH
 #include <gmath.h>
-#endif
 
 Real Sin(Real x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_sinf(x);
-#else
-	return sinf(x);
-#endif
 }
 
 Real Cos(Real x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_cosf(x);
-#else
-	return cosf(x);
-#endif
 }
 
 Real Tan(Real x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_tanf(x);
-#else
-	return tanf(x);
-#endif
 }
 
 Real ACos(Real x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_acosf(x);
-#else
-	return acosf(x);
-#endif
 }
 
 Real ASin(Real x)
 {
-#if USE_DETERMINISTIC_MATH
 	return gm_asinf(x);
-#else
-	return asinf(x);
-#endif
 }
 
 Real Sqrt(Real x)

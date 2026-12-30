@@ -3,7 +3,7 @@
 //   wait=steps
 //   look=name        at the first thing whose template has this in its name
 //   break=name       destroys all such things and looks at the last one (break=Dam: the water of CHI03, GLA01 and USA06 comes)
-//   put=template     one of the player's own in the middle of the view (put=AmericaTankMicrowave: hot air)
+//   put=template     one of the player's own on open ground, where the view goes (put=AmericaTankMicrowave: hot air)
 //   crush            a tank drives over a tree
 //   clear=template   a building stands where the most trees and props were
 //   place=template   the player is choosing a place for a building, beside another one
@@ -70,7 +70,22 @@ bool run(const std::string &name, const std::string &value)
 		if (found) look(at);
 		return found;
 	}
-	if (name == "put") return put(value.c_str(), TheTacticalView->getPosition()) != nullptr;
+	if (name == "put")
+	{
+		// The nearest place in the middle direction of the map with nothing else within 100
+		Region3D e; TheTerrainLogic->getExtent(&e);
+		Coord3D at = TheTacticalView->getPosition(), way; way.x = (e.lo.x + e.hi.x) / 2 - at.x; way.y = (e.lo.y + e.hi.y) / 2 - at.y;
+		const Real length = sqrtf(way.x * way.x + way.y * way.y);
+		for (int i = 0; i < 20 && length > 1; ++i)
+		{
+			bool open = !TheTerrainLogic->isUnderwater(at.x, at.y);
+			for (Object *o = TheGameLogic->getFirstObject(); o && open; o = o->getNextObject()) open = sqr(o->getPosition()->x - at.x) + sqr(o->getPosition()->y - at.y) > sqr(100.0f);
+			if (open) break;
+			at.x += way.x / length * 40; at.y += way.y / length * 40;
+		}
+		look(at);
+		return put(value.c_str(), at) != nullptr;
+	}
 	if (name == "crush")
 	{
 		Region3D e; TheTerrainLogic->getExtent(&e);

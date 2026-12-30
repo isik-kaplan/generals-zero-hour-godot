@@ -42,7 +42,7 @@
 #include "coltest.h"
 #include "inttest.h"
 #include "dx8fvf.h"
-#include "meshgeometry.h"
+#include "models/mesh_model.h"
 
 
 #define NUM_BOX_VERTS	8

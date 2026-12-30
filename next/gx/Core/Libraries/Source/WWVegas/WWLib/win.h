@@ -55,15 +55,9 @@ extern HINSTANCE	ProgramInstance;
 extern HWND			MainWindow;
 extern bool GameInFocus;
 
-#ifdef RTS_DEBUG
-
-void __cdecl Print_Win32Error(unsigned long win32Error);
-
-#else // RTS_DEBUG
 
 #define Print_Win32Error
 
-#endif // RTS_DEBUG
 
 #else // _WIN32
 // GeneralsX @build fbraz 03/02/2026 Include CompatLib headers for Linux Windows API compatibility

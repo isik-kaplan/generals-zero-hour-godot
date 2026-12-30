@@ -30,6 +30,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "GameClient/ParticleSys.h"
 
 
@@ -50,6 +51,15 @@ void INI::parseParticleSystemDefinition( INI* ini )
 	{
 		// no item is present, create a new one
 		sysTemplate = TheParticleSystemManager->newTemplate( name );
+		// Only its name goes: others may have found it as their slave and still point to it.
+		if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+			MapUndo::add([name] { TheParticleSystemManager->forgetTemplate(name); });
+	}
+	else if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+	{
+		ParticleSystemTemplate *old = newInstance(ParticleSystemTemplate)(name);
+		*old = *sysTemplate;
+		MapUndo::add([sysTemplate, old] { *sysTemplate = *old; deleteInstance(old); });
 	}
 
 	// parse the ini definition

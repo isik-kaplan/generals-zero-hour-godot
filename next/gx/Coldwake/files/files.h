@@ -34,6 +34,7 @@
 #include "Common/LocalFileSystem.h"
 #include "Common/file.h"
 
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -170,7 +171,7 @@ private:
 class Archives : public ArchiveFileSystem
 {
 public:
-	struct Place { uint32_t next, archive, from, size; bool hidden; }; // hidden: part of a mod that must not change the rules; only lists show it
+	struct Place { uint32_t next, archive, from, size; bool hidden; }; // hidden: part of a mod that must not change the rules, or of another control bar
 
 	virtual void init() override;
 	virtual void reset() override {}
@@ -185,6 +186,7 @@ public:
 	Bool info(const char *name, FileInfo *info, Int instance) const;
 	void list(const AsciiString &folder, const AsciiString &search, FilenameList &names, Bool subfolders) const;
 	void preferLargerTextures(std::string_view folder); // the folder with its separator
+	bool isOfOwnBar(const char *name) const;
 	const char *archiveName(const Place &p) const { return m_archives[p.archive].name.str(); }
 	void compareWithOld(bool bytes) const;
 
@@ -203,12 +205,16 @@ private:
 
 	Bool load(const AsciiString &path, Bool first);
 	const Name *find(const char *name) const;
+	std::string contents(const Place &p) const;
+	void loadOwnBar(const char *path);
 	Bool loadGame(AsciiString &folder);
 	void loadGenerals(const AsciiString &gameFolder);
 
 	std::vector<Archive> m_archives;
 	std::vector<Name> m_names; // sorted
 	std::vector<Place> m_places;
+	uint32_t m_ownBar = NONE; // the archive with our control bar
+	std::map<uint32_t, std::string> m_ownTexts; // its texts after the changes were applied, by place
 };
 
 bool matches(const char *name, const char *search); // * and ?

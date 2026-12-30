@@ -41,9 +41,8 @@
 #include "WWLib/INI.h"
 #include "WWLib/chunkio.h"
 #include "w3derr.h"
-#include "meshmatdesc.h"
+#include "models/mesh_model.h"
 #include "WWDebug/wwdebug.h"
-#include "matinfo.h"
 #include "rendobj.h"
 #include "mesh.h"
 #include <WWLib/RANDOM.h>

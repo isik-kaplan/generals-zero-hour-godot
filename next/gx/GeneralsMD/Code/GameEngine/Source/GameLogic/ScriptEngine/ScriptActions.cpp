@@ -2594,7 +2594,7 @@ void ScriptActions::doPlayerKill(const AsciiString& playerName)
 //-------------------------------------------------------------------------------------------------
 void ScriptActions::doDisplayText(const AsciiString& displayText)
 {
-	TheInGameUI->message(displayText);
+	TheInGameUI->messageNoFormat(TheGameText->fetch(displayText)); // the text of a map is no format
 }
 
 //-------------------------------------------------------------------------------------------------

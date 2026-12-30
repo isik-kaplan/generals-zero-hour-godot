@@ -45,6 +45,10 @@ Bool RouteSearch::findCorridor(LocomotorSurfaceTypeMask surfaces, const Coord3D 
 	m_map.clip(&clipFrom, &to);
 	m_map.m_isTunneling = false;
 
+	// The rough search goes from block to block and can choose the longer side of a building. A goal this near is found without it, as in the original.
+	if (!closestOK && WWMath::Fabs(to.x - clipFrom.x) < ROUGH_SEARCH_FROM && WWMath::Fabs(to.y - clipFrom.y) < ROUGH_SEARCH_FROM)
+		return false;
+
 	ICoord2D place;
 	m_map.worldToCell(&to, &place);
 	const RouteId goal = idOf(TheTerrainLogic->getLayerForDestination(&to), place.x, place.y);
@@ -164,6 +168,7 @@ Bool RouteSearch::findCorridor(LocomotorSurfaceTypeMask surfaces, const Coord3D 
 			continue;
 		const UnsignedShort parentCost = m_cells[parent].cost;
 		const zoneStorageType parentGlobalZone = zones.getEffectiveZone(LOCOMOTORSURFACE_GROUND, crusher, parentZone);
+		Int isGroundZone = -1; // not known yet
 		for (Int side = 0; side < 4; ++side)
 		{
 			if (!sideExists[side])
@@ -188,9 +193,13 @@ Bool RouteSearch::findCorridor(LocomotorSurfaceTypeMask surfaces, const Coord3D 
 				}
 				if (isOutsideHumanMap(edge.x, edge.y))
 					continue;
-				// Pathfinder::processHierarchicalCell
-				if (parentZone != groundBlockZone(edge) || parentZone != cellOf(edgeId)->getZone())
+				// Pathfinder::processHierarchicalCell. The zone within a block follows from that of the cell.
+				if (parentZone != cellOf(edgeId)->getZone())
 					continue;
+				if (isGroundZone < 0)
+					isGroundZone = parentZone == groundBlockZone(edge);
+				if (!isGroundZone)
+					break;
 				ICoord2D next;
 				next.x = edge.x + step.x;
 				next.y = edge.y + step.y;
@@ -816,7 +825,7 @@ Path *RouteSearch::patchPath(const Object *obj, const LocomotorSet &locomotorSet
 			for (PathNode *node = originalPath->getLastNode(); node != match; node = node->getPrevious())
 				path->prependNode(node->getPosition(), node->getLayer());
 			addCells(path, obj->getPosition(), id, centerInCell);
-			path->optimize(obj, m_surfaces, blocked);
+			optimize(path, obj, m_surfaces, blocked);
 			finish();
 			return path;
 		}

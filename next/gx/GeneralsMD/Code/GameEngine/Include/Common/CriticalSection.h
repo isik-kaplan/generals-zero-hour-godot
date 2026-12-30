@@ -36,9 +36,6 @@
 #include "threads_compat.h"
 #endif
 
-#ifdef PERF_TIMERS
-extern PerfGather TheCritSecPerfGather;
-#endif
 
 class CriticalSection
 {
@@ -47,34 +44,22 @@ class CriticalSection
 	public:
 		CriticalSection()
 		{
-			#ifdef PERF_TIMERS
-			AutoPerfGather a(TheCritSecPerfGather);
-			#endif
 			InitializeCriticalSection( &m_windowsCriticalSection );
 		}
 
 		~CriticalSection()
 		{
-			#ifdef PERF_TIMERS
-			AutoPerfGather a(TheCritSecPerfGather);
-			#endif
 			DeleteCriticalSection( &m_windowsCriticalSection );
 		}
 
 	public:	// Use these when entering/exiting a critical section.
 		void enter()
 		{
-			#ifdef PERF_TIMERS
-			AutoPerfGather a(TheCritSecPerfGather);
-			#endif
 			EnterCriticalSection( &m_windowsCriticalSection );
 		}
 
 		void exit()
 		{
-			#ifdef PERF_TIMERS
-			AutoPerfGather a(TheCritSecPerfGather);
-			#endif
 			LeaveCriticalSection( &m_windowsCriticalSection );
 		}
 };

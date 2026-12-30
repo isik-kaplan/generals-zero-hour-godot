@@ -921,14 +921,6 @@ static void HUFF_pack(struct HuffEncodeContext *EC,
 		while (i<EC->codes)
 		{
 			i1 = EC->sortptr[i];
-#if 0
-			if (EC->bitsarray[i1]!=firstbits)
-			{
-				i2 = firstcode;
-				firstcode = i1;
-				firstbits = EC->bitsarray[i2];
-			}
-#endif
 
 /* calculate leapfrog delta */
 

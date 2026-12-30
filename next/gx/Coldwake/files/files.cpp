@@ -140,6 +140,7 @@ void Archives::compareWithOld(bool bytes) const
 // here it can, unless the player wants loose files to win always.
 static bool archiveFirst(const char *path)
 {
+	if (archives().isOfOwnBar(path)) return true; // not even a file on disk replaces a part of our control bar
 	const char *name = getFileName(path);
 	if (stricmp(name, "SkirmishScripts.scb") != 0 && stricmp(name, "MultiplayerScripts.scb") != 0 && stricmp(name, "Scripts.ini") != 0) return false;
 	const char *looseWins = getenv("GENERALSX_LOOSE_WINS");

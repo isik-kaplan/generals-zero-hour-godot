@@ -43,15 +43,11 @@
 
 #define USE_FAST_ALLOCATOR
 
-#ifdef STEVES_NEW_CATCHER
-	#define DISABLE_MEMLOG	1
-#else //STEVES_NEW_CATCHER
 #ifdef PARAM_EDITING_ON
 	#define DISABLE_MEMLOG	1
 #else //PARAM_EDITING_ON
 	#define DISABLE_MEMLOG	1
 #endif //PARAM_EDITING_ON
-#endif //STEVES_NEW_CATCHER*/
 
 #ifdef USE_FAST_ALLOCATOR
 	#define ALLOC_MEMORY(n) FastAllocatorGeneral::Get_Allocator()->Alloc(n)
@@ -543,17 +539,6 @@ MemLogClass * WWMemoryLogClass::Get_Log()
 		//assert(!_MemLogAllocated);
 		_TheMemLog = W3DNEW MemLogClass;
 
-#ifdef STEVES_NEW_CATCHER
-		/*
-		** This was me trying to be clever and fix the memory leak in the memlog. Unfortunately, the Get_Log member can be called
-		** during the process of exiting the process (IYSWIM) and you get it trying to re-allocate the MemLogClass I just freed.
-		** Solution is just to disable memlog when I'm trying to find memory leaks. ST - 6/18/2001 9:51PM
-		*/
-		if (!_MemLogAllocated) {
-			atexit(&Release_Log);
-		}
-		_MemLogAllocated = true;
-#endif //STEVES_NEW_CATCHER
 	}
 	return _TheMemLog;
 }

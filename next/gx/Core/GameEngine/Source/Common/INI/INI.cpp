@@ -69,15 +69,6 @@
 #define USE_STD_FROM_CHARS_PARSING 0
 #endif
 
-#if USE_STD_FROM_CHARS_PARSING
-#include <cerrno>
-#include <charconv>
-#include <cmath>
-#include <cstdlib>
-#include <limits>
-#include <string_view>
-#include <type_traits>
-#endif
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
@@ -424,10 +415,6 @@ UnsignedInt INI::oldLoad( AsciiString filename, INILoadType loadType, Xfer *pXfe
 				INIBlockParse parse = oldFindBlock(token);
 				if (parse)
 				{
-					#ifdef DEBUG_CRASHING
-					static_assert(ARRAY_SIZE(m_curBlockStart) >= ARRAY_SIZE(m_buffer), "Incorrect array size");
-					strcpy(m_curBlockStart, m_buffer);
-					#endif
 					try {
 						(*parse)( this );
 
@@ -442,9 +429,6 @@ UnsignedInt INI::oldLoad( AsciiString filename, INILoadType loadType, Xfer *pXfe
 
 						throw INIException(buff);
 					}
-					#ifdef DEBUG_CRASHING
-						strcpy(m_curBlockStart, "NO_BLOCK");
-					#endif
 				}
 				else
 				{
@@ -1496,209 +1480,38 @@ void INI::oldInitFromINIMulti( void *what, const MultiIniFieldParse& parseTableL
 
 //-------------------------------------------------------------------------------------------------
 
-#if USE_STD_FROM_CHARS_PARSING
-
-template <typename Type>
-Type scanType(const char* tokenString)
-{
-	std::string_view token(tokenString);
-	DEBUG_ASSERTCRASH(!token.empty(), ("token is not expected to be empty"));
-
-	// Unlike sscanf, std::from_chars cannot parse "+".
-	// Skip it for from_chars while preserving the original token for the fallback.
-	const size_t tokenOffset = (token[0] == '+');
-	if (tokenOffset && token.size() > 1 && token[1] == '-')
-		throw INI_INVALID_DATA;
-
-	if constexpr (std::is_floating_point_v<Type>)
-	{
-#if defined(__APPLE__)
-		const std::string tokenStr(token.data() + tokenOffset, token.size() - tokenOffset);
-		char *end = nullptr;
-		errno = 0;
-		const double result = std::strtod(tokenStr.c_str(), &end);
-
-		if (end == tokenStr.c_str())
-		{
-			throw INI_INVALID_DATA;
-		}
-
-		if (!std::isfinite(result) && errno != ERANGE)
-		{
-			throw INI_INVALID_DATA;
-		}
-
-		const double maxValue = static_cast<double>(std::numeric_limits<Type>::max());
-		if (result > maxValue)
-		{
-			fprintf(stderr, "[INI] Numeric token '%.*s' out of range, saturating to limit\n",
-				static_cast<int>(token.size()), token.data());
-			fflush(stderr);
-			return std::numeric_limits<Type>::max();
-		}
-		if (result < -maxValue)
-		{
-			fprintf(stderr, "[INI] Numeric token '%.*s' out of range, saturating to limit\n",
-				static_cast<int>(token.size()), token.data());
-			fflush(stderr);
-			return -std::numeric_limits<Type>::max();
-		}
-
-		return static_cast<Type>(result);
-#else
-		Type result{};
-		const auto [ptr, ec] = std::from_chars(token.data() + tokenOffset, token.data() + token.size(), result);
-
-		if (ec != std::errc{})
-		{
-			if (ec == std::errc::result_out_of_range)
-			{
-				char* end;
-				const Type value = std::strtof(tokenString, &end);
-				if (end == tokenString)
-					throw INI_INVALID_DATA;
-				return value;
-			}
-
-			fprintf(stderr, "[INI] Cannot parse numeric token '%.*s': %s\n",
-				static_cast<int>(token.size()), token.data(),
-				"invalid number");
-			fflush(stderr);
-			throw INI_INVALID_DATA;
-		}
-
-		if (!std::isfinite(result))
-		{
-			throw INI_INVALID_DATA;
-		}
-
-		return result;
-#endif
-	}
-	else
-	{
-		// TheSuperHackers @info std::from_chars cannot parse "-1" as uint32 so the result needs to be int64 for integers.
-		std::conditional_t<std::is_integral_v<Type>, Int64, Type> result{};
-		const auto [ptr, ec] = std::from_chars(token.data() + tokenOffset, token.data() + token.size(), result);
-
-		if (ec != std::errc{})
-		{
-			if (ec == std::errc::result_out_of_range)
-			{
-				// GeneralsX @bugfix fbraz 25/09/2026 Saturate overflowing integers to field limits to match retail behavior for mods (#297).
-				fprintf(stderr, "[INI] Numeric token '%.*s' out of range, saturating to limit\n",
-					static_cast<int>(token.size()), token.data());
-				fflush(stderr);
-
-				if (!token.empty() && token[tokenOffset] == '-')
-				{
-					return std::numeric_limits<Type>::min();
-				}
-				return std::numeric_limits<Type>::max();
-			}
-
-			// GeneralsX @bugfix Copilot 20/09/2026 Keep numeric conversion failures visible in release builds.
-			fprintf(stderr, "[INI] Cannot parse numeric token '%.*s': %s\n",
-				static_cast<int>(token.size()), token.data(),
-				"invalid number");
-			fflush(stderr);
-			throw INI_INVALID_DATA;
-		}
-
-		if constexpr (std::is_unsigned_v<Type>)
-		{
-			// For unsigned integers, negative values like -1 are sentinels (~0U) and should wrap via static_cast.
-			// Positive values exceeding Type's range saturate to max.
-			if (result > static_cast<Int64>(std::numeric_limits<Type>::max()))
-			{
-				// GeneralsX @bugfix fbraz 25/09/2026 Saturate overflowing integers to field limits to match retail behavior for mods (#297).
-				fprintf(stderr, "[INI] Numeric token '%.*s' exceeds max value, saturating to limit\n",
-					static_cast<int>(token.size()), token.data());
-				fflush(stderr);
-				return std::numeric_limits<Type>::max();
-			}
-		}
-		else if constexpr (std::is_signed_v<Type>)
-		{
-			if (result > static_cast<Int64>(std::numeric_limits<Type>::max()))
-			{
-				// GeneralsX @bugfix fbraz 25/09/2026 Saturate overflowing integers to field limits to match retail behavior for mods (#297).
-				fprintf(stderr, "[INI] Numeric token '%.*s' exceeds max value, saturating to limit\n",
-					static_cast<int>(token.size()), token.data());
-				fflush(stderr);
-				return std::numeric_limits<Type>::max();
-			}
-			if (result < static_cast<Int64>(std::numeric_limits<Type>::min()))
-			{
-				// GeneralsX @bugfix fbraz 25/09/2026 Saturate overflowing integers to field limits to match retail behavior for mods (#297).
-				fprintf(stderr, "[INI] Numeric token '%.*s' exceeds min value, saturating to limit\n",
-					static_cast<int>(token.size()), token.data());
-				fflush(stderr);
-				return std::numeric_limits<Type>::min();
-			}
-		}
-
-		return static_cast<Type>(result);
-	}
-}
-
-#endif
 
 //-------------------------------------------------------------------------------------------------
 /*static*/ Int INI::oldScanInt(const char* token)
 {
-#if USE_STD_FROM_CHARS_PARSING == 1
-	return scanType<Int>(token);
-#else
 	Int value;
 	if (sscanf( token, "%d", &value ) != 1)
 		throw INI_INVALID_DATA;
 
-#if USE_STD_FROM_CHARS_PARSING == -1
-	if (value != scanType<Int>(token))
-		throw INI_INVALID_DATA;
-#endif
 
 	return value;
-#endif
 }
 
 //-------------------------------------------------------------------------------------------------
 /*static*/ UnsignedInt INI::oldScanUnsignedInt(const char* token)
 {
-#if USE_STD_FROM_CHARS_PARSING == 1
-	return scanType<UnsignedInt>(token);
-#else
 	UnsignedInt value;
 	if (sscanf( token, "%u", &value ) != 1)	// unsigned int is %u, not %d
 		throw INI_INVALID_DATA;
 
-#if USE_STD_FROM_CHARS_PARSING == -1
-	if (value != scanType<UnsignedInt>(token))
-		throw INI_INVALID_DATA;
-#endif
 
 	return value;
-#endif
 }
 
 //-------------------------------------------------------------------------------------------------
 /*static*/ Real INI::oldScanReal(const char* token)
 {
-#if USE_STD_FROM_CHARS_PARSING == 1
-	return scanType<Real>(token);
-#else
 	Real value;
 	if (sscanf( token, "%f", &value ) != 1)
 		throw INI_INVALID_DATA;
 
-#if USE_STD_FROM_CHARS_PARSING == -1
-	if (value != scanType<Real>(token))
-		throw INI_INVALID_DATA;
-#endif
 
 	return value;
-#endif
 }
 
 //-------------------------------------------------------------------------------------------------

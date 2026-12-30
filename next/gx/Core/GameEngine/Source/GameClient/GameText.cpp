@@ -630,8 +630,9 @@ void GameTextManager::readToEndOfQuote( File *file, Char *in, Char *out, Char *w
 	Int ccount = 0;
 	Int len = 0;
 	Int done = FALSE;
+	const Int maxWaveLen = maxBufLen - 2; // all three buffers have the same size; an 'e' and the end may follow
 
-	while ( maxBufLen )
+	while ( maxBufLen > 1 ) // the last place is for the end of the string
 	{
 		// get next Char
 
@@ -648,8 +649,10 @@ void GameTextManager::readToEndOfQuote( File *file, Char *in, Char *out, Char *w
 			ch = readChar ( file );
 		}
 
-		if ( ch == EOF )
+		if ( ch == EOF || ch == 0 ) // readChar gives 0 at the end of the file
 		{
+			*out = 0;
+			*wavefile = 0;
 			return ;
 		}
 
@@ -705,7 +708,7 @@ void GameTextManager::readToEndOfQuote( File *file, Char *in, Char *out, Char *w
 			ch = readChar ( file );
 		}
 
-		if ( ch == '\n' || ch == EOF )
+		if ( ch == '\n' || ch == EOF || ch == 0 )
 		{
 			break;
 		}
@@ -724,6 +727,8 @@ void GameTextManager::readToEndOfQuote( File *file, Char *in, Char *out, Char *w
 			case 1:
 				if ( ( ch >= 'a' && ch <= 'z') || ( ch >= 'A' && ch <='Z') || (ch >= '0' && ch <= '9') || ch == '_' )
 				{
+					if ( len >= maxWaveLen )
+						break;
 					*wavefile++ = ch;
 					len++;
 					break;
@@ -938,7 +943,7 @@ Bool GameTextManager::getStringCount( const char *filename, Int& textCount )
 
 	while(ok)
 	{
-		if( !readLine( m_buffer, sizeof( m_buffer) -1, file ) )
+		if( !readLine( m_buffer, sizeof( m_buffer) -2, file ) )
 			break;
 		removeLeadingAndTrailing ( m_buffer );
 
@@ -1198,7 +1203,7 @@ Bool GameTextManager::parseStringFile( const char *filename, StringInfo *outStri
 	while( ok )
 	{
 		Int len;
-		if( !readLine( m_buffer, MAX_UITEXT_LENGTH, file ))
+		if( !readLine( m_buffer, MAX_UITEXT_LENGTH-1, file ))
 		{
 			break;
 		}
@@ -1230,7 +1235,7 @@ Bool GameTextManager::parseStringFile( const char *filename, StringInfo *outStri
 		Bool readString = FALSE;
 		while( ok )
 		{
-			if (!readLine ( m_buffer, sizeof(m_buffer)-1, file ))
+			if (!readLine ( m_buffer, sizeof(m_buffer)-2, file ))
 			{
 				DEBUG_CRASH (("Unexpected end of string file"));
 				ok = FALSE;
@@ -1334,7 +1339,7 @@ Bool GameTextManager::parseMapStringFile( const char *filename )
 	while( ok )
 	{
 		Int len;
-		if( !readLine( m_buffer, MAX_UITEXT_LENGTH, file ))
+		if( !readLine( m_buffer, MAX_UITEXT_LENGTH-1, file ))
 		{
 			break;
 		}
@@ -1343,6 +1348,9 @@ Bool GameTextManager::parseMapStringFile( const char *filename )
 
 		if( ( *(unsigned short *)m_buffer == 0x2F2F) || !m_buffer[0])			//	0x2F2F is Hex for //
 			continue;
+
+		if ( listCount >= m_mapTextCount ) // a file made for it is counted differently from how it is read here
+			break;
 
 		// make sure label is unique
 
@@ -1366,7 +1374,7 @@ Bool GameTextManager::parseMapStringFile( const char *filename )
 		Bool readString = FALSE;
 		while( ok )
 		{
-			if (!readLine ( m_buffer, sizeof(m_buffer)-1, file ))
+			if (!readLine ( m_buffer, sizeof(m_buffer)-2, file ))
 			{
 				DEBUG_CRASH (("Unexpected end of string file"));
 				ok = FALSE;

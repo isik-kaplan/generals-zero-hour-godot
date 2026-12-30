@@ -36,8 +36,7 @@
 
 #include "hanim.h"
 #include "assetmgr.h"
-#include "htree.h"
-#include "motchan.h"
+#include "models/skeleton.h"
 #include "WWLib/chunkio.h"
 #include "w3d_file.h"
 #include "WWDebug/wwdebug.h"

@@ -18,37 +18,19 @@
 // Coldwake: the bones of a model. Derived from EA's htree.cpp and pivot.cpp.
 #include "models/skeleton.h"
 #include "models/clip.h"
-#include "models/old_reader.h"
-#include "htree.h"
 #include "w3d_file.h"
 #include "WWMath/quat.h"
-
-static std::shared_ptr<OldHTreeClass> oldDefault()
-{
-	if (models::mode == models::OURS) return nullptr;
-	std::shared_ptr<OldHTreeClass> old(new OldHTreeClass);
-	old->Init_Default();
-	return old;
-}
 
 HTreeClass::HTreeClass()
 {
 	std::shared_ptr<Rest> rest(new Rest);
 	rest->bones.push_back({"RootTransform", -1, Matrix3D(true)});
-	rest->old = oldDefault();
 	m_rest = rest;
 	m_now.assign(1, {Matrix3D(true), true});
 }
 
 bool HTreeClass::load(const models::Piece &file)
 {
-	std::shared_ptr<OldHTreeClass> old;
-	if (models::mode != models::OURS)
-	{
-		models::OldReader reader(file);
-		old.reset(new OldHTreeClass);
-		if (old->Load_W3D(reader.load) != OldHTreeClass::OK) old = nullptr;
-	}
 	std::shared_ptr<Rest> rest(new Rest);
 	const auto read = [&]
 	{
@@ -77,13 +59,9 @@ bool HTreeClass::load(const models::Piece &file)
 		}
 		return !rest->bones.empty();
 	};
-	const bool ok = read();
-	if (models::mode != models::OURS && ok != (old != nullptr)) models::differs("a skeleton is read: %d, before %d", ok, old != nullptr);
-	if (!ok) return false;
-	rest->old = old;
+	if (!read()) return false;
 	m_rest = rest;
 	m_now.assign(rest->bones.size(), {Matrix3D(true), true});
-	if (old) { if (models::mode == models::OLD) take(*old); else { sameAs(*old, "when it is read"); ++models::compared[models::TREES]; } }
 	return true;
 }
 
@@ -189,21 +167,4 @@ void HTreeClass::Capture_Bone(int bone)
 void HTreeClass::Control_Bone(int bone, const Matrix3D &by, bool worldTranslation)
 {
 	for (Held &h : m_held) if (h.bone == bone) { h.by = by; h.worldTranslation = worldTranslation; }
-}
-
-void HTreeClass::take(const OldHTreeClass &old)
-{
-	for (int i = 0; i < Num_Pivots(); ++i) m_now[i] = {old.Get_Transform(i), old.Get_Visibility(i)};
-}
-
-void HTreeClass::sameAs(const OldHTreeClass &old, const char *when) const
-{
-	if (Num_Pivots() != old.Num_Pivots() || strcmp(Get_Name(), old.Get_Name())) models::differs("skeleton %s with %d bones, before %s with %d", Get_Name(), Num_Pivots(), old.Get_Name(), old.Num_Pivots());
-	for (int i = 0; i < Num_Pivots(); ++i)
-	{
-		if (!models::sameBits(&m_now[i].place, &old.Get_Transform(i), sizeof(Matrix3D))) models::differs("where bone %d (%s) of %s is %s", i, Get_Bone_Name(i), Get_Name(), when);
-		if (m_now[i].visible != old.Get_Visibility(i)) models::differs("bone %d (%s) of %s is seen %s: %d, before %d", i, Get_Bone_Name(i), Get_Name(), when, m_now[i].visible, old.Get_Visibility(i));
-		if (Get_Parent_Index(i) != old.Get_Parent_Index(i) || strcmp(Get_Bone_Name(i), old.Get_Bone_Name(i))) models::differs("name or parent of bone %d of %s", i, Get_Name());
-	}
-	models::compared[models::BONES] += Num_Pivots();
 }

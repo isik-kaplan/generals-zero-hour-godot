@@ -31,6 +31,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/MultiplayerSettings.h"
 
 namespace
@@ -48,6 +49,13 @@ void INI::parseOnlineChatColorDefinition(INI* ini)
 	ini->initFromINI(&ignoredColor, ignoredOnlineChatColorFieldParse);
 }
 
+// A map changes the only instance there is.
+static void keepForMatch( INI* ini )
+{
+	if( TheMultiplayerSettings && ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+		MapUndo::add( [old = *TheMultiplayerSettings] { *TheMultiplayerSettings = old; } );
+}
+
 void INI::parseMultiplayerSettingsDefinition( INI* ini )
 {
 	if( TheMultiplayerSettings )
@@ -56,10 +64,7 @@ void INI::parseMultiplayerSettingsDefinition( INI* ini )
 		// if the type of loading we're doing creates override data, we need to
 		// be loading into a new override item
 		//
-		if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
-		{
-			DEBUG_CRASH(("Creating an override of MultiplayerSettings!"));
-		}
+		keepForMatch( ini );
 	}
 	else
 	{
@@ -76,6 +81,8 @@ void INI::parseMultiplayerColorDefinition( INI* ini )
 	const char *c;
 	AsciiString name;
 	MultiplayerColorDefinition *multiplayerColorDefinition;
+
+	keepForMatch( ini );
 
 	// read the name
 	c = ini->getNextToken();
@@ -118,6 +125,7 @@ void INI::parseMultiplayerStartingMoneyChoiceDefinition( INI* ini )
   MultiplayerStartingMoneySettings settings;
   settings.isDefault = false;
 
+  keepForMatch( ini );
   ini->initFromINI( &settings, startingMoneyFieldParseTable );
 
   TheMultiplayerSettings->addStartingMoneyChoice( settings.money, settings.isDefault );
