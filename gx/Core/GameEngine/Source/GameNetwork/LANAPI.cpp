@@ -50,6 +50,8 @@ AsciiString GetMessageTypeString(UnsignedInt type);
 
 
 const UnsignedInt LANAPI::s_resendDelta = 10 * 1000;	///< This is how often we announce ourselves to the world
+static Int s_acceptRepeats = 0;		// how often a guest still says yes to the host, see update()
+static UnsignedInt s_acceptSaid = 0;
 /*
 LANGame::LANGame()
 {
@@ -695,6 +697,8 @@ void LANAPI::update()
 				break;
 			case LANMessage::MSG_GAME_OPTIONS:				// Here's some info about the game.
 				DEBUG_LOG(("LANAPI::update - got a MSG_GAME_OPTIONS from %d.%d.%d.%d", PRINTF_IP_AS_4_INTS(senderIP)));
+				if (m_currentGame && m_currentGame->getIP(0) == senderIP)
+					s_acceptRepeats = 0; // the host has heard it, or has changed something that needs a new yes
 				handleGameOptions( msg, senderIP );
 				break;
 			case LANMessage::MSG_INACTIVE:		// someone is telling us that we're inactive.
@@ -717,6 +721,16 @@ void LANAPI::update()
 	}
 	if(LANbuttonPushed)
 		return;
+	// Coldwake: the original said yes to the host once, and when that got lost the player had to press Accept again.
+	if (m_inLobby)
+		s_acceptRepeats = 0;
+	else if (s_acceptRepeats > 0 && now - s_acceptSaid > 400)
+	{
+		const Int left = s_acceptRepeats - 1;
+		RequestAccept();
+		s_acceptRepeats = left;
+	}
+
 	// Send out periodic I'm Here messages
 	if (now > s_resendDelta + m_lastResendTime)
 	{
@@ -1092,6 +1106,8 @@ void LANAPI::RequestAccept()
 	// GeneralsX @bugfix BenderAI 13/02/2026 Use CopyWcharToWindowsWideChar (fighter19 pattern)
 	CopyWcharToWindowsWideChar(msg.Accept.gameName, m_currentGame->getName().str(), ARRAY_SIZE(msg.Accept.gameName) - 1);
 	sendMessage(&msg);
+	s_acceptRepeats = AmIHost() ? 0 : 5;
+	s_acceptSaid = timeGetTime();
 }
 
 void LANAPI::RequestHasMap()
