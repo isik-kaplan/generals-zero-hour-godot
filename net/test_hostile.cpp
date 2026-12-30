@@ -263,7 +263,7 @@ static void tickets()
 		const Bytes k2 = hex("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"), s2 = hex("92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"); const uint8_t m2 = 0x72;
 		check(!crypto_ed25519_check(s1.data(), k1.data(), nullptr, 0) && !crypto_ed25519_check(s2.data(), k2.data(), &m2, 1) && crypto_ed25519_check(s2.data(), k1.data(), &m2, 1), "the signatures of RFC 8032");
 	}
-	static constexpr int64_t now = 1800000000; Person p; const auto good = [&](const Bytes &t, uint64_t connection = 99, int64_t at = now) { uint8_t *exact = (uint8_t *)malloc(t.size() ? t.size() : 1); if (!t.empty()) memcpy(exact, t.data(), t.size()); const bool ok = readTicket(exact, t.size(), connection, publicKey, at, p); free(exact); return ok; };
+	static constexpr int64_t now = 1800000000; Person p; const auto good = [&](const Bytes &t, uint64_t connection = 99, int64_t at = 1800000000) { uint8_t *exact = (uint8_t *)malloc(t.size() ? t.size() : 1); if (!t.empty()) memcpy(exact, t.data(), t.size()); const bool ok = readTicket(exact, t.size(), connection, publicKey, at, p); free(exact); return ok; };
 	const Bytes t = makeTicket("ann", 5, 99, now + 300); check(good(t) && p.name == "ann" && p.id[0] == 5 && p.id[15] == 5 && t.size() == kMinTicket, "a right one counts");
 	check(good(makeTicket("abcdefghij0123456_-Z", 5, 99, now + 300)) && p.name.size() == 20, "also with the longest name");
 	int through = 0; for (size_t bit = 0; bit < t.size() * 8; ++bit) { Bytes x = t; x[bit / 8] ^= (uint8_t)(1 << bit % 8); through += good(x); } check(!through, "one changed bit at any place: refused");
