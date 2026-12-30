@@ -25,6 +25,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/Recorder.h"
+#include "Common/MapOrders.h"
 #include "Common/SimulationFileProfile.h"
 #include "Common/file.h"
 #include "Common/FileSystem.h"
@@ -816,8 +817,10 @@ void RecorderClass::writeToFile(GameMessage * msg) {
 
 	for (size_t i = 0; i < argsCount; ++i) {
 		GameMessageArgumentDataType argType = msg->getArgumentDataType(i);
-		const GameMessageArgumentType* arg = msg->getArgument(i);
-		writeArgument(argType, *arg);
+		GameMessageArgumentType arg = *msg->getArgument(i);
+		if (argType == ARGUMENTDATATYPE_INTEGER)
+			arg.integer = MapOrders::toOrder(msg->getType(), i, arg.integer);
+		writeArgument(argType, arg);
 	}
 
 	deleteInstance(parser);
@@ -1396,7 +1399,7 @@ AsciiString RecorderClass::readAsciiString() {
 	}
 	str[index] = c;
 
-	while (index < 1024 && str[index] != 0) {
+	while (index < 1023 && str[index] != 0) {	// a replay can come from anybody
 		++index;
 		Int c = m_file->readChar();
 		if (c == EOF) {
@@ -1559,6 +1562,7 @@ void RecorderClass::readArgument(GameMessageArgumentDataType type, GameMessage *
 		case ARGUMENTDATATYPE_INTEGER: {
 			Int theint;
 			m_file->read(&theint, sizeof(theint));
+			theint = MapOrders::fromOrder(msg->getType(), msg->getArgumentCount(), theint);
 			msg->appendIntegerArgument(theint);
 #ifdef DEBUG_LOGGING
 			if (m_doingAnalysis)

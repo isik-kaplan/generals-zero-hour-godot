@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "PreRTS.h"
 #include "zhe_orders.h"
+#include "Common/MapOrders.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -106,8 +107,11 @@ std::vector<uint8_t> zheEncode(GameMessage::Type type, const std::vector<ZheArg>
 {
 	std::vector<uint8_t> out;
 	put(out, (uint32_t)type, 2);
-	for (const ZheArg &a : args)
+	size_t index = 0;
+	for (ZheArg a : args)
 	{
+		if (a.kind == 'i') a.i = MapOrders::toOrder(type, index, a.i);
+		++index;
 		if (a.kind == 'b') put(out, a.i, 1);
 		else if (a.kind == 'w') put(out, (uint32_t)a.i, 2);
 		else if (a.kind == 'r') putFloat(out, a.x);
@@ -213,8 +217,11 @@ GameMessage *zheDecode(const std::vector<uint8_t> &bytes, int playerIndex)
 
 	GameMessage *msg = newInstance(GameMessage)(rule->type);
 	msg->friend_setPlayerIndex(playerIndex);
-	for (const ZheArg &v : args)
+	size_t index = 0;
+	for (ZheArg v : args)
 	{
+		if (v.kind == 'i') v.i = MapOrders::fromOrder(rule->type, index, v.i);
+		++index;
 		if (v.kind == 'b') msg->appendBooleanArgument(v.i != 0);
 		else if (v.kind == 'r') msg->appendRealArgument(v.x);
 		else if (v.kind == 'l') { Coord3D c; c.x = v.x; c.y = v.y; c.z = v.z; msg->appendLocationArgument(c); }

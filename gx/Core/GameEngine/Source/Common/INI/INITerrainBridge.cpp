@@ -31,6 +31,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "GameClient/TerrainRoads.h"
 
 //-------------------------------------------------------------------------------------------------
@@ -60,7 +61,12 @@ void INI::parseTerrainBridgeDefinition( INI* ini )
 	}
 
 	if( bridge == nullptr )
+	{
 		bridge = TheTerrainRoads->newBridge( name );
+		// Else the map could not be played a second time: its bridge would be there already.
+		if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+			MapUndo::add( [] { TheTerrainRoads->removeNewestBridge(); } );
+	}
 
 	DEBUG_ASSERTCRASH( bridge, ("Unable to allocate bridge '%s'", name.str()) );
 

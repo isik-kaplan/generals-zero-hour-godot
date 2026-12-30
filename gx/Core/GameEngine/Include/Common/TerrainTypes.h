@@ -227,6 +227,7 @@ public:
 
 	TerrainType *findTerrain( const AsciiString &name );		///< find terrain by name
 	TerrainType *newTerrain( AsciiString name );			///< allocate a new terrain
+	void removeNewest();																	///< take back the last newTerrain(), its name was new
 
 	/// get first terrain in list
 	TerrainType *firstTerrain() { return m_terrainList; }

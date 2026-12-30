@@ -30,6 +30,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/Player.h"
 #include "Common/Science.h"
 
@@ -194,6 +195,7 @@ const ScienceInfo* ScienceStore::findScienceInfo(ScienceType st) const
 				info = newInfo;
 				info->markAsOverride();	// yep, so we will get cleared on reset()
 				TheScienceStore->m_sciences.push_back(info);
+				MapUndo::addMade(st);
 			}
 			else
 			{

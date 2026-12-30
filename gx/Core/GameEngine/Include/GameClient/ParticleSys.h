@@ -858,6 +858,7 @@ public:
 	ParticleSystemTemplate *findTemplate( const AsciiString &name ) const;
 	ParticleSystemTemplate *findParentTemplate( const AsciiString &name, int parentNum ) const;
 	ParticleSystemTemplate *newTemplate( const AsciiString &name );
+	void forgetTemplate( const AsciiString &name ) { m_templateMap.erase( name ); }
 
 	/// given a template, instantiate a particle system
 #if RETAIL_COMPATIBLE_CRC

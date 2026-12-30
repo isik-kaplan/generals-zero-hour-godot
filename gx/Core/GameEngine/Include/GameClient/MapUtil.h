@@ -80,7 +80,8 @@ public:
 	Bool m_isOfficial;
 	Bool m_doesExist; ///< Flag to indicate whether the map physically exists. Should be true.
 	UnsignedInt m_filesize;
-	UnsignedInt m_CRC;
+	UnsignedInt m_CRC; ///< of the map and the rules it brings
+	UnsignedInt m_rulesCRC = 0; ///< of map.ini and solo.ini alone, 0 without them
 
 	WinTimeStamp m_timestamp;
 

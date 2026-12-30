@@ -32,6 +32,7 @@
 
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/ThingFactory.h"
 #include "GameLogic/Armor.h"
 #include "GameLogic/Damage.h"
@@ -152,6 +153,8 @@ const ArmorTemplate* ArmorStore::findArmorTemplate(const char* name) const
 
 	const char *c = ini->getNextToken();
 	NameKeyType key = TheNameKeyGenerator->nameToKey(c);
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+		MapUndo::entry(TheArmorStore->m_armorTemplates, key);
 	ArmorTemplate& armorTmpl = TheArmorStore->m_armorTemplates[key];
 	armorTmpl.clear();
 	ini->initFromINI(&armorTmpl, myFieldParse);

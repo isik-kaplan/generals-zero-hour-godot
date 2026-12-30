@@ -33,6 +33,7 @@
 #define DEFINE_TIME_OF_DAY_NAMES
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/GameType.h"
 
 #include "GameClient/TerrainVisual.h"
@@ -81,6 +82,8 @@ void INI::parseWaterSettingDefinition( INI* ini )
 		throw INI_INVALID_DATA;
 
 	// parse the data
+	if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+		MapUndo::add( [waterSetting, old = *waterSetting] { *waterSetting = old; } );
 	ini->initFromINI( waterSetting, waterSetting->getFieldParse() );
 
 }

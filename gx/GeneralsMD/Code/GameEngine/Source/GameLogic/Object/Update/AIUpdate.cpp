@@ -36,6 +36,7 @@
 #include "Common/GameState.h"
 #include "Common/CRCDebug.h"
 #include "Common/GlobalData.h"
+#include "Common/MapUndo.h"
 #include "Common/Player.h"
 #include "Common/PlayerList.h"
 #include "Common/RandomValue.h"
@@ -175,6 +176,9 @@ const LocomotorTemplateVector* AIUpdateModuleData::findLocomotorTemplateVector(L
 	}
 
 	LocomotorSetType set = (LocomotorSetType)INI::scanIndexList(ini->getNextToken(), TheLocomotorSetNames);
+	// The object's override shares its modules with the original.
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+		MapUndo::entry(self->m_locomotorTemplates, set);
 	if (!self->m_locomotorTemplates[set].empty())
 	{
 		if (ini->getLoadType() != INI_LOAD_CREATE_OVERRIDES)

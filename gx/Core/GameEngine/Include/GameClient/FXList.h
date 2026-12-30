@@ -129,6 +129,7 @@ public:
 		Toss the contents.
 	*/
 	void clear();
+	void swap( FXList &other ) { m_nuggets.swap( other.m_nuggets ); }
 
 	/**
 		add a nugget to the list. It belongs to the FXList, who is responsible for freeing it.

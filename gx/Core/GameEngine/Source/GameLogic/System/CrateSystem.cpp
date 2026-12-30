@@ -123,6 +123,7 @@ CrateTemplate *CrateSystem::newCrateTemplate( AsciiString name )
 	if(defaultCT)
 	{
 		*ct = *defaultCT;
+		ct->setNextOverride(nullptr);	// the override belongs to the default and would be deleted twice
 	}
 
 	ct->setName( name );

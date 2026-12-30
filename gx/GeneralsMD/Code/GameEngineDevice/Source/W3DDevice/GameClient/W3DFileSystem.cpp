@@ -328,7 +328,7 @@ char const * GameFileClass::Set_Name( char const *filename )
 		char altFilename[_MAX_PATH];
 		strlcpy(altFilename, filename, ARRAY_SIZE(altFilename));
 		char *ext = strrchr(altFilename, '.');
-		if (ext)
+		if (ext && ext + sizeof(".dds") <= altFilename + ARRAY_SIZE(altFilename))	// a long name was cut off
 		{
 			if (fileType == FILE_TYPE_DDS)
 			{

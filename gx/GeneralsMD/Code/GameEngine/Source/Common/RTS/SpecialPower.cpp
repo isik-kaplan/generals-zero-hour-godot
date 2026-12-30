@@ -33,6 +33,7 @@
 
 #include "Common/Player.h"
 #include "Common/Science.h"
+#include "Common/MapUndo.h"
 #include "Common/SpecialPower.h"
 #include "GameLogic/Object.h"
 #include "Common/BitFlagsIO.h"
@@ -160,8 +161,10 @@ void SpecialPowerStore::parseSpecialPowerDefinition( INI *ini )
 			const SpecialPowerTemplate *defaultTemplate = TheSpecialPowerStore->findSpecialPowerTemplate( "DefaultSpecialPower" );
 			if( defaultTemplate )
 				*specialPower = *defaultTemplate;
+			specialPower->setNextOverride(nullptr);	// the override belongs to the default and would be deleted twice
 			specialPower->friend_setNameAndID(name, ++TheSpecialPowerStore->m_nextSpecialPowerID);
 			specialPower->markAsOverride();
+			MapUndo::add([] { --TheSpecialPowerStore->m_nextSpecialPowerID; }); // orders carry this number
 			TheSpecialPowerStore->m_specialPowerTemplates.push_back(specialPower);
 		}
 	}

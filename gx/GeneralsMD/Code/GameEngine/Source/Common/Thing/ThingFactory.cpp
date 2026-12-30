@@ -47,6 +47,7 @@
 #include "GameClient/GameClient.h"
 #include "GameClient/Drawable.h"
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 
 
 enum { TEMPLATE_HASH_SIZE = 12288 };
@@ -140,6 +141,7 @@ ThingTemplate *ThingFactory::newTemplate( const AsciiString& name )
 
 		// copy over static data
 		*newTemplate = *defaultT;
+		newTemplate->setNextOverride(nullptr);	// the override belongs to the default and would be deleted twice
 		newTemplate->setCopiedFromDefault();
 
 	}
@@ -207,6 +209,8 @@ void ThingFactory::init()
 //-------------------------------------------------------------------------------------------------
 void ThingFactory::reset()
 {
+	MapUndo::run();
+
 	ThingTemplate *t;
 	// go through all templates and delete any overrides
 	for( t = m_firstTemplate; t; /* empty */ )
@@ -413,6 +417,8 @@ AsciiString TheThingTemplateBeingParsedName;
 		if (reskinTmpl)
 		{
 			thingTemplate->copyFrom(reskinTmpl);
+			if ( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+				thingTemplate->markAsOverride();	// the copy took the mark away: the object stayed after the match and gave the next one other template ids
 			thingTemplate->setCopiedFromDefault();
 			thingTemplate->setReskinnedFrom(reskinTmpl);
 			ini->initFromINI( thingTemplate, thingTemplate->getReskinFieldParse() );

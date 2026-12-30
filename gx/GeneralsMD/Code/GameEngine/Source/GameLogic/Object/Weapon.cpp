@@ -43,6 +43,7 @@
 #include "Common/GameAudio.h"
 #include "Common/GameState.h"
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/PerfTimer.h"
 #include "Common/Player.h"
 #include "Common/ThingFactory.h"
@@ -1794,7 +1795,16 @@ void WeaponStore::postProcessLoad()
 	if (weapon)
 	{
 		if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+		{
+			// The override shares the bonuses with the original, so these are written in place.
+			if (WeaponBonusSet *bonus = weapon->m_extraBonus)
+			{
+				WeaponBonusSet *old = newInstance(WeaponBonusSet);
+				*old = *bonus;
+				MapUndo::add([bonus, old] { *bonus = *old; deleteInstance(old); });
+			}
 			weapon = TheWeaponStore->newOverride(weapon);
+		}
 		else
 		{
 			DEBUG_CRASH(("Weapon '%s' already exists, but OVERRIDE not specified", c));
@@ -1806,6 +1816,15 @@ void WeaponStore::postProcessLoad()
 	{
 		// no item is present, create a new one
 		weapon = TheWeaponStore->newWeaponTemplate(name);
+		if (weapon && ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+		{
+			// Without this the weapon of the first map with this name would also be the one of every later map.
+			MapUndo::add([weapon] {
+				TheWeaponStore->m_weaponTemplateHashMap.erase(weapon->m_nameKey);
+				TheWeaponStore->m_weaponTemplateVector.pop_back();
+				deleteInstance(weapon);
+			});
+		}
 	}
 
 	// parse the ini weapon definition

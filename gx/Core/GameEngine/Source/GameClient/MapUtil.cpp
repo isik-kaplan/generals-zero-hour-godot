@@ -115,6 +115,25 @@ static UnsignedInt calcCRC( AsciiString fname )
 	return theCRC.get();
 }
 
+// The rules a map brings decide the match as much as the map does, but nobody compared them: two players with different versions of
+// a map.ini could start together. 0 for a map without rules, so that its number stays what it always was.
+static UnsignedInt calcRulesCRC( AsciiString mapName )
+{
+	const char *separator = getLastPathSeparator(mapName.str());
+	if (!separator)
+		return 0;
+	const AsciiString folder(mapName.str(), static_cast<Int>(separator + 1 - mapName.str()));
+	UnsignedInt crc = 0;
+	for (const char *name : { "map.ini", "solo.ini" })
+	{
+		AsciiString file = folder;
+		file.concat(name);
+		if (TheFileSystem->doesFileExist(file.str()))
+			crc = crc * 31 + calcCRC(file) + name[0];
+	}
+	return crc;
+}
+
 // GeneralsX @bugfix khiziresmars 21/12/2026 Passed to map parsers so each chunk can be bounded by the bytes
 // actually left in the file: a chunk's declared size is not checked against the stream before its parser runs.
 struct MapLoadStreamInfo
@@ -432,7 +451,7 @@ void MapCache::writeCacheINI( const AsciiString &mapDir )
 			const MapMetaData &md = it->second;
 			fprintf(fp, "\nMapCache %s\n", AsciiStringToQuotedPrintable(it->first.str()).str());
 			fprintf(fp, "  fileSize = %u\n", md.m_filesize);
-			fprintf(fp, "  fileCRC = %u\n", md.m_CRC);
+			fprintf(fp, "  fileCRC = %u\n", md.m_CRC ^ md.m_rulesCRC); // of the map alone, as the original game writes it
 			fprintf(fp, "  timestampLo = %d\n", md.m_timestamp.m_lowTimeStamp);
 			fprintf(fp, "  timestampHi = %d\n", md.m_timestamp.m_highTimeStamp);
 			fprintf(fp, "  isOfficial = %s\n", (md.m_isOfficial)?"yes":"no");
@@ -677,14 +696,18 @@ Bool MapCache::addMap(
 	FileInfo &fileInfo,
 	Bool isOfficial)
 {
+	const UnsignedInt rulesCRC = calcRulesCRC(fname);
 	MapCache::iterator it = find(lowerFname);
 	if (it != end())
 	{
 		// Found the map in our cache. Check to see if it has changed.
-		const MapMetaData& md = it->second;
+		MapMetaData& md = it->second;
 
 		if (md.m_filesize == fileInfo.sizeLow && md.m_CRC != 0)
 		{
+			md.m_CRC ^= md.m_rulesCRC ^ rulesCRC;
+			md.m_rulesCRC = rulesCRC;
+
 			// Force a lookup so that we don't display the English localization in all builds.
 			if (md.m_nameLookupTag.isEmpty())
 			{
@@ -767,7 +790,8 @@ Bool MapCache::addMap(
 	md.m_timestamp.m_lowTimeStamp = fileInfo.timestampLow;
 	md.m_supplyPositions = m_supplyPositions;
 	md.m_techPositions = m_techPositions;
-	md.m_CRC = calcCRC(fname);
+	md.m_rulesCRC = rulesCRC;
+	md.m_CRC = calcCRC(fname) ^ rulesCRC;
 
 	Bool exists = false;
 	AsciiString nameLookupTag = worldDict.getAsciiString(TheKey_mapName, &exists);

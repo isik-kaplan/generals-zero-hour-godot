@@ -769,7 +769,7 @@ RenderObjClass * W3DAssetManager::Create_Render_Obj(
 	PrototypeClass * proto = Find_Prototype(name);
 
 	Set_WW3D_Load_On_Demand(true); // Auto Load.
-	if (WW3D_Load_On_Demand && proto == nullptr)
+	if (WW3D_Load_On_Demand && proto == nullptr && strlen(name) + sizeof(".w3d") <= MAX_PATH)
 	{
 		// If we didn't find one, try to load on demand
 		char filename [MAX_PATH];
@@ -1376,7 +1376,7 @@ RenderObjClass * W3DAssetManager::Create_Render_Obj(const char * name,float scal
 	PrototypeClass * proto = Find_Prototype(name);
 
 	Set_WW3D_Load_On_Demand(true); // Auto Load.
-	if (WW3D_Load_On_Demand && proto == nullptr) {
+	if (WW3D_Load_On_Demand && proto == nullptr && strlen(name) + sizeof(".w3d") <= MAX_PATH) {
 		// If we didn't find one, try to load on demand
 		char filename [MAX_PATH];
 		char *mesh_name = ::strchr (name, '.');

@@ -626,6 +626,9 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 
 	ModuleData* data = TheModuleFactory->newModuleDataFromINI(ini, tokenStr, type, moduleTagStr);
 
+	if (!data)	// a map.ini can name a module that does not exist
+		throw INI_INVALID_DATA;
+
 	if (data->isAiModuleData())
 	{
 		Bool replaced = mi->clearAiModuleInfo();
@@ -1258,6 +1261,7 @@ void ThingTemplate::copyFrom(const ThingTemplate* that)
 	AsciiString name = this->m_nameString;
 
 	*this = *that;
+	setNextOverride(nullptr);	// the override belongs to 'that' and would be deleted twice
 
 	this->m_nextThingTemplate = next;
 	this->m_templateID = id;

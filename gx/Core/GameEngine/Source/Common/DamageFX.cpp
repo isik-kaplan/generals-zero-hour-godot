@@ -32,6 +32,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/ThingFactory.h"
 #include "Common/ThingTemplate.h"
 #include "Common/DamageFX.h"
@@ -318,6 +319,8 @@ void DamageFXStore::update()
 
 	const char *c = ini->getNextToken();
 	NameKeyType key = TheNameKeyGenerator->nameToKey(c);
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+		MapUndo::entry(TheDamageFXStore->m_dfxmap, key);
 	DamageFX& dfx = TheDamageFXStore->m_dfxmap[key];
 	dfx.clear();
 	ini->initFromINI(&dfx, dfx.getFieldParse());

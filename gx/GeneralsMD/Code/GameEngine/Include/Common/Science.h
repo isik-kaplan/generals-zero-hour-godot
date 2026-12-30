@@ -127,6 +127,18 @@ private:
 	const ScienceInfo* findScienceInfo(ScienceType st) const;
 
 	typedef std::vector<ScienceInfo*> ScienceInfoVec;
+public:
+	/// the place of a science in the list, -1 for none
+	Int getPlace( ScienceType st ) const
+	{
+		for( size_t i = 0; i < m_sciences.size(); ++i )
+			if( m_sciences[ i ]->m_science == st )
+				return (Int)i;
+		return -1;
+	}
+	ScienceType getAtPlace( Int place ) const { return place >= 0 && place < (Int)m_sciences.size() ? m_sciences[ place ]->m_science : SCIENCE_INVALID; }
+
+private:
 	ScienceInfoVec m_sciences;
 };
 

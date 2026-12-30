@@ -5118,7 +5118,7 @@ void GameLogic::setControlBarOverride(const AsciiString& commandSetName, Int slo
 {
 	char buf[256];
 	buf[0] = '0' + slot;
-	strcpy(&buf[1], commandSetName.str());
+	strlcpy(&buf[1], commandSetName.str(), sizeof(buf) - 1);	// the name can come from a map.ini
 	m_controlBarOverrides[buf] = commandButton;
 }
 
@@ -5127,7 +5127,7 @@ Bool GameLogic::findControlBarOverride(const AsciiString& commandSetName, Int sl
 {
 	char buf[256];
 	buf[0] = '0' + slot;
-	strcpy(&buf[1], commandSetName.str());
+	strlcpy(&buf[1], commandSetName.str(), sizeof(buf) - 1);	// the name can come from a map.ini
 
 	ControlBarOverrideMap::const_iterator it = m_controlBarOverrides.find(buf);
 	if (it != m_controlBarOverrides.end())

@@ -32,6 +32,7 @@
 
 #define DEFINE_VETERANCY_NAMES
 #include "Common/Upgrade.h"
+#include "Common/MapUndo.h"
 #include "Common/Player.h"
 #include "Common/Xfer.h"
 #include "GameClient/InGameUI.h"
@@ -488,7 +489,27 @@ void UpgradeCenter::parseUpgradeDefinition( INI *ini )
 
 		// allocate a new item
 		upgrade = TheUpgradeCenter->newUpgrade( name );
+		if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+		{
+			MapUndo::addMade( upgrade->getUpgradeNameKey() );
+			MapUndo::add( [upgrade] {
+				TheUpgradeCenter->unlinkUpgrade( upgrade );
+				deleteInstance( upgrade );
+				--TheUpgradeCenter->m_nextTemplateMaskBit;
+			} );
+		}
 
+	}
+	else if( ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES )
+	{
+		UpgradeTemplate* old = newInstance(UpgradeTemplate);
+		*old = *upgrade;
+		MapUndo::add( [upgrade, old] {
+			*upgrade = *old;
+			deleteInstance( old );
+			if( TheMappedImageCollection )
+				upgrade->cacheButtonImage();
+		} );
 	}
 
 	// sanity

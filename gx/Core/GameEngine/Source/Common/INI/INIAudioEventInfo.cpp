@@ -30,6 +30,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/INI.h"
+#include "Common/MapUndo.h"
 #include "Common/GameAudio.h"
 #include "Common/AudioEventInfo.h"
 
@@ -80,6 +81,13 @@ void INI::parseAudioEventDefinition( INI* ini )
 	track = TheAudio->newAudioEventInfo( name );
 	if (!track) {
 		return;
+	}
+
+	if (ini->getLoadType() == INI_LOAD_CREATE_OVERRIDES)
+	{
+		AudioEventInfo *old = newInstance(AudioEventInfo);
+		*old = *track;
+		MapUndo::add([track, old] { *track = *old; deleteInstance(old); });
 	}
 
 	AudioEventInfo *defaultInfo = TheAudio->findAudioEventInfo("DefaultSoundEffect");
