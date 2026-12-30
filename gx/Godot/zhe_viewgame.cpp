@@ -2,6 +2,7 @@
 #include "PreRTS.h"
 
 #include "Common/FramePacer.h"
+#include "Common/GameUtility.h"
 #include "Common/GlobalData.h"
 #include "Common/HostApp.h"
 #include "Common/NameKeyGenerator.h"
@@ -10,8 +11,10 @@
 #include "Common/Recorder.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/Display.h"
+#include "GameClient/GadgetPushButton.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
+#include "GameClient/GlobalLanguage.h"
 #include "GameClient/Image.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/MapUtil.h"
@@ -86,6 +89,20 @@ ZheLook lookNow()
 	return l;
 }
 
+// Where the player's mouse is in this picture, which may have another shape than his. Across, the control bar and the world lie
+// in the same middle part of both (Display::getUILayoutWidth). Down, the bar takes the same share of both, and the world keeps
+// its scale around the middle of what is above the bar (W3DView::updateViewPlane).
+ICoord2D placeOf(const ZheLook &l)
+{
+	const auto part = [](float w, float h) { return TheGlobalData->m_ultrawideUI ? std::min(w, h * Display::UILayoutMaxAspectRatio) : w; };
+	const float w = (float)s_followed->width, h = (float)s_followed->height, W = (float)TheDisplay->getWidth(), H = (float)TheDisplay->getHeight();
+	const float scale = part(W, H) / part(w, h), above = std::clamp(TheTacticalView->getFramingHeight() / H, .5f, 1.f);
+	ICoord2D at;
+	at.x = (Int)(W / 2 + (l.mouseX - w / 2) * scale);
+	at.y = (Int)(l.mouseY > above * h ? l.mouseY * H / h : std::clamp(above * H / 2 + (l.mouseY - above * h / 2) * scale, 0.f, above * H));
+	return at;
+}
+
 bool changed(const ZheLook &a, const ZheLook &b)
 {
 	return fabs(a.x - b.x) > .03 || fabs(a.y - b.y) > .03 || fabs(a.z - b.z) > .03 || fabs(a.round - b.round) > 1e-5 || fabs(a.up - b.up) > 1e-5
@@ -93,13 +110,83 @@ bool changed(const ZheLook &a, const ZheLook &b)
 }
 void put(const ZheLook &l) { if (s_mine.looks.size() < MOST_LOOKS && (s_mine.looks.empty() || l.time >= s_mine.looks.back().time)) s_mine.looks.push_back(l); }
 
+const ZhePlayerView *viewOf(int seat)
+{
+	for (const ZhePlayerView &v : s_views) if (v.seat == seat && v.rate == getSimulationRate() && v.map == mapNow() && v.seed == seedNow()) return &v;
+	return nullptr;
+}
+
 const ZhePlayerView *followed()
 {
 	if (!s_follow || s_views.empty() || !TheRecorder->isPlaybackMode() || !TheGameLogic->isInGame() || TheGameLogic->isLoadingMap()) return nullptr;
 	const Player *p = TheControlBar->getObserverLookAtPlayer();
-	const int seat = p ? ThePlayerList->getSlotIndex(p->getPlayerIndex()) : -1;
-	for (const ZhePlayerView &v : s_views) if (v.seat == seat && v.rate == getSimulationRate() && v.map == mapNow() && v.seed == seedNow()) return &v;
-	return nullptr;
+	return p ? viewOf(ThePlayerList->getSlotIndex(p->getPlayerIndex())) : nullptr;
+}
+
+// The choice at the top of the picture while a replay with views plays: the free camera, or what one of the players saw.
+enum { CHOICES = 1 + ZHE_VIEW_SEATS };
+NameKeyType choiceId(int i) { AsciiString s; s.format("Coldwake:View%d", i); return TheNameKeyGenerator->nameToKey(s); }
+
+WindowMsgHandledType choiceMade(GameWindow *, UnsignedInt msg, WindowMsgData sender, WindowMsgData)
+{
+	if (msg != GBM_SELECTED) return MSG_IGNORED;
+	const Int id = ((GameWindow *)sender)->winGetWindowId();
+	if (id == choiceId(0)) s_follow = false;
+	for (int seat = 0; seat < ZHE_VIEW_SEATS; ++seat)
+	{
+		Player *p = id == choiceId(1 + seat) ? ThePlayerList->getPlayerFromSlotIndex(seat) : nullptr;
+		if (!p) continue;
+		s_follow = true;
+		rts::changeObservedPlayer(p); // as his button in the control bar does it
+		GameWindow *info = TheWindowManager->winGetWindowFromId(nullptr, TheNameKeyGenerator->nameToKey("ControlBar.wnd:ObserverPlayerInfoWindow"));
+		GameWindow *list = TheWindowManager->winGetWindowFromId(nullptr, TheNameKeyGenerator->nameToKey("ControlBar.wnd:ObserverPlayerListWindow"));
+		if (!info || !list) continue;
+		info->winHide(FALSE); list->winHide(TRUE);
+		TheControlBar->populateObserverInfoWindow();
+	}
+	return MSG_HANDLED;
+}
+
+// For every picture. The windows are looked up by name each time: the game takes all of them away when a match ends.
+void showChoice()
+{
+	static const NameKeyType whole = TheNameKeyGenerator->nameToKey("Coldwake:Views"), bar = TheNameKeyGenerator->nameToKey("ControlBar.wnd:ControlBarParent");
+	GameWindow *all = TheWindowManager->winGetWindowFromId(nullptr, whole), *controls = TheWindowManager->winGetWindowFromId(nullptr, bar);
+	std::vector<int> seats;
+	if (TheRecorder->isPlaybackMode() && TheGameLogic->isInGame() && !TheGameLogic->isInShellGame() && !TheGameLogic->isLoadingMap() && controls && !controls->winIsHidden())
+		for (int i = 0; i < ZHE_VIEW_SEATS; ++i) if (viewOf(i) && ThePlayerList->getPlayerFromSlotIndex(i)) seats.push_back(i);
+	if (seats.empty()) { if (all) TheWindowManager->winDestroy(all); return; }
+	if (!all)
+	{
+		const Int count = (Int)seats.size() + 1, screen = TheDisplay->getWidth(), high = std::max(20, (int)TheDisplay->getHeight() * 24 / 768);
+		const Int wide = std::min<Int>(high * 6, screen / count);
+		WinInstanceData parts; parts.init(); parts.m_id = whole; parts.m_style = GWS_USER_WINDOW;
+		all = TheWindowManager->winCreate(nullptr, WIN_STATUS_ENABLED, (screen - wide * count) / 2, 0, wide * count, high, choiceMade, &parts);
+		if (!all) return;
+		GameFont *font = TheWindowManager->winFindFont("Arial", TheGlobalLanguageData->adjustFontSize(10), FALSE);
+		for (Int i = 0; i < count; ++i)
+		{
+			WinInstanceData one; one.init(); one.m_id = choiceId(i ? 1 + seats[i - 1] : 0); one.m_style = GWS_PUSH_BUTTON | GWS_MOUSE_TRACK;
+			GameWindow *b = TheWindowManager->gogoGadgetPushButton(all, WIN_STATUS_ENABLED, i * wide, 0, wide, high, &one, font, FALSE);
+			if (!b) continue;
+			const UnicodeString name = i ? ThePlayerList->getPlayerFromSlotIndex(seats[i - 1])->getPlayerDisplayName() : UnicodeString(L"Free camera");
+			GadgetButtonSetText(b, name);
+			b->winSetTooltip(i ? UnicodeString(L"What this player saw: camera, mouse and clicks") : UnicodeString(L"You move the camera"));
+		}
+	}
+	const ZhePlayerView *now = followed();
+	for (int i = 0; i < CHOICES; ++i)
+	{
+		GameWindow *b = TheWindowManager->winGetWindowFromId(all, choiceId(i));
+		if (!b) continue;
+		const bool chosen = i ? now && now->seat == i - 1 : !now;
+		const Color back = GameMakeColor(0, 0, 0, chosen ? 220 : 130), edge = chosen ? GameMakeColor(255, 230, 90, 255) : GameMakeColor(120, 130, 140, 255), text = chosen ? edge : GameMakeColor(225, 230, 235, 255);
+		GadgetButtonSetEnabledColor(b, back); GadgetButtonSetEnabledBorderColor(b, edge);
+		GadgetButtonSetEnabledSelectedColor(b, back); GadgetButtonSetEnabledSelectedBorderColor(b, edge);
+		GadgetButtonSetHiliteColor(b, GameMakeColor(50, 60, 70, 220)); GadgetButtonSetHiliteBorderColor(b, edge);
+		GadgetButtonSetHiliteSelectedColor(b, GameMakeColor(50, 60, 70, 220)); GadgetButtonSetHiliteSelectedBorderColor(b, edge);
+		b->winSetEnabledTextColors(text, GameMakeColor(0, 0, 0, 255)); b->winSetHiliteTextColors(text, GameMakeColor(0, 0, 0, 255));
+	}
 }
 
 // For tests, ZHE_VIEW_LOG=file: every picture's camera and mouse, to compare a match with its replay.
@@ -114,6 +201,7 @@ void log(const ZheLook &l)
 
 void zheViewDrawn()
 {
+	showChoice();
 	if (s_followed) { ZheLook l = lookNow(); l.mouseX = s_shown.mouseX; l.mouseY = s_shown.mouseY; l.cursor = s_shown.cursor; l.buttons = s_shown.buttons; l.page = s_shown.page; log(l); return; }
 	if (!recording() || TheGameLogic->isLoadingMap() || TheGlobalData->m_loadScreenRender) return;
 	const ZheLook l = lookNow();
@@ -142,16 +230,14 @@ void zheViewButton(int button, bool down, int x, int y)
 	put(l);
 }
 
-bool zheViewEnd(const std::string &file)
+bool zheViewEnd(int &seat, std::vector<uint8_t> &file)
 {
-	bool good = false;
-	if (s_writing && !s_mine.looks.empty())
+	const bool good = s_writing && !s_mine.looks.empty();
+	if (good)
 	{
-		ZheBytes b; zheViewWrite(s_mine, b);
-		good = zheWriteFile(file, b);
-		printf("VIEW %s: %s, %zu records, %zu bytes\n", good ? "written" : "NOT written", file.c_str(), s_mine.looks.size(), b.size()); fflush(stdout);
+		seat = s_mine.seat; zheViewWrite(s_mine, file);
+		printf("VIEW written: %zu records, %zu bytes\n", s_mine.looks.size(), file.size()); fflush(stdout);
 	}
-	else remove(file.c_str()); // one of an earlier match would not belong to this replay
 	s_writing = false; s_mine = ZhePlayerView();
 	return good;
 }
@@ -159,10 +245,12 @@ bool zheViewEnd(const std::string &file)
 void zheViewsForget() { s_views.clear(); s_followed = nullptr; }
 void zheViewFollow(bool on) { s_follow = on; }
 
-bool zheViewAdd(const std::vector<uint8_t> &file)
+bool zheViewOf(int seat) { return viewOf(seat) != nullptr; }
+
+bool zheViewAdd(const std::vector<uint8_t> &file, int seat)
 {
 	ZhePlayerView v;
-	if (!zheViewRead(file, v) || !replayRulesFit(v.rules)) return false;
+	if (!zheViewRead(file, v) || (seat >= 0 && v.seat != seat) || !replayRulesFit(v.rules)) return false;
 	s_followed = nullptr; // may point into the list
 	s_views.erase(std::remove_if(s_views.begin(), s_views.end(), [&](const ZhePlayerView &o) { return o.seat == v.seat; }), s_views.end());
 	s_views.push_back(std::move(v));
@@ -208,8 +296,7 @@ void zheViewPointer()
 {
 	if (!s_followed) return;
 	const double now = timeNow(), half = s_followed->rate / 2.0 * 16;
-	const float sx = (float)TheDisplay->getWidth() / s_followed->width, sy = (float)TheDisplay->getHeight() / s_followed->height;
-	const Int x = (Int)(s_shown.mouseX * sx), y = (Int)(s_shown.mouseY * sy);
+	const Int x = placeOf(s_shown).x, y = placeOf(s_shown).y;
 	const std::vector<ZheLook> &all = s_followed->looks;
 	auto next = std::upper_bound(all.begin(), all.end(), now, [](double t, const ZheLook &l) { return t < l.time; });
 	bool box = (s_shown.buttons & BOX) != 0;
@@ -219,7 +306,7 @@ void zheViewPointer()
 		const uint8_t before = l == all.begin() ? 0 : (l - 1)->buttons, pressed = l->buttons & ~before;
 		if (box && (pressed & LEFT)) // the corner where it began
 		{
-			const Int x0 = (Int)(l->mouseX * sx), y0 = (Int)(l->mouseY * sy);
+			const Int x0 = placeOf(*l).x, y0 = placeOf(*l).y;
 			TheDisplay->drawOpenRect(std::min(x0, x), std::min(y0, y), abs(x - x0), abs(y - y0), 1.0f, GameMakeColor(255, 255, 255, 230));
 			box = false;
 		}
@@ -227,8 +314,9 @@ void zheViewPointer()
 		{
 			const float age = (float)((now - l->time) / half), r = 6 + 16 * age;
 			const Color c = (pressed & LEFT) ? GameMakeColor(120, 255, 120, (UnsignedByte)(255 * (1 - age))) : GameMakeColor(255, 160, 60, (UnsignedByte)(255 * (1 - age)));
+			const ICoord2D at = placeOf(*l);
 			for (int i = 0; i < 16; ++i)
-				TheDisplay->drawLine((Int)(l->mouseX * sx + r * cos(i * PI2 / 16)), (Int)(l->mouseY * sy + r * sin(i * PI2 / 16)), (Int)(l->mouseX * sx + r * cos((i + 1) * PI2 / 16)), (Int)(l->mouseY * sy + r * sin((i + 1) * PI2 / 16)), 2.0f, c);
+				TheDisplay->drawLine((Int)(at.x + r * cos(i * PI2 / 16)), (Int)(at.y + r * sin(i * PI2 / 16)), (Int)(at.x + r * cos((i + 1) * PI2 / 16)), (Int)(at.y + r * sin((i + 1) * PI2 / 16)), 2.0f, c);
 		}
 		if (!box && now - l->time >= half) break;
 	}

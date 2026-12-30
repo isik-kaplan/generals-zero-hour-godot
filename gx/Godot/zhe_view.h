@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What one player saw and did with the mouse in a match, in a small file beside the replay. It is written on that player's
-// own computer and never goes to the others during the match.
+// What one player saw and did with the mouse in a match, in a block inside the replay (zhe_replay.h; before 0.5.2 a file
+// beside it). It is written on that player's own computer and never goes to the others during the match.
 //
 // The file is a gzip stream. Unpacked: "CWVIEW", version (1 byte, 1), then whole numbers of seven bits in each byte, the
 // smallest first; signed ones are doubled, negative ones minus one ("zigzag"):
@@ -26,10 +26,11 @@ void zheViewWrite(const ZhePlayerView &view, std::vector<uint8_t> &file);
 // In the game (zhe_app.cpp). The player's view is followed while a replay's observer looks at that player.
 void zheViewDrawn();                                // after a picture: writes it down
 void zheViewButton(int button, bool down, int x, int y);
-bool zheViewEnd(const std::string &file);           // the match is over; without records no file is written (false)
+bool zheViewEnd(int &seat, std::vector<uint8_t> &file); // the match is over; false: nothing was written down
 void zheViewsForget();
-bool zheViewLoad(const std::string &file);          // for the replay that begins; more than one player's may be loaded
-bool zheViewAdd(const std::vector<uint8_t> &file);
+bool zheViewLoad(const std::string &file);          // for the replay that begins, a file beside it as older versions wrote them
+bool zheViewAdd(const std::vector<uint8_t> &file, int seat = -1); // false: damaged, of other rules, or not of this seat (-1: any); more than one player's may be there
+bool zheViewOf(int seat);                           // there is a view of this player that belongs to the replay which plays
 void zheViewFollow(bool on);                        // off: always the free camera
 void zheViewStarts();                               // before a picture: moves the camera
 void zheViewPointer();                              // draws the player's mouse, clicks and selection box

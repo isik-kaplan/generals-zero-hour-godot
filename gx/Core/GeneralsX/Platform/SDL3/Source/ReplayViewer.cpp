@@ -84,6 +84,7 @@ static UnsignedInt income(Int player)
 }
 
 static std::string s_statistics, s_track;
+static std::vector<ZheReplayView> s_ownViews;
 static UnsignedInt s_defeated[MAX_PLAYER_COUNT]; // step in which a player was defeated, 0 while it plays; going back restores it
 
 static bool readReplay(const char *file, std::vector<unsigned char> &orders, unsigned &rules)
@@ -96,6 +97,7 @@ static bool readReplay(const char *file, std::vector<unsigned char> &orders, uns
 		fprintf(stderr, "REPLAY %s\n", error.c_str());
 	rules = info.rules;
 	s_statistics = good ? info.statistics : "";
+	s_ownViews = good ? zheReplayViews(packed) : std::vector<ZheReplayView>();
 	return good;
 }
 
@@ -165,7 +167,7 @@ Bool ReplayViewerFrame()
 	if (!TheHostApp.readReplay) // the first picture, before the replay is opened
 	{
 		TheHostApp.readReplay = readReplay;
-		TheHostApp.replayOpened = [](const char *) { zheViewsForget(); };
+		TheHostApp.replayOpened = [](const char *) { zheViewsForget(); for (const ZheReplayView &v : s_ownViews) zheViewAdd(v.data, v.seat); s_ownViews.clear(); };
 		TheHostApp.viewStarts = zheViewStarts;
 		TheHostApp.replayRefused = [](const char *why) { fprintf(stderr, "GENERALSX_REFUSED %s\n", why); };
 		TheHostApp.moneyEarned = moneyEarned;
@@ -407,7 +409,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char *ViewerState()
 		if (!first)
 			out += ',';
 		first = FALSE;
-		snprintf(s, sizeof s, "{\"id\":%d,\"seat\":%d,\"color\":%u,\"dead\":%d,\"defeated\":%u,\"money\":%u,\"income\":%u,\"rank\":%d,\"power\":[%d,%d],\"name\":", i, ThePlayerList->getSlotIndex(i), (unsigned)p->getPlayerColor() & 0xffffff,
+		snprintf(s, sizeof s, "{\"id\":%d,\"seat\":%d,\"own\":%d,\"color\":%u,\"dead\":%d,\"defeated\":%u,\"money\":%u,\"income\":%u,\"rank\":%d,\"power\":[%d,%d],\"name\":", i, ThePlayerList->getSlotIndex(i), zheViewOf(ThePlayerList->getSlotIndex(i)) ? 1 : 0, (unsigned)p->getPlayerColor() & 0xffffff,
 			p->isPlayerDead() ? 1 : 0, s_defeated[i], p->getMoney()->countMoney(), income(i), p->getRankLevel(), p->getEnergy()->getProduction(), p->getEnergy()->getConsumption());
 		out += s;
 		text(out, p->getPlayerDisplayName());

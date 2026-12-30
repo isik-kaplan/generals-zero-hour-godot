@@ -14,9 +14,9 @@ void zheInstallReplays(); // before the engine starts
 std::string zheStatistics(double minutes = 1);
 std::string zheReportStatistics(); // the shorter form for the match report: [{"seat","promotions","powers","builders_killed","income":[whole minutes]}]
 
-// The files of the last match, complete once this returns another number than before: when the match is left, or when the
-// program is closed (after zheRunApp). view is empty if there is none. Call it on the engine's thread.
-unsigned zheLastRecording(std::string &replay, std::string &view);
+// The replay of the last match, complete once this returns another number than before: when the match is left, or when the
+// program is closed (after zheRunApp). Call it on the engine's thread.
+unsigned zheLastRecording(std::string &replay);
 
 void zheStopRecording(); // before the program ends: completes the replay of a match that still runs
 

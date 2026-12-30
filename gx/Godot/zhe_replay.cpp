@@ -18,7 +18,8 @@ const size_t MOST = 64u << 20; // of the version 1 file; 17 minutes with six pla
 // 4 steps since the last order, 5 player, 6 checksums, 7 numbers of objects, 8 whole numbers, 9-12 the bytes of reals,
 // 13-24 the bytes of places, 25 pixels, 26 other arguments; 27 what follows the last whole order; 28 not used;
 // 29 statistics as JSON; 30 the end, CRC-32 of the version 1 file, not packed.
-enum Tag { TAG_HEAD = 1, TAG_SHAPES, TAG_SHAPE, TAG_FRAME, TAG_WHO, TAG_CHECK, TAG_ID, TAG_NUMBER, TAG_REAL, TAG_PLACE = TAG_REAL + 4, TAG_PIXEL = TAG_PLACE + 12, TAG_OTHER, TAG_REST, TAG_RAW, TAG_STATISTICS, TAG_END, TAGS };
+// Any number of times before the end: 40 what a player saw, the seat (1 byte) and a file of zhe_view.h as it is, not packed: both sizes are its own.
+enum Tag { TAG_HEAD = 1, TAG_SHAPES, TAG_SHAPE, TAG_FRAME, TAG_WHO, TAG_CHECK, TAG_ID, TAG_NUMBER, TAG_REAL, TAG_PLACE = TAG_REAL + 4, TAG_PIXEL = TAG_PLACE + 12, TAG_OTHER, TAG_REST, TAG_RAW, TAG_STATISTICS, TAG_END, TAGS, TAG_VIEW = 40 };
 
 enum { INTEGER, REAL, BOOLEAN, OBJECT, DRAWABLE, TEAM, LOCATION, PIXEL, REGION, TIMESTAMP, WIDECHAR, KINDS }; // as GameMessageArgumentDataType
 const int SIZE[KINDS] = {4, 4, 1, 4, 4, 4, 12, 8, 16, 4, 2};
@@ -178,7 +179,7 @@ bool zhePackReplay(const ZheBytes &v1, const ZheReplayInfo &info, ZheBytes &v2)
 namespace
 {
 struct Block { const uint8_t *data = nullptr; size_t size = 0, full = 0; };
-bool blocksOf(const ZheBytes &v2, ZheReplayInfo &info, Block (&blocks)[TAGS], std::string &error)
+bool blocksOf(const ZheBytes &v2, ZheReplayInfo &info, Block (&blocks)[TAGS], std::string &error, std::vector<Block> *views = nullptr)
 {
 	info = ZheReplayInfo();
 	if (!zheIsReplay2(v2.data(), v2.size()) || v2.size() < START) { error = "this is not a replay of Coldwake"; return false; }
@@ -195,6 +196,7 @@ bool blocksOf(const ZheBytes &v2, ZheReplayInfo &info, Block (&blocks)[TAGS], st
 		if (r.bad || full > MOST || size > (uint64_t)(r.end - r.at) || (all += (size_t)full) > MOST) return false;
 		const uint8_t *data = r.bytes((size_t)size);
 		if (tag && tag < TAGS) { if (blocks[tag].data) return false; blocks[tag] = {data, (size_t)size, (size_t)full}; } // others are from a later version and may be left out
+		if (tag == TAG_VIEW && views) views->push_back({data, (size_t)size, (size_t)full});
 		if (tag == TAG_END) return size == 4;
 	}
 }
@@ -268,4 +270,45 @@ bool zheUnpackReplay(const ZheBytes &v2, ZheBytes &v1, ZheReplayInfo &info, std:
 	v1.insert(v1.end(), c.part[TAG_REST].begin(), c.part[TAG_REST].end());
 	if (v1.size() > MOST || get32(blocks[TAG_END].data) != (uint32_t)crc32(crc32(0, nullptr, 0), v1.data(), (uInt)v1.size())) { v1.clear(); return false; }
 	error.clear(); return true;
+}
+
+std::vector<ZheReplayView> zheReplayViews(const ZheBytes &v2)
+{
+	Block blocks[TAGS]; std::vector<Block> found; ZheReplayInfo info; std::string error; std::vector<ZheReplayView> views;
+	if (!blocksOf(v2, info, blocks, error, &found)) return views;
+	bool there[ZHE_VIEW_SEATS] = {};
+	for (const Block &b : found)
+	{
+		if (b.size < 2 || b.size != b.full || b.size - 1 > ZHE_VIEW_MOST || b.data[0] >= ZHE_VIEW_SEATS || there[b.data[0]]) continue;
+		there[b.data[0]] = true;
+		views.push_back({b.data[0], ZheBytes(b.data + 1, b.data + b.size)});
+	}
+	return views;
+}
+
+bool zheSetReplayViews(const ZheBytes &v2, const std::vector<ZheReplayView> &views, ZheBytes &out)
+{
+	out.clear();
+	Block blocks[TAGS]; ZheReplayInfo info; std::string error;
+	if (!blocksOf(v2, info, blocks, error)) return false;
+	ZheReader r(&v2[0] + START + v2[18], v2.size() - START - v2[18]);
+	out.assign(v2.begin(), v2.begin() + START + v2[18]);
+	size_t all = 0;
+	while (true)
+	{
+		const uint8_t *from = r.at; const uint8_t tag = r.byte(); const size_t full = (size_t)r.number(); r.bytes((size_t)r.number());
+		if (tag == TAG_VIEW) continue;
+		all += full;
+		if (tag != TAG_END) { out.insert(out.end(), from, r.at); continue; }
+		bool there[ZHE_VIEW_SEATS] = {};
+		for (const ZheReplayView &v : views)
+		{
+			const size_t size = v.data.size() + 1;
+			if (v.seat < 0 || v.seat >= ZHE_VIEW_SEATS || there[v.seat] || v.data.empty() || v.data.size() > ZHE_VIEW_MOST || all + size > MOST) continue;
+			there[v.seat] = true; all += size;
+			out.push_back(TAG_VIEW); zhePut(out, size); zhePut(out, size); out.push_back((uint8_t)v.seat); out.insert(out.end(), v.data.begin(), v.data.end());
+		}
+		out.insert(out.end(), from, r.at);
+		return true;
+	}
 }

@@ -45,7 +45,7 @@ struct Seat
 Seat s_seats[SEATS];
 uint32_t s_last = 0, s_rate = 30;
 std::vector<ScienceType> s_buyable;
-unsigned s_recordings = 0; std::string s_replayFile, s_viewFile;
+unsigned s_recordings = 0; std::string s_replayFile;
 
 int seatOf(const Player *player) { return player ? ThePlayerList->getSlotIndex(player->getPlayerIndex()) : -1; }
 
@@ -121,16 +121,32 @@ std::string list(const Seat &seat)
 
 std::string sidecar(const std::string &replay, const std::string &end) { return std::filesystem::path(replay).replace_extension(end).string(); }
 
+void replayCopied(const char *from, const char *to)
+{
+	std::error_code e; // only versions before 0.5.2 and the website wrote views beside a replay
+	for (int i = -1; i < SEATS; ++i)
+	{
+		const std::string end = i < 0 ? ".view" : "." + std::to_string(i) + ".view";
+		if (to) { std::filesystem::remove(sidecar(to, end), e); std::filesystem::copy_file(sidecar(from, end), sidecar(to, end), e); }
+		else std::filesystem::remove(sidecar(from, end), e);
+	}
+}
+
 void recordingEnded(const char *file)
 {
 	ZheBytes v1, v2; ZheReplayInfo info;
-	++s_recordings; s_replayFile = file; s_viewFile = zheViewEnd(sidecar(file, ".view")) ? sidecar(file, ".view") : "";
+	ZheReplayView mine = {};
+	const bool seen = zheViewEnd(mine.seat, mine.data);
+	++s_recordings; s_replayFile = file;
+	replayCopied(file, nullptr); // views beside an earlier replay of this name do not belong to this one
 	if (!zheReadFile(file, 64u << 20, v1) || zheIsReplay2(v1.data(), v1.size())) return;
 	info.rules = (uint16_t)simulationRules(); info.rate = (uint16_t)s_rate; info.program = ZHE_VERSION; info.statistics = zheStatistics();
 	const MapMetaData *map = TheMapCache ? TheMapCache->findMap(TheGlobalData->m_mapName) : nullptr;
 	info.map = map ? map->m_CRC : 0;
 	// If anything goes wrong the file of version 1 stays, which is just as good.
-	const bool good = zhePackReplay(v1, info, v2) && zheWriteFile(file, v2);
+	bool good = zhePackReplay(v1, info, v2);
+	if (good && seen) { ZheBytes both; if (zheSetReplayViews(v2, {mine}, both)) v2.swap(both); }
+	good = good && zheWriteFile(file, v2);
 	printf("REPLAY written: %s, %zu bytes, %s\n", file, good ? v2.size() : v1.size(), good ? "version 2" : "version 1"); fflush(stdout);
 }
 
@@ -149,17 +165,9 @@ void replayOpened(const char *file)
 	zheViewsForget();
 	zheViewLoad(sidecar(file, ".view"));
 	for (int i = 0; i < SEATS; ++i) zheViewLoad(sidecar(file, "." + std::to_string(i) + ".view")); // of the other players, from the website
-}
-
-void replayCopied(const char *from, const char *to)
-{
-	std::error_code e;
-	for (int i = -1; i < SEATS; ++i)
-	{
-		const std::string end = i < 0 ? ".view" : "." + std::to_string(i) + ".view";
-		if (to) { std::filesystem::remove(sidecar(to, end), e); std::filesystem::copy_file(sidecar(from, end), sidecar(to, end), e); }
-		else std::filesystem::remove(sidecar(from, end), e);
-	}
+	ZheBytes v2;
+	if (!zheReadFile(file, 64u << 20, v2)) return;
+	for (const ZheReplayView &v : zheReplayViews(v2)) { const bool good = zheViewAdd(v.data, v.seat); printf("VIEW of seat %d: %s\n", v.seat, good ? "loaded" : "cannot be used"); fflush(stdout); }
 }
 } // namespace
 
@@ -219,7 +227,7 @@ void zheInstallReplays()
 	TheHostApp.recordingEnded = recordingEnded; TheHostApp.readReplay = readReplay; TheHostApp.replayOpened = replayOpened; TheHostApp.replayCopied = replayCopied;
 }
 
-unsigned zheLastRecording(std::string &replay, std::string &view) { replay = s_replayFile; view = s_viewFile; return s_recordings; }
+unsigned zheLastRecording(std::string &replay) { replay = s_replayFile; return s_recordings; }
 
 void zheStopRecording() { if (TheRecorder && TheRecorder->getMode() == RECORDERMODETYPE_RECORD) TheRecorder->reset(); }
 

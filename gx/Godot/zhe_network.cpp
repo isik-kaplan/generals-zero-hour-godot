@@ -886,7 +886,7 @@ void zheAccountStep()
 	s_online.known = s_server ? s_server->known() : -1;
 	if (!s_reportEnds || TheNetwork || TheRecorder->getMode() == RECORDERMODETYPE_RECORD) return;
 	s_reportEnds = false;
-	zheLastRecording(s_online.replay, s_online.view); s_online.ended = true;
+	zheLastRecording(s_online.replay); s_online.ended = true;
 	s_online.key = s_reported; // once more, now with the replay
 }
 

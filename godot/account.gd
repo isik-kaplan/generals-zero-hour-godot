@@ -6,13 +6,15 @@ const SITE := "https://coldwake.personal.isik-kaplan.com"
 const OPEN := false # the website is not public yet: no button, no request; site=... works all the same
 const SIGN_IN_SECONDS := 600 # long enough to make an account on the way
 const REPORT_SECONDS := 86400 # the website takes no report after a day
+const UPLOAD_NOTE := "New: your matches go to the website with your view: others can see your camera, mouse and clicks there. The button Upload changes that."
 enum {GUEST, SIGNING_IN, SIGNED_IN}
 
 var main: Node
 var state := GUEST
 var player := "" # the account's id and name
 var player_name := ""
-var uploads := 1 # after a match: 0 nothing, 1 the replay, 2 also what this player saw (only when the player wants it)
+var uploads := 2 # after a match: 0 nothing, 1 the replay, 2 also what this player saw
+var chosen := false # by the player; only then it is written down
 var refresh := ""
 var access := ""
 var access_until := 0.0
@@ -30,13 +32,20 @@ func _ready() -> void:
 	main = get_parent()
 	var f := ConfigFile.new()
 	f.load(file())
-	uploads = clampi(int(f.get_value("settings", "uploads", 1)), 0, 2)
+	chosen = f.has_section_key("settings", "upload")
+	uploads = clampi(int(f.get_value("settings", "upload", 2)), 0, 2)
+	var before := int(f.get_value("settings", "uploads", -1)) # up to 0.5.1; 1 stood there without a choice too
+	if not chosen and before in [0, 2]:
+		chosen = true
+		uploads = before
 	refresh = f.get_value("account", "refresh", "") if f.get_value("account", "site", "") == site() else ""
 	if refresh:
 		player = f.get_value("account", "player", "")
 		player_name = f.get_value("account", "name", "")
 		state = SIGNED_IN
-	tell()
+	tell(UPLOAD_NOTE if state == SIGNED_IN and before == 1 and not chosen else "")
+	if before >= 0 and refresh:
+		save()
 
 func file() -> String:
 	return main.user_folder.path_join("account.cfg")
@@ -76,6 +85,7 @@ func _process(delta: float) -> void:
 			tell("Not signed in.")
 	elif online.wish == 2:
 		uploads = (uploads + 1) % 3
+		chosen = true
 		save()
 		tell()
 	if state == SIGNED_IN and not busy and not playing:
@@ -90,7 +100,8 @@ func _process(delta: float) -> void:
 # ---- the file with the sign-in: for this user of the computer alone
 func save() -> void:
 	var f := ConfigFile.new()
-	f.set_value("settings", "uploads", uploads)
+	if chosen:
+		f.set_value("settings", "upload", uploads)
 	if refresh:
 		for v: Array in [["site", site()], ["refresh", refresh], ["player", player], ["name", player_name]]:
 			f.set_value("account", v[0], v[1])
@@ -232,7 +243,7 @@ func sign_in() -> void:
 		return
 	state = SIGNED_IN
 	not_before = 0.0
-	tell("Signed in as %s. One against one with another signed-in player counts for your rating." % player_name)
+	tell("Signed in as %s. One against one with another signed-in player counts for your rating.%s" % [player_name, " Your matches go to the website%s; the button Upload changes that." % ["", " with your view"][uploads - 1] if uploads else ""])
 
 # What the browser brings back: only the one request that knows the mark counts. Everything else is refused and changes nothing.
 func wait_for_browser(door: TCPServer, mark: String, mine: int) -> Dictionary:
@@ -344,14 +355,14 @@ func keep_report(online: Dictionary) -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(outbox())
 	if online.ended and uploads: # the website keeps the longest replay of a match
-		var replay := FileAccess.get_file_as_bytes(online.replay)
+		var parts: Array = main.app.replay_parts(online.replay)
+		var replay: PackedByteArray = parts[0]
 		if replay.size() > 0 and replay.size() < 32 << 20:
 			var packed := FileAccess.open(name + ".rep.gz", FileAccess.WRITE)
 			if packed:
 				packed.store_buffer(replay.compress(FileAccess.COMPRESSION_GZIP))
-	if online.ended and uploads == 2 and online.view:
-		var view := FileAccess.get_file_as_bytes(online.view) # it is packed already
-		if view.size() > 0 and view.size() <= 4 << 20:
+		var view: PackedByteArray = parts[1] # it is packed already
+		if uploads == 2 and view.size() > 0 and view.size() <= 4 << 20:
 			var copy := FileAccess.open(name + ".view", FileAccess.WRITE)
 			if copy:
 				copy.store_buffer(view)

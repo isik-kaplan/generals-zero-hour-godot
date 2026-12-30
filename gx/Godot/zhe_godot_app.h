@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The ZeroHourApp class: the whole game on its own thread. Part of zhe_godot.cpp.
 #include "zhe_app.h"
+#include "zhe_replay.h"
 #include "zhe_stats.h"
 #include <atomic>
 #if defined(__linux__)
@@ -52,6 +53,7 @@ class ZeroHourApp : public RefCounted
 		ClassDB::bind_method(D_METHOD("quit"), &ZeroHourApp::quit);
 		ClassDB::bind_method(D_METHOD("still_hosting"), &ZeroHourApp::still_hosting);
 		ClassDB::bind_method(D_METHOD("online"), &ZeroHourApp::online);
+		ClassDB::bind_method(D_METHOD("replay_parts", "file"), &ZeroHourApp::replay_parts);
 		ClassDB::bind_method(D_METHOD("account", "state", "name", "uploads", "message"), &ZeroHourApp::account);
 		ClassDB::bind_method(D_METHOD("ticket", "bytes"), &ZeroHourApp::ticket);
 		ClassDB::bind_method(D_METHOD("swap_folders", "one", "other"), &ZeroHourApp::swap_folders);
@@ -348,8 +350,17 @@ public:
 		const ZheOnline o = zheOnline();
 		Dictionary d;
 		d["wish"] = o.wish; d["connection"] = String(o.connection.c_str()); d["known"] = o.known; d["playing"] = o.playing;
-		if (!o.key.empty()) { d["key"] = String(o.key.c_str()); d["report"] = String::utf8(o.report.c_str()); d["ended"] = o.ended; d["replay"] = String::utf8(o.replay.c_str()); d["view"] = String::utf8(o.view.c_str()); }
+		if (!o.key.empty()) { d["key"] = String(o.key.c_str()); d["report"] = String::utf8(o.report.c_str()); d["ended"] = o.ended; d["replay"] = String::utf8(o.replay.c_str()); }
 		return d;
+	}
+	// A replay as the website wants it: without what players saw, and that of the first player in it (its own recording holds one) by itself.
+	Array replay_parts(const String &file)
+	{
+		ZheBytes all, replay; Array parts;
+		if (zheReadFile(file.utf8().get_data(), 64u << 20, all) && !zheSetReplayViews(all, {}, replay)) replay = all;
+		const std::vector<ZheReplayView> views = zheReplayViews(all);
+		parts.push_back(ZeroHour::packed<PackedByteArray>(replay)); parts.push_back(ZeroHour::packed<PackedByteArray>(views.empty() ? ZheBytes() : views[0].data));
+		return parts;
 	}
 	void account(int state, const String &name, int uploads, const String &message) { zheAccount(state, name.utf8().get_data(), uploads, message.utf8().get_data()); }
 	void ticket(const PackedByteArray &bytes) { zheTicket(std::vector<uint8_t>(bytes.ptr(), bytes.ptr() + bytes.size())); }

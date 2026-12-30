@@ -16,11 +16,20 @@ struct ZheReplayInfo
 	std::string statistics; // JSON, see zhe_stats.h; may be empty
 };
 typedef std::vector<uint8_t> ZheBytes;
+// What a player saw (zhe_view.h), inside the replay. Readers from before these blocks leave them out.
+struct ZheReplayView { int seat; ZheBytes data; };
+const int ZHE_VIEW_SEATS = 8;
+const size_t ZHE_VIEW_MOST = 4u << 20; // of one, as it is in the file
 
 bool zheIsReplay2(const uint8_t *data, size_t size);
 bool zhePackReplay(const ZheBytes &v1, const ZheReplayInfo &info, ZheBytes &v2);
 bool zheReplayInfo(const ZheBytes &v2, ZheReplayInfo &info, std::string &error); // without unpacking the orders
 bool zheUnpackReplay(const ZheBytes &v2, ZheBytes &v1, ZheReplayInfo &info, std::string &error);
+
+// The views in a replay, one for each seat at most; what cannot be one is left out, and no view makes a replay unreadable. zheViewRead tells whether a view itself is sound.
+std::vector<ZheReplayView> zheReplayViews(const ZheBytes &v2);
+// The same replay with these views and no others; those that are too large, or for which there is no room, are left out. false: not a sound replay of version 2.
+bool zheSetReplayViews(const ZheBytes &v2, const std::vector<ZheReplayView> &views, ZheBytes &out);
 
 // Also used for the player's view (zhe_view.cpp).
 void zhePut(ZheBytes &out, uint64_t v); // seven bits in each byte, the smallest first

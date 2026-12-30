@@ -29,7 +29,7 @@ struct ZheOnline
 	// The match of a signed-in player as JSON for the website, told every few seconds, as if the program stopped now. Empty text: it does not count.
 	std::string key, report;       // key: which match, empty when there is nothing new
 	bool ended = false;            // it is final, and the replay is complete
-	std::string replay, view;      // its file, and the one with what this player saw (may be empty)
+	std::string replay;            // its file, with what this player saw inside
 };
 ZheOnline zheOnline();
 void zheAccount(int state, const std::string &name, int uploads, const std::string &message); // HostApp::AccountState; uploads: see HostApp::Account; message: empty for none

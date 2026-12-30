@@ -536,7 +536,7 @@ static void showAccount()
 	{
 		w->winHide(!isSignedIn);
 		GadgetButtonSetText(w, UnicodeString(account.uploads == 2 ? L"Upload: replay + my view" : account.uploads ? L"Upload: replay only" : L"Upload: nothing"));
-		w->winSetTooltip(UnicodeString(L"What the website gets after an online match, besides the result. My view: your camera, mouse and clicks"));
+		w->winSetTooltip(UnicodeString(L"What the website gets after an online match, besides the result. Everybody can watch it there. With my view, others can also see the match as you saw it: your camera, mouse and clicks"));
 	}
 	if (textEntryPlayerName && isSignedIn != wasSignedIn)
 	{

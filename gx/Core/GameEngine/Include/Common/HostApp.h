@@ -48,7 +48,7 @@ struct HostApp
 	bool barPage = false; // the player wants to change it: the menu's button was pressed
 	// The player's account at the website. Everything about it is done by the host; the lobby shows it and passes the buttons on.
 	enum AccountState { GUEST, SIGNING_IN, SIGNED_IN };
-	struct Account { bool there = false; AccountState state = GUEST; int uploads = 1; std::string name, message; unsigned messages = 0, people = 0; }; // there: a website to sign in at; uploads: 0 nothing, 1 replays, 2 also what the player saw; message: a line for the player, new when messages has changed; people: changes when signedInAs has news
+	struct Account { bool there = false; AccountState state = GUEST; int uploads = 2; std::string name, message; unsigned messages = 0, people = 0; }; // there: a website to sign in at; uploads: 0 nothing, 1 replays, 2 also what the player saw; message: a line for the player, new when messages has changed; people: changes when signedInAs has news
 	enum AccountWish { NO_WISH, SIGN_IN_OR_OUT, SWITCH_UPLOADS };
 	Account (*account)() = nullptr;
 	void (*accountWish)(AccountWish wish) = nullptr;
