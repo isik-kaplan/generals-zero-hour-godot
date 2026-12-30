@@ -75,7 +75,6 @@ enum AcademyClassificationType CPP_11(: Int)
 };
 extern const char *const TheAcademyClassificationTypeNames[]; //Change above, change this!
 
-
 // ----------------------------------------------------------------------------------------------
 class AcademyStats : public Snapshot
 {
@@ -99,7 +98,6 @@ public:
 	void recordGeneralsPointsSpent( Int points ) { m_generalsPointsSpent += points; }
 	void recordBuildingGarrisoned() { m_structuresGarrisoned++; }
 	void recordDragSelection() { m_dragSelectUnits++; }
-	void recordStrategyCenter() { m_hadAStrategyCenter = TRUE; }
 	void recordBattlePlanSelected() { m_choseAStrategyForCenter = TRUE; }
 	void recordUnitEnteredTunnelNetwork() { m_unitsEnteredTunnelNetwork++; }
 	void recordControlGroupsUsed() { m_controlGroupsUsed++; }
@@ -111,17 +109,11 @@ public:
 	void recordDoubleClickAttackMoveOrderGiven() { m_doubleClickAttackMoveOrdersGiven++; }
 	void recordMineCleared() { m_minesCleared++; }
 
-	//Returns the natural command center template (you may capture others in a game...)
-	const ThingTemplate* getCommandCenterTemplate() const { return m_commandCenterTemplate; }
-
 	//Use these functions for the Neutral player only!
 	void recordVehicleSniped() { m_vehiclesSniped++; }
 	UnsignedInt getVehiclesSniped() const { return m_vehiclesSniped; }
 	void recordMine() { m_mines++; }
 	UnsignedInt getMines() const { return m_mines; }
-
-	const Player *getPlayer() { return m_player; }
-	Bool hadASupplyCenter() const { return m_supplyCentersBuilt > 0; }
 
 	Bool calculateAcademyAdvice( AcademyAdviceInfo *info );
 

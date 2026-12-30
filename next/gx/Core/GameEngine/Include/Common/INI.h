@@ -249,7 +249,6 @@ public:
 	static void parseStaticGameLODDefinition( INI *ini);
 	static void parseDynamicGameLODDefinition( INI *ini);
 	static void parseStaticGameLODLevel( INI* ini, void * , void *store, const void*);
-	static void parseDynamicGameLODLevel( INI* ini, void * , void *store, const void*);
 	static void parseLODPreset( INI* ini);
 	static void parseBenchProfile( INI* ini);
 	static void parseEvaEvent( INI* ini );
@@ -260,7 +259,6 @@ public:
 	AsciiString getFilename() const { return m_filename; }
 	INILoadType getLoadType() const { return m_loadType; }
 	UnsignedInt getLineNum() const { return m_lineNum; }
-	Bool isEOF() const { return m_endOfFile; }
 	static const char *getSeps()        { return " \n\r\t="; }   ///< default delimiters for strtok parsing
 	static const char *getSepsPercent() { return " \n\r\t=%%"; } ///< default delimiters & percent delimiter
 	static const char *getSepsColon()   { return " \n\r\t=:"; }  ///< default delimiters & colon delimiter

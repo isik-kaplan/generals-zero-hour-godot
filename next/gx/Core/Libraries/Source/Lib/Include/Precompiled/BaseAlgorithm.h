@@ -106,36 +106,3 @@ inline NUM highestBit(NUM x)
 	return static_cast<NUM>(y & ~(y >> 1));
 }
 
-template <typename PTR>
-inline PTR maxPtr(PTR x, PTR y) noexcept
-{
-	static_assert(std::is_pointer<PTR>::value, "maxPtr is for pointer types only!");
-
-	if (x == nullptr)
-		return y;
-
-	if (y == nullptr)
-		return x;
-
-	if (x > y)
-		return x;
-
-	return y;
-}
-
-template <typename PTR>
-inline PTR minPtr(PTR x, PTR y) noexcept
-{
-	static_assert(std::is_pointer<PTR>::value, "minPtr is for pointer types only!");
-
-	if (x == nullptr)
-		return y;
-
-	if (y == nullptr)
-		return x;
-
-	if (x < y)
-		return x;
-
-	return y;
-}

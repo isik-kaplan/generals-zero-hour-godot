@@ -33,11 +33,9 @@
 #include "Lib/BaseType.h"
 #include "Common/GameMemory.h"
 
-
 enum { TRANSLATOR_ID_INVALID = -1 };
 
 // how far the the cursor moves before a click becomes a drag
-
 
 typedef UnsignedInt TranslatorID;								///< Unique identifiers for message stream translators
 
@@ -279,11 +277,8 @@ public:
 		MSG_META_STEP_FRAME_ALT,										///< TheSuperHackers @feature Step one frame (alternative mapping)
 		MSG_META_DEMO_INSTANT_QUIT,									///< bail out of game immediately
 
-
-
 		// META items that are really for debug/demo/development use only...
 		// They do not get built into RELEASE builds.
-
 
 		MSG_META_PLACE_BEACON,
 		MSG_META_REMOVE_BEACON,
@@ -453,14 +448,10 @@ public:
 
 		MSG_BEGIN_DEBUG_NETWORK_MESSAGES = 1900,		///< network messages that exist only in debug/internal builds. all grouped separately.
 
-
-
-
 //*********************************************************************************************************
 		MSG_END_NETWORK_MESSAGES = 1999,						///< MARKER TO DELINEATE MESSAGES THAT GO OVER THE NETWORK
 //*********************************************************************************************************
 //*********************************************************************************************************
-
 
 		// Server to Client messages
 		MSG_TIMESTAMP,															///< The current frame number
@@ -531,7 +522,6 @@ private:
 
 };
 
-
 /**
  * The GameMessageList class encapsulates the manipulation of lists of GameMessages.
  * Both MessageStream and CommandList derive from this class.
@@ -554,8 +544,6 @@ public:
 	virtual void insertMessage( GameMessage *msg, GameMessage *messageToInsertAfter );	// Insert message after messageToInsertAfter.
 	virtual void removeMessage( GameMessage *msg );			///< Remove message from the list
 	virtual Bool containsMessageOfType( GameMessage::Type type );	///< Return true if a message of type is in the message stream
-
-
 
 protected:
 	GameMessage *m_firstMessage;								///< The first message on the list
@@ -598,7 +586,6 @@ public:
 
 	virtual GameMessage *appendMessage( GameMessage::Type type );		///< Append a message to the end of the stream
 	virtual GameMessage *insertMessage( GameMessage::Type type, GameMessage *messageToInsertAfter );	// Insert message after messageToInsertAfter.
-	virtual Bool isReadyForMessages() const;											///< Return true if a local player is present and ready to accept messages
 
 	// Methods NOT Inherited ------------------------------------------------------------------------
 	void propagateMessages();													///< Propagate messages through attached translators
@@ -638,7 +625,6 @@ protected:
 
 };
 
-
 /**
  * The CommandList is the final set of messages that have made their way through
  * all of the Translators of the MessageStream, and reached the end.
@@ -671,7 +657,6 @@ extern MessageStream *TheMessageStream;
 // The list of commands awaiting execution by the GameLogic
 //
 extern CommandList *TheCommandList;
-
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------

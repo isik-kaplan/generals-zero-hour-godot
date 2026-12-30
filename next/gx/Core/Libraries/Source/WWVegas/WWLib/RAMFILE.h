@@ -36,11 +36,9 @@
 
 #include "WWFILE.h"
 
-
 class RAMFileClass : public FileClass
 {
 	public:
-		RAMFileClass(void * buffer, int len);
 		virtual ~RAMFileClass() override;
 
 		virtual char const * File_Name() const override {return("UNKNOWN");}
@@ -56,10 +54,7 @@ class RAMFileClass : public FileClass
 		virtual int Size() override;
 		virtual int Write(void const * buffer, int size) override;
 		virtual void Close() override;
-		virtual unsigned long Get_Date_Time() override {return(0);}
-		virtual bool Set_Date_Time(unsigned long ) override {return(true);}
 		virtual void Error(int , int = false, char const * =nullptr) {}
-		virtual void Bias(int start, int length=-1);
 
 		operator char const * () {return File_Name();}
 

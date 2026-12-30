@@ -166,9 +166,7 @@
                 "RTS_BUILD_OPTION_LTO": "ON",
                 "RTS_BUILD_CORE_TOOLS": "OFF",
                 "RTS_BUILD_ZEROHOUR_TOOLS": "OFF",
-                "RTS_BUILD_GENERALS_TOOLS": "OFF",
-                "RTS_BUILD_ZEROHOUR": "ON",
-                "RTS_BUILD_GENERALS": "ON"
+                "RTS_BUILD_ZEROHOUR": "ON"
             },
             "vendor": {
                 "jetbrains.com/clion": {
@@ -296,8 +294,7 @@
                 "CMAKE_CXX_FLAGS": "-include \"${sourceDir}/cmake/compat/apple_bit_cast.h\"",
                 "CMAKE_IGNORE_PREFIX_PATH": "/usr/local;/opt/local",
                 "VCPKG_TARGET_TRIPLET": "x64-osx",
-                "VCPKG_HOST_TRIPLET": "x64-osx",
-                "RTS_BUILD_GENERALS": "OFF"
+                "VCPKG_HOST_TRIPLET": "x64-osx"
             },
             "environment": {
                 "PKG_CONFIG_PATH": ""
@@ -339,7 +336,6 @@
                 "VCPKG_TARGET_TRIPLET": "wasm32-emscripten",
                 "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{EMSCRIPTEN_ROOT}/cmake/Modules/Platform/Emscripten.cmake",
                 "RTS_BUILD_CORE_TOOLS": "OFF",
-                "RTS_BUILD_GENERALS": "OFF",
                 "RTS_BUILD_ZEROHOUR": "ON",
                 "RTS_BUILD_ZEROHOUR_TOOLS": "OFF",
                 "RTS_BUILD_OPTION_FFMPEG": "OFF",

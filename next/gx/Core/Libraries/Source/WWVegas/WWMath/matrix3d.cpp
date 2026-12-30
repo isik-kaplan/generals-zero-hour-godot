@@ -122,7 +122,6 @@ const Matrix3D	Matrix3D::RotateZ270
  	0.0,	0.0,	1.0,	0.0
 );
 
-
 void Matrix3D::Set(const Matrix3x3 & rot,const Vector3 & pos)
 {
 	Row[0].Set( rot[0][0], rot[0][1], rot[0][2], pos[0]);
@@ -130,29 +129,11 @@ void Matrix3D::Set(const Matrix3x3 & rot,const Vector3 & pos)
 	Row[2].Set( rot[2][0], rot[2][1], rot[2][2], pos[2]);
 }
 
-
 void Matrix3D::Set(const Quaternion & rot,const Vector3 & pos)
 {
    Set_Rotation(rot);
    Set_Translation(pos);
 }
-
-
-void Matrix3D::Set_Rotation(const Matrix3x3 & m)
-{
-	Row[0][0] = m[0][0];
-	Row[0][1] = m[0][1];
-	Row[0][2] = m[0][2];
-
-	Row[1][0] = m[1][0];
-	Row[1][1] = m[1][1];
-	Row[1][2] = m[1][2];
-
-	Row[2][0] = m[2][0];
-	Row[2][1] = m[2][1];
-	Row[2][2] = m[2][2];
-}
-
 
 void Matrix3D::Set_Rotation(const Quaternion & q)
 {
@@ -169,27 +150,11 @@ void Matrix3D::Set_Rotation(const Quaternion & q)
 	Row[2][2] =(float)(1.0 - 2.0 * (q[1] * q[1] + q[0] * q[0]));
 }
 
-
-// Approximates the rotation about the X axis.
-float Matrix3D::Get_X_Rotation() const
-{
-	return WWMath::Atan2(Row[2][1], Row[1][1]);
-}
-
-
-// Approximates the rotation about the Y axis.
-float Matrix3D::Get_Y_Rotation() const
-{
-	return WWMath::Atan2(Row[0][2], Row[2][2]);
-}
-
-
 // Approximates the rotation about the Z axis.
 float Matrix3D::Get_Z_Rotation() const
 {
 	return WWMath::Atan2(Row[1][0], Row[0][0]);
 }
-
 
 // Uses the 3x3 sub-matrix to rotate a vector.
 Vector3 Matrix3D::Rotate_Vector(const Vector3 &vect) const
@@ -198,17 +163,6 @@ Vector3 Matrix3D::Rotate_Vector(const Vector3 &vect) const
 		(Row[0][0]*vect[0] + Row[0][1]*vect[1] + Row[0][2]*vect[2]),
 		(Row[1][0]*vect[0] + Row[1][1]*vect[1] + Row[1][2]*vect[2]),
 		(Row[2][0]*vect[0] + Row[2][1]*vect[1] + Row[2][2]*vect[2])
-	);
-}
-
-
-// Rotates a vector by the inverse of the 3x3 sub-matrix.
-Vector3 Matrix3D::Inverse_Rotate_Vector(const Vector3 &vect) const
-{
-	return Vector3(
-		(Row[0][0]*vect[0] + Row[1][0]*vect[1] + Row[2][0]*vect[2]),
-		(Row[0][1]*vect[0] + Row[1][1]*vect[1] + Row[2][1]*vect[2]),
-		(Row[0][2]*vect[0] + Row[1][2]*vect[1] + Row[2][2]*vect[2])
 	);
 }
 
@@ -225,7 +179,6 @@ void Matrix3D::Look_At(const Vector3 &p,const Vector3 &t,float roll)
 
 	Look_At_Dir(p, dir, roll);
 }
-
 
 void Matrix3D::Look_At_Dir(const Vector3 &pos, const Vector3 &dir, float roll)
 {
@@ -354,7 +307,6 @@ void Matrix3D::Obj_Look_At(const Vector3 &p,const Vector3 &t,float roll)
 	Rotate_X(roll);
 }
 
-
 // TheSuperHackers @feature Implemented the general inverse.
 Matrix3D * Matrix3D::Get_Inverse(Matrix3D * out, float * detOut, const Matrix3D * m)
 {
@@ -464,24 +416,6 @@ void Matrix3D::Get_Orthogonal_Inverse(Matrix3D & inv) const
 	inv.Row[2][3] = trans[2];
 }
 
-void Matrix3D::Copy_3x3_Matrix(float matrix[3][3])
-{
-	Row[0][0] = matrix[0][0];
-	Row[0][1] = matrix[0][1];
-	Row[0][2] = matrix[0][2];
-	Row[0][3] = 0;
-	Row[1][0] = matrix[1][0];
-	Row[1][1] = matrix[1][1];
-	Row[1][2] = matrix[1][2];
-	Row[1][3] = 0;
-	Row[2][0] = matrix[2][0];
-	Row[2][1] = matrix[2][1];
-	Row[2][2] = matrix[2][2];
-	Row[2][3] = 0;
-}
-
-
-
 // Matrix multiplication without temporaries.
 //void print_matrix(const Matrix3D & m);
 
@@ -504,7 +438,6 @@ void Matrix3D::Multiply(const Matrix3D & A,const Matrix3D & B,Matrix3D * set_res
 
 	set_res->mul(*Aptr, B);
 }
-
 
 void Matrix3D::Transform_Min_Max_AABox
 (
@@ -547,7 +480,6 @@ void Matrix3D::Transform_Min_Max_AABox
 	}
 }
 
-
 void Matrix3D::Transform_Center_Extent_AABox
 (
 	const Vector3 &		center,
@@ -576,154 +508,3 @@ void Matrix3D::Transform_Center_Extent_AABox
 	}
 }
 
-
-int Matrix3D::Is_Orthogonal() const
-{
-	Vector3 x(Row[0].X,Row[0].Y,Row[0].Z);
-	Vector3 y(Row[1].X,Row[1].Y,Row[1].Z);
-	Vector3 z(Row[2].X,Row[2].Y,Row[2].Z);
-
-	if (Vector3::Dot_Product(x,y) > WWMATH_EPSILON) return 0;
-	if (Vector3::Dot_Product(y,z) > WWMATH_EPSILON) return 0;
-	if (Vector3::Dot_Product(z,x) > WWMATH_EPSILON) return 0;
-
-	if (WWMath::Fabsf_Legacy(x.Length2() - 1.0f) > WWMATH_EPSILON) return 0;
-	if (WWMath::Fabsf_Legacy(y.Length2() - 1.0f) > WWMATH_EPSILON) return 0;
-	if (WWMath::Fabsf_Legacy(z.Length2() - 1.0f) > WWMATH_EPSILON) return 0;
-
-	return 1;
-}
-
-// WARNING: This function is rather expensive, should only be used if you *know* numerical error is
-// killing you.
-void Matrix3D::Re_Orthogonalize()
-{
-	Vector3 x(Row[0][0],Row[0][1],Row[0][2]);
-	Vector3 y(Row[1][0],Row[1][1],Row[1][2]);
-	Vector3 z;
-
-	Vector3::Cross_Product(x,y,&z);
-	Vector3::Cross_Product(z,x,&y);
-
-	float len = x.Length();
-	if (len < WWMATH_EPSILON) {
-		Make_Identity();
-		return;
-	} else {
-		x *= 1.0f/len;
-	}
-
-	len = y.Length();
-	if (len < WWMATH_EPSILON) {
-		Make_Identity();
-		return;
-	} else {
-		y *= 1.0f/len;
-	}
-
-	len = z.Length();
-	if (len < WWMATH_EPSILON) {
-		Make_Identity();
-		return;
-	} else {
-		z *= 1.0f/len;
-	}
-
-	Row[0][0] = x.X;
-	Row[0][1] = x.Y;
-	Row[0][2] = x.Z;
-
-	Row[1][0] = y.X;
-	Row[1][1] = y.Y;
-	Row[1][2] = y.Z;
-
-	Row[2][0] = z.X;
-	Row[2][1] = z.Y;
-	Row[2][2] = z.Z;
-}
-
-
-// The orientation is slerped.
-void Matrix3D::Lerp(const Matrix3D &A, const Matrix3D &B, float factor, Matrix3D& result)
-{
-   assert(factor >= 0.0f);
-   assert(factor <= 1.0f);
-
-	// Lerp position
-	Vector3 pos;
-	Vector3::Lerp(A.Get_Translation(), B.Get_Translation(), factor, &pos);
-	Quaternion rot;
-	Slerp(rot,Build_Quaternion(A), Build_Quaternion(B), factor);
-	result.Set(rot, pos);
-}
-
-
-// 3x3 Gauss-Jordan elimination. The result of this function will be that the 3x3 sub-matrix is
-// inverted and the final column will contain the result. False is returned if the system cannot be
-// solved.
-bool Matrix3D::Solve_Linear_System(Matrix3D & system)
-{
-	/*
-	** Gauss-Jordan Elimination
-	** We repeatedly replace rows in the matrix with a linear combination of itself and
-	** another row in the system in order to reduce the matrix to the identity matrix.
-	** TODO: optimize away all unnecessary math operations!
-	*/
-	if (system[0][0] == 0.0f) return false;
-	system[0] *= 1.0f / system[0][0];				// (0,0) now equals 1.0  (row,col)
-	system[1] -= system[1][0] * system[0];			// (1,0) now equals 0.0
-	system[2] -= system[2][0] * system[0];			// (2,0) now equals 0.0
-
-	if (system[1][1] == 0.0f) return false;
-	system[1] *= 1.0f / system[1][1];				// (1,1) now equals 1.0
-	system[2] -= system[2][1] * system[1];			// (2,1) now equals 0.0
-
-	if (system[2][2] == 0.0f) return false;
-	system[2] *= 1.0f / system[2][2];				// (2,2) now equals 1.0, and we already have one answer
-
-	system[1] -= system[1][2] * system[2];			// (1,2) now equals 0.0, and we have another answer
-	system[0] -= system[0][2] * system[2];			// (0,2) now equals 0.0
-
-	system[0] -= system[0][1] * system[1];			// (0,1) now equals 0.0, and we are done!
-
-	return true;
-}
-
-
-// GeneralsX @build fbraz 10/02/2026 Remove Windows-only guard (DXVK provides D3DMATRIX on Linux/macOS)
-void To_D3DMATRIX(_D3DMATRIX& dxm, const Matrix3D& m)
-{
-	dxm.m[0][0] = m[0][0];
-	dxm.m[0][1] = m[1][0];
-	dxm.m[0][2] = m[2][0];
-	dxm.m[0][3] = 0.0f;
-
-	dxm.m[1][0] = m[0][1];
-	dxm.m[1][1] = m[1][1];
-	dxm.m[1][2] = m[2][1];
-	dxm.m[1][3] = 0.0f;
-
-	dxm.m[2][0] = m[0][2];
-	dxm.m[2][1] = m[1][2];
-	dxm.m[2][2] = m[2][2];
-	dxm.m[2][3] = 0.0f;
-
-	dxm.m[3][0] = m[0][3];
-	dxm.m[3][1] = m[1][3];
-	dxm.m[3][2] = m[2][3];
-	dxm.m[3][3] = 1.0f;
-}
-
-_D3DMATRIX To_D3DMATRIX(const Matrix3D& m)
-{
-	_D3DMATRIX dxm;
-	To_D3DMATRIX(dxm, m);
-	return dxm;
-}
-
-D3DXMATRIX To_D3DXMATRIX(const Matrix3D& m)
-{
-	D3DXMATRIX dxm;
-	To_D3DMATRIX(dxm, m);
-	return dxm;
-}

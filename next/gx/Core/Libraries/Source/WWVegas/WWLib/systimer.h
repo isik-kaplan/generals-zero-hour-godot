@@ -82,11 +82,6 @@ class SysTimeClass
 		*/
 		void Reset();
 
-		/*
-		** See if the timer is about to wrap.
-		*/
-		bool Is_Getting_Late();
-
 	private:
 
 		/*
@@ -102,7 +97,6 @@ class SysTimeClass
 };
 
 extern SysTimeClass SystemTime;
-
 
 // Wrapper around system timeGetTime() api call. Returns the current system time in ms.
 WWINLINE unsigned int SysTimeClass::Get()
@@ -129,14 +123,9 @@ WWINLINE unsigned int SysTimeClass::Get()
 	return(time + WrapAdd);
 }
 
-
-
 #ifdef timeGetTime
 #undef timeGetTime
 #define timeGetTime SystemTime.Get
 #endif //timeGetTime
-
-
-
 
 #endif //_SYSTIMER_H

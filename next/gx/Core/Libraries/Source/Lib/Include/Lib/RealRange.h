@@ -40,11 +40,4 @@ struct RealRange
 		return lo == value && hi == value;
 	}
 
-	// combine the given range with us such that we now encompass
-	// both ranges
-	void combine( RealRange &other )
-	{
-		lo = std::min( other.lo, lo );
-		hi = std::max( other.hi, hi );
-	}
 };

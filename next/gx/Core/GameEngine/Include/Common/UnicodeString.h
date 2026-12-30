@@ -112,7 +112,6 @@ public:
 		MAX_LEN = 32767							///< max total len of any UnicodeString, in chars
 	};
 
-
 	/**
 		This is a convenient global used to indicate the empty
 		string, so we don't need to construct temporaries
@@ -156,10 +155,6 @@ public:
 	*/
 	int getLength() const;
 
-	/**
-		Return the number of bytes used by the string up to the first zero or null terminator.
-	*/
-	int getByteCount() const;
 	/**
 		Return true iff the length of the string is zero. Equivalent
 		to (getLength() == 0) but slightly more efficient.
@@ -250,11 +245,6 @@ public:
 	void trimEnd();
 
 	/**
-	  Remove all consecutive occurrences of c from the end of the string.
-	*/
-	void trimEnd(const WideChar c);
-
-	/**
 		Remove the final character in the string. If the string is empty,
 		do nothing. (This is a rather dorky method, but used a lot in
 		text editing, thus its presence here.)
@@ -310,11 +300,6 @@ public:
 	const WideChar* find(WideChar c) const;
 
 	/**
-		Conceptually identical to wcsrchr().
-	*/
-	const WideChar* reverseFind(WideChar c) const;
-
-	/**
 		return true iff self starts with the given string.
 	*/
 	Bool startsWith(const WideChar* p) const;
@@ -362,7 +347,6 @@ public:
 	UnicodeString& operator=(const WideChar* s);				///< the same as set()
 };
 
-
 // -----------------------------------------------------
 inline WideChar* UnicodeString::peek() const
 {
@@ -389,13 +373,6 @@ inline int UnicodeString::getLength() const
 {
 	validate();
 	return m_data ? wcslen(peek()) : 0;
-}
-
-// -----------------------------------------------------
-inline int UnicodeString::getByteCount() const
-{
-	validate();
-	return m_data ? getLength() * sizeof(WideChar) : 0;
 }
 
 // -----------------------------------------------------
@@ -509,12 +486,6 @@ inline int UnicodeString::compareNoCase(const WideChar* s) const
 inline const WideChar* UnicodeString::find(WideChar c) const
 {
 	return wcschr(this->str(), c);
-}
-
-// -----------------------------------------------------
-inline const WideChar* UnicodeString::reverseFind(WideChar c) const
-{
-	return wcsrchr(this->str(), c);
 }
 
 // -----------------------------------------------------

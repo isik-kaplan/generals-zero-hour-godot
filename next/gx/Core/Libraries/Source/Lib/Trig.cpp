@@ -44,11 +44,6 @@ Real Cos(Real x)
 	return gm_cosf(x);
 }
 
-Real Tan(Real x)
-{
-	return gm_tanf(x);
-}
-
 Real ACos(Real x)
 {
 	return gm_acosf(x);

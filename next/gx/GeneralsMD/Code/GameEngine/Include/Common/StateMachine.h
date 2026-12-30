@@ -82,24 +82,6 @@ inline StateReturnType CONVERT_SLEEP_TO_CONTINUE(StateReturnType s)
 	return IS_STATE_SLEEP(s) ? STATE_CONTINUE : s;
 }
 
-// this is mainly useful for states that enclose other state machines...
-// where the encloser and enclosee both might sleep. we need to choose the min
-// sleep time that satisfies both.
-inline StateReturnType MIN_SLEEP(UnsignedInt encloserSleep, StateReturnType encloseeResult)
-{
-	if (IS_STATE_SLEEP(encloseeResult))
-	{
-		UnsignedInt encloseeSleep = GET_STATE_SLEEP_FRAMES(encloseeResult);
-		return STATE_SLEEP(std::min(encloseeSleep, encloserSleep));
-	}
-	else
-	{
-		// if enclosee needs to stay awake, we better do so, regardless
-		return encloseeResult;
-	}
-}
-
-
 /**
  * Special argument for onCondition. It means when the given condition
  * becomes true, the state machine will exit and return the given status.
@@ -158,9 +140,7 @@ public:
 	Object* getMachineOwner();
 	const Object* getMachineOwner() const;
 	Object* getMachineGoalObject();
-	const Object* getMachineGoalObject() const;
 	const Coord3D* getMachineGoalPosition() const;
-
 
 	// for internal use by the StateMachine class ---------------------------------------------------------
 	void friend_setID( StateID id ) { m_ID = id; }			///< define this state's id (for use only by StateMachine class)
@@ -171,7 +151,6 @@ public:
 	StateReturnType friend_checkForSleepTransitions( StateReturnType status );	///< given a return code, handle state transitions
 
 protected:
-
 
 private:
 
@@ -238,7 +217,6 @@ public:
 	StateID getCurrentStateID() const { return m_currentState ? m_currentState->getID() : INVALID_STATE_ID; }	///< return the id of the current state of the machine
 	Bool isInIdleState() const { return m_currentState ? m_currentState->isIdle() : true; }	// stateless things are considered 'idle'
 	Bool isInAttackState() const { return m_currentState ? m_currentState->isAttack() : true; }	// stateless things are considered 'idle'
-	Bool isInForceAttackState() const { return m_currentState ? m_currentState->isIdle() : true; }	// stateless things are considered 'idle'
 	Bool isInGuardIdleState() const { return m_currentState ? m_currentState->isGuardIdle() : FALSE; } // stateless things aren't guard idle.
 
 	//Definition of busy -- when explicitly in the busy state. Moving or attacking is not considered busy!
@@ -287,8 +265,6 @@ public:
 	//
 	StateReturnType internalSetState( StateID newStateID );	///< for internal use only - change the current state of the machine
 
-
-	Bool getWantsDebugOutput() const { return false; }
 	AsciiString getCurrentStateName() const { return AsciiString::TheEmptyString;}
 
 protected:
@@ -318,7 +294,6 @@ private:
 	void internalSetGoalObject( const Object *obj );
 	void internalSetGoalPosition( const Coord3D *pos);
 
-
 	std::map<StateID, State *>	m_stateMap;			///< the mapping of ids to states
 	Object*											m_owner;				///< object that "owns" this machine
 
@@ -343,7 +318,6 @@ inline Object* State::getMachineOwner() { return m_machine->getOwner(); }
 inline const Object* State::getMachineOwner() const { return m_machine->getOwner(); }
 
 inline Object* State::getMachineGoalObject() { return m_machine->getGoalObject(); }		///< return the machine this state is part of
-inline const Object* State::getMachineGoalObject() const { return m_machine->getGoalObject(); }		///< return the machine this state is part of
 
 inline const Coord3D* State::getMachineGoalPosition() const { return m_machine->getGoalPosition(); }		///< return the machine this state is part of
 
@@ -386,7 +360,6 @@ protected:
 };
 EMPTY_DTOR(FailureState)
 
-
 //-----------------------------------------------------------------------------------------------------------
 /**
 	A utility state that never exits (except due to conditions).
@@ -406,7 +379,6 @@ protected:
 };
 EMPTY_DTOR(ContinueState)
 
-
 //-----------------------------------------------------------------------------------------------------------
 /**
 	A utility state that sleeps forever.
@@ -415,7 +387,6 @@ class SleepState :  public State
 {
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(SleepState, "SleepState")
 public:
-	SleepState( StateMachine *machine ) : State( machine, "SleepState" ) { }
 	virtual StateReturnType onEnter() override { return STATE_SLEEP_FOREVER; }
 	virtual StateReturnType update() override { return STATE_SLEEP_FOREVER; }
 protected:
@@ -425,7 +396,6 @@ protected:
 	virtual void loadPostProcess() override {};
 };
 EMPTY_DTOR(SleepState)
-
 
 //-----------------------------------------------------------------------------------------------------------
 // TheSuperHackers @info Misappropriates deleteInstance to call Release_Ref to keep the StateMachine fix small.

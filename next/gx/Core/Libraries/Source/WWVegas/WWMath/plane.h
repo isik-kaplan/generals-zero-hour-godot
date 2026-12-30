@@ -69,15 +69,6 @@ public:
 
 	PlaneClass() : N(0.0f,0.0f,1.0f), D(0.0f) { }
 
-	/*
-	** Plane initialization:
-	** a,b,c,d - explicitly set the four coefficients (note the sign of d!)
-	** normal,dist - explicitly set the normal and distance
-	** normal,point - compute plane with normal, containing point
-	** p1,p2,p3 - compute plane containing three points
-	*/
-	PlaneClass(float nx,float ny,float nz,float dist);
-	PlaneClass(const Vector3 & normal,float dist);
 	PlaneClass(const Vector3 & normal,const Vector3 & point);
 	PlaneClass(const Vector3 & point1,const Vector3 & point2,const Vector3 & point3);
 
@@ -87,22 +78,8 @@ public:
 	inline void Set(const Vector3 & point1,const Vector3 & point2,const Vector3 & point3);
 
 	PlaneClass::IntersectionResType Compute_Intersection(const Vector3 & p0,const Vector3 & p1,float * set_t) const;
-	bool In_Front(const Vector3 & point) const;
-	bool In_Front(const SphereClass & sphere) const;
-	bool In_Front_Or_Intersecting(const SphereClass & sphere) const;
 
-	static void Intersect_Planes(const PlaneClass & a, const PlaneClass & b, Vector3 *line_dir, Vector3 *line_point);
 };
-
-inline PlaneClass::PlaneClass(float nx,float ny,float nz,float dist)
-{
-	Set(nx,ny,nz,dist);
-}
-
-inline PlaneClass::PlaneClass(const Vector3 & normal,float dist)
-{
-	Set(normal,dist);
-}
 
 inline PlaneClass::PlaneClass(const Vector3 & normal,const Vector3 & point)
 {
@@ -133,7 +110,6 @@ inline void PlaneClass::Set(const Vector3 & normal,const Vector3 & point)
 	N = normal;
 	D = Vector3::Dot_Product(normal , point);
 }
-
 
 inline void PlaneClass::Set(const Vector3 & point1, const Vector3 & point2, const Vector3 & point3)
 {
@@ -176,69 +152,3 @@ inline PlaneClass::IntersectionResType PlaneClass::Compute_Intersection(const Ve
 	return PlaneClass::INSIDE_SEGMENT;
 }
 
-inline bool PlaneClass::In_Front(const Vector3 & point) const
-{
-	float dist = Vector3::Dot_Product(point,N);
-	return (dist > D);
-}
-
-// This function returns true if the sphere is in front of the plane.
-inline bool PlaneClass::In_Front(const SphereClass & sphere) const
-{
-	float dist = Vector3::Dot_Product(sphere.Center,N);
-	return ((dist - D) >= sphere.Radius);
-}
-
-// This function will return 1 if any part of the sphere is in front of the plane.
-// (i.e. if the sphere is entirely in front of the plane or if it intersects the plane).
-inline bool PlaneClass::In_Front_Or_Intersecting(const SphereClass & sphere) const
-{
-	float dist = Vector3::Dot_Product(sphere.Center , N);
-	return ((D - dist) < sphere.Radius);
-}
-
-inline void PlaneClass::Intersect_Planes(const PlaneClass & a, const PlaneClass & b, Vector3 *line_dir, Vector3 *line_point)
-{
-	// Method used is from "plane-to-plane intersection", Graphics Gems III, pp. 233-235.
-
-	// Find line of intersection. First find direction vector of line:
-	Vector3::Cross_Product(a.N, b.N, line_dir);
-
-	// Now find point on line. How we do it depends on what the largest coordinate of the
-	// direction vector is.
-	Vector3 abs_dir = *line_dir;
-	abs_dir.Update_Max(-abs_dir);
-	if (abs_dir.X > abs_dir.Y) {
-		if (abs_dir.X > abs_dir.Z) {
-			// X largest
-			float ool = 1.0f / line_dir->X;
-			line_point->Y = (b.N.Z * a.D - a.N.Z * b.D) * ool;
-			line_point->Z = (a.N.Y * b.D - b.N.Y * a.D) * ool;
-			line_point->X = 0.0f;
-		} else {
-			// Z largest
-			float ool = 1.0f / line_dir->Z;
-			line_point->X = (b.N.Y * a.D - a.N.Y * b.D) * ool;
-			line_point->Y = (a.N.X * b.D - b.N.X * a.D) * ool;
-			line_point->Z = 0.0f;
-		}
-	} else {
-		if (abs_dir.Y > abs_dir.Z) {
-			// Y largest
-			float ool = 1.0f / line_dir->Y;
-			line_point->Z = (b.N.X * a.D - a.N.X * b.D) * ool;
-			line_point->X = (a.N.Z * b.D - b.N.Z * a.D) * ool;
-			line_point->Y = 0.0f;
-		} else {
-			// Z largest
-			float ool = 1.0f / line_dir->Z;
-			line_point->X = (b.N.Y * a.D - a.N.Y * b.D) * ool;
-			line_point->Y = (a.N.X * b.D - b.N.X * a.D) * ool;
-			line_point->Z = 0.0f;
-		}
-	}
-
-	// Normalize direction vector (we do it here because we needed the non-normalized version to
-	// find the point).
-	line_dir->Normalize();
-}

@@ -70,7 +70,6 @@
 	#define DEBUG_EXTERN_C extern
 #endif
 
-
 // SYSTEM INCLUDES ////////////////////////////////////////////////////////////
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
@@ -88,11 +87,8 @@
 #define DEBUG_TOKEN_IT(a)		DEBUG_STRING_IT(a)
 #define DEBUG_FILENLINE			__FILE__ ":" DEBUG_TOKEN_IT(__LINE__)
 
-
 	#define DEBUG_INIT(f)						((void)0)
 	#define DEBUG_SHUTDOWN()				((void)0)
-
-
 
 	#define DEBUG_LOG(m)						((void)0)
 	#define DEBUG_LOG_RAW(m)				((void)0)
@@ -100,16 +96,13 @@
 	#define DEBUG_LOG_LEVEL_RAW(l, m)	((void)0)
 	#define DEBUG_ASSERTLOG(c, m)		((void)0)
 
-
-
 	#define DEBUG_CRASH(m)					((void)0)
 	#define DEBUG_ASSERTCRASH(c, m)	((void)0)
-
 
 // Debug and release crashes go to the crash handler instead of a crash box,
 // for example to fail a unit test. A debug crash then continues, a release crash still exits.
 typedef void (*DebugCrashHandler)(const char *message);
-DEBUG_EXTERN_C void DebugSetCrashHandler(DebugCrashHandler handler);
+DEBUG_EXTERN_C 
 DEBUG_EXTERN_C DebugCrashHandler DebugGetCrashHandler();
 
 // MACROS //////////////////////////////////////////////////////////////////

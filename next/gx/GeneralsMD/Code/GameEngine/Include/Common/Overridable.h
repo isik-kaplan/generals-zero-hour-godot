@@ -49,13 +49,6 @@ class Overridable : public MemoryPoolObject
 	public:
 		Overridable() : m_nextOverride(nullptr), m_isOverride(false) {}
 
-		// return a constant version of m_nextOverride, which can be null if there is no
-		// override
-		const Overridable *getNextOverride() const
-		{
-			return m_nextOverride;
-		}
-
 		// recursively ask if there is a next override, and if not, return this.
 		const Overridable *getFinalOverride() const
 		{
@@ -69,12 +62,6 @@ class Overridable : public MemoryPoolObject
 		void setNextOverride(Overridable *nextOverridable)
 		{
 			m_nextOverride = nextOverridable;
-		}
-
-		// useful for the LocomotorStore to cleanup overrides.
-		Overridable *friend_getNextOverride()
-		{
-			return m_nextOverride;
 		}
 
 		// useful for the LocomotorStore to create an override dangling off the final override.

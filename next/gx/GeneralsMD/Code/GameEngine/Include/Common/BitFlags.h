@@ -225,17 +225,6 @@ public:
 		return testForNone(mustBeClear) && testForAll(mustBeSet);
 	}
 
-	// TheSuperHackers @info Function for rare use cases where we must access the flags as an integer.
-	// Not using to_ulong because that can throw. Truncates all bits above 32.
-	UnsignedInt toUnsignedInt() const noexcept
-	{
-		UnsignedInt val = 0;
-		const UnsignedInt count = std::min(sizeof(val) * 8, m_bits.size());
-		for (UnsignedInt i = 0; i < count; ++i)
-			val |= m_bits.test(i) * (1u << i);
-		return val;
-	}
-
   static const char* const* getBitNames()
   {
     return s_bitNameList;
@@ -279,67 +268,8 @@ public:
   }
 
 	void parse(INI* ini, AsciiString* str);
-	void parseSingleBit(INI* ini, AsciiString* str);
 	void xfer(Xfer* xfer);
 	static void parseFromINI(INI* ini, void* /*instance*/, void *store, const void* /*userData*/); ///< Returns a BitFlag
 	static void parseSingleBitFromINI(INI* ini, void* /*instance*/, void *store, const void* /*userData*/); ///< Returns an int, the Index of the one bit
 
-	void buildDescription( AsciiString* str ) const
-	{
-		if ( str == nullptr )
-			return;//sanity
-
-		for( Int i = 0; i < size(); ++i )
-		{
-			const char* bitName = getBitNameIfSet(i);
-
-			if (bitName != nullptr)
-			{
-				str->concat( bitName );
-				str->concat( ",\n");
-			}
-		}
-	}
-
-	// TheSuperHackers @feature Stubbjax 23/01/2026 Add function for outputting debug data.
-	AsciiString toHexString() const
-	{
-		constexpr const int numChunks = (NUMBITS + 63) / 64;
-		char chunkBuf[32]; // Enough for 16 hex digits + null terminator
-		AsciiString result;
-		bool printedAny = false;
-
-		for (int chunk = numChunks - 1; chunk >= 0; --chunk)
-		{
-			UnsignedInt64 val = 0;
-			for (int bit = 0; bit < 64 && (chunk * 64 + bit) < NUMBITS; ++bit)
-			{
-				if (m_bits.test(chunk * 64 + bit))
-					val |= (UnsignedInt64)(1) << bit;
-			}
-
-			if (val != 0 || chunk == 0 || printedAny)
-			{
-#ifdef _MSC_VER
-				if (printedAny)
-					snprintf(chunkBuf, sizeof(chunkBuf), "%016I64X", val);
-				else
-					snprintf(chunkBuf, sizeof(chunkBuf), "%I64X", val);
-#else
-				if (printedAny)
-					snprintf(chunkBuf, sizeof(chunkBuf), "%016llX", (unsigned long long)val);
-				else
-					snprintf(chunkBuf, sizeof(chunkBuf), "%llX", (unsigned long long)val);
-#endif
-
-				result.concat(chunkBuf);
-				printedAny = true;
-			}
-		}
-
-		if (!printedAny)
-			result = "0";
-
-		return result;
-	}
 };

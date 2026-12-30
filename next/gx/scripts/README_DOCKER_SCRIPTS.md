@@ -37,7 +37,6 @@ The content below is kept for reference but please use the resources above for c
 ```bash
 # Fast builds (no package installation!)
 ./scripts/docker-build-linux-zh.sh       # Zero Hour (Linux)
-./scripts/docker-build-linux-generals.sh # Generals (Linux)
 ./scripts/docker-build-mingw-zh.sh       # Zero Hour (Windows .exe)
 ```
 
@@ -100,15 +99,6 @@ The content below is kept for reference but please use the resources above for c
 ./scripts/docker-build-linux-zh.sh
 ```
 
-**`docker-build-linux-generals.sh [preset]`**
-- Builds GeneralsX (base game) for Linux
-- Output: `build/linux64-deploy/Generals/GeneralsX`
-- Log: `logs/build_generals_linux64-deploy_docker.log`
-
-```bash
-./scripts/docker-build-linux-generals.sh
-```
-
 ### Build Windows (MinGW Cross-Compile)
 
 **`docker-build-mingw-zh.sh [preset]`**
@@ -141,7 +131,6 @@ All scripts are integrated into VS Code tasks (Cmd+Shift+P → "Tasks: Run Task"
 |------|--------|-------------|
 | Configure (Linux Docker) | `docker-configure-linux.sh` | Configure CMake |
 | Build GeneralsXZH (Linux Docker) | `docker-build-linux-zh.sh` | Build Zero Hour (default) |
-| Build GeneralsX (Linux Docker) | `docker-build-linux-generals.sh` | Build base game |
 | Build Windows (MinGW Docker) | `docker-build-mingw-zh.sh` | Cross-compile Windows .exe |
 | Test: Smoke Test GeneralsXZH | `docker-smoke-test-zh.sh` | Launch test (expects crash) |
 

@@ -45,8 +45,4 @@ namespace SimulationFileProfile
 		return version == nativeSaveVersion ? 60 : 0;
 	}
 
-	constexpr bool acceptsSave(unsigned char version)
-	{
-		return saveRate(version) != 0;
-	}
 }

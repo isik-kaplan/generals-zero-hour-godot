@@ -162,19 +162,12 @@ public:
 																								 UnsignedInt options,
 																								 Player *thePlayer);
 
-	/// Adds bib highlighting for this location.
-	virtual void addBibs( const Coord3D *worldPos,
-																	const ThingTemplate *build );
-
 	/// tiling wall object helper function, we can use this to "tile" walls when building
 	virtual TileBuildInfo *buildTiledLocations( const ThingTemplate *thingBeingTiled,
 																							Real angle, // angle to construct thing being tiled
 																						  const Coord3D *start, const Coord3D *end,
 																						  Real tilingSize, Int maxTiles,
 																							Object *builderObject );
-
-	/// return the "scratch pad" array that can be used to create a line of build locations
-	virtual Coord3D *getBuildLocations() { return m_buildPositions; }
 
 	/// is the template a line build object, like a wall
 	virtual Bool isLineBuildTemplate( const ThingTemplate *tTemplate );

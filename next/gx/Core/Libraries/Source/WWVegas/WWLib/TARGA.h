@@ -45,10 +45,6 @@
 
 #pragma pack(push, 1)
 
-// If you wish to display loading error messages call targa functions inside of
-// the following macro - for example TARGA_ERROR_HANDLER(targa.Open(filename, TGA_READMODE));
-// The error code is returned back from the handler so it can be used in an expression.
-long Targa_Error_Handler(long error_code,const char* filename);
 #define TARGA_ERROR_HANDLER(call,filename) Targa_Error_Handler(call,filename)
 
 /*---------------------------------------------------------------------------
@@ -289,16 +285,6 @@ class Targa
 
 		void XFlip();
 		void YFlip();
-
-		char* SetImage(char* buffer, long size);
-		char* GetImage() const {return (mImage);}
-
-		char* SetPalette(char* buffer, long size);
-		char* GetPalette() const {return (mPalette);}
-
-		bool IsCompressed();
-
-		TGA2Extension* GetExtension();
 
 		TGAHeader Header;
 

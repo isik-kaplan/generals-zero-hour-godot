@@ -39,7 +39,6 @@
 #include "wwmath.h"
 #include <math.h>
 
-
 /*
 ** 2-Dimensional Vectors
 */
@@ -64,7 +63,6 @@ public:
 	WWINLINE Vector2(const Vector2 & v) { X = v.X; Y = v.Y; }
 	WWINLINE Vector2(float x, float y) { X = x; Y = y; }
 	WWINLINE Vector2(const float vector[2]) { X = vector[0]; Y = vector[1]; }
-
 
 	// Assignment
 	WWINLINE Vector2 & operator = (const Vector2 & v) { X = v[0]; Y = v[1]; return *this; }
@@ -108,30 +106,15 @@ public:
 	// Equality operators
 	friend bool operator == (const Vector2 &a,const Vector2 &b);
 	friend bool operator != (const Vector2 &a,const Vector2 &b);
-   WWINLINE friend bool Equal_Within_Epsilon(const Vector2 &a,const Vector2 &b,float epsilon);
 
 	// Rotation
 	WWINLINE void Rotate(float theta);
 	WWINLINE void Rotate(float s, float c);
-	WWINLINE bool Rotate_Towards_Vector(Vector2 &target, float max_theta, bool & positive_turn);
-	WWINLINE bool Rotate_Towards_Vector(Vector2 &target, float max_s, float max_c, bool & positive_turn);
 
 	// verify that none of the members of this vector are invalid floats
 	WWINLINE bool Is_Valid() const;
 
-	// make this vector the min or max of itself and the passed vector
-	WWINLINE void Update_Min (const Vector2 & a);
-	WWINLINE void Update_Max (const Vector2 & a);
-	WWINLINE void Scale (float a, float b);
-	WWINLINE void Scale (const Vector2 & a);
-
-	static WWINLINE float Distance(const Vector2 &p1, const Vector2 &p2);
-	static WWINLINE float Quick_Distance(const Vector2 &p1, const Vector2 &p2);
-
-	// interpolate between two Vector2's
-	static void Lerp(const Vector2 & a,const Vector2 & b,float t,Vector2 * set_result);
 };
-
 
 WWINLINE Vector2 operator * (const Vector2 &a,float k)
 {
@@ -200,11 +183,6 @@ WWINLINE bool operator != (const Vector2 &a,const Vector2 &b)
 	return ( a0b0 | a1b1);
 }
 
-WWINLINE bool Equal_Within_Epsilon(const Vector2 &a,const Vector2 &b,float epsilon)
-{
-   return( (WWMath::Fabsf_Legacy(a.X - b.X) < epsilon) && (WWMath::Fabsf_Legacy(a.Y - b.Y) < epsilon) );
-}
-
 WWINLINE void Vector2::Normalize()
 {
 	float len2 = Length2();
@@ -249,127 +227,8 @@ WWINLINE void Vector2::Rotate(float s, float c)
 	Y = new_y;
 }
 
-// Stops on reaching the target vector and then returns true.
-// WARNING: This function assumes both vectors are normalized!
-WWINLINE bool Vector2::Rotate_Towards_Vector(Vector2 &target, float max_theta, bool & positive_turn)
-{
-	return Rotate_Towards_Vector(target, WWMath::Sinf_Legacy(max_theta), WWMath::Cosf_Legacy(max_theta), positive_turn);
-}
-
-// Stops on reaching the target vector and then returns true.
-// WARNING: This function assumes both vectors are normalized!
-WWINLINE bool Vector2::Rotate_Towards_Vector(Vector2 &target, float max_s, float max_c, bool & positive_turn)
-{
-	bool return_value = false;
-
-	positive_turn = Vector2::Perp_Dot_Product(target, *this) > 0.0f;
-
-	if (Vector2::Dot_Product(*this, target) >= max_c) {
-		Set(target);
-		return_value = true;
-	} else {
-		// Determine turn direction and rotate accordingly.
-		if (positive_turn) {
-			Rotate(max_s, max_c);
-		} else {
-			Rotate(-max_s, max_c);
-		}
-	}
-
-	return return_value;
-}
-
-WWINLINE void Swap(Vector2 & a,Vector2 & b)
-{
-	Vector2 tmp(a);
-	a = b;
-	b = tmp;
-}
-
-
 WWINLINE bool Vector2::Is_Valid() const
 {
 	return (WWMath::Is_Valid_Float(X) && WWMath::Is_Valid_Float(Y));
 }
 
-
-// Set each component of the vector to the min of this and a.
-WWINLINE void Vector2::Update_Min (const Vector2 & a)
-{
-	if (a.X < X) X = a.X;
-	if (a.Y < Y) Y = a.Y;
-}
-
-
-// Set each component of the vector to the max of this and a.
-WWINLINE void Vector2::Update_Max (const Vector2 & a)
-{
-	if (a.X > X) X = a.X;
-	if (a.Y > Y) Y = a.Y;
-}
-
-
-WWINLINE void Vector2::Scale (float a, float b)
-{
-	X *= a;
-	Y *= b;
-}
-
-
-WWINLINE void Vector2::Scale (const Vector2 & a)
-{
-	X *= a.X;
-	Y *= a.Y;
-}
-
-
-// Fast but inaccurate 2D distance calculation.
-WWINLINE float Quick_Distance(float x1, float y1, float x2, float y2)
-{
-	// From Graphic Gems I.
-	float x_diff = x1 - x2;
-	float y_diff = y1 - y2;
-
-	WWMath::Fabsf_Legacy(x_diff);
-	WWMath::Fabsf_Legacy(y_diff);
-
-	if (x_diff > y_diff)
-	{
-		return ((y_diff / 2) + x_diff);
-	}
-	else
-	{
-		return ((x_diff / 2) + y_diff);
-	}
-}
-
-WWINLINE float Vector2::Quick_Distance(const Vector2 &a, const Vector2 &b)
-{
-	return ::Quick_Distance(a.X, a.Y, b.X, b.Y);
-}
-
-
-// Accurate distance 2D calculation.
-WWINLINE float Vector2::Distance(const Vector2 &a, const Vector2 &b)
-{
-	Vector2 temp;
-	temp = a - b;
-
-	return (temp.Length());
-}
-
-WWINLINE float Distance(float x1, float y1, float x2, float y2)
-{
-	float x_diff = x1 - x2;
-	float y_diff = y1 - y2;
-
-	return (WWMath::Sqrt((x_diff * x_diff) + (y_diff * y_diff)));
-}
-
-
-WWINLINE void Vector2::Lerp(const Vector2 & a,const Vector2 & b,float t,Vector2 * set_result)
-{
-	assert(set_result != nullptr);
-	set_result->X = (a.X + (b.X - a.X)*t);
-   set_result->Y = (a.Y + (b.Y - a.Y)*t);
-}

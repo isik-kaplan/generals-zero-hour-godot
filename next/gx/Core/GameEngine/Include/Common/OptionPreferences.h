@@ -79,15 +79,11 @@ public:
 	Bool getRightMouseScrollWithAlternateMouseEnabled() const;
 	// GeneralsX @feature fbraz3 20/11/2026 Option to enable/disable Command+Left-Click-Drag map panning on macOS
 	Bool getCommandDragScrollEnabled() const;
-	void setCommandDragScrollEnabled(Bool val);
 	// GeneralsX @feature ClaudeCode 22/11/2026 Hor+ camera projection options for displays wider than 16:9
 	Bool getUltrawideHorPlusEnabled() const;
-	void setUltrawideHorPlusEnabled(Bool val);
 	Real getUltrawideMaxHorizontalFOV() const;
-	void setUltrawideMaxHorizontalFOV(Real val);
 	// GeneralsX @feature ClaudeCode 22/11/2026 Centred 16:9 UI layout on displays wider than 16:9
 	Bool getUltrawideUIEnabled() const;
-	void setUltrawideUIEnabled(Bool val);
 	Bool getRetaliationModeEnabled();
 	Bool getDoubleClickAttackMoveEnabled();
 	Int getJpegQuality() const;
@@ -105,10 +101,7 @@ public:
 	Int getFirewallBehavior();
 	Short getFirewallPortAllocationDelta();
 	UnsignedShort getFirewallPortOverride();
-	Bool getFirewallNeedToRefresh();
 	Bool usesSystemMapDir();
-	AsciiString getPreferred3DProvider();
-	AsciiString getSpeakerType();
 	Real getSoundVolume();
 	Real get3DSoundVolume();
 	Real getSpeechVolume();
@@ -152,18 +145,12 @@ public:
 	Real getMaxCameraHeight() const;
 	// GeneralsX @feature grege117 20/11/2026 Expose the configurable wheel zoom step count.
 	Int getWheelZoomStepCount() const;
-	Real getMinCameraHeight() const;
-	Real getCameraPitch() const;
 	Real getTerrainDrawDistanceScale() const;
-	// GeneralsX @feature fbraz3 14/10/2026 Camera height and terrain draw distance preference setters
-	void setMaxCameraHeight(Real val);
-	void setTerrainDrawDistanceScale(Real val);
 	Real getGameWindowTransitionSpeedMultiplier() const;
 	// GeneralsX @feature felipebraz 17/09/2026 Skirmish simulation tick rate configuration (#281)
 	Int getSkirmishTickRate() const;
 	// GeneralsX @feature Captain97r 12/12/2026 Set the simulation rate for new offline games independently of skirmish speed.
 	Int getNativeSimulationRate() const;
-	void setNativeSimulationRate(Int rate);
 
 	// GeneralsX @feature fbraz3 08/10/2026 Enhanced graphics & lighting options
 	Bool getAdvancedShadows(Bool defaultVal = TRUE) const;
@@ -185,26 +172,8 @@ public:
 	// GeneralsX @feature Mr. Meeseeks 24/12/2026 Release FPS & performance overlay toggle
 	Bool getShowFPS(Bool defaultVal = FALSE) const;
 
-	void setAdvancedShadows(Bool val);
-	void setAdvancedLighting(Bool val);
-	void setUseShadowVolumesForSkins(Bool val);
-	void setExtendedShadowFrustumCulling(Bool val);
-	void setNaturalSunElevation(Bool val);
-	void setShadowsForProjectiles(Bool val);
-	void setShadowsForProps(Bool val);
-	void setBridgeShadows(Bool val);
-	void setWaterReflections(Bool val);
-	void setExplosionDynamicLights(Bool val);
-	void setVehicleHeadlights(Bool val);
-	void setEnablePostProcessing(Bool val);
-	void setPostProcessBloom(Bool val);
-	void setPostProcessHDR(Bool val);
-	void setPostProcessFXAA(Bool val);
-	void setShowFPS(Bool val);
-
 	// GeneralsX @feature Mr. Meeseeks 12/06/2026 Audio driver selection preference
 	AsciiString getAudioDriver() const;
-	void setAudioDriver(const AsciiString &driver);
 
 	// GeneralsX @feature Mr. Meeseeks 08/12/2026 Graphics driver selection preference
 };

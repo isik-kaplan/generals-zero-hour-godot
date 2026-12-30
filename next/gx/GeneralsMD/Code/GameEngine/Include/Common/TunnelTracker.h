@@ -76,7 +76,6 @@ protected:
 	virtual void loadPostProcess() override;
 
 private:
-	void updateFullHealTime();
 
 	std::list< ObjectID > m_tunnelIDs;			///< I have to try to keep track of these because Caves need to iterate on them.
 	ContainedItemsList m_containList;				///< the contained object pointers list

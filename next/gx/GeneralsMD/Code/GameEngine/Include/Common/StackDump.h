@@ -31,15 +31,6 @@
 #endif // Unsure about this one -ML 3/25/03
 #if defined(RTS_DEBUG) || defined(IG_DEBUG_STACKTRACE)
 
-// Writes a stackdump (provide a callback : gets called per line)
-// If callback is nullptr then will write using OuputDebugString
-void StackDump(void (*callback)(const char*));
-
-// Writes a stackdump (provide a callback : gets called per line)
-// If callback is nullptr then will write using OuputDebugString
-// GeneralsX @bugfix fbraz3 26/11/2026 Use portable uintptr_t for cross-platform declaration compatibility.
-void StackDumpFromContext(uintptr_t eip, uintptr_t esp, uintptr_t ebp, void (*callback)(const char*));
-
 // Gets count* addresses from the current stack
 void FillStackAddresses(void**addresses, unsigned int count, unsigned int skip = 0);
 
@@ -47,9 +38,6 @@ void FillStackAddresses(void**addresses, unsigned int count, unsigned int skip =
 void StackDumpFromAddresses(void**addresses, unsigned int count, void (*callback)(const char*));
 
 void GetFunctionDetails(void *pointer, char*name, char*filename, unsigned int* linenumber, unsigned int* address);
-
-// Dumps out the exception info and stack trace.
-void DumpExceptionInfo( unsigned int u, EXCEPTION_POINTERS* e_info );
 
 #else
 

@@ -43,7 +43,6 @@
 class MultiListNodeClass;
 class GenericMultiListClass;
 
-
 /******************************************************************************
 
 	MultiLists
@@ -56,7 +55,6 @@ class GenericMultiListClass;
 	different lists that the object in question currently occupies.
 
 ******************************************************************************/
-
 
 /**
 ** MultiListObjectClass
@@ -80,7 +78,6 @@ private:
 	MultiListNodeClass *		ListNode;
 };
 
-
 /**
 ** MultiListNodeClass
 ** These nodes allow objects to be linked in multiple lists.  It is
@@ -99,7 +96,6 @@ public:
 	MultiListObjectClass		*Object;					// pointer back to the object
 	GenericMultiListClass	*List;					// pointer to list for this node
 };
-
 
 /**
 ** GenericMultiListClass
@@ -125,7 +121,6 @@ protected:
 
 	bool							Internal_Add(MultiListObjectClass *obj,bool onlyonce = true);
 	bool							Internal_Add_Tail(MultiListObjectClass * obj,bool onlyonce = true);
-	bool							Internal_Add_After(MultiListObjectClass * obj,const MultiListObjectClass * existing_list_member,bool onlyonce = true);
 	bool							Internal_Remove(MultiListObjectClass *obj);
 
 	MultiListObjectClass	*	Internal_Get_List_Head();
@@ -158,8 +153,6 @@ inline MultiListObjectClass * GenericMultiListClass::Internal_Get_List_Head()
 	}
 }
 
-
-
 /**
 ** GenericMultiListIterator
 ** This is the internal implementation of an iterator for a MultiList.  The user should
@@ -177,7 +170,6 @@ public:
 	void				Last()										{ CurNode = List->Head.Prev; }
 
 	void				Next()										{ CurNode = CurNode->Next; }
-	void				Prev()										{ CurNode = CurNode->Prev; }
 	bool				Is_Done()									{ return (CurNode == &(List->Head)); }
 
 protected:
@@ -188,8 +180,6 @@ protected:
 	MultiListNodeClass *			CurNode;			// node we're currently at.
 
 };
-
-
 
 /**************************************************************************************
 
@@ -233,19 +223,9 @@ public:
 		return Internal_Add_Tail(obj,onlyonce);
 	}
 
-	bool				Add_After(ObjectType * obj,const ObjectType * existing_list_member,bool onlyonce = true)
-	{
-		return Internal_Add_After(obj,existing_list_member,onlyonce);
-	}
-
 	bool				Remove(ObjectType *obj)
 	{
 		return Internal_Remove(obj);
-	}
-
-	ObjectType *	Get_Head()
-	{
-		return ((ObjectType*)Internal_Get_List_Head());
 	}
 
 	ObjectType *	Peek_Head()
@@ -256,13 +236,6 @@ public:
 	ObjectType *	Remove_Head()
 	{
 		return ((ObjectType*)Internal_Remove_List_Head());
-	}
-
-	void				Reset_List()
-	{
-		while (Get_Head() != nullptr) {
-			Remove_Head();
-		}
 	}
 
 private:
@@ -305,17 +278,7 @@ public:
 		return (ObjectType*)Current_Object();
 	}
 
-	void				Remove_Current_Object()
-	{
-		ObjectType * obj = Peek_Obj();
-		if (obj != nullptr) {
-			Next();
-			((MultiListClass<ObjectType> *)List)->Remove(obj);
-		}
-	}
-
 };
-
 
 /**************************************************************************************
 
@@ -367,16 +330,6 @@ public:
 		return result;
 	}
 
-	bool				Add_After(ObjectType * obj,const ObjectType * existing_list_member,bool onlyonce = true)
-	{
-		// if we add the object from our list, add a reference to it
-		bool result = Internal_Add_After(obj,existing_list_member,onlyonce);
-		if (result == true) {
-			obj->Add_Ref();
-		}
-		return result;
-	}
-
 	bool				Remove(ObjectType *obj)
 	{
 		// if we remove the object from our list, release our reference to it
@@ -399,16 +352,6 @@ public:
 		}
 	}
 
-	ObjectType *	Get_Head()
-	{
-		// if we have a head, add a reference for the caller of this function
-		ObjectType * obj = ((ObjectType*)Internal_Get_List_Head());
-		if (obj) {
-			obj->Add_Ref();
-		}
-		return obj;
-	}
-
 	ObjectType *	Peek_Head()
 	{
 		// no need to add-ref since the caller is 'peek'ing
@@ -421,12 +364,6 @@ public:
 		return ((ObjectType*)Internal_Remove_List_Head());
 	}
 
-	void				Reset_List()
-	{
-		while (Peek_Head() != nullptr) {
-			Release_Head();
-		}
-	}
 };
 
 /**
@@ -460,17 +397,7 @@ public:
 		return ((ObjectType*)Current_Object());
 	}
 
-	void				Remove_Current_Object()
-	{
-		ObjectType * obj = Peek_Obj();
-		if (obj != nullptr) {
-			Next();
-			((RefMultiListClass<ObjectType> *)List)->Remove(obj);
-		}
-	}
 };
-
-
 
 /**************************************************************************************
 
@@ -491,32 +418,6 @@ public:
 	using MultiListIterator<ObjectType>::Remove_Current_Object;
 
 public:
-	PriorityMultiListIterator(MultiListClass<ObjectType> *list)
-		:	OriginalHead (nullptr),
-			MultiListIterator<ObjectType>(list)			{ First (); }
-
-	bool
-	Process_Head (ObjectType **object)
-	{
-		bool retval = false;
-
-		//	Check to ensure we don't wrap around the list (stop after iterating
-		// the list once).
-		if (CurNode != nullptr && CurNode->Object != nullptr && OriginalHead != CurNode) {
-			OriginalHead		= (OriginalHead == nullptr) ? CurNode : OriginalHead;
-			(*object)			= (ObjectType *)CurNode->Object;
-
-
-			// Remove the node from the head of the list and
-			// add it to the tail of the list
-			Remove_Current_Object();
-			((MultiListClass<ObjectType> *)PriorityMultiListIterator::List)->Add_Tail ((*object));
-
-			retval = true;
-		}
-
-		return retval;
-	}
 
 protected:
 

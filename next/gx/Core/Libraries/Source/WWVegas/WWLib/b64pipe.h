@@ -48,8 +48,6 @@ class Base64Pipe : public Pipe
 			DECODE
 		} CodeControl;
 
-		Base64Pipe(CodeControl control) : Control(control), Counter(0) {}
-
 		virtual int Flush() override;
 		virtual int Put(void const * source, int slen) override;
 

@@ -56,8 +56,6 @@
 #include "Common/version.h"
 #include <Utility/bit_adapter.h>
 
-
-
 constexpr const UnsignedInt replayBufferBytes = 8192;
 
 // GeneralsX @feature Captain97r 26/11/2026 Use the build-specific replay signature, storage directory, and CRC interval for its simulation clock.
@@ -82,8 +80,6 @@ static const UnsignedInt startTimeOffset = 6;
 static const UnsignedInt endTimeOffset = startTimeOffset + sizeof(replay_time_t);
 static const UnsignedInt frameCountOffset = endTimeOffset + sizeof(replay_time_t);
 static const UnsignedInt desyncOffset = frameCountOffset + sizeof(UnsignedInt);
-static const UnsignedInt quitEarlyOffset = desyncOffset + sizeof(Bool);
-static const UnsignedInt disconOffset = quitEarlyOffset + sizeof(Bool);
 
 static void writeAtOffset(File* file, Int offset, const void* data, Int dataSize)
 {
@@ -97,7 +93,6 @@ static void writeAtOffset(File* file, Int offset, const void* data, Int dataSize
 	(void)res;
 	DEBUG_ASSERTCRASH(res == fileSize, ("Could not seek to end of file!"));
 }
-
 
 RecorderClass::CRCInfo::CRCInfo() :
 	m_sawCRCMismatch(FALSE),
@@ -139,22 +134,6 @@ void RecorderClass::logGameStart(AsciiString options)
 	time(&startTime);
 	replay_time_t tmp = (replay_time_t)startTime;
 	writeAtOffset(m_file, startTimeOffset, &tmp, sizeof(tmp));
-
-}
-
-void RecorderClass::logPlayerDisconnect(UnicodeString player, Int slot)
-{
-	if (!m_file)
-		return;
-
-	DEBUG_ASSERTCRASH((slot >= 0) && (slot < MAX_SLOTS), ("Attempting to disconnect an invalid slot number"));
-	if ((slot < 0) || (slot >= (MAX_SLOTS)))
-	{
-		return;
-	}
-	Bool flag = TRUE;
-	Int playerSlotDisconOffset = disconOffset + slot * sizeof(Bool);
-	writeAtOffset(m_file, playerSlotDisconOffset, &flag, sizeof(flag));
 
 }
 
@@ -669,7 +648,6 @@ void RecorderClass::writeToFile(GameMessage * msg) {
 	Int playerIndex = msg->getPlayerIndex();
 	m_file->write(&playerIndex, sizeof(playerIndex));
 
-
 	GameMessageParser *parser = newInstance(GameMessageParser)(msg);
 	UnsignedByte numTypes = parser->getNumTypes();
 	m_file->write(&numTypes, sizeof(numTypes));
@@ -886,7 +864,6 @@ Bool RecorderClass::simulateReplay(AsciiString filename)
 	return success;
 }
 
-
 Bool RecorderClass::isPlaybackInProgress() const
 {
 	return isPlaybackMode() && m_nextFrame != -1;
@@ -1010,19 +987,6 @@ void RecorderClass::handleCRCMessage(UnsignedInt newCRC, Int playerIndex, Bool f
 	//DEBUG_LOG(("RecorderClass::handleCRCMessage() - Skipping CRC of %8.8X from %d (our index is %d)", newCRC, playerIndex, localPlayerIndex));
 }
 
-/**
- * Returns true if this version of the file is the same as our version of the game
- */
-Bool RecorderClass::replayMatchesGameVersion(AsciiString filename)
-{
-	ReplayHeader header;
-	if ( readReplayHeader( header, filename, TRUE ) )
-	{
-		return replayMatchesGameVersion( header );
-	}
-	return FALSE;
-}
-
 Bool RecorderClass::ReplayHeader::rulesDiffer() const
 {
 	return rules != 0 && rules != simulationRules();
@@ -1129,8 +1093,6 @@ Bool RecorderClass::playbackFile(AsciiString filename)
 		m_file = nullptr;
 		return FALSE;
 	}
-
-
 
 	Int difficulty = 0;
 	m_file->read(&difficulty, sizeof(difficulty));
@@ -1333,7 +1295,6 @@ Bool RecorderClass::appendNextCommand() {
 	}
 
 	GameMessage *msg = newInstance(GameMessage)(type);
-
 
 	Int playerIndex = -1;
 	m_file->read(&playerIndex, sizeof(playerIndex));

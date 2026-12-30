@@ -107,7 +107,6 @@ public:
 	void read(ChunkInputStream &in);
 };
 
-
 //----------------------------------------------------------------------
 // DataChunkOutput
 //----------------------------------------------------------------------
@@ -120,7 +119,6 @@ protected:
 	OutputChunk*							m_chunkStack;													// current stack of open data chunks
 
 public:
-	DataChunkOutput(  OutputStream *pOut  );
 	~DataChunkOutput();
 
 	void openDataChunk( const char *name, DataChunkVersionType ver );
@@ -131,7 +129,6 @@ public:
 	void writeByte(Byte b);
 	void writeAsciiString(const AsciiString& string);
 	void writeUnicodeString(UnicodeString string);
-	void writeArrayOfBytes(char *ptr, Int len);
 	void writeDict(const Dict& d);
 	void writeNameKey(const NameKeyType key);
 };
@@ -213,11 +210,9 @@ public:
 
 	void reset();															// reset to just-opened state
 
-	AsciiString getChunkLabel();							// return label of current data chunk
 	DataChunkVersionType getChunkVersion();		// return version of current data chunk
 	unsigned int getChunkDataSize();					// return size of data stored in this chunk
 	unsigned int getChunkDataSizeLeft();			// return size of data left to read in this chunk
-
 
 	Real readReal();
 	Int readInt();

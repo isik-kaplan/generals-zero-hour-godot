@@ -37,7 +37,6 @@
 #include "widestring.h"
 #include "win.h"
 
-
 ///////////////////////////////////////////////////////////////////
 //	Static member initialzation
 ///////////////////////////////////////////////////////////////////
@@ -70,7 +69,6 @@ WCHAR *	WideStringClass::m_ResTempPtr[MAX_TEMP_STRING] = {
 	nullptr,
 	nullptr
 };
-
 
 ///////////////////////////////////////////////////////////////////
 //
@@ -126,7 +124,6 @@ WideStringClass::Get_String (int length, bool is_temp)
 	}
 }
 
-
 ///////////////////////////////////////////////////////////////////
 //
 //	Resize
@@ -152,7 +149,6 @@ WideStringClass::Resize (int new_len)
 	}
 }
 
-
 ///////////////////////////////////////////////////////////////////
 //
 //	Uninitialised_Grow
@@ -176,7 +172,6 @@ WideStringClass::Uninitialised_Grow (int new_len)
 	//
 	Store_Length (0);
 }
-
 
 ///////////////////////////////////////////////////////////////////
 //
@@ -227,7 +222,6 @@ WideStringClass::Free_String ()
 	}
 }
 
-
 ///////////////////////////////////////////////////////////////////
 //
 //	Format
@@ -257,7 +251,6 @@ WideStringClass::Format_Args (const WCHAR *format, va_list arg_list )
 
 	return retval;
 }
-
 
 ///////////////////////////////////////////////////////////////////
 //
@@ -292,7 +285,6 @@ WideStringClass::Format (const WCHAR *format, ...)
 	va_end (arg_list);
 	return retval;
 }
-
 
 ///////////////////////////////////////////////////////////////////
 //
@@ -330,22 +322,4 @@ bool WideStringClass::Convert_From (const char *text)
 	// Failure.
 	return (false);
 }
-
-///////////////////////////////////////////////////////////////////
-// Test if a Unicode string is within the ANSI range. (0 - 255)
-///////////////////////////////////////////////////////////////////
-bool WideStringClass::Is_ANSI()
-	{
-	if (m_Buffer) {
-		for (int index = 0; m_Buffer[index] != 0; index++) {
-			unsigned short value = m_Buffer[index];
-
-			if (value > 255) {
-				return false;
-			}
-		}
-	}
-
-	return true;
-	}
 

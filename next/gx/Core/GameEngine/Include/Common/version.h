@@ -85,7 +85,6 @@ public:
 	UnicodeString getUnicodeProductVersionHashString() const; ///< Returns a string that contains the product string, game version and hashes. Is decorated with localized string
 	UnicodeString getUnicodeProjectWatermark() const; ///< Returns the project watermark with the git tag if present
 
-	Bool showFullVersion() const { return m_showFullVersion; }
 	void setShowFullVersion( Bool val ) { m_showFullVersion = val; }
 
 	void setVersion(Int major, Int minor, Int buildNum,

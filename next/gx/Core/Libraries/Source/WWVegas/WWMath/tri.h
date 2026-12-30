@@ -40,7 +40,6 @@
 #include "vector2.h"
 #include <assert.h>
 
-
 /**
 ** TriClass
 ** When the math library needs to deal with triangles, this will be the form used.
@@ -67,11 +66,8 @@ public:
 		((Vector3 *)N)->Normalize();
 	}
 
-
 	bool Contains_Point(const Vector3 & ipoint) const;
-	void Find_Dominant_Plane(int * axis1,int * axis2) const;
 };
-
 
 /*
 ** Utility functions:
@@ -205,93 +201,3 @@ inline bool Point_In_Triangle_2D(const Vector3 &tri_point0, const Vector3 &tri_p
 	}
 }
 
-
-// This function tests a semi-infinite axis-aligned ray vs. a triangle.
-// The inputs are blah blah blah
-inline bool Cast_Semi_Infinite_Axis_Aligned_Ray_To_Triangle(const Vector3 &tri_point0,
-	const Vector3 &tri_point1, const Vector3 &tri_point2, const Vector4 &tri_plane,
-	const Vector3 &ray_start, int axis_r, int axis_1, int axis_2, int direction,
-	unsigned char & flags)
-{
-	bool retval = false;
-
-	// First check infinite ray vs. triangle (2D check)
-	unsigned char flags_2d = TRI_RAYCAST_FLAG_NONE;
-	if (Point_In_Triangle_2D(tri_point0, tri_point1, tri_point2, ray_start, axis_1, axis_2, flags_2d)) {
-
-		// NOTE: SR plane equations, unlike WWMath's PlaneClass, use the Ax+By+Cz+D = 0
-		// representation. It can also be viewed as C0x+C1y+C2z+C3 = dist where dist is the
-		// signed distance from the plane (and therefore the plane is defined as those points
-		// where dist = 0). Now that we know that the projection along the ray is inside the
-		// triangle, determining whether the ray hits the triangle is a matter of determining
-		// whether the start point is on the triangle plane's "anti-rayward side" (the side
-		// which the ray points away from).
-		// To determine this, we will use C[axis_r] (the plane coefficient of the ray axis).
-		// This coefficient is positive if the positive direction of the ray axis points into
-		// the planes' positive halfspace and negative if it points into the planes' negative
-		// halfspace (it is zero if the ray axis is parallel to the triangle plane). If we
-		// multiply this by 'sign' which is defined to be -1.0 if 'direction' equals 0 and
-		// 1.0 if 'direction' equals 1, we will get a number which is positive or negative
-		// depending on which halfspace the ray itself (as opposed to the rays axis) points
-		// towards. If we further multiply this by dist(start point) - the result of plugging
-		// the start point into the plane equation - we will get a number which is positive
-		// if the start point is on the 'rayward side' (ray does not intersect the triangle)
-		// and is negative if the start point is on the 'anti-rayward side' (ray does
-		// intersect triangle). In either of these two cases we are done.
-		// (see below for what happens when the result is zero - more checks need to be made).
-		static const float sign[2] = {-1.0f, 1.0f };
-		float result = tri_plane[axis_r] * sign[direction] * (tri_plane.X * ray_start.X +
-			tri_plane.Y * ray_start.Y + tri_plane.Z * ray_start.Z + tri_plane.W);
-		if (result < 0.0f) {
-			// Intersection!
-			flags |= (flags_2d & TRI_RAYCAST_FLAG_HIT_EDGE);
-			retval = true;
-		} else {
-			if (result == 0.0f) {
-				// If the result is 0, this means either the ray is parallel to the triangle
-				// plane or the start point is embedded in the triangle plane. Note that since
-				// the start point passed the 2D check, then if the ray is parallel the start
-				// point must also be embedded in the triangle plane. This leaves us with two
-				// cases:
-				// A) The ray is not parallel to the plane - in this case the start point is
-				// embedded in the triangle. We report an intersection, bitwise OR the edge
-				// result from the 2D check into the 'edge hit' flag and set the 'start in tri'
-				// flag.
-				// B) The ray is parallel to the plane. In this case the result of the 2D test
-				// tells us that the infinite line intersects the triangle (actually is
-				// embedded in the triangle along part of its length), but we do not know
-				// whether the semi-infinite ray also does so. We simplify things by not
-				// counting such an 'intersection'. There are four reasons behind this:
-				// 1. It differs from a 'normal' intersection (which has one intersecting
-				// point) - there are infinitely many intersecting points.
-				// 2. Moving the plane by an infinitesimally small amount to either side will
-				// cause the ray to no longer touch the plane.
-				// 3. This will not affect results for the known uses of this function.
-				// 4. By doing so we avoid having to code up a bunch of complex tests.
-				// Therefore in case B) we just report no intersection. We still need to find
-				// out whether the point is embedded in the triangle (for setting the flag) so
-				// we do another simple 2D test on the dominant plane.
-				if (tri_plane[axis_r]) {
-					// Case A)
-					flags |= (flags_2d & TRI_RAYCAST_FLAG_HIT_EDGE);
-					flags |= TRI_RAYCAST_FLAG_START_IN_TRI;
-					retval = true;
-				} else {
-					// Case B) - test if point in tri (we know it is in plane, so we can use
-					// TriClass function)
-					TriClass tri;
-					tri.V[0] = &tri_point0;
-					tri.V[1] = &tri_point1;
-					tri.V[2] = &tri_point2;
-					Vector3 normal(tri_plane.X,tri_plane.Y,tri_plane.Z);
-					tri.N = &normal;
-					if (tri.Contains_Point(ray_start)) {
-						flags |= TRI_RAYCAST_FLAG_START_IN_TRI;
-					}
-				}
-			}
-		}
-	}
-
-	return retval;
-}

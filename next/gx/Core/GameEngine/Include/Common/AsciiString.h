@@ -112,7 +112,6 @@ public:
 		MAX_LEN = 32767							///< max total len of any AsciiString, in chars
 	};
 
-
 	/**
 		This is a convenient global used to indicate the empty
 		string, so we don't need to construct temporaries
@@ -156,10 +155,6 @@ public:
 	*/
 	int getLength() const;
 
-	/**
-		Return the number of bytes used by the string up to the first zero or null terminator.
-	*/
-	int getByteCount() const;
 	/**
 		Return true iff the length of the string is zero. Equivalent
 		to (getLength() == 0) but slightly more efficient.
@@ -250,19 +245,9 @@ public:
 	void trimEnd();
 
 	/**
-	  Remove all consecutive occurrences of c from the end of the string.
-	*/
-	void trimEnd(const char c);
-
-	/**
 	  Make the string lowercase
 	*/
 	void toLower();
-
-	/**
-	  Make the string uppercase
-	*/
-	void toUpper();
 
 	/**
 		Remove the final character in the string. If the string is empty,
@@ -365,7 +350,6 @@ public:
 	Bool isNone() const;
 
 	Bool isNotEmpty() const { return !isEmpty(); }
-	Bool isNotNone() const { return !isNone(); }
 
 //
 // You might think it would be a good idea to overload the * operator
@@ -379,8 +363,6 @@ public:
 
 	AsciiString& operator=(const AsciiString& stringSrc);	///< the same as set()
 	AsciiString& operator=(const char* s);				///< the same as set()
-
-	void debugIgnoreLeaks();
 
 };
 
@@ -410,13 +392,6 @@ inline int AsciiString::getLength() const
 {
 	validate();
 	return m_data ? strlen(peek()) : 0;
-}
-
-// -----------------------------------------------------
-inline int AsciiString::getByteCount() const
-{
-	validate();
-	return m_data ? getLength() : 0;
 }
 
 // -----------------------------------------------------

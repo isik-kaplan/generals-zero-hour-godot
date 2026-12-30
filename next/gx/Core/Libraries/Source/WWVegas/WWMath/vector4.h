@@ -52,7 +52,6 @@ public:
 	float Z;
 	float W;
 
-
 	// Constructors
 	WWINLINE Vector4() {};
 	WWINLINE Vector4(const Vector4 & v) { X = v.X; Y = v.Y; Z = v.Z; W = v.W; }
@@ -97,10 +96,6 @@ public:
 	// Equality operators
 	friend bool operator == (const Vector4 &a,const Vector4 &b);
 	friend bool operator != (const Vector4 &a,const Vector4 &b);
-
-	// Linearly interpolate between two Vector4's
-	static Vector4 Lerp(const Vector4 & a, const Vector4 & b, float alpha);
-	static void Lerp(const Vector4 & a, const Vector4 & b, float alpha,Vector4 * set_result);
 
 	// verify that none of the members of this vector are invalid floats
 	WWINLINE bool Is_Valid() const;
@@ -155,7 +150,6 @@ WWINLINE float Vector4::Dot_Product(const Vector4 &a,const Vector4 &b)
 	return a*b;
 }
 
-
 WWINLINE bool operator == (const Vector4 &a,const Vector4 &b)
 {
 	return ( (a[0] == b[0]) && (a[1] == b[1]) && (a[2] == b[2]) && (a[3] == b[3]));
@@ -197,43 +191,6 @@ WWINLINE float Vector4::Length() const
 WWINLINE float Vector4::Length2() const
 {
 	return X*X + Y*Y + Z*Z + W*W;
-}
-
-
-WWINLINE void Swap(Vector4 & a,Vector4 & b)
-{
-	Vector4 tmp(a);
-	a = b;
-	b = tmp;
-}
-
-// WARNING: No checking is done to ensure that alpha is between 0 and 1.
-WWINLINE Vector4 Lerp(const Vector4 & a, const Vector4 & b, float alpha)
-{
-   return Vector4(
-      (a.X + (b.X - a.X)*alpha),
-      (a.Y + (b.Y - a.Y)*alpha),
-      (a.Z + (b.Z - a.Z)*alpha),
-      (a.W + (b.W - a.W)*alpha)
-   );
-}
-
-WWINLINE Vector4 Vector4::Lerp(const Vector4 & a, const Vector4 & b, float alpha)
-{
-   return Vector4(
-      (a.X + (b.X - a.X)*alpha),
-      (a.Y + (b.Y - a.Y)*alpha),
-      (a.Z + (b.Z - a.Z)*alpha),
-      (a.W + (b.W - a.W)*alpha)
-   );
-}
-
-WWINLINE void Vector4::Lerp(const Vector4 & a, const Vector4 & b, float alpha,Vector4 * set_result)
-{
-   set_result->X = (a.X + (b.X - a.X)*alpha);
-	set_result->Y = (a.Y + (b.Y - a.Y)*alpha);
-	set_result->Z = (a.Z + (b.Z - a.Z)*alpha);
-	set_result->X = (a.W + (b.W - a.W)*alpha);
 }
 
 WWINLINE bool Vector4::Is_Valid() const

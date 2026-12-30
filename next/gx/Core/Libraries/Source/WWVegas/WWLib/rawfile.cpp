@@ -42,9 +42,6 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-
-
-
 // A null file object has no file handle or filename associated with it. In order to use a file
 // object created in this fashion it must be assigned a name and then opened.
 RawFileClass::RawFileClass() :
@@ -58,8 +55,6 @@ RawFileClass::RawFileClass() :
 {
 }
 
-
-
 bool RawFileClass::Is_Open() const
 {
 	return(Handle != NULL_HANDLE);
@@ -71,13 +66,6 @@ bool RawFileClass::Is_Open() const
 // graphic mode.
 void RawFileClass::Error(int, int, char const * )
 {
-}
-
-// Returns the largest size a low level DOS read or write may perform. Larger file transfers are
-// performed in chunks of this size or less.
-int RawFileClass::Transfer_Block_Size()
-{
-	return (int)((unsigned)UINT_MAX)-16L;
 }
 
 // The file is not opened. An assumption is made that the supplied filename is a constant string. A
@@ -133,7 +121,6 @@ char const * RawFileClass::Set_Name(char const * filename)
 	return(Filename);
 }
 
-
 // If the file object was already open, then it will be closed first. If the file object was
 // previously assigned a filename, then it will be replaced with the new name. The open is designed
 // to never return unless it succeeded.
@@ -142,7 +129,6 @@ int RawFileClass::Open(char const * filename, int rights)
 	Set_Name(filename);
 	return(Open(rights));
 }
-
 
 // This only works if the file has already been assigned a filename. It is guaranteed, by the error
 // handler, that this routine will always return with success.
@@ -224,7 +210,6 @@ int RawFileClass::Open(int rights)
 	return(true);
 }
 
-
 // Use this routine before opening a file in order to make sure that it is available or to perform
 // other necessary actions.
 // WARNING: If forced is true, this routine keeps retrying until the file becomes available, and it
@@ -277,7 +262,6 @@ bool RawFileClass::Is_Available(int forced)
 	return(true);
 }
 
-
 // WARNING: Some rare error conditions may cause this routine to abort the program.
 void RawFileClass::Close()
 {
@@ -303,7 +287,6 @@ void RawFileClass::Close()
 		Handle = NULL_HANDLE;
 	}
 }
-
 
 // If buffer or size is null, no read is performed. It is legal to request more bytes than are in
 // the file, in which case fewer bytes are read.
@@ -365,7 +348,6 @@ int RawFileClass::Read(void * buffer, int size)
 	return(bytesread);
 }
 
-
 // A disk full condition is caught, so this routine will always return with the number matching the
 // size request.
 // WARNING: A fatal file condition could cause this routine to never return.
@@ -417,7 +399,6 @@ int RawFileClass::Write(void const * buffer, int size)
 	*/
 	return(byteswritten);
 }
-
 
 // This routine will only return if it successfully performed the seek.
 // WARNING: If there was a file error, then this routine might never return.
@@ -472,7 +453,6 @@ int RawFileClass::Seek(int pos, int dir)
 	*/
 	return(Raw_Seek(pos, dir));
 }
-
 
 // The file must exist or this is an error condition.
 // WARNING: This routine handles error conditions and will not return unless the file exists and can
@@ -529,7 +509,6 @@ int RawFileClass::Size()
 	return(BiasLength);
 }
 
-
 // The file object's filename must already have been assigned before this routine will function.
 // WARNING: A fatal error condition could occur with this routine. Especially if the disk is full or
 // a read-only media was selected.
@@ -552,7 +531,6 @@ int RawFileClass::Create()
 	}
 	return(false);
 }
-
 
 // Returns false if the file was already missing.
 int RawFileClass::Delete()
@@ -601,40 +579,6 @@ int RawFileClass::Delete()
 	return(true);
 }
 
-unsigned long RawFileClass::Get_Date_Time()
-{
-	// Return value
-	unsigned long retval = 0;
-
-	// Ensure we will work properly if the file is not open
-	if (Is_Open()) {
-		// If file is open proceed normally
-		struct stat statbuf;
-		stat(Filename, &statbuf);
-		retval = statbuf.st_mtime;
-	} else {
-		// If file not open open it, if open succeeded proceed normally and then close to put
-		// everything back the way we found it.
-		if (Open()) {
-			struct stat statbuf;
-			stat(Filename, &statbuf);
-			retval = statbuf.st_mtime;
-			Close();
-
-		}
-	}
-
-	return retval;
-}
-
-
-bool RawFileClass::Set_Date_Time(unsigned long datetime)
-{
-	DEBUG_ASSERTLOG(false, ("Set_Date_Time is not implemented"));
-	return(false);
-}
-
-
 // By using this routine, it is possible to 'fool' the file into ignoring a header and trailing
 // extra data. An example of this would be a file inside of a mixfile.
 void RawFileClass::Bias(int start, int length)
@@ -660,7 +604,6 @@ void RawFileClass::Bias(int start, int length)
 		RawFileClass::Seek(0, SEEK_SET);
 	}
 }
-
 
 // Performs a seek on the file as if it were unbiased, in spite of any bias setting the file may
 // have. The ability to perform a raw seek in this fashion is necessary to maintain the bias
@@ -692,29 +635,5 @@ int RawFileClass::Raw_Seek(int pos, int dir)
 	**	bytes the file contains.
 	*/
 	return(pos);
-}
-
-void RawFileClass::Attach (void *handle, int rights)
-{
-	Reset ();
-
-	Rights = rights;
-	BiasStart = 0;
-	BiasLength = -1;
-	Date = 0;
-	Time = 0;
-
-	Handle = (FILE *)handle;
-}
-
-// Does not close the handle.
-void RawFileClass::Detach ()
-{
-	Rights = 0;
-	BiasStart = 0;
-	BiasLength = -1;
-	Date = 0;
-	Time = 0;
-	Handle = NULL_HANDLE;
 }
 

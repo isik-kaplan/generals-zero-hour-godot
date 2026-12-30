@@ -33,7 +33,6 @@
 #ifndef NO_DEBUG_CRC
 #endif
 
-
 	#define DUMPVEL
 	#define DUMPACCEL
 	#define DUMPVECTOR3(x)
@@ -52,8 +51,6 @@
 
 	#define VERIFY_CRC
 
-
 extern Int NET_CRC_INTERVAL;
 extern Int REPLAY_CRC_INTERVAL;
-extern Bool TheDebugIgnoreSyncErrors;
 extern Bool TheDebugIgnoreReplaySyncErrors;

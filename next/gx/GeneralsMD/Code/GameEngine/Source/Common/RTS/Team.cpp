@@ -51,7 +51,6 @@
 #include "GameLogic/ScriptActions.h"
 #include "GameLogic/ScriptEngine.h"
 
-
 ///@todo - do delayed script evaluations for team scripts. jba.
 
 // GLOBALS ////////////////////////////////////////////////////////////////////
@@ -749,7 +748,6 @@ TeamTemplateInfo::TeamTemplateInfo(Dict *d) :
 	m_productionCondition = d->getAsciiString(TheKey_teamProductionCondition, &exists);
 	m_executeActions = d->getBool(TheKey_teamExecutesActionsOnCreate, &exists);
 
-
 	// Which scripts to attempt during run?
 	for (int i = 0; i < MAX_GENERIC_SCRIPTS; ++i) {
 		AsciiString keyName;
@@ -759,7 +757,6 @@ TeamTemplateInfo::TeamTemplateInfo(Dict *d) :
 			m_teamGenericScripts[i].clear();
 		}
 	}
-
 
 	// reinforcement team info.
 	m_transportUnitType = d->getAsciiString(TheKey_teamTransport, &exists);
@@ -1012,7 +1009,6 @@ Int TeamPrototype::countTeamInstances()
 	return count;
 }
 
-
 // ------------------------------------------------------------------------
 Bool TeamPrototype::hasAnyBuildings() const
 {
@@ -1105,25 +1101,6 @@ Bool TeamPrototype::hasAnyBuildFacility() const
 		if (iter.cur()->hasAnyBuildFacility()) return true;
 	}
 	return false;
-}
-
-// ------------------------------------------------------------------------
-void TeamPrototype::damageTeamMembers(Real amount)
-{
-	for (DLINK_ITERATOR<Team> iter = iterate_TeamInstanceList(); !iter.done(); iter.advance())
-	{
-		iter.cur()->damageTeamMembers(amount);
-	}
-}
-
-
-// ------------------------------------------------------------------------
-void TeamPrototype::moveTeamTo(Coord3D destination)
-{
-	for (DLINK_ITERATOR<Team> iter = iterate_TeamInstanceList(); !iter.done(); iter.advance())
-	{
-		iter.cur()->moveTeamTo(destination);
-	}
 }
 
 // ------------------------------------------------------------------------
@@ -1352,7 +1329,6 @@ Team::Team(TeamPrototype *proto, TeamID id ) :
 		m_shouldAttemptGenericScript[i] = true;
 	}
 
-
 }
 
 // ------------------------------------------------------------------------
@@ -1453,27 +1429,6 @@ void Team::getTeamAsAIGroup(AIGroup *pAIGroup)
 			pAIGroup->add(iter.cur());
 		}
 	}
-}
-
-
-// ------------------------------------------------------------------------
-Int Team::getTargetableCount() const
-{
-	Int retVal = 0;
-	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance()) {
-		Object *obj = iter.cur();
-		if (!obj) {
-			continue;
-		}
-
-		if (obj->isEffectivelyDead() || (obj->getAIUpdateInterface() == nullptr && !obj->isKindOf(KINDOF_STRUCTURE))) {
-			continue;
-		}
-
-		++retVal;
-	}
-
-	return retVal;
 }
 
 // ------------------------------------------------------------------------
@@ -2153,46 +2108,6 @@ Bool Team::allInside(PolygonTrigger *pTrigger, UnsignedInt whichToConsider) cons
 }
 
 // ------------------------------------------------------------------------
-Bool Team::noneInside(PolygonTrigger *pTrigger, UnsignedInt whichToConsider) const
-{
-	Bool anyConsidered = false;
-	Bool anyInside = false;
-	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
-	{
-		AIUpdateInterface *ai = iter.cur()->getAIUpdateInterface();
-		if (ai) {
-			const LocomotorSet& locoSet = ai->getLocomotorSet();
-			{
-				if (!locoSetMatches(locoSet.getValidSurfaces(), whichToConsider)) {
-					continue;
-				}
-			}
-		} else {
-			// things without ai should consider themselves ground units
-			if (!locoSetMatches(LOCOMOTORSURFACE_GROUND, whichToConsider)) {
-				continue;
-			}
-		}
-
-		// don't consider dead things.
-		if (iter.cur()->isEffectivelyDead()) {
-			continue;
-		}
-
-		if (iter.cur()->isKindOf(KINDOF_INERT))
-			continue;
-
-		if (iter.cur()->isInside(pTrigger)) {
-			anyInside = true;
-		}
-
-		// We need this in order to prevent this from returning a false positive
-		anyConsidered = true;
-	}
-	return anyConsidered && !anyInside;
-}
-
-// ------------------------------------------------------------------------
 Bool Team::someInsideSomeOutside(PolygonTrigger *pTrigger, UnsignedInt whichToConsider) const
 {
 	Bool anyConsidered = false;
@@ -2511,20 +2426,6 @@ Bool Team::damageTeamMembers(Real amount)
 }
 
 // ------------------------------------------------------------------------
-/// @todo This should give a "team move" command, not individual move orders (MSB)
-void Team::moveTeamTo(Coord3D destination)
-{
-	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
-	{
-		if (iter.cur()->isEffectivelyDead())
-			continue;
-
-		if (iter.cur()->isDestroyed())
-			continue;
-	}
-}
-
-// ------------------------------------------------------------------------
 Bool Team::hasAnyBuildFacility() const
 {
 	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
@@ -2757,8 +2658,6 @@ void Team::loadPostProcess()
 	m_xferMemberIDList.clear();
 
 }
-
-
 
 // ------------------------------------------------------------------------
 // ------------------------------------------------------------------------

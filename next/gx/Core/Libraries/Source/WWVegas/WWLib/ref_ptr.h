@@ -439,12 +439,6 @@ bool operator !=(DummyPtrType * dummy, const RefCountPtr<RHS> & rhs)
 	return nullptr != rhs.Peek();
 }
 
-template <class Derived, class Base>
-RefCountPtr<Derived> Static_Cast(const RefCountPtr<Base> & base)
-{
-	return RefCountPtr<Derived>::Create_Add_Ref(static_cast<Derived *>(base.Peek()));
-}
-
 template <class T>
 RefCountPtr<T> Create_Add_Ref(T *ptr)
 {

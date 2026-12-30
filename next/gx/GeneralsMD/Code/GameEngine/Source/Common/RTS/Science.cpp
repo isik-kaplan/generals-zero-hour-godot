@@ -36,7 +36,6 @@
 
 ScienceStore* TheScienceStore = nullptr;
 
-
 //-----------------------------------------------------------------------------
 void ScienceStore::init()
 {
@@ -311,39 +310,6 @@ Bool ScienceStore::playerHasRootPrereqsForScience(const Player* player, ScienceT
 	else
 	{
 		return false;
-	}
-}
-
-//-----------------------------------------------------------------------------
-/** return a list of the sciences the given player can purchase now, and a list he might be able to purchase in the future,
-	but currently lacks prereqs or points for. (either might be an empty list) */
-void ScienceStore::getPurchasableSciences(const Player* player, ScienceVec& purchasable, ScienceVec& potentiallyPurchasable) const
-{
-	purchasable.clear();
-	potentiallyPurchasable.clear();
-	for (ScienceInfoVec::const_iterator it = m_sciences.begin(); it != m_sciences.end(); ++it)
-	{
-		const ScienceInfo* si = (const ScienceInfo*)(*it)->getFinalOverride();
-
-		if (si->m_sciencePurchasePointCost == 0)
-		{
-			// 0 means "cannot be purchased"
-			continue;
-		}
-
-		if (player->hasScience(si->m_science))
-		{
-			continue;
-		}
-
-		if (playerHasPrereqsForScience(player, si->m_science))
-		{
-			purchasable.push_back(si->m_science);
-		}
-		else if (playerHasRootPrereqsForScience(player, si->m_science))
-		{
-			potentiallyPurchasable.push_back(si->m_science);
-		}
 	}
 }
 

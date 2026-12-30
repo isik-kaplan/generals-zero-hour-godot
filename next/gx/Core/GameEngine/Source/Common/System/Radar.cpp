@@ -54,7 +54,6 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/StealthUpdate.h"
 
-
 // GLOBALS ////////////////////////////////////////////////////////////////////////////////////////
 Radar *TheRadar = nullptr;  ///< the radar global singleton
 
@@ -619,7 +618,6 @@ Bool Radar::localPixelToRadar( const ICoord2D *pixel, ICoord2D *radar )
 		//
 		radar->y = (size.y - radar->y) * RADAR_CELL_HEIGHT / size.y;
 
-
 	}
 	else
 	{
@@ -671,87 +669,6 @@ Bool Radar::screenPixelToWorld( const ICoord2D *pixel, Coord3D *world )
 
 	// translate radar to world
 	return radarToWorld( &radar, world );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Given the pixel coordinates, see if there is an object that is exactly in this
-	* spot represented on the radar */
-// ------------------------------------------------------------------------------------------------
-Object *Radar::objectUnderRadarPixel( const ICoord2D *pixel )
-{
-
-	// sanity
-	if( pixel == nullptr )
-		return nullptr;
-
-	// convert pixel location to radar logical radar location
-	ICoord2D radar;
-	if( localPixelToRadar( pixel, &radar ) == FALSE )
-		return nullptr;
-
-	// object we will return
-	Object *obj = nullptr;
-
-	//
-	// scan the objects on the radar list and return any object that maps its world location
-	// to the radar location
-	//
-
-	// search the local object list
-	obj = searchListForRadarLocationMatch( m_localObjectList, &radar );
-
-	// search all other objects if not found
-	if( obj == nullptr )
-		obj = searchListForRadarLocationMatch( m_objectList, &radar );
-
-	// return the object found (if any)
-	return obj;
-
-}
-
-// ------------------------------------------------------------------------------------------------
-/** Search the object list for an object that maps to the given logical radar coords */
-// ------------------------------------------------------------------------------------------------
-Object *Radar::searchListForRadarLocationMatch( RadarObject *listHead, ICoord2D *radarMatch )
-{
-
-	// sanity
-	if( listHead == nullptr || radarMatch == nullptr )
-		return nullptr;
-
-	// scan the list
-	RadarObject *radarObject;
-	ICoord2D radar;
-	for( radarObject = listHead; radarObject; radarObject = radarObject->friend_getNext() )
-	{
-
-		// get object
-		Object *obj = radarObject->friend_getObject();
-
-		// sanity
-		if( obj == nullptr )
-		{
-
-			DEBUG_CRASH(( "Radar::searchListForRadarLocationMatch - null object encountered in list" ));
-			continue;
-
-		}
-
-		// convert object position to logical radar
-		worldToRadar( obj->getPosition(), &radar );
-
-		// see if this matches our match radar location
-		if( radar.x >= radarMatch->x - 1 &&
-				radar.x <= radarMatch->x + 1 &&
-				radar.y >= radarMatch->y - 1 &&
-				radar.y <= radarMatch->y + 1 )
-			return obj;
-
-	}
-
-	// no match found
-	return nullptr;
 
 }
 
@@ -1208,7 +1125,6 @@ Bool Radar::tryEvent( RadarEventType event, const Coord3D *pos )
 
 }
 
-
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 void Radar::refreshTerrain( TerrainLogic *terrain )
@@ -1350,7 +1266,6 @@ void Radar::xfer( Xfer *xfer )
 	XferVersion currentVersion = 2;
 	XferVersion version = currentVersion;
 	xfer->xferVersion( &version, currentVersion );
-
 
 	if (version <= 1)
 	{

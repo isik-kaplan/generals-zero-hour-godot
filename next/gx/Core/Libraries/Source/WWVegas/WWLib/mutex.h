@@ -35,9 +35,6 @@ class MutexClass
 	void* handle;
 	unsigned locked;
 
-	// Lock and unlock are private so that you can't use them directly. Use LockClass as a sentry instead!
-	// Lock returns true if lock was successful, false otherwise
-	bool Lock(int time);
 	void Unlock();
 
 public:
@@ -55,9 +52,6 @@ public:
 		bool failed;
 	public:
 
-		// In order to lock a mutex create a local instance of LockClass with mutex as a parameter.
-		// Time is in milliseconds, INFINITE means infinite wait.
-		LockClass(MutexClass& m, int time=MutexClass::WAIT_INFINITE);
 		~LockClass();
 
 		// Returns true if the lock failed

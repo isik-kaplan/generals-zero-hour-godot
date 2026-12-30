@@ -45,6 +45,3 @@ Bool GetStringFromRegistry(AsciiString path, AsciiString key, AsciiString& val);
 Bool GetUnsignedIntFromRegistry(AsciiString path, AsciiString key, UnsignedInt& val);
 
 AsciiString GetRegistryLanguage(); // convenience function
-AsciiString GetRegistryGameName(); // convenience function
-UnsignedInt GetRegistryVersion(); // convenience function
-UnsignedInt GetRegistryMapPackVersion(); // convenience function

@@ -92,12 +92,6 @@ class IndexClass
 		T const & operator [] (INDEX const & id) const;
 
 		/*
-		**	Fetch a data element by position reference.
-		*/
-		T const & Fetch_By_Position(int id) const;
-		INDEX const Fetch_ID_By_Position(int pos) const {return(IndexTable[pos].ID);}
-
-		/*
 		**	Clear out the index table to null (empty) state.
 		*/
 		void Clear();
@@ -176,7 +170,6 @@ class IndexClass
 		static int _USERENTRY search_compfunc(void const * ptr, void const * ptr2);
 };
 
-
 template<class INDEX, class T>
 IndexClass<INDEX, T>::IndexClass() :
 	IndexTable(0),
@@ -188,13 +181,11 @@ IndexClass<INDEX, T>::IndexClass() :
 	Invalidate_Archive();
 }
 
-
 template<class INDEX, class T>
 IndexClass<INDEX, T>::~IndexClass()
 {
 	Clear();
 }
-
 
 template<class INDEX, class T>
 void IndexClass<INDEX, T>::Clear()
@@ -206,7 +197,6 @@ void IndexClass<INDEX, T>::Clear()
 	IsSorted = false;
 	Invalidate_Archive();
 }
-
 
 // Does not alter the index data.
 template<class INDEX, class T>
@@ -248,13 +238,11 @@ bool IndexClass<INDEX, T>::Increase_Table_Size(int amount)
 	return(false);
 }
 
-
 template<class INDEX, class T>
 int IndexClass<INDEX, T>::Count() const
 {
 	return(IndexCount);
 }
-
 
 template<class INDEX, class T>
 bool IndexClass<INDEX, T>::Is_Present(INDEX const & id) const
@@ -297,7 +285,6 @@ bool IndexClass<INDEX, T>::Is_Present(INDEX const & id) const
 	return(false);
 }
 
-
 // WARNING: This routine presumes that the index exists. If it doesn't exist, then the default
 // constructed object "T" is returned instead. To avoid this problem, always verify the existence of
 // the index by calling Is_Present() first.
@@ -316,16 +303,6 @@ T const & IndexClass<INDEX, T>::operator [] (INDEX const & id) const
 	return(x);
 }
 
-
-
-template<class INDEX, class T>
-T const & IndexClass<INDEX, T>::Fetch_By_Position(int pos) const
-{
-	assert(pos < IndexCount);
-	return(IndexTable[pos].Data);
-}
-
-
 template<class INDEX, class T>
 bool IndexClass<INDEX, T>::Is_Archive_Same(INDEX const & id) const
 {
@@ -335,7 +312,6 @@ bool IndexClass<INDEX, T>::Is_Archive_Same(INDEX const & id) const
 	return(false);
 }
 
-
 // This must be performed if ever the archive pointer would become illegal (such as when the element
 // it refers to is deleted).
 template<class INDEX, class T>
@@ -344,7 +320,6 @@ void IndexClass<INDEX, T>::Invalidate_Archive() const
 	Archive = 0;
 }
 
-
 // Use this routine when there is a good chance that the specified node will be requested in the
 // immediate future.
 template<class INDEX, class T>
@@ -352,7 +327,6 @@ void IndexClass<INDEX, T>::Set_Archive(NodeElement const * node) const
 {
 	Archive = node;
 }
-
 
 // WARNING: The data is COPIED to internal storage. This means that the data object must have a
 // functional and efficient copy constructor and assignment operator.
@@ -385,7 +359,6 @@ bool IndexClass<INDEX, T>::Add_Index(INDEX const & id, T const & data)
 
 	return(true);
 }
-
 
 template<class INDEX, class T>
 bool IndexClass<INDEX, T>::Remove_Index(INDEX const & id)
@@ -432,7 +405,6 @@ bool IndexClass<INDEX, T>::Remove_Index(INDEX const & id)
 	return(false);
 }
 
-
 // Support function for bsearch and bsort. This compare function presumes that its parameters are
 // pointing to NodeElements and that the first "int" in the node is the index ID number to be used
 // for comparison.
@@ -448,7 +420,6 @@ int _USERENTRY IndexClass<INDEX, T>::search_compfunc(void const * ptr1, void con
 	}
 	return(1);
 }
-
 
 // Performs a binary search on the previously recorded index values.
 template<class INDEX, class T>

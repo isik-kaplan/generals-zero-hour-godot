@@ -37,7 +37,6 @@
 #include "Common/Xfer.h"
 #include <Utility/algorithm_adapter.h>
 
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -105,64 +104,6 @@ void GeometryInfo::set(GeometryType type, Bool isSmall, Real height, Real majorR
 	};
 
 	calcBoundingStuff();
-}
-
-//-----------------------------------------------------------------------------
-static Real calcDotProduct(const Coord3D& a, const Coord3D& b)
-{
-	return a.x*b.x + a.y*b.y + a.z*b.z;
-}
-
-//-----------------------------------------------------------------------------
-static Real calcDistSquared(const Coord3D& a, const Coord3D& b)
-{
-	return sqr(a.x - b.x) + sqr(a.y - b.y) + sqr(a.z - b.z);
-}
-
-//-----------------------------------------------------------------------------
-static Real calcPointToLineDistSquared(const Coord3D& pt, const Coord3D& lineStart, const Coord3D& lineEnd)
-{
-	Coord3D line, lineToPt, closest;
-
-	line.x = lineEnd.x - lineStart.x;
-	line.y = lineEnd.y - lineStart.y;
-	line.z = lineEnd.z - lineStart.z;
-
-	lineToPt.x = pt.x - lineStart.x;
-	lineToPt.y = pt.y - lineStart.y;
-	lineToPt.z = pt.z - lineStart.z;
-
-	Real dot = calcDotProduct(lineToPt, line);
-	if (dot <= 0.0f)
-	{
-		// angle is obtuse
-		return calcDistSquared(pt, lineStart);
-	}
-
-	Real lineLenSqr = calcDistSquared(lineStart, lineEnd);
-	DEBUG_ASSERTCRASH(lineLenSqr==calcDotProduct(line,line),("hmm"));
-	if (lineLenSqr <= dot)
-	{
-		return calcDistSquared(pt, lineEnd);
-	}
-
-  Real tmp = dot / lineLenSqr;
-
-	closest.x = lineStart.x + tmp * line.x;
-	closest.y = lineStart.y + tmp * line.y;
-	closest.z = lineStart.z + tmp * line.z;
-
-  return calcDistSquared(pt, closest);
-}
-
-//=============================================================================
-Bool GeometryInfo::isIntersectedByLineSegment(const Coord3D& loc, const Coord3D& from, const Coord3D& to) const
-{
-	DEBUG_CRASH(("this call does not work properly for nonspheres yet. use with caution."));
-
-	/// @todo srj -- treats everything as a sphere for now. fix.
-	Real distSquared = calcPointToLineDistSquared(loc, from, to);
-	return distSquared <= sqr(getBoundingSphereRadius());
 }
 
 //=============================================================================
@@ -505,8 +446,6 @@ void GeometryInfo::calcBoundingStuff()
 		}
 	};
 }
-
-
 
 // ------------------------------------------------------------------------------------------------
 /** CRC */

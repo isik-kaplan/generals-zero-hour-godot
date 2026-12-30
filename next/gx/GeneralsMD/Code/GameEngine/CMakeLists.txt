@@ -67,7 +67,6 @@ set(GAMEENGINE_SRC
     Include/Common/MultiplayerSettings.h
     Include/Common/NameKeyGenerator.h
 #    Include/Common/ObjectStatusTypes.h
-    Include/Common/OSDisplay.h
     Include/Common/Overridable.h
     Include/Common/Override.h
     Include/Common/PartitionSolver.h
@@ -504,7 +503,6 @@ set(GAMEENGINE_SRC
 #    Source/Common/DiscreteCircle.cpp
     Source/Common/GameEngine.cpp
     Source/Common/GameLOD.cpp
-    Source/Common/GameMain.cpp
     Source/Common/GlobalData.cpp
 #    Source/Common/INI/INIAiData.cpp
 #    Source/Common/INI/INIAnimation.cpp

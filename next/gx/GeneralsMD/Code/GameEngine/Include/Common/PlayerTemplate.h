@@ -55,7 +55,6 @@
 #include "Common/NameKeyGenerator.h"
 #include "Common/STLTypedefs.h"
 
-
 // ----------------------------------------------------------------------------------------------
 
 class INI;
@@ -102,17 +101,14 @@ public:
 	Bool isPlayableSide() const { return m_playableSide; }
 
 	AsciiString getScoreScreen () const { return m_scoreScreenImage;	}
-	AsciiString getLoadScreen () const { return m_loadScreenImage;	}
 	AsciiString getBeaconTemplate() const { return m_beaconTemplate; }
 
-	const Image *getHeadWaterMarkImage() const;
 	const Image *getFlagWaterMarkImage() const;
 	const Image *getEnabledImage() const;
 	//const Image *getDisabledImage() const;
 	//const Image *getHiliteImage() const;
 	//const Image *getPushedImage() const;
 	const Image *getSideIconImage() const;
-	const Image *getGeneralImage() const;
 	const AsciiString getTooltip() const { return m_tooltip; }
 	const AsciiString getGeneralFeatures() const { return m_strGeneralFeatures; }
 
@@ -136,7 +132,6 @@ public:
   Bool isOldFaction() const { return m_oldFaction; }
 
 	static const FieldParse* getFieldParse();
-
 
 protected:
 
@@ -217,9 +212,6 @@ public:
 	const PlayerTemplate* findPlayerTemplate(NameKeyType namekey) const;
 	Int getPlayerTemplateCount() const { return m_playerTemplates.size(); }
 	Int getTemplateNumByName(AsciiString name) const;
-
-	// This function will fill outStringList with all the sides found in all the templates
-	void getAllSideStrings(AsciiStringList *outStringList);
 
 private:
 

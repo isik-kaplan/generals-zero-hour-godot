@@ -51,13 +51,7 @@
 #pragma warning(pop)
 #endif
 
-extern HINSTANCE	ProgramInstance;
-extern HWND			MainWindow;
-extern bool GameInFocus;
-
-
 #define Print_Win32Error
-
 
 #else // _WIN32
 // GeneralsX @build fbraz 03/02/2026 Include CompatLib headers for Linux Windows API compatibility

@@ -32,18 +32,14 @@
  *                                                                                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-
 #include "gridcull.h"
 #include "colmath.h"
 #include "colmathinlines.h"
-
-
 
 /*
 ** Declare the pool for GridLinks
 */
 DEFINE_AUTO_POOL(GridLinkClass,256);
-
 
 /*************************************************************************
 **
@@ -55,33 +51,15 @@ static inline CullableClass * get_next_object(CullableClass * obj)
 	return ((GridLinkClass *)obj->Get_Cull_Link())->Next;
 }
 
-/*************************************************************************
-**
-** GridLinkClass Implementation
-**
-*************************************************************************/
-GridLinkClass::GridLinkClass(GridCullSystemClass * system) :
-	CullLinkClass(system),
-	GridAddress(-1),
-	Prev(nullptr),
-	Next(nullptr)
-{
-}
-
 GridLinkClass::~GridLinkClass()
 {
 }
-
-
-
-
 
 /*************************************************************************
 **
 ** GridCullSystemClass Implementation
 **
 *************************************************************************/
-
 
 GridCullSystemClass::GridCullSystemClass() :
 	MinCellSize(10,10,10),
@@ -98,152 +76,11 @@ GridCullSystemClass::GridCullSystemClass() :
 	Reset_Statistics();
 }
 
-
 GridCullSystemClass::~GridCullSystemClass()
 {
 	delete Cells;
 	Cells = nullptr;
 }
-
-
-void GridCullSystemClass::Collect_Objects(const Vector3 & point)
-{
-	/*
-	** Collect the objects in the grid
-	*/
-	VolumeStruct vol;
-	init_volume(point,point,&vol);
-	if (!vol.Is_Empty()) {
-
-		int delta_x = vol.Max[0] - vol.Min[0];
-		int i,j,k;
-		int address = map_indices_to_address(vol.Min[0],vol.Min[1],vol.Min[2]);
-
-		for (k=vol.Min[2]; k<vol.Max[2]; k++) {
-			for (j=vol.Min[1]; j<vol.Max[1]; j++) {
-				for (i=vol.Min[0]; i<vol.Max[0]; i++) {
-					GRIDCULL_NODE_TRIVIALLY_ACCEPTED;
-					collect_objects_in_leaf(point,Cells[address]);
-					address++;
-				}
-				address -= delta_x;
-				address += CellCount[0];
-			}
-			address = map_indices_to_address(vol.Min[0],vol.Min[1],k+1);
-		}
-	}
-
-	/*
-	** Collect the objects in the no-grid-list
-	*/
-	collect_objects_in_leaf(point,NoGridList);
-}
-
-
-void GridCullSystemClass::Collect_Objects(const AABoxClass & box)
-{
-	/*
-	** Collect the objects in the grid
-	*/
-	VolumeStruct vol;
-	init_volume(box,&vol);
-
-	if (!vol.Is_Empty()) {
-
-		int delta_x = vol.Max[0] - vol.Min[0];
-		int i,j,k;
-		int address = map_indices_to_address(vol.Min[0],vol.Min[1],vol.Min[2]);
-
-		for (k=vol.Min[2]; k<vol.Max[2]; k++) {
-			for (j=vol.Min[1]; j<vol.Max[1]; j++) {
-				for (i=vol.Min[0]; i<vol.Max[0]; i++) {
-					GRIDCULL_NODE_TRIVIALLY_ACCEPTED;
-					collect_objects_in_leaf(box,Cells[address]);
-					address++;
-				}
-				address -= delta_x;
-				address += CellCount[0];
-			}
-			address = map_indices_to_address(vol.Min[0],vol.Min[1],k+1);
-		}
-	}
-
-	/*
-	** Collect the objects in the no-grid-list
-	*/
-	collect_objects_in_leaf(box,NoGridList);
-}
-
-
-void GridCullSystemClass::Collect_Objects(const OBBoxClass & box)
-{
-	/*
-	** Collect the objects in the grid
-	*/
-	VolumeStruct vol;
-	init_volume(box,&vol);
-
-	if (!vol.Is_Empty()) {
-
-		int delta_x = vol.Max[0] - vol.Min[0];
-		int i,j,k;
-		int address = map_indices_to_address(vol.Min[0],vol.Min[1],vol.Min[2]);
-
-		for (k=vol.Min[2]; k<vol.Max[2]; k++) {
-			for (j=vol.Min[1]; j<vol.Max[1]; j++) {
-				for (i=vol.Min[0]; i<vol.Max[0]; i++) {
-					GRIDCULL_NODE_TRIVIALLY_ACCEPTED;
-					collect_objects_in_leaf(box,Cells[address]);
-					address++;
-				}
-				address -= delta_x;
-				address += CellCount[0];
-			}
-			address = map_indices_to_address(vol.Min[0],vol.Min[1],k+1);
-		}
-	}
-
-	/*
-	** Collect the objects in the no-grid-list
-	*/
-	collect_objects_in_leaf(box,NoGridList);
-}
-
-
-void GridCullSystemClass::Collect_Objects(const FrustumClass & frustum)
-{
-	/*
-	** Collect the objects in the grid
-	*/
-	VolumeStruct vol;
-	init_volume(frustum,&vol);
-
-	if (!vol.Is_Empty()) {
-
-		int delta_x = vol.Max[0] - vol.Min[0];
-		int i,j,k;
-		int address = map_indices_to_address(vol.Min[0],vol.Min[1],vol.Min[2]);
-
-		for (k=vol.Min[2]; k<vol.Max[2]; k++) {
-			for (j=vol.Min[1]; j<vol.Max[1]; j++) {
-				for (i=vol.Min[0]; i<vol.Max[0]; i++) {
-					GRIDCULL_NODE_TRIVIALLY_ACCEPTED;
-					collect_objects_in_leaf(frustum,Cells[address]);
-					address++;
-				}
-				address -= delta_x;
-				address += CellCount[0];
-			}
-			address = map_indices_to_address(vol.Min[0],vol.Min[1],k+1);
-		}
-	}
-
-	/*
-	** Collect the objects in the no-grid-list
-	*/
-	collect_objects_in_leaf(frustum,NoGridList);
-}
-
 
 void GridCullSystemClass::Re_Partition(const Vector3 & input_min,const Vector3 & input_max,float objdim)
 {
@@ -341,7 +178,6 @@ void GridCullSystemClass::Re_Partition(const Vector3 & input_min,const Vector3 &
 	}
 }
 
-
 // This is used when re-partitioning the grid. All objects are pulled out and linked into the
 // collection list. When the grid has been re-initialized, the objects are put back in.
 void GridCullSystemClass::Collect_And_Unlink_All()
@@ -386,23 +222,6 @@ void GridCullSystemClass::Collect_And_Unlink_All()
 	}
 }
 
-
-void GridCullSystemClass::Update_Culling(CullableClass * obj)
-{
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == this);
-
-	int address;
-	GridLinkClass * link = (GridLinkClass *)obj->Get_Cull_Link();
-	map_point_to_address(obj->Get_Cull_Box().Center,address);
-
-	if (address != link->GridAddress) {
-		unlink_object(obj);
-		link_object(obj,address);
-	}
-}
-
-
 void GridCullSystemClass::Reset_Statistics()
 {
 	// number of (virtual) nodes = 2n-1
@@ -411,43 +230,6 @@ void GridCullSystemClass::Reset_Statistics()
 	Stats.NodesTriviallyAccepted = 0;
 	Stats.NodesRejected = 0;
 }
-
-
-const GridCullSystemClass::StatsStruct & GridCullSystemClass::Get_Statistics()
-{
-	return Stats;
-}
-
-
-void GridCullSystemClass::Add_Object_Internal(CullableClass * obj)
-{
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == nullptr);
-
-	GridLinkClass * link = new GridLinkClass(this);
-	obj->Set_Cull_Link(link);
-	link_object(obj);
-
-	ObjCount++;
-	obj->Add_Ref();
-}
-
-
-void GridCullSystemClass::Remove_Object_Internal(CullableClass * obj)
-{
-	WWASSERT(obj);
-	WWASSERT(obj->Get_Culling_System() == this);
-	GridLinkClass * link = (GridLinkClass *)obj->Get_Cull_Link();
-
-	unlink_object(obj);
-	link->Set_Culling_System(nullptr);
-	delete link;
-	obj->Set_Cull_Link(nullptr);
-
-	ObjCount--;
-	obj->Release_Ref();
-}
-
 
 void GridCullSystemClass::link_object(CullableClass * obj)
 {
@@ -500,7 +282,6 @@ void GridCullSystemClass::unlink_object(CullableClass * obj)
 	}
 }
 
-
 void GridCullSystemClass::link_object_to_list(CullableClass ** head,CullableClass * obj)
 {
 	WWASSERT(obj);
@@ -521,7 +302,6 @@ void GridCullSystemClass::link_object_to_list(CullableClass ** head,CullableClas
 
 	*head = obj;
 }
-
 
 void GridCullSystemClass::unlink_object_from_list(CullableClass ** head,CullableClass * obj)
 {
@@ -560,61 +340,3 @@ void GridCullSystemClass::unlink_object_from_list(CullableClass ** head,Cullable
 	link->Next = nullptr;
 }
 
-
-
-/*************************************************************************
-**
-** GridCullSystem Internal Leaf-iterating collection functions
-**
-*************************************************************************/
-void GridCullSystemClass::collect_objects_in_leaf(const Vector3 & point,CullableClass * head)
-{
-	if (head != nullptr) {
-		GridListIterator it(head);
-		for (;!it.Is_Done(); it.Next()) {
-			CullableClass * obj = it.Peek_Obj();
-			if (obj->Get_Cull_Box ().Contains (point) == true) {
-				Add_To_Collection(obj);
-			}
-		}
-	}
-}
-
-void GridCullSystemClass::collect_objects_in_leaf(const AABoxClass & box,CullableClass * head)
-{
-	if (head != nullptr) {
-		GridListIterator it(head);
-		for (;!it.Is_Done(); it.Next()) {
-			CullableClass * obj = it.Peek_Obj();
-			if (CollisionMath::Overlap_Test(box,obj->Get_Cull_Box()) != CollisionMath::OUTSIDE) {
-				Add_To_Collection(obj);
-			}
-		}
-	}
-}
-
-void GridCullSystemClass::collect_objects_in_leaf(const OBBoxClass & obbox,CullableClass * head)
-{
-	if (head != nullptr) {
-		GridListIterator it(head);
-		for (;!it.Is_Done(); it.Next()) {
-			CullableClass * obj = it.Peek_Obj();
-			if (CollisionMath::Overlap_Test(obbox,obj->Get_Cull_Box()) != CollisionMath::OUTSIDE) {
-				Add_To_Collection(obj);
-			}
-		}
-	}
-}
-
-void GridCullSystemClass::collect_objects_in_leaf(const FrustumClass & frustum,CullableClass * head)
-{
-	if (head != nullptr) {
-		GridListIterator it(head);
-		for (;!it.Is_Done(); it.Next()) {
-			CullableClass * obj = it.Peek_Obj();
-			if (CollisionMath::Overlap_Test(frustum,obj->Get_Cull_Box()) != CollisionMath::OUTSIDE) {
-				Add_To_Collection(obj);
-			}
-		}
-	}
-}

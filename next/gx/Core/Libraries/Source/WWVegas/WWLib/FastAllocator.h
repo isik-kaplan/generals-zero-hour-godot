@@ -31,8 +31,6 @@
 
 //#define MEMORY_OVERWRITE_TEST
 
-
-
 ///////////////////////////////////////////////////////////////////////////////
 // Include files
 //
@@ -55,8 +53,6 @@
 //
 class FastFixedAllocator;    //Allocates and deletes items of a fixed size.
 class FastAllocatorGeneral;  //Allocates and deletes items of any size. Can use as a fast replacement for global new/delete.
-
-
 
 ///////////////////////////////////////////////////////////////////////////////
 // StackAllocator
@@ -216,9 +212,6 @@ protected:
 };
 ///////////////////////////////////////////////////////////////////////////////
 
-
-
-
 ///////////////////////////////////////////////////////////////////////////////
 // class FastFixedAllocator
 //
@@ -231,10 +224,6 @@ public:
                                //but before first use.
 	void* Alloc();
 	void  Free(void* pAlloc);
-
-	unsigned Get_Heap_Size() const { return TotalHeapSize; }
-	unsigned Get_Allocated_Size() const { return TotalAllocatedSize; }
-	unsigned Get_Allocation_Count() const { return TotalAllocationCount; }
 
 protected:
 	struct Link
@@ -357,12 +346,6 @@ WWINLINE void FastFixedAllocator::grow()
 
 ///////////////////////////////////////////////////////////////////////////////
 
-
-
-
-
-
-
 ///////////////////////////////////////////////////////////////////////////////
 // class FastAllocatorGeneral
 //
@@ -379,12 +362,6 @@ public:
 	FastAllocatorGeneral();
 	void* Alloc(unsigned int n);
 	void  Free(void* pAlloc);
-  	void* Realloc(void* pAlloc, unsigned int n);
-
-	unsigned Get_Total_Heap_Size();
-	unsigned Get_Total_Allocated_Size();
-	unsigned Get_Total_Allocation_Count();
-	unsigned Get_Total_Actual_Memory_Usage() { return ActualMemoryUsage; }
 
 	static FastAllocatorGeneral* Get_Allocator();
 
@@ -398,36 +375,6 @@ protected:
 	unsigned ActualMemoryUsage;
 };
 ///////////////////////////////////////////////////////////////////////////////
-
-WWINLINE unsigned FastAllocatorGeneral::Get_Total_Heap_Size()
-{
-	int size=AllocatedWithMalloc;
-	for (int i=0;i<MAX_ALLOC_SIZE/ALLOC_STEP;++i) {
-		FastCriticalSectionClass::LockClass lock(CriticalSections[i]);
-		size+=allocators[i].Get_Heap_Size();
-	}
-	return size;
-}
-
-WWINLINE unsigned FastAllocatorGeneral::Get_Total_Allocated_Size()
-{
-	int size=AllocatedWithMalloc;
-	for (int i=0;i<MAX_ALLOC_SIZE/ALLOC_STEP;++i) {
-		FastCriticalSectionClass::LockClass lock(CriticalSections[i]);
-		size+=allocators[i].Get_Allocated_Size();
-	}
-	return size;
-}
-
-WWINLINE unsigned FastAllocatorGeneral::Get_Total_Allocation_Count()
-{
-	int count=AllocatedWithMallocCount;
-	for (int i=0;i<MAX_ALLOC_SIZE/ALLOC_STEP;++i) {
-		FastCriticalSectionClass::LockClass lock(CriticalSections[i]);
-		count+=allocators[i].Get_Allocation_Count();
-	}
-	return count;
-}
 
 // ----------------------------------------------------------------------------
 //
@@ -480,7 +427,6 @@ WWINLINE void FastAllocatorGeneral::Free(void* pAlloc)
    if (pAlloc) {
       unsigned int* n = ((unsigned int*)pAlloc)-1; //Subtract four bytes and the count is stored there.
 
-
 		unsigned size=*n;
 		ActualMemoryUsage-=size;
 
@@ -496,31 +442,6 @@ WWINLINE void FastAllocatorGeneral::Free(void* pAlloc)
 		}
    }
 }
-
-//ANSI C requires:
-//  (1) realloc(nullptr, newsize) is equivalent to malloc(newsize).
-//  (2) realloc(pblock, 0) is equivalent to free(pblock) (except that nullptr is returned).
-//  (3) if the realloc() fails, the object pointed to by pblock is left unchanged.
-//
-WWINLINE void* FastAllocatorGeneral::Realloc(void* pAlloc, unsigned int n){
-   if(n){
-      void* const pNewAlloc = Alloc(n);      //Allocate the new memory. This never fails.
-      if(pAlloc){
-         n = *(((unsigned int*)pAlloc)-1);   //Subtract four bytes and the count is stored there.
-         ::memcpy(pNewAlloc, pAlloc, n);     //Copy the old memory into the new memory.
-         Free(pAlloc);                       //Delete the old memory.
-      }
-      return pNewAlloc;
-   }
-   Free(pAlloc);
-   return nullptr;
-}
-
-
-
-
-
-
 
 ///////////////////////////////////////////////////////////////////////////////
 // FastSTLAllocator
@@ -556,14 +477,6 @@ WWINLINE void* FastAllocatorGeneral::Realloc(void* pAlloc, unsigned int n){
       static void   destroy(T* ptr)                       { ptr->~T(); }
       static size_t max_size()                            { return (size_t)-1; }
 
-      //This _Charalloc is required by VC++5 since it VC++5 predates
-      //the language standardization. Allocator behaviour is one of the
-      //last things to have been hammered out. Important note: If you
-      //decide to write your own fast allocator, containers will allocate
-      //random objects through this function but delete them through
-      //the above delallocate() function. So your version of deallocate
-      //should *not* assume that it will only be given T objects to delete.
-      char* _Charalloc(size_t n){ return (char*)FastAllocatorGeneral::Get_Allocator()->Alloc(n*sizeof(char)); }
    };
 #else
    //This is a C++ language standard allocator. Most C++ compilers after 1999
@@ -606,10 +519,6 @@ template<class T>
 WWINLINE bool operator!=(const FastSTLAllocator<T>&, const FastSTLAllocator<T>&) { return false; }
 ///////////////////////////////////////////////////////////////////////////////
 
-
-
-
-
 /*
 ///////////////////////////////////////////////////////////////////////////////
 // Example usage of fast allocators in STL.
@@ -629,8 +538,6 @@ WWINLINE bool operator!=(const FastSTLAllocator<T>&, const FastSTLAllocator<T>&)
 #include <hash_set> //Uncomment this if you have hash containers available.
 #include <hash_map>
 using namespace std;
-
-
 
 ///////////////////////////////////////////////////////////////////////////////
 // Here's how you declare a custom allocator for every regular STL container class:
@@ -657,7 +564,6 @@ typedef basic_string<char, char_traits<char>, FastSTLAllocator<char> > CharStrin
 //bitset and valarray don't allow custom allocators.
 
 ///////////////////////////////////////////////////////////////////////////////
-
 
 void main(){
    IntArray intArray;

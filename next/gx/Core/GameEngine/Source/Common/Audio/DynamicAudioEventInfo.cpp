@@ -46,25 +46,6 @@ DynamicAudioEventInfo::~DynamicAudioEventInfo()
 {
 }
 
-/** Override; dynamic audio events are used only for level-specific stuff at the moment */
-Bool DynamicAudioEventInfo::isLevelSpecific() const
-{
-  return true;
-}
-
-/** Override; cheap dynamic casting */
-DynamicAudioEventInfo * DynamicAudioEventInfo::getDynamicAudioEventInfo()
-{
-  return this;
-}
-
-/** Override; cheap dynamic casting */
-const DynamicAudioEventInfo * DynamicAudioEventInfo::getDynamicAudioEventInfo() const
-{
-  return this;
-}
-
-
 /** Override; change the name of this audio event*/
 void DynamicAudioEventInfo::overrideAudioName( const AsciiString & newName )
 {

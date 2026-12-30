@@ -36,7 +36,6 @@
 #include "Common/Xfer.h"
 #include "Common/BitFlagsIO.h"
 
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 Xfer::Xfer()
@@ -117,15 +116,6 @@ void Xfer::xferInt( Int *intData )
 {
 
 	xferImplementation( intData, sizeof( Int ) );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferInt64( Int64 *int64Data )
-{
-
-	xferImplementation( int64Data, sizeof( Int64 ) );
 
 }
 
@@ -238,26 +228,6 @@ void Xfer::xferICoord3D( ICoord3D *iCoord3D )
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
-void Xfer::xferRegion3D( Region3D *region3D )
-{
-
-	xferCoord3D( &region3D->lo );
-	xferCoord3D( &region3D->hi );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferIRegion3D( IRegion3D *iRegion3D )
-{
-
-	xferICoord3D( &iRegion3D->lo );
-	xferICoord3D( &iRegion3D->hi );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
 void Xfer::xferCoord2D( Coord2D *coord2D )
 {
 
@@ -278,31 +248,11 @@ void Xfer::xferICoord2D( ICoord2D *iCoord2D )
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
-void Xfer::xferRegion2D( Region2D *region2D )
-{
-
-	xferCoord2D( &region2D->lo );
-	xferCoord2D( &region2D->hi );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
 void Xfer::xferIRegion2D( IRegion2D *iRegion2D )
 {
 
 	xferICoord2D( &iRegion2D->lo );
 	xferICoord2D( &iRegion2D->hi );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferRealRange( RealRange *realRange )
-{
-
-	xferReal( &realRange->lo );
-	xferReal( &realRange->hi );
 
 }
 
@@ -323,18 +273,6 @@ void Xfer::xferRGBColor( RGBColor *rgbColor )
 	xferReal( &rgbColor->red );
 	xferReal( &rgbColor->green );
 	xferReal( &rgbColor->blue );
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferRGBAColorReal( RGBAColorReal *rgbaColorReal )
-{
-
-	xferReal( &rgbaColorReal->red );
-	xferReal( &rgbaColorReal->green );
-	xferReal( &rgbaColorReal->blue );
-	xferReal( &rgbaColorReal->alpha );
 
 }
 
@@ -367,7 +305,6 @@ void Xfer::xferDrawableID( DrawableID *drawableID )
 	xferImplementation( drawableID, sizeof( DrawableID ) );
 
 }
-
 
 // ------------------------------------------------------------------------------------------------
 void Xfer::xferSTLObjectIDVector( std::vector<ObjectID> *objectIDVectorData )
@@ -679,59 +616,6 @@ void Xfer::xferScienceVec( ScienceVec *scienceVec )
 }
 
 // ------------------------------------------------------------------------------------------------
-/** kind of type, for load/save it is xfered as a string so we can reorder the
-	* kindofs if we like
-	* Version Info:
-	* 1: Initial version */
-// ------------------------------------------------------------------------------------------------
-void Xfer::xferKindOf( KindOfType *kindOfData )
-{
-
-	// this deserves a version number
-	XferVersion currentVersion = 1;
-	XferVersion version = currentVersion;
-	xferVersion( &version, currentVersion );
-
-	// check which type of xfer we're doing
-	if( getXferMode() == XFER_SAVE )
-	{
-
-		// save as an ascii string
-		AsciiString kindOfName = KindOfMaskType::getNameFromSingleBit(*kindOfData);
-		xferAsciiString( &kindOfName );
-
-	}
-	else if( getXferMode() == XFER_LOAD )
-	{
-
-		// read ascii string from file
-		AsciiString kindOfName;
-		xferAsciiString( &kindOfName );
-
-		// turn kind of name into an enum value
-		Int bit = KindOfMaskType::getSingleBitFromName(kindOfName.str());
-		if (bit != -1)
-			*kindOfData = (KindOfType)bit;
-
-	}
-	else if( getXferMode() == XFER_CRC )
-	{
-
-		// just call the xfer implementation on the data values
-		xferImplementation( kindOfData, sizeof( KindOfType ) );
-
-	}
-	else
-	{
-
-		DEBUG_CRASH(( "xferKindOf - Unknown xfer mode '%d'", getXferMode() ));
-		throw XFER_MODE_UNKNOWN;
-
-	}
-
-}
-
-// ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 void Xfer::xferUpgradeMask( UpgradeMaskType *upgradeMaskData )
 {
@@ -869,5 +753,4 @@ void Xfer::xferMatrix3D( Matrix3D* mtx )
 	xferReal(&tmp2.Z);
 	xferReal(&tmp2.W);
 }
-
 

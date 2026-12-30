@@ -83,14 +83,6 @@ inline Int logicFramesFromBaseFrames(Int frames)
 	return frames * (LOGICFRAMES_PER_SECOND / BaseFps);
 }
 
-// GeneralsX @feature Codex 26/11/2026 Round durations back to the authored tick before applying weapon bonuses or particle timings.
-template<typename T>
-inline T baseFramesFromLogicDuration(T frames)
-{
-	const Int ticks = LOGICFRAMES_PER_SECOND / BaseFps;
-	return frames / ticks + (frames % ticks > 0);
-}
-
 inline Real logicRateFromBaseRate(Real perFrame)
 {
 	return perFrame * (static_cast<Real>(BaseFps) / LOGICFRAMES_PER_SECOND);
@@ -107,28 +99,6 @@ inline Real logicAccelerationFromBaseAcceleration(Real perFrameSquared)
 inline Real ConvertDurationFromMsecsToFrames(Real msec)
 {
 	return (msec * LOGICFRAMES_PER_MSEC_REAL);
-}
-
-// ----------------------------------------------------------------------------------------------
-inline Real ConvertVelocityInSecsToFrames(Real distPerMsec)
-{
-	// this looks wrong, but is the correct conversion factor.
-	return (distPerMsec * SECONDS_PER_LOGICFRAME_REAL);
-}
-
-// ----------------------------------------------------------------------------------------------
-inline Real ConvertAccelerationInSecsToFrames(Real distPerSec2)
-{
-	// this looks wrong, but is the correct conversion factor.
-	const Real SEC_PER_LOGICFRAME_SQR = (SECONDS_PER_LOGICFRAME_REAL * SECONDS_PER_LOGICFRAME_REAL);
-	return (distPerSec2 * SEC_PER_LOGICFRAME_SQR);
-}
-
-// ----------------------------------------------------------------------------------------------
-inline Real ConvertAngularVelocityInDegreesPerSecToRadsPerFrame(Real degPerSec)
-{
-	const Real RADS_PER_DEGREE = PI / 180.0f;
-	return (degPerSec * (SECONDS_PER_LOGICFRAME_REAL * RADS_PER_DEGREE));
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -299,12 +269,6 @@ enum AbleToAttackType CPP_11(: Int)
 inline Bool isForcedAttack(AbleToAttackType t)
 {
 	return (((Int)t) & _ATTACK_FORCED) != 0;
-}
-
-//-------------------------------------------------------------------------------------------------
-inline Bool isContinuedAttack(AbleToAttackType t)
-{
-	return (((Int)t) & _ATTACK_CONTINUED) != 0;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -528,7 +492,6 @@ enum Relationship CPP_11(: Int)
 
 	RELATIONSHIP_COUNT
 };
-
 
 // TheRelationShipNames is defined in Common/GameCommon.cpp
 extern const char *const TheRelationshipNames[];

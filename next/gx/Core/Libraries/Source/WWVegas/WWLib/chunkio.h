@@ -74,16 +74,11 @@ struct ChunkHeader
 {
 	// Functions.
 	ChunkHeader() : ChunkType(0), ChunkSize(0) {}
-	ChunkHeader(uint32 type, uint32 size) {ChunkType = type; ChunkSize = size;}
 
-	// Use these accessors to ensure you correctly deal with the data in the chunk header
-	void		Set_Type(uint32 type)					{ ChunkType = type; }
 	uint32	Get_Type()								{ return ChunkType; }
 	void		Set_Size(uint32 size)					{ ChunkSize &= 0x80000000; ChunkSize |= (size & 0x7FFFFFFF); }
 	void		Add_Size(uint32 add)						{ Set_Size(Get_Size() + add); }
 	uint32	Get_Size()								{ return (ChunkSize & 0x7FFFFFFF); }
-	void		Set_Sub_Chunk_Flag(bool onoff)		{ if (onoff) { ChunkSize |= 0x80000000; } else { ChunkSize &= 0x7FFFFFFF; } }
-	int		Get_Sub_Chunk_Flag()				{ return (ChunkSize & 0x80000000); }
 
 	// Chunk type and size.
 	// Note: MSB of ChunkSize is used to indicate whether this chunk
@@ -95,9 +90,7 @@ struct ChunkHeader
 struct MicroChunkHeader
 {
 	MicroChunkHeader() {}
-	MicroChunkHeader(uint8 type, uint8 size) { ChunkType = type, ChunkSize = size; }
 
-	void		Set_Type(uint8 type)						{ ChunkType = type; }
 	uint8		Get_Type()								{ return ChunkType; }
 	void		Set_Size(uint8 size)						{ ChunkSize = size; }
 	void		Add_Size(uint8 add)						{ Set_Size(Get_Size() + add); }
@@ -106,7 +99,6 @@ struct MicroChunkHeader
 	uint8	ChunkType;
 	uint8	ChunkSize;
 };
-
 
 /**************************************************************************************
 **
@@ -118,16 +110,6 @@ struct MicroChunkHeader
 class ChunkSaveClass
 {
 public:
-	ChunkSaveClass(FileClass * file);
-
-	// Chunk methods
-	bool					Begin_Chunk(uint32 id);
-	bool					End_Chunk();
-	int					Cur_Chunk_Depth();
-
-	// Micro chunk methods
-	bool					Begin_Micro_Chunk(uint32 id);
-	bool					End_Micro_Chunk();
 
 	// Write data into the file
 	uint32				Write(const void *buf, uint32 nbytes);
@@ -153,7 +135,6 @@ private:
 	MicroChunkHeader	MCHeader;
 };
 
-
 /**************************************************************************************
 **
 ** ChunkLoadClass
@@ -165,21 +146,11 @@ class ChunkLoadClass
 {
 public:
 
-	ChunkLoadClass(FileClass * file);
-
 	// Chunk methods
 	bool					Open_Chunk();
 	bool					Close_Chunk();
 	uint32				Cur_Chunk_ID();
 	uint32				Cur_Chunk_Length();
-	int					Cur_Chunk_Depth();
-	int					Contains_Chunks();
-
-	// Micro Chunk methods
-	bool					Open_Micro_Chunk();
-	bool					Close_Micro_Chunk();
-	uint32				Cur_Micro_Chunk_ID();
-	uint32				Cur_Micro_Chunk_Length();
 
 	// Read a block of bytes from the output stream.
 	uint32				Read(void *buf, uint32 nbytes);
@@ -187,9 +158,6 @@ public:
 	uint32				Read(IOVector3Struct * v);
 	uint32				Read(IOVector4Struct * v);
 	uint32				Read(IOQuaternionStruct * q);
-
-	// Seek over a block of bytes in the stream (same as Read but don't copy the data to a buffer)
-	uint32				Seek(uint32 nbytes);
 
 private:
 
@@ -238,7 +206,6 @@ private:
 	csave.Write((const WCHAR *)var, (var.Get_Length () + 1) * 2); \
 	csave.End_Chunk(); }
 
-
 /*
 ** READ_WWSTRING_CHUNK	- use this macro in a switch statement to read the contents
 **	of a chunk into a string object.
@@ -259,7 +226,6 @@ private:
 
 #define READ_WIDESTRING_CHUNK(cload,id,var)		\
 	case (id):	cload.Read(var.Get_Buffer((cload.Cur_Chunk_Length()+1)/2),cload.Cur_Chunk_Length()); break;	\
-
 
 /*
 ** WRITE_MICRO_CHUNK	- use this one-line macro to easily make a micro chunk for an individual variable.
@@ -297,7 +263,6 @@ private:
 	csave.Begin_Micro_Chunk(id); \
 	csave.Write((const WCHAR *)var, (var.Get_Length () + 1) * 2); \
 	csave.End_Micro_Chunk(); }
-
 
 /*
 ** READ_MICRO_CHUNK - use this macro in a switch statement to read a micro chunk into a variable
@@ -347,7 +312,6 @@ private:
 
 #define LOAD_MICRO_CHUNK_WIDESTRING(cload,var)		\
 	cload.Read(var.Get_Buffer((cload.Cur_Micro_Chunk_Length()+1)/2),cload.Cur_Micro_Chunk_Length());	\
-
 
 /*
 ** OBSOLETE_MICRO_CHUNK - use this macro in a switch statement when you want your code

@@ -166,13 +166,10 @@ public:
 	~GameLODManager();
 
 	const char *getStaticGameLODLevelName(StaticGameLODLevel level);
-	const char *getDynamicGameLODLevelName(DynamicGameLODLevel level);
 	StaticGameLODLevel getRecommendedStaticLODLevel();	///< calculate the optimal static LOD level for this system.
 	Bool setStaticLODLevel(StaticGameLODLevel level);	///< set the current static LOD level.
 	StaticGameLODLevel getStaticLODLevel() { return m_currentStaticLOD;}
-	DynamicGameLODLevel findDynamicLODLevel(Real averageFPS);	///<given an average fps, return the optimal dynamic LOD.
 	Bool setDynamicLODLevel(DynamicGameLODLevel level);	///< set the current dynamic LOD level.
-	DynamicGameLODLevel getDynamicLODLevel() { return m_currentDynamicLOD;}
 	void init();	///<initialize tables of preset LOD's.
 	Int getStaticGameLODIndex(AsciiString name);
 	Int getDynamicGameLODIndex(AsciiString name);
@@ -201,7 +198,6 @@ protected:
 	void refreshCustomStaticLODLevel();	///<grabs current globaldata values and makes them the custom detail setting.
 	StaticGameLODLevel getRecommendedTextureLODLevel();
 
-	static const FieldParse m_staticGameLODFieldParseTable[];
 	StaticGameLODLevel m_currentStaticLOD;		///< current value of static LOD.
 	DynamicGameLODLevel m_currentDynamicLOD;		///< current value of dynamic LOD.
 	Int m_numParticleGenerations;	///<number of particles that have been generated since dynamic LOD reduction started.

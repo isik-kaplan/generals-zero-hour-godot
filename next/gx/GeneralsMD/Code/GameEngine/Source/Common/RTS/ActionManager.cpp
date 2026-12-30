@@ -65,7 +65,6 @@
 
 #include "GameLogic/ExperienceTracker.h"//LORENZEN
 
-
 // GLOBAL /////////////////////////////////////////////////////////////////////////////////////////
 ActionManager *TheActionManager = nullptr;
 
@@ -557,10 +556,8 @@ Bool ActionManager::canEnterObject( const Object *obj, const Object *objectToEnt
 		return FALSE;
 	}
 
-
   if (objectToEnter->isDisabledByType( DISABLED_SUBDUED ))
     return FALSE; // a microwave tank has soldered the doors shut
-
 
 	if( obj->isKindOf( KINDOF_STRUCTURE ) || obj->isKindOf( KINDOF_IMMOBILE ) )
 	{
@@ -629,8 +626,6 @@ Bool ActionManager::canEnterObject( const Object *obj, const Object *objectToEnt
 		}
 	}
 
-
-
 	// make sure our objectToEnter has a contain module.
 	ContainModuleInterface *contain = objectToEnter->getContain();
 	if( !contain )
@@ -697,7 +692,6 @@ Bool ActionManager::canEnterObject( const Object *obj, const Object *objectToEnt
 	return TRUE;
 
 }
-
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
@@ -966,7 +960,6 @@ Bool ActionManager::canMakeObjectDefector( const Object *obj, const Object *obje
 		return FALSE;
 	}
 
-
 	return TRUE;
 }
 
@@ -1004,7 +997,6 @@ Bool ActionManager::canCaptureBuilding( const Object *obj, const Object *objectT
 //		if ( cashSPI && cashSPI->isBusy() )
 //			return FALSE;
 //	}
-
 
 	SpecialPowerModuleInterface *spInterface = obj->findSpecialPowerModuleInterface( SPECIAL_INFANTRY_CAPTURE_BUILDING );
 	if (!spInterface)
@@ -1101,7 +1093,6 @@ Bool ActionManager::canDisableVehicleViaHacking( const Object *obj, const Object
 //	if ( cashSPI && cashSPI->isBusy() )
 //		return FALSE;
 
-
 	SpecialPowerModuleInterface *spInterface = obj->findSpecialPowerModuleInterface( SPECIAL_BLACKLOTUS_DISABLE_VEHICLE_HACK );
 	if (checkSourceRequirements)
 	{
@@ -1156,7 +1147,6 @@ Bool ActionManager::canDisableVehicleViaHacking( const Object *obj, const Object
 	return FALSE;
 }
 
-
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 Bool ActionManager::canStealCashViaHacking( const Object *obj, const Object *objectToHack, CommandSourceType commandSource )
@@ -1178,7 +1168,6 @@ Bool ActionManager::canStealCashViaHacking( const Object *obj, const Object *obj
 //	SpecialPowerModuleInterface *disableSPI = obj->findSpecialPowerModuleInterface( SPECIAL_BLACKLOTUS_DISABLE_VEHICLE_HACK );
 //	if ( disableSPI && disableSPI->isBusy() )
 //		return FALSE;
-
 
 	SpecialPowerModuleInterface *spInterface = obj->findSpecialPowerModuleInterface( SPECIAL_BLACKLOTUS_STEAL_CASH_HACK );
 	if( !spInterface || spInterface->getPercentReady() < 1.0f )
@@ -1293,10 +1282,8 @@ Bool ActionManager::canDisableBuildingViaHacking( const Object *obj, const Objec
 		return FALSE;
 	}
 
-
 	if ( objectToHack->isKindOf( KINDOF_REBUILD_HOLE ) || objectToHack->testStatus( OBJECT_STATUS_UNDER_CONSTRUCTION ))
 		return FALSE;
-
 
 	//If the enemy unit is stealthed and not detected, then we can't attack it!
 	if( objectToHack->testStatus( OBJECT_STATUS_STEALTHED ) &&
@@ -1312,18 +1299,6 @@ Bool ActionManager::canDisableBuildingViaHacking( const Object *obj, const Objec
 		return FALSE;
 
 	return TRUE;
-}
-
-// ------------------------------------------------------------------------------------------------
-Bool ActionManager::canBribeUnit( const Object *obj, const Object *objectToBribe, CommandSourceType commandSource )
-{
-	return FALSE;
-}
-
-// ------------------------------------------------------------------------------------------------
-Bool ActionManager::canCutBuildingPower( const Object *obj, const Object *building, CommandSourceType commandSource )
-{
-	return FALSE;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1387,9 +1362,6 @@ Bool ActionManager::canSnipeVehicle( const Object *obj, const Object *objectToSn
 	return FALSE;
 }
 
-
-
-
 //-------------------------------------------------------------------------------------------------
 inline Bool isPointOnMap( const Coord3D  *testPos )
 {
@@ -1398,7 +1370,6 @@ inline Bool isPointOnMap( const Coord3D  *testPos )
 	return mapRegion.containsWithin( testPos->asCoord2D() );
 
 }
-
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
@@ -1971,44 +1942,6 @@ Bool ActionManager::canFireWeapon( const Object *obj, const WeaponSlotType slot,
 
 	return true;
 
-}
-
-//------------------------------------------------------------------------------------------------
-Bool ActionManager::canGarrison( const Object *obj, const Object *target, CommandSourceType commandSource )
-{
-	if (!(obj && target))
-		return false;
-
-	// The object was not an infantry, or is disallowed from being allowed to garrison stuff.
-	if (obj->isKindOf(KINDOF_INFANTRY) == false || obj->isKindOf(KINDOF_NO_GARRISON))
-		return false;
-
-	if (target->isKindOf(KINDOF_STRUCTURE) == false)
-		return false;
-
-	ContainModuleInterface *objCMI = obj->getContain();
-	if (!objCMI)
-		return false;
-
-	ContainModuleInterface *cmi = target->getContain();
-	if (cmi == nullptr)
-		return false;
-
-	if (cmi->isGarrisonable() == false)
-		return false;
-
-	if (obj->getControllingPlayer() == target->getControllingPlayer())
-	{
-		return cmi->isValidContainerFor(obj, true);
-	}
-
-	if (obj->getControllingPlayer()->getRelationship(target->getTeam()) == NEUTRAL)
-	{
-		// needs to be empty if its not already ours.
-		return (cmi->getContainCount() == 0 && cmi->isValidContainerFor(obj, true));
-	}
-
-	return false;
 }
 
 //------------------------------------------------------------------------------------------------

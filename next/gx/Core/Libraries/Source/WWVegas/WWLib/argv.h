@@ -69,28 +69,6 @@ class ArgvClass
 		// If null passed, original string will be used.
 		const char *Find_Again(const char *arg = 0L);
 
-		// Return pointer to data after 'arg'.
-		// White space is skipped.
-		// So give a line '-Pdata' or '-P data' and arg==-P, 'data' would be returned in
-		// both cases.
-		const char *Find_Value(const char *arg);
-
-		// Similar to Find_Value, only gets value of current arg.  User needs to pass
-		// in the strlen of the prefix (2 for -P example above) to skip.
-		// Val_in_next is set if the value was extracted from the next Argv,
-		// this way the programmer can know if he needs to call an extra Next().
-		const char *Get_Cur_Value(unsigned prefixlen, bool * val_in_next = 0);
-
-		// Update an existing attrib to use this new value
-		void Update_Value(const char *attrib, const char *value);
-
-		// Add a new attrib value pair (or just an option)
-		void Add_Value(const char *attrib, const char *value=nullptr);
-
-		// Remove an option (and its value)
-		bool Remove_Value(const char *attrib);
-
-
 		// First parameter.
 		const char *First()  {
 			CurrentPos = 0;
@@ -108,13 +86,6 @@ class ArgvClass
 		// Can be called so Next() will return First()...
 		void Reset()  {
 			CurrentPos = -1;
-		}
-
-		const char *Cur()  {
-			if (CurrentPos < Argc) {
-				return(Argv[CurrentPos]);
-			}
-			return(0L);
 		}
 
 		// Allow user to change states.

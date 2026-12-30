@@ -32,7 +32,6 @@
  *                                                                                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-
 #include "colmath.h"
 #include "colmathinlines.h"
 #include "aaplane.h"
@@ -43,39 +42,6 @@
 #include "aabox.h"
 #include "obbox.h"
 #include "WWDebug/wwdebug.h"
-
-
-bool CollisionMath::Intersection_Test(const AABoxClass & box,const AABoxClass & box2)
-{
-	Vector3 dc = box2.Center - box.Center;
-
-	if (box.Extent.X + box2.Extent.X < WWMath::Fabsf_Legacy(dc.X)) return false;
-	if (box.Extent.Y + box2.Extent.Y < WWMath::Fabsf_Legacy(dc.Y)) return false;
-	if (box.Extent.Z + box2.Extent.Z < WWMath::Fabsf_Legacy(dc.Z)) return false;
-	return true;
-}
-
-CollisionMath::OverlapType CollisionMath::Overlap_Test(const AABoxClass & box,const SphereClass & sphere)
-{
-	// TODO: this function seems incorrect.  Not currently using it though
-	Vector3 dist = sphere.Center - box.Center;
-
-	Vector3 extent;
-	extent.X = box.Extent.X + sphere.Radius;
-	extent.Y = box.Extent.Y + sphere.Radius;
-	extent.Z = box.Extent.Z + sphere.Radius;
-
-	//
-	//	Check to see if the sphere is completely outside the box
-	//
-	if (WWMath::Fabsf_Legacy(dist.X) > extent.X) return OUTSIDE;
-	if (WWMath::Fabsf_Legacy(dist.Y) > extent.Y) return OUTSIDE;
-	if (WWMath::Fabsf_Legacy(dist.Z) > extent.Z) return OUTSIDE;
-
-	return INSIDE;
-}
-
-
 
 // This function uses separating axes to determine whether an AABox and a line segment overlap.
 // I wrote it when we found that ray-casting was taking a huge amount of time in Renegade.
@@ -195,73 +161,6 @@ CollisionMath::OverlapType CollisionMath::Overlap_Test(const AABoxClass & box,co
 	return OVERLAPPED;
 }
 
-
-
-CollisionMath::OverlapType CollisionMath::Overlap_Test(const AABoxClass & box,const TriClass & tri)
-{
-	CastResultStruct res;
-	CollisionMath::Collide(box,Vector3(0,0,0),tri,&res);
-	return eval_overlap_collision(res);
-}
-
-
-bool CollisionMath::Collide
-(
-	const AABoxClass &		box,
-	const Vector3 &			move_vector,
-	const PlaneClass &		plane,
-	CastResultStruct *		result
-)
-{
-	float frac;
-
-	float extent = box.Project_To_Axis(plane.N);
-	float dist = Vector3::Dot_Product(plane.N,box.Center) + plane.D;
-	float move = Vector3::Dot_Product(plane.N,move_vector);
-
-	if (dist > extent) {
-		if (dist + move > extent) {
-			// entire move ok!
-			frac = 1.0f;
-		} else {
-			// partial move allowed
-			frac = (extent - dist) / move;
-		}
-
-	} else if (dist < -extent) {
-		if (dist + move < -extent) {
-			// entire move ok!
-			frac = 1.0f;
-		} else {
-			// partial move allowed
-			frac = (-extent - dist) / move;
-		}
-
-	} else {
-		result->StartBad = true;
-		result->Normal = plane.N;
-		return true;
-	}
-
-	if (frac < result->Fraction) {
-		result->Fraction = frac;
-		result->Normal = plane.N;
-		if (result->ComputeContactPoint) {
-			Vector3 move_dir(move_vector);
-			move_dir.Normalize();
-			float move_extent = Vector3::Dot_Product(box.Extent,move_dir);
-			result->ContactPoint = box.Center + result->Fraction * move_vector + move_extent * move_dir;
-		}
-		return true;
-	}
-
-	return false;
-}
-
-
-
-
-
 /*
 ** AABCollisionStruct
 ** Contains all of the intermediate and temporary values used by
@@ -269,16 +168,6 @@ bool CollisionMath::Collide
 */
 struct AABCollisionStruct
 {
-	AABCollisionStruct(const AABoxClass &box0,const Vector3 &move0,const AABoxClass & box1,const Vector3 &move1) :
-		StartBad(true),													// Startbad is true until one of the axes clears it
-		AxisId(-1),															// AxisId will be the axis that allowed the longest move
-		MaxFrac(0.0f),														// MaxFrac is the longest allowed move so far
-		Box0(box0),
-		Box1(box1)
-	{
-		Vector3::Subtract(box1.Center,box0.Center,&C);			// vector from center of box0 to center of box1
-		Vector3::Subtract(move1,move0,&M);							// move vector relative to stationary box0
-	}
 
 	bool						StartBad;			// Initial configuration is intersecting?
 	float						MaxFrac;				// Longest move allowed so far
@@ -298,104 +187,3 @@ private:
 	AABCollisionStruct & operator = (const AABCollisionStruct&);
 };
 
-
-// This function is very similar to the obb_separation_test. If a flaw is found in either, we should
-// update the other...
-static inline bool aab_separation_test
-(
-	AABCollisionStruct & context,
-	int						axis
-)
-{
-	// ra = box0 projection onto the axis
-	// rb = box1 projection onto the axis
-	// u0 = projected distance between the box centers at t0
-	// u1 = projected distance between the box centers at t1
-	float ra = context.Box0.Extent[axis];
-	float rb = context.Box1.Extent[axis];
-	float u0 = context.C[axis];
-	float u1 = u0 + context.M[axis];
-
-	float tmp;
-	float rsum = ra+rb;
-
-	if ( u0 + WWMATH_EPSILON > rsum ) {
-		context.StartBad = false;
-		if ( u1 > rsum ) {
-			context.MaxFrac = 1.0f;
-			return true;
-		} else {
-			tmp = (rsum-u0)/(u1-u0);
-			if ( tmp > context.MaxFrac ) {
-				context.MaxFrac = tmp;
-				context.AxisId = axis;
-				context.Side = +1;
-			}
-		}
-	} else if ( u0 - WWMATH_EPSILON < -rsum ) {
-		context.StartBad = false;
-		if ( u1 < -rsum ) {
-			context.MaxFrac = 1.0f;
-			return true;
-		} else {
-			tmp = (-rsum-u0)/(u1-u0);
-			if ( tmp > context.MaxFrac ) {
-				context.MaxFrac = tmp;
-				context.AxisId = axis;
-				context.Side = -1;
-			}
-		}
-	}
-	return false;
-}
-
-
-// Sweeps two AABoxes and finds the first time of collision.
-// WARNING: Currently there is no parameter for the movement of the second box. The internal code
-// can handle it though.
-bool CollisionMath::Collide(const AABoxClass & box,const Vector3 & move,const AABoxClass & box2,CastResultStruct * result)
-{
-	/*
-	**	Test the X-axis
-	** ra = box projection onto the axis
-	** rb = box2 projection onto the axis
-	** u0 = projected distance between the box centers at t0
-	** u1 = projected distance between the box centers at t1
-	*/
-	AABCollisionStruct context(box,move,box2,Vector3(0,0,0));
-
-	if (aab_separation_test(context,0)) {
-		goto exit;
-	}
-
-	if (aab_separation_test(context,1)) {
-		goto exit;
-	}
-
-	if (aab_separation_test(context,2)) {
-		goto exit;
-	}
-
-exit:
-
-	if (context.StartBad) {
-		result->StartBad = true;
-		result->Fraction = 0.0f;
-		return true;
-	}
-
-	if (context.MaxFrac < result->Fraction) {
-
-		result->Fraction = context.MaxFrac;
-		result->Normal.Set(0,0,0);
-		result->Normal[context.AxisId] = -context.Side;
-
-		if (result->ComputeContactPoint) {
-			//WWASSERT(0); // TODO
-			WWDEBUG_SAY(("AABox-AABox collision does not currently support contact point computation"));
-		}
-
-		return true;
-	}
-	return false;
-}

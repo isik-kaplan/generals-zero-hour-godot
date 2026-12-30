@@ -41,7 +41,6 @@
 #include "vector3.h"
 #include "matrix3d.h"
 
-
 class Quaternion
 {
 private:
@@ -58,14 +57,11 @@ public:
 public:
 
 	WWINLINE Quaternion() {};
-	WWINLINE explicit Quaternion(bool init) { if (init) { X = 0.0f; Y = 0.0f; Z = 0.0f; W = 1.0f; } }
 	WWINLINE explicit Quaternion(float a, float b, float c, float d) { X=a; Y=b; Z=c; W=d; }
-	WWINLINE explicit Quaternion(const Vector3 & axis,float angle);
 	WWINLINE Quaternion & operator=(const Quaternion & source);
 
 	WWINLINE void		Set(float a = 0.0, float b = 0.0, float c = 0.0, float d = 1.0) { X = a; Y = b; Z = c; W = d; }
 	WWINLINE void		Make_Identity() { Set(); };
-	WWINLINE void		Scale(float s) { X = (float)(s*X); Y = (float)(s*Y); Z = (float)(s*Z); W = (float)(s*W); }
 
 	// Array access
 	WWINLINE float &	operator [](int i) { return (&X)[i]; }
@@ -76,11 +72,6 @@ public:
 	WWINLINE Quaternion operator-() const { return(Quaternion(-X,-Y,-Z,-W)); }
 	WWINLINE Quaternion operator+() const { return *this; }
 
-	// Every 3D rotation can be expressed by two different quaternions,  This
-	// function makes the current quaternion convert itself to the representation
-	// which is closer on the 4D unit-hypersphere to the given quaternion.
-	Quaternion & Make_Closest(const Quaternion & qto);
-
 	// Square of the magnitude of the quaternion
 	WWINLINE float Length2() const { return (X*X + Y*Y + Z*Z + W*W); }
 
@@ -90,30 +81,12 @@ public:
 	// Make the quaternion unit length
 	void Normalize();
 
-	// post-concatenate rotations about the coordinate axes
-	void	Rotate_X(float theta);
-	void	Rotate_Y(float theta);
-	void 	Rotate_Z(float theta);
-
-	// initialize this quaternion randomly (creates a random *unit* quaternion)
-	void	Randomize();
-
-	// transform (rotate) a vector with this quaternion
-	WWINLINE Vector3	Rotate_Vector(const Vector3 & v) const;
-	WWINLINE void		Rotate_Vector(const Vector3 & v,Vector3 * set_result) const;
-
 	// verify that none of the members of this quaternion are invalid floats
 	bool		Is_Valid() const;
 };
 
 // Inverse of the quaternion (1/q)
 WWINLINE Quaternion Inverse(const Quaternion & a)
-{
-	return Quaternion(-a[0],-a[1],-a[2],a[3]);
-}
-
-// Conjugate of the quaternion
-WWINLINE Quaternion Conjugate(const Quaternion & a)
 {
 	return Quaternion(-a[0],-a[1],-a[2],a[3]);
 }
@@ -172,31 +145,9 @@ WWINLINE Quaternion Normalize(const Quaternion & a)
 	}
 }
 
-// This function computes a quaternion based on an axis
-// (defined by the given Vector a) and an angle about
-// which to rotate.  The angle is expressed in radians.
-Quaternion Axis_To_Quat(const Vector3 &a, float angle);
-
-// Pass the x and y coordinates of the last and current position
-// of the mouse, scaled so they are from -1.0 to 1.0
-// The quaternion is the computed as the rotation of a trackball
-// between the two points projected onto a sphere.  This can
-// be used to implement an intuitive viewing control system.
-Quaternion Trackball(float x0, float y0, float x1, float y1, float sphsize);
-
-// Spherical Linear interpolation of quaternions
-//Quaternion Slerp(const Quaternion & a,const Quaternion & b,float t);
-void __cdecl Slerp(Quaternion& result, const Quaternion & a,const Quaternion & b,float t);
 // Fast slerp is innaccurate but multiple times faster
 void __cdecl Fast_Slerp(Quaternion& result, const Quaternion & a,const Quaternion & b,float t);
 
-// Convert a rotation matrix into a quaternion
-Quaternion Build_Quaternion(const Matrix3x3 & matrix);
-Quaternion Build_Quaternion(const Matrix3D & matrix);
-Quaternion Build_Quaternion(const Matrix4x4 & matrix);
-
-// Convert a quaternion into a rotation matrix
-Matrix3x3 Build_Matrix3(const Quaternion & quat);
 Matrix3D &Build_Matrix3D(const Quaternion & q, Matrix3D &out);
 WWINLINE Matrix3D &Build_Matrix3D(const Quaternion & q, Matrix3D &out)
 {
@@ -218,9 +169,6 @@ WWINLINE Matrix3D &Build_Matrix3D(const Quaternion & q, Matrix3D &out)
 	return out;
 }
 
-Matrix4x4  Build_Matrix4(const Quaternion & quat);
-
-
 // Some values can be cached if you are performing multiple slerps
 // between the same two quaternions...
 struct SlerpInfoStruct
@@ -231,54 +179,12 @@ struct SlerpInfoStruct
 	bool		Linear;
 };
 
-// Cached slerp implementation
-void Slerp_Setup(const Quaternion & p,const Quaternion & q,SlerpInfoStruct * slerpinfo);
-void Cached_Slerp(const Quaternion & p,const Quaternion & q,float alpha,SlerpInfoStruct * slerpinfo,Quaternion * set_q);
-Quaternion Cached_Slerp(const Quaternion & p,const Quaternion & q,float alpha,SlerpInfoStruct * slerpinfo);
-
-WWINLINE Vector3 Quaternion::Rotate_Vector(const Vector3 & v) const
-{
-	float x = W*v.X + (Y*v.Z - v.Y*Z);
-	float y = W*v.Y - (X*v.Z - v.X*Z);
-	float z = W*v.Z + (X*v.Y - v.X*Y);
-	float w = -(X*v.X + Y*v.Y + Z*v.Z);
-
-	return Vector3
-	(
-		w*(-X) + W*x + (y*(-Z) - (-Y)*z),
-		w*(-Y) + W*y - (x*(-Z) - (-X)*z),
-		w*(-Z) + W*z + (x*(-Y) - (-X)*y)
-	);
-}
-
-WWINLINE void Quaternion::Rotate_Vector(const Vector3 & v,Vector3 * result) const
-{
-	assert(result != nullptr);
-
-	float x = W*v.X + (Y*v.Z - v.Y*Z);
-	float y = W*v.Y - (X*v.Z - v.X*Z);
-	float z = W*v.Z + (X*v.Y - v.X*Y);
-	float w = -(X*v.X + Y*v.Y + Z*v.Z);
-
-	result->X = w*(-X) + W*x + (y*(-Z) - (-Y)*z);
-	result->Y = w*(-Y) + W*y - (x*(-Z) - (-X)*z);
-	result->Z = w*(-Z) + W*z + (x*(-Y) - (-X)*y);
-}
-
 WWINLINE bool Quaternion::Is_Valid() const
 {
 	return (	WWMath::Is_Valid_Float(X) &&
 				WWMath::Is_Valid_Float(Y) &&
 				WWMath::Is_Valid_Float(Z) &&
 				WWMath::Is_Valid_Float(W) );
-}
-
-WWINLINE bool Equal_Within_Epsilon(const Quaternion &a, const Quaternion &b, float epsilon)
-{
-   return(	(WWMath::Fabsf_Legacy(a.X - b.X) < epsilon) &&
-				(WWMath::Fabsf_Legacy(a.Y - b.Y) < epsilon) &&
-				(WWMath::Fabsf_Legacy(a.Z - b.Z) < epsilon)	&&
-				(WWMath::Fabsf_Legacy(a.W - b.W) < epsilon) );
 }
 
 WWINLINE Quaternion & Quaternion::operator = (const Quaternion & source)

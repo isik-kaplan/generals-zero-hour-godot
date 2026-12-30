@@ -32,11 +32,9 @@
  *                                                                                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-
 #include "hermitespline.h"
 
 #include <Utility/algorithm_adapter.h>
-
 
 /*
 ** Hermite Spline
@@ -51,150 +49,6 @@ const HermiteSpline3DClass &HermiteSpline3DClass::operator= (const HermiteSpline
 	Tangents			= that.Tangents;
 	Curve3DClass::operator= (that);
 	return (*this);
-}
-
-void HermiteSpline3DClass::Set_Looping(bool onoff)
-{
-	if (onoff != IsLooping) {
-		Curve3DClass::Set_Looping(onoff);
-		TangentsDirty = true;
-	}
-}
-
-void HermiteSpline3DClass::Evaluate(float time,Vector3 * set_val)
-{
-	// if we're outside the range, return the start or end...
-	if (time < Keys[0].Time) {
-		*set_val = Keys[0].Point;
-		return;
-	}
-
-	if (time > Keys[Keys.Count() - 1].Time) {
-		*set_val = Keys[Keys.Count() - 1].Point;
-		return;
-	}
-
-	// if the tangents are marked dirty, give derived classes a chance to recompute them
-	if (TangentsDirty) {
-		Update_Tangents();
-	}
-
-	// ok find the segment
-	int i0,i1;
-	float t;
-	Find_Interval(time,&i0,&i1,&t);
-
-	float t2 = t*t;
-	float t3 = t2*t;
-
-	// hermite basis functions:
-	float h0 = 2*t3 - 3*t2 + 1;
-	float h1 = -2*t3 + 3*t2;
-	float h2 = t3 - 2*t2 + t;
-	float h3 = t3 - t2;
-
-	set_val->X =	h0*Keys[i0].Point.X + h1*Keys[i1].Point.X +
-						h2*Tangents[i0].OutTangent.X + h3*Tangents[i1].InTangent.X;
-
-	set_val->Y =	h0*Keys[i0].Point.Y + h1*Keys[i1].Point.Y +
-						h2*Tangents[i0].OutTangent.Y + h3*Tangents[i1].InTangent.Y;
-
-	set_val->Z =	h0*Keys[i0].Point.Z + h1*Keys[i1].Point.Z +
-						h2*Tangents[i0].OutTangent.Z + h3*Tangents[i1].InTangent.Z;
-}
-
-void HermiteSpline3DClass::Evaluate_Derivative(float time,Vector3 * set_val)
-{
-	// if we're outside the range, return the value for the start or end...
-	float min_time = Keys[0].Time;
-	float max_time = Keys[Keys.Count() - 1].Time;
-	time = std::max(min_time, time);
-	time = std::min(max_time, time);
-
-	// if the tangents are marked dirty, give derived classes a chance to recompute them
-	if (TangentsDirty) {
-		Update_Tangents();
-	}
-
-	// ok find the segment
-	int i0,i1;
-	float t;
-	Find_Interval(time,&i0,&i1,&t);
-
-	float t2 = t*t;
-
-	// derivatives of hermite basis functions:
-	float dh0 = 6*t2 - 6*t;
-	float dh1 = -6*t2 + 6*t;
-	float dh2 = 3*t2 - 4*t + 1;
-	float dh3 = 3*t2 - 2*t;
-
-	set_val->X =	dh0*Keys[i0].Point.X + dh1*Keys[i1].Point.X +
-						dh2*Tangents[i0].OutTangent.X + dh3*Tangents[i1].InTangent.X;
-
-	set_val->Y =	dh0*Keys[i0].Point.Y + dh1*Keys[i1].Point.Y +
-						dh2*Tangents[i0].OutTangent.Y + dh3*Tangents[i1].InTangent.Y;
-
-	set_val->Z =	dh0*Keys[i0].Point.Z + dh1*Keys[i1].Point.Z +
-						dh2*Tangents[i0].OutTangent.Z + dh3*Tangents[i1].InTangent.Z;
-}
-
-void HermiteSpline3DClass::Set_Key(int i,const Vector3 & point)
-{
-	Curve3DClass::Set_Key(i,point);
-	TangentsDirty = true;
-}
-
-int HermiteSpline3DClass::Add_Key(const Vector3 & point,float t)
-{
-	int index = Curve3DClass::Add_Key(point,t);
-	TangentsDirty = true;
-	TangentsClass tan;
-	tan.InTangent.Set(0,0,0);
-	tan.OutTangent.Set(0,0,0);
-	Tangents.Insert(index,tan);
-	return index;
-}
-
-void HermiteSpline3DClass::Remove_Key(int i)
-{
-	Tangents.Delete(i);
-	Curve3DClass::Remove_Key(i);
-	TangentsDirty = true;
-}
-
-void HermiteSpline3DClass::Clear_Keys()
-{
-	Tangents.Clear();
-	Curve3DClass::Clear_Keys();
-	TangentsDirty = true;
-}
-
-void HermiteSpline3DClass::Set_Tangents(int i,const Vector3 & in_tan,const Vector3 & out_tan)
-{
-	assert(i>=0);
-	assert(i<Keys.Count());
-	Tangents[i].InTangent = in_tan;
-	Tangents[i].OutTangent = out_tan;
-}
-
-void HermiteSpline3DClass::Get_Tangents(int i,Vector3 * set_in,Vector3 * set_out)
-{
-	assert(i>=0);
-	assert(i<Keys.Count());
-	*set_in = Tangents[i].InTangent;
-	*set_out = Tangents[i].OutTangent;
-}
-
-/*
-** 1-Dimensional Hermite Spline
-*/
-void HermiteSpline1DClass::Set_Looping(bool onoff)
-{
-	if (onoff != IsLooping) {
-		Curve1DClass::Set_Looping(onoff);
-		TangentsDirty = true;
-	}
 }
 
 void HermiteSpline1DClass::Evaluate(float time,float * set_val)
@@ -242,12 +96,6 @@ void HermiteSpline1DClass::Evaluate(float time,float * set_val)
 		h2*Tangents[i0].OutTangent + h3*Tangents[i1].InTangent;
 }
 
-void HermiteSpline1DClass::Set_Key(int i,float point,unsigned int extra)
-{
-	Curve1DClass::Set_Key(i,point,extra);
-	TangentsDirty = true;
-}
-
 int HermiteSpline1DClass::Add_Key(float point,float t,unsigned int extra)
 {
 	int index = Curve1DClass::Add_Key(point,t,extra);
@@ -257,35 +105,5 @@ int HermiteSpline1DClass::Add_Key(float point,float t,unsigned int extra)
 	tan.OutTangent = 0.0f;
 	Tangents.Insert(index,tan);
 	return index;
-}
-
-void HermiteSpline1DClass::Remove_Key(int i)
-{
-	Tangents.Delete(i);
-	Curve1DClass::Remove_Key(i);
-	TangentsDirty = true;
-}
-
-void HermiteSpline1DClass::Clear_Keys()
-{
-	Tangents.Clear();
-	Curve1DClass::Clear_Keys();
-	TangentsDirty = true;
-}
-
-void HermiteSpline1DClass::Set_Tangents(int i,float in_tan,float out_tan)
-{
-	assert(i>=0);
-	assert(i<Keys.Count());
-	Tangents[i].InTangent = in_tan;
-	Tangents[i].OutTangent = out_tan;
-}
-
-void HermiteSpline1DClass::Get_Tangents(int i,float * set_in,float * set_out)
-{
-	assert(i>=0);
-	assert(i<Keys.Count());
-	*set_in = Tangents[i].InTangent;
-	*set_out = Tangents[i].OutTangent;
 }
 

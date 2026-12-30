@@ -33,7 +33,6 @@ struct ICoord3D
 	}
 
 	Int length() const { return (Int)Sqrt( (double)(x*x + y*y + z*z) ); }
-	Int lengthSqr() const { return x*x + y*y + z*z; }
 
 	void zero()
 	{

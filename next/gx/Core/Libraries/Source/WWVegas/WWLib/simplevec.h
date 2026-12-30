@@ -41,7 +41,6 @@
 
 #include <Utility/algorithm_adapter.h>
 
-
 #if (_MSC_VER >= 1200)
 #pragma warning (push)
 #pragma warning (disable:4702)	// disabling the "unreachable code" warning.
@@ -66,14 +65,12 @@ public:
 	int				Length() const		{ return VectorMax; }
 	virtual bool	Resize(int newsize);
 	virtual bool	Uninitialised_Grow(int newsize);
-	void				Zero_Memory()			{ if (Vector != nullptr) { memset(Vector,0,VectorMax * sizeof(T)); } }
 
 protected:
 
 	T *				Vector;
 	int				VectorMax;
 };
-
 
 template<class T>
 inline SimpleVecClass<T>::SimpleVecClass(int size) :
@@ -167,7 +164,6 @@ inline bool SimpleVecClass<T>::Uninitialised_Grow(int newsize)
 	return true;
 }
 
-
 /**
 ** SimpleDynVecClass
 ** This is also a template designed to work with simple data types.  It is designed to work
@@ -205,13 +201,9 @@ public:
 	// Add object to vector (growing as necessary).
 	bool				Add(T const & object,int new_size_hint = 0);
 
-	// Add room for multiple object to vector. Pointer to first slot added is returned.
-	T * 				Add_Multiple( int number_to_add );
-
 	// Delete objects from the vector
 	bool				Delete(int index,bool allow_shrink = true);
 	bool				Delete(T const & object,bool allow_shrink = true);
-	bool				Delete_Range(int start,int count,bool allow_shrink = true);
 	void				Delete_All(bool allow_shrink = true);
 
 protected:
@@ -223,7 +215,6 @@ protected:
 
 	int				ActiveCount;
 };
-
 
 template<class T>
 inline SimpleDynVecClass<T>::SimpleDynVecClass(int size) :
@@ -270,24 +261,6 @@ inline bool SimpleDynVecClass<T>::Add(T const & object,int new_size_hint)
 	return true;
 }
 
-template<class T>
-inline T *  SimpleDynVecClass<T>::Add_Multiple( int number_to_add )
-{
-	int index = ActiveCount;
-	ActiveCount += number_to_add;
-
-	if (ActiveCount >= VectorMax) {
-
-		/*
-		** We are out of space so tell the vector to grow
-		*/
-		Grow( ActiveCount );
-	}
-
-	return &Vector[index];
-}
-
-
 // The items below the specified index are mem-moved up.
 template<class T>
 inline bool SimpleDynVecClass<T>::Delete(int index,bool allow_shrink)
@@ -323,34 +296,6 @@ inline bool SimpleDynVecClass<T>::Delete(T const & object,bool allow_shrink)
 		return(Delete(id),allow_shrink);
 	}
 	return(false);
-}
-
-// The items below the specified index range are mem-moved up.
-template<class T>
-inline bool SimpleDynVecClass<T>::Delete_Range(int start,int count,bool allow_shrink)
-{
-	assert(start >= 0);
-	assert(start <= ActiveCount - count);
-
-	/*
-	**	If there are any objects past the index that was deleted, memcopy
-	** those objects to collapse the array.  NOTE: again, this template
-	** cannot be used for classes that cannot be memcopied!!
-	*/
-	if (start < ActiveCount - count) {
-		memmove(&(Vector[start]),&(Vector[start + count]),(ActiveCount - start - count) * sizeof(T));
-	}
-
-	ActiveCount -= count;
-
-	/*
-	** We deleted something so we may need to shrink
-	*/
-	if (allow_shrink) {
-		Shrink();
-	}
-
-	return true;
 }
 
 template<class T>
@@ -390,7 +335,6 @@ inline bool SimpleDynVecClass<T>::Shrink()
 	}
 	return true;
 }
-
 
 // Restricts the scan to the current number of valid objects. Returns -1 if no equivalent object
 // could be found.

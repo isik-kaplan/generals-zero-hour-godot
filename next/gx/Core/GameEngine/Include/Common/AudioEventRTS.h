@@ -78,9 +78,6 @@ public:
 	void setObjectID( ObjectID objID ) { if (mayBecome(OT_Object)) { m_objectID = objID; m_ownerType = OT_Object; } }
 	void setDrawableID( DrawableID drawID ) { if (mayBecome(OT_Drawable)) { m_drawableID = drawID; m_ownerType = OT_Drawable; } }
 	ObjectID getObjectID() const { return m_ownerType == OT_Object ? m_objectID : INVALID_ID; }
-	DrawableID getDrawableID() const { return m_ownerType == OT_Drawable ? m_drawableID : INVALID_DRAWABLE_ID; }
-	OwnerType getOwnerType() const { return m_ownerType; }
-	Bool isDead() const { return m_ownerType == OT_Dead; }
 	Bool isPositionalAudio() const;							///< heard from a place on the map
 	const Coord3D *getCurrentPosition();				///< where its owner is now
 	const Coord3D* getPosition() { return m_ownerType != OT_INVALID ? &m_positionOfAudio : nullptr; }	///< where it was at the last look
@@ -114,16 +111,13 @@ public:
 
 	Real getVolume() const;
 	void setVolume( Real vol ) { m_volume = vol; }	///< -1: as in the data
-	Bool getIsLogicalAudio() const { return m_isLogicalAudio; }
 	void setIsLogicalAudio( Bool isLogicalAudio ) { m_isLogicalAudio = isLogicalAudio; }	///< from a script: everybody hears the same file
 	Bool getUninterruptible() const { return m_uninterruptible; }
 	void setUninterruptible( Bool uninterruptible ) { m_uninterruptible = uninterruptible; }
 
 	// Remembered, but nothing depends on them
 	void setTimeOfDay( TimeOfDay tod ) { m_timeOfDay = tod; }
-	TimeOfDay getTimeOfDay() const { return m_timeOfDay; }
 	void setShouldFade( Bool shouldFade ) { m_shouldFade = shouldFade; }
-	Bool getShouldFade() const { return m_shouldFade; }
 
 private:
 	Bool mayBecome( OwnerType type ) const { return m_ownerType == type || m_ownerType == OT_INVALID; }
@@ -156,10 +150,6 @@ class DynamicAudioEventRTS : public MemoryPoolObject, public RefCountClass, publ
 public:
 
 	DynamicAudioEventRTS() {}
-	DynamicAudioEventRTS( const AsciiString& eventName ) : AudioEventRTS(eventName) {}
-	DynamicAudioEventRTS( const AsciiString& eventName, ObjectID ownerID ) : AudioEventRTS(eventName, ownerID) {}
-	DynamicAudioEventRTS( const AsciiString& eventName, DrawableID drawableID ) : AudioEventRTS(eventName, drawableID) {}
-	DynamicAudioEventRTS( const AsciiString& eventName, const Coord3D *positionOfAudio ) : AudioEventRTS(eventName, positionOfAudio) {}
 
 	DynamicAudioEventRTS(const AudioEventRTS& a) : AudioEventRTS(a) {}
 	DynamicAudioEventRTS& operator=( const AudioEventRTS& right )

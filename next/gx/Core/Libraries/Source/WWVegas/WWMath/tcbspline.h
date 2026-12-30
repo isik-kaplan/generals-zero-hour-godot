@@ -44,15 +44,6 @@ class TCBSpline3DClass : public HermiteSpline3DClass
 {
 public:
 
-	virtual int			Add_Key(const Vector3 & point,float t) override;
-	virtual void		Remove_Key(int i) override;
-	virtual void		Clear_Keys() override;
-
-	virtual void		Set_TCB_Params(int i,float tension,float continuity,float bias);
-	virtual void		Get_TCB_Params(int i,float *tension,float *continuity,float *bias);
-
-	virtual void					Update_Tangents() override;
-
 protected:
 
 	class TCBClass

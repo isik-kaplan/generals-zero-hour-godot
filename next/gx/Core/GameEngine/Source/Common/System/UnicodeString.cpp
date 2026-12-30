@@ -47,7 +47,6 @@
 #include "Common/CriticalSection.h"
 #include "ICU/utf8.h"
 
-
 // -----------------------------------------------------
 
 /*static*/ const UnicodeString UnicodeString::TheEmptyString;
@@ -265,7 +264,6 @@ void UnicodeString::ensureUniqueBufferOfSize(int numCharsNeeded, Bool preserveDa
 	validate();
 }
 
-
 // -----------------------------------------------------
 void UnicodeString::releaseBuffer()
 {
@@ -444,29 +442,6 @@ void UnicodeString::trimEnd()
 		const int len = wcslen(peek());
 		int index = len;
 		while (index > 0 && iswspace(getCharAt(index - 1)))
-		{
-			--index;
-		}
-
-		if (index < len)
-		{
-			truncateTo(index);
-		}
-	}
-	validate();
-}
-
-// -----------------------------------------------------
-void UnicodeString::trimEnd(const WideChar c)
-{
-	validate();
-
-	if (m_data)
-	{
-		// Clip trailing consecutive occurrences of c from the string.
-		const int len = wcslen(peek());
-		int index = len;
-		while (index > 0 && getCharAt(index - 1) == c)
 		{
 			--index;
 		}

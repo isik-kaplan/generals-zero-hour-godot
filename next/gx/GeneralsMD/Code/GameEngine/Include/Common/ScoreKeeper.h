@@ -89,8 +89,6 @@ public:
 	Int getTotalBuildingsDestroyed();
 	Int getTotalBuildingsBuilt() { return m_totalBuildingsBuilt; }
 	Int getTotalBuildingsLost() { return m_totalBuildingsLost; }
-	Int getTotalTechBuildingsCaptured() { return m_totalTechBuildingsCaptured; }
-	Int getTotalFactionBuildingsCaptured() { return m_totalFactionBuildingsCaptured; }
 	Int getTotalObjectsBuilt( const ThingTemplate *pTemplate ); // get a count of objects built matching a specific thing template
 
 	// for battle honor calculation.  done once at the end of each online game

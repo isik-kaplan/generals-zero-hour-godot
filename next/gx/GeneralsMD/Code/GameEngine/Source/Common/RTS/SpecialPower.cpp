@@ -38,7 +38,6 @@
 #include "GameLogic/Object.h"
 #include "Common/BitFlagsIO.h"
 
-
 // GLOBAL /////////////////////////////////////////////////////////////////////////////////////////
 SpecialPowerStore *TheSpecialPowerStore = nullptr;
 
@@ -293,29 +292,6 @@ const SpecialPowerTemplate *SpecialPowerStore::findSpecialPowerTemplateByID( Uns
 }
 
 //-------------------------------------------------------------------------------------------------
-/** Find a special power template given index (WB) */
-//-------------------------------------------------------------------------------------------------
-const SpecialPowerTemplate *SpecialPowerStore::getSpecialPowerTemplateByIndex( UnsignedInt index )
-{
-
-	if (index >= 0 && index < m_specialPowerTemplates.size())
-		return m_specialPowerTemplates[ index ];
-
-	return nullptr;  // not found
-
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Return the size of the store (WB) */
-//-------------------------------------------------------------------------------------------------
-Int SpecialPowerStore::getNumSpecialPowers()
-{
-
-	return m_specialPowerTemplates.size();
-
-}
-
-//-------------------------------------------------------------------------------------------------
 /** does the object (and therefore the player) meet all the requirements to use this power */
 //-------------------------------------------------------------------------------------------------
 Bool SpecialPowerStore::canUseSpecialPower( Object *obj, const SpecialPowerTemplate *specialPowerTemplate )
@@ -348,9 +324,7 @@ Bool SpecialPowerStore::canUseSpecialPower( Object *obj, const SpecialPowerTempl
 
 	}
 
-
 	// I THINK THIS IS WHERE WE BAIL OUT IF A DIFFERENT CONYARD IS ALREADY CHARGING THIS SPECIAL RIGHT NOW //LORENZEN
-
 
 	// all is well
 	return TRUE;

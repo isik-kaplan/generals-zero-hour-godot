@@ -57,9 +57,6 @@ public:
 	virtual void Return_File( FileClass *file ) = 0;
 };
 
-
-
-
 //
 // Handy auto pointer class.  Prevents you from having to call Return_File manually
 //
@@ -86,16 +83,9 @@ private:
 						file_auto_ptr(const file_auto_ptr &other);
 	file_auto_ptr	&operator=(const file_auto_ptr &other);
 
-
 	FileClass			*_Ptr;
 	FileFactoryClass	*_Fac;
 };
-
-
-
-
-
-
 
 /*
 ** RawFileFactoryClass is a derived FileFactoryClass which
@@ -124,16 +114,6 @@ public:
 	virtual FileClass *	Get_File( char const *filename ) override;
 	virtual void			Return_File( FileClass *file ) override;
 
-	// sub_directory may be a semicolon separated search path.  New files will always
-	//   go in the last dir in the path.
-	void						Get_Sub_Directory( StringClass& new_dir ) const;
-	void						Set_Sub_Directory( const char * sub_directory );
-	void						Prepend_Sub_Directory( const char * sub_directory );
-	void						Append_Sub_Directory( const char * sub_directory );
-	bool						Get_Strip_Path() const								{ return IsStripPath; }
-	void						Set_Strip_Path( bool set )									{ IsStripPath = set; }
-	void						Reset_Sub_Directory()								{ SubDirectory = ""; }
-
 protected:
 	StringClass				SubDirectory;
 	bool						IsStripPath;
@@ -142,10 +122,6 @@ protected:
 	mutable CriticalSectionClass	Mutex;
 };
 
-
 extern FileFactoryClass	*	_TheFileFactory;
 extern RawFileFactoryClass	*	_TheWritingFileFactory;
 
-// No simple file factory.  jba.
-// (gth) re-enabling this because w3d view uses it
-extern SimpleFileFactoryClass	*	_TheSimpleFileFactory;

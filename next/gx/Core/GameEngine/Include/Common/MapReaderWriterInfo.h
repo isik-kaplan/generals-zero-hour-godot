@@ -99,7 +99,6 @@ public:
 	virtual UnsignedInt tell() override;
 	virtual Bool absoluteSeek(UnsignedInt pos) override;
 	virtual Bool eof() override;
-	void rewind();
 };
 
 /** An instance of InputStream that uses a FILE* to read data. */

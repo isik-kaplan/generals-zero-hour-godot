@@ -287,12 +287,6 @@ const DamageFX *DamageFXStore::findDamageFX(NameKeyType namekey) const
 }
 
 //-------------------------------------------------------------------------------------------------
-const DamageFX *DamageFXStore::findDamageFX(const AsciiString& name) const
-{
-	return findDamageFX(TheNameKeyGenerator->nameToKey(name));
-}
-
-//-------------------------------------------------------------------------------------------------
 const DamageFX *DamageFXStore::findDamageFX(const char* name) const
 {
 	return findDamageFX(TheNameKeyGenerator->nameToKey(name));

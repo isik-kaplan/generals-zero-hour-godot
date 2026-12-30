@@ -42,9 +42,7 @@
 #include "WWLib/multilist.h"
 #include "wwmath.h"
 
-
 class Curve1DClass;
-
 
 /**
 ** LookupTableClass
@@ -58,8 +56,6 @@ public:
 	virtual ~LookupTableClass() override;
 
 	void								Init(const char * name,Curve1DClass * curve);
-	float								Get_Value(float input);
-	float								Get_Value_Quick(float input);
 	const char *					Get_Name()							{ return Name; }
 protected:
 
@@ -70,39 +66,6 @@ protected:
 	SimpleVecClass<float>		OutputSamples;
 
 };
-
-inline float LookupTableClass::Get_Value(float input)
-{
-	if (input <= MinInputValue) {
-		return OutputSamples[0];
-	}
-	if (input >= MaxInputValue) {
-		return OutputSamples[OutputSamples.Length()-1];
-	}
-
-	float normalized_input = (float)(OutputSamples.Length()-1) * (input - MinInputValue) * OOMaxMinusMin;
-	float input0 = WWMath::Floorf(normalized_input);
-
-	int index0 = WWMath::Float_To_Long(input0);
-	int index1 = index0+1;
-	float lerp = normalized_input - input0;
-
-	return OutputSamples[index0] + lerp * (OutputSamples[index1] - OutputSamples[index0]);
-}
-
-inline float LookupTableClass::Get_Value_Quick(float input)
-{
-	if (input <= MinInputValue) {
-		return OutputSamples[0];
-	}
-	if (input >= MaxInputValue) {
-		return OutputSamples[OutputSamples.Length()-1];
-	}
-
-	int index = (OutputSamples.Length()-1) * WWMath::Float_To_Long((input - MinInputValue) * OOMaxMinusMin);
-	return OutputSamples[index];
-}
-
 
 /**
 ** LookupTableMgrClass
@@ -122,7 +85,6 @@ public:
 	static void					Shutdown();
 
 	static bool					Add_Table(LookupTableClass * table);
-	static bool					Remove_Table(LookupTableClass * table);
 	static LookupTableClass *	Get_Table(const char * name);
 
 	static void					Reset();

@@ -80,9 +80,6 @@ public:
 	/// validate the tables and make sure all entries are unique
 	Bool validate();
 
-	/// get internal function table
-	TableEntry *getTable( TableIndex index );
-
 	//
 	// !NOTE! We do NOT have a functionToName() method because we assume
 	// that functions in the tables are unique and that there is a 1 to 1
@@ -120,12 +117,6 @@ protected:
 	TableEntry *m_tables[ MAX_FUNCTION_TABLES ];  ///< the lookup tables
 
 };
-
-///////////////////////////////////////////////////////////////////////////////////////////////////
-// INLINING
-///////////////////////////////////////////////////////////////////////////////////////////////////
-inline FunctionLexicon::TableEntry *FunctionLexicon::getTable( TableIndex index )
-	{ return m_tables[ index ]; }
 
 inline GameWinSystemFunc FunctionLexicon::gameWinSystemFunc( NameKeyType key, TableIndex index )
 	{ return (GameWinSystemFunc)findFunction( key, index ); }

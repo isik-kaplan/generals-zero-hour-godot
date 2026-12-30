@@ -25,7 +25,6 @@
 
 Real Sin(Real);
 Real Cos(Real);
-Real Tan(Real);
 Real ACos(Real);
 Real ASin(Real x);
 Real Sqrt(Real x);

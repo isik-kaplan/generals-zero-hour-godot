@@ -64,43 +64,6 @@ typedef BitFlags<UPGRADE_MAX_COUNT, struct UpgradeMaskTypeTag>	UpgradeMaskType;
 #define MAKE_UPGRADE_MASK4(k,a,b,c) UpgradeMaskType(UpgradeMaskType::kInit, (k), (a), (b), (c))
 #define MAKE_UPGRADE_MASK5(k,a,b,c,d) UpgradeMaskType(UpgradeMaskType::kInit, (k), (a), (b), (c), (d))
 
-inline Bool TEST_UPGRADE_MASK( const UpgradeMaskType& m, Int index )
-{
-	return m.test( index );
-}
-
-inline Bool TEST_UPGRADE_MASK_ANY( const UpgradeMaskType& m, const UpgradeMaskType& mask )
-{
-	return m.anyIntersectionWith( mask );
-}
-
-inline Bool TEST_UPGRADE_MASK_MULTI( const UpgradeMaskType& m, const UpgradeMaskType& mustBeSet, const UpgradeMaskType& mustBeClear )
-{
-	return m.testSetAndClear( mustBeSet, mustBeClear );
-}
-
-inline Bool UPGRADE_MASK_ANY_SET( const UpgradeMaskType& m)
-{
-	return m.any();
-}
-
-inline void CLEAR_UPGRADE_MASK( UpgradeMaskType& m )
-{
-	m.clear();
-}
-
-inline void SET_ALL_UPGRADE_MASK_BITS( UpgradeMaskType& m )
-{
-	m.clear();
-	m.flip();
-}
-
-inline void FLIP_UPGRADE_MASK( UpgradeMaskType& m )
-{
-	m.flip();
-}
-
-
 //-------------------------------------------------------------------------------------------------
 /** A single upgrade *INSTANCE* */
 //-------------------------------------------------------------------------------------------------
@@ -194,7 +157,6 @@ public:
 	UpgradeTemplate *friend_getNext() { return m_next; }
 	UpgradeTemplate *friend_getPrev() { return m_prev; }
 	const UpgradeTemplate *friend_getNext() const { return m_next; }
-	const UpgradeTemplate *friend_getPrev() const { return m_prev; }
 	void friend_setUpgradeMask( UpgradeMaskType mask ) { m_upgradeMask = mask; }
 	void friend_makeVeterancyUpgrade(VeterancyLevel v);
 
@@ -264,7 +226,6 @@ public:
 
 	/// does this player have all the necessary things to make this upgrade
 	Bool canAffordUpgrade( Player *player, const UpgradeTemplate *upgradeTemplate, Bool displayReason = FALSE ) const;
-	std::vector<AsciiString> getUpgradeNames() const;	// For WorldBuilder only!!!
 
 	static void parseUpgradeDefinition( INI *ini );
 

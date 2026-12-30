@@ -157,13 +157,10 @@ public:
 	// the system has.
 	static IntelProcessorType Get_Intel_Processor() { return IntelProcessor; }
 	static AMDProcessorType Get_AMD_Processor() { return AMDProcessor; }
-	static VIAProcessorType Get_VIA_Processor() { return VIAProcessor; }
-	static RiseProcessorType Get_Rise_Processor() { return RiseProcessor; }
 
 	// Note that processor speed is only calculated at start and could change during execution, so
 	// this number is not to be relied on!
 	static int Get_Processor_Speed() { return ProcessorSpeed; }
-	static sint64 Get_Processor_Ticks_Per_Second() { return ProcessorTicksPerSecond; }	// Ticks per second
 	static double Get_Inv_Processor_Ticks_Per_Second() { return InvProcessorTicksPerSecond; }	// 1.0 / Ticks per second
 
 	static unsigned Get_Feature_Bits() { return FeatureBits; }
@@ -186,7 +183,6 @@ public:
 
 	// L1 instruction trace cache
 	static unsigned Get_L1_Instruction_Trace_Cache_Size() { return L1InstructionTraceCacheSize; }
-	static unsigned Get_L1_Instruction_Trace_Cache_Set_Associative() { return L1InstructionTraceCacheSetAssociative; }
 
 	// System memory
 	static MemValueType Get_Total_Physical_Memory() { return TotalPhysicalMemory; }
@@ -199,8 +195,6 @@ public:
 	static unsigned Get_Processor_Type() { return ProcessorType; }
 
 	static const char* Get_Processor_String() { return ProcessorString; }
-	static const StringClass& Get_Processor_Log() { return ProcessorLog; }
-	static const StringClass& Get_Compact_Log() { return CompactLog; }
 
 	static bool CPUID(
 		unsigned& u_eax_,

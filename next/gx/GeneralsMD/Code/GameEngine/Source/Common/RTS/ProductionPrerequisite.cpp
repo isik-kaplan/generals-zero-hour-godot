@@ -52,7 +52,6 @@
 #include "GameClient/Drawable.h"
 #include "GameClient/GameText.h"
 
-
 //-----------------------------------------------------------------------------
 ProductionPrerequisite::ProductionPrerequisite()
 {
@@ -199,23 +198,6 @@ void ProductionPrerequisite::addUnitPrereq( AsciiString unit, Bool orUnitWithPre
 	info.flags = orUnitWithPrevious ? UNIT_OR_WITH_PREV : 0;
 	info.unit = nullptr;
 	m_prereqUnits.push_back(info);
-
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Add a unit prerequisite, if 'orWithPrevious' is set then this unit is said
-	* to be an alternate prereq to the previously added unit, otherwise this becomes
-	* a new 'block' and is required in ADDITION to other entries.
-	* Return FALSE if no space left to add unit */
-//-------------------------------------------------------------------------------------------------
-void ProductionPrerequisite::addUnitPrereq( const std::vector<AsciiString>& units )
-{
-	Bool orWithPrevious = false;
-	for (size_t i = 0; i < units.size(); ++i)
-	{
-		addUnitPrereq(units[i], orWithPrevious);
-		orWithPrevious = true;
-	}
 
 }
 

@@ -37,7 +37,6 @@
 #include "curve.h"
 #include "WWLib/Vector.h"
 
-
 ////////////////////////////////////////////////////////////////////////////////////////////
 //
 //	VehicleCurveClass
@@ -62,48 +61,13 @@ public:
 			m_SharpnessPos (0, 0, 0),
 			Curve3DClass () { }
 
-	VehicleCurveClass (float radius)
-		:	m_IsDirty (true),
-			m_Radius (radius),
-			m_LastTime (0),
-			m_Sharpness (0),
-			m_SharpnessPos (0, 0, 0),
-			Curve3DClass () { }
-
 	virtual ~VehicleCurveClass () override {}
-
 
 	///////////////////////////////////////////////////////////////////////////
 	//	Public methods
 	///////////////////////////////////////////////////////////////////////////
 
-	//
-	//	Initialization
-	//
-	void			Initialize_Arc (float radius);
-
-	//
-	//	From Curve3DClass
-	//
-	virtual void			Evaluate (float time, Vector3 *set_val) override;
-	virtual void			Set_Key (int i,const Vector3 & point) override;
-	virtual int			Add_Key (const Vector3 & point,float t) override;
-	virtual void			Remove_Key (int i) override;
-	virtual void			Clear_Keys () override;
-
-	//
-	//	Vehicle curve specific
-	//
-	float			Get_Current_Sharpness (Vector3 *position) const	{ *position = m_SharpnessPos; return m_Sharpness; }
-	float			Get_Last_Eval_Time () const						{ return m_LastTime; }
-
 protected:
-
-	///////////////////////////////////////////////////////////////////////////
-	//	Protected methods
-	///////////////////////////////////////////////////////////////////////////
-	void			Update_Arc_List ();
-
 
 	///////////////////////////////////////////////////////////////////////////
 	//	Protected data types
@@ -146,42 +110,3 @@ protected:
 	Vector3		m_SharpnessPos;
 };
 
-///////////////////////////////////////////////////////////////////////////
-//	Set_Key
-///////////////////////////////////////////////////////////////////////////
-inline void
-VehicleCurveClass::Set_Key (int i,const Vector3 & point)
-{
-	m_IsDirty = true;
-	Curve3DClass::Set_Key (i, point);
-}
-
-///////////////////////////////////////////////////////////////////////////
-//	Add_Key
-///////////////////////////////////////////////////////////////////////////
-inline int
-VehicleCurveClass::Add_Key (const Vector3 & point,float t)
-{
-	m_IsDirty = true;
-	return Curve3DClass::Add_Key (point, t);
-}
-
-///////////////////////////////////////////////////////////////////////////
-//	Remove_Key
-///////////////////////////////////////////////////////////////////////////
-inline void
-VehicleCurveClass::Remove_Key (int i)
-{
-	m_IsDirty = true;
-	Curve3DClass::Remove_Key (i);
-}
-
-///////////////////////////////////////////////////////////////////////////
-//	Clear_Keys
-///////////////////////////////////////////////////////////////////////////
-inline void
-VehicleCurveClass::Clear_Keys ()
-{
-	m_IsDirty = true;
-	Curve3DClass::Clear_Keys ();
-}

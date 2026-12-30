@@ -41,28 +41,19 @@
 // Basic integer types: match platform word sizes correctly
 typedef unsigned char	uint8;
 typedef unsigned short	uint16;
-typedef signed char		sint8;
-typedef signed short	sint16;
 
 // GeneralsX @build 06/09/2026 fbraz3: Use uint32_t/int32_t on all platforms to match GameNetworkingSockets/Steamworks uint32 (unsigned int) and avoid MSVC C2371 redefinition
 typedef uint32_t uint32;
 typedef int32_t  sint32;
 
-typedef unsigned int    uint;
-typedef signed int      sint;
-
 // TheSuperHackers @build 10/02/2026 BenderAI + @bugfix fbraz 03/02/2026
 // 64-bit integer types: On Linux, these are provided by debug_debug.h/profile_funclevel.h to avoid conflicts
 // Only define on MSVC where they're native compiler extensions
 #ifdef _MSC_VER
-    // MSVC provides __int64 natively, just define unsigned variants
-    typedef unsigned __int64 __uint64;
-    typedef unsigned __int64 _uint64;
 #endif
 // Note: Linux GCC/Clang use int64_t typedefs from debug_debug.h or profile_funclevel.h
 
 typedef float				float32;
-typedef double				float64;
 
 // TheSuperHackers @build 09/02/2025 Bender
 // Win32 types: use uint32_t on Linux 64-bit to match DXVK, unsigned long on Windows 32-bit

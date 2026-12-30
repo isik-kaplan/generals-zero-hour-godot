@@ -42,7 +42,6 @@
 #define DEFINE_PARTICLE_SYSTEM_NAMES
 #include "GameClient/ParticleSys.h"
 
-
 #define PROFILE_ERROR_LIMIT	0.94f	//fraction of profiled result needed to get a match.  Allows some room for error/fluctuation.
 
 //Hack to get access to a static method on the W3DDevice side. -MW
@@ -694,20 +693,6 @@ void INI::parseDynamicGameLODDefinition( INI* ini )
 	}
 }
 
-/**Parse an LOD level*/
-void INI::parseDynamicGameLODLevel( INI* ini, void * , void *store, const void*)
-{
-	const char *tok=ini->getNextToken();
-	for (Int i=0; i<DYNAMIC_GAME_LOD_COUNT; i++)
-		if( stricmp(tok, DynamicGameLODNames[i]) == 0 )
-		{	*(DynamicGameLODLevel*)store = (DynamicGameLODLevel)i;
-			return;
-		}
-
-	DEBUG_CRASH(("invalid GameLODLevel token %s -- expected LOW/MEDIUM/HIGH",tok));
-	throw INI_INVALID_DATA;
-}
-
 /**Convert LOD name to an index*/
 Int GameLODManager::getDynamicGameLODIndex(AsciiString name)
 {
@@ -719,25 +704,6 @@ Int GameLODManager::getDynamicGameLODIndex(AsciiString name)
 
 	DEBUG_CRASH(( "GameLODManager::getGameLODIndex - Invalid LOD name '%s'", name.str() ));
 	return STATIC_GAME_LOD_UNKNOWN;
-}
-
-const char *GameLODManager::getDynamicGameLODLevelName(DynamicGameLODLevel level)
-{
-	return DynamicGameLODNames[level];
-}
-
-/**Given an average fps, return the optimal dynamic LOD level that matches this fps.*/
-DynamicGameLODLevel GameLODManager::findDynamicLODLevel(Real averageFPS)
-{
-	Int ifps=(Int)(averageFPS);	//convert to integer.
-
-	for (Int i=DYNAMIC_GAME_LOD_VERY_HIGH; i>=DYNAMIC_GAME_LOD_LOW; i--)
-	{
-		//check which of the LOD levels matches our fps
-		if (m_dynamicGameLODInfo[i].m_minFPS < ifps)
-			return (DynamicGameLODLevel)i;
-	}
-	return DYNAMIC_GAME_LOD_LOW;	//none of the low levels were slow enough so pick the lowest.
 }
 
 /**Set all game systems to match the desired LOD level.*/

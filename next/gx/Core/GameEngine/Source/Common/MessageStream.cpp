@@ -41,11 +41,6 @@
 MessageStream *TheMessageStream = nullptr;
 CommandList *TheCommandList = nullptr;
 
-
-
-
-
-
 //------------------------------------------------------------------------------------------------
 // GameMessage
 //
@@ -59,7 +54,6 @@ GameMessage::GameMessage( GameMessage::Type type )
 	m_type = type;
 	m_list = nullptr;
 }
-
 
 /**
  * Destructor
@@ -317,7 +311,6 @@ const char *GameMessage::getCommandTypeAsString(GameMessage::Type t)
 	CASE_LABEL(MSG_META_DIPLOMACY)
 	CASE_LABEL(MSG_META_OPTIONS)
 
-
 	CASE_LABEL(MSG_META_INCREASE_MAX_RENDER_FPS)
 	CASE_LABEL(MSG_META_DECREASE_MAX_RENDER_FPS)
 	CASE_LABEL(MSG_META_INCREASE_LOGIC_TIME_SCALE)
@@ -358,10 +351,6 @@ const char *GameMessage::getCommandTypeAsString(GameMessage::Type t)
 	CASE_LABEL(MSG_META_STEP_FRAME_ALT)
 	CASE_LABEL(MSG_META_DEMO_INSTANT_QUIT)
 
-
-
-
-
 	CASE_LABEL(MSG_META_PLACE_BEACON)
 	CASE_LABEL(MSG_META_REMOVE_BEACON)
 	CASE_LABEL(MSG_END_META_MESSAGES)
@@ -389,7 +378,6 @@ const char *GameMessage::getCommandTypeAsString(GameMessage::Type t)
 	CASE_LABEL(MSG_FIREBOMB_HINT)
 	CASE_LABEL(MSG_CONVERT_TO_CARBOMB_HINT)
 	CASE_LABEL(MSG_CAPTUREBUILDING_HINT)
-
 
 	CASE_LABEL(MSG_SNIPE_VEHICLE_HINT)
 	CASE_LABEL(MSG_DEFECTOR_HINT)
@@ -499,7 +487,6 @@ const char *GameMessage::getCommandTypeAsString(GameMessage::Type t)
 	CASE_LABEL(MSG_ENABLE_RETALIATION_MODE)
 	CASE_LABEL(MSG_BEGIN_DEBUG_NETWORK_MESSAGES)
 
-
 	CASE_LABEL(MSG_END_NETWORK_MESSAGES)
 	CASE_LABEL(MSG_TIMESTAMP)
 	CASE_LABEL(MSG_OBJECT_CREATED)
@@ -512,7 +499,6 @@ const char *GameMessage::getCommandTypeAsString(GameMessage::Type t)
 
 #undef CASE_LABEL
 }
-
 
 //------------------------------------------------------------------------------------------------
 // GameMessageList
@@ -630,7 +616,6 @@ Bool GameMessageList::containsMessageOfType( GameMessage::Type type )
 // MessageStream
 //
 
-
 /**
  * Constructor
  */
@@ -684,11 +669,6 @@ void MessageStream::update()
 	// extend
 	GameMessageList::update();
 
-}
-
-Bool MessageStream::isReadyForMessages() const
-{
-	return (ThePlayerList != nullptr);
 }
 
 /**
@@ -829,7 +809,6 @@ void MessageStream::removeTranslator( TranslatorID id )
 			break;
 		}
 }
-
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------

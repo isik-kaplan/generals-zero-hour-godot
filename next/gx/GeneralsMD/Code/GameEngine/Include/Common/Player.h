@@ -146,8 +146,6 @@ struct SpecialPowerReadyTimerType
 	UnsignedInt m_readyFrame;   ///< on what game frame will this special power be ready?
 };
 
-
-
 // ------------------------------------------------------------------------------------------------
 typedef std::hash_map< PlayerIndex, Relationship, std::hash<PlayerIndex>, std::equal_to<PlayerIndex>/**/> PlayerRelationMapType;
 class PlayerRelationMap : public MemoryPoolObject,
@@ -233,7 +231,6 @@ public:
 	const PlayerTemplate* getPlayerTemplate() const { return m_playerTemplate;	}
 	/// return the Player's Handicap sub-object
 	const Handicap *getHandicap() const { return &m_handicap; }
-	Handicap *getHandicap() { return &m_handicap; }
 
 	/// return the Player's Money sub-object
 	Money *getMoney() { return &m_money; }
@@ -278,20 +275,12 @@ public:
 	/// Difficulty level for this player.
 	GameDifficulty getPlayerDifficulty() const;
 
-	/** return the player's command center. (must be one of his "normal" ones,
-			not a captured one.)
-			if he has none, return null.
-			if he has multiple, return one arbitrarily. */
-	Object* findNaturalCommandCenter();
-
 	Object* findAnyExistingObjectWithThingTemplate( const ThingTemplate *thing );
 
 	// Finds a short-cut firing special power of specified type returning the first ready power or
 	// the most ready if none ready.
 	Object* findMostReadyShortcutSpecialPowerOfType( SpecialPowerType spType );
 
-	//Find specified thing template's most ready weapon.
-	Object* findMostReadyShortcutWeaponForThing( const ThingTemplate *thing, UnsignedInt &mostReadyPercentage );
 	Object* findMostReadyShortcutSpecialPowerForThing( const ThingTemplate *thing, UnsignedInt &mostReadyPercentage );
 
 	// Finds a short-cut firing special power of any type arbitrarily.
@@ -329,12 +318,9 @@ public:
 	void onUpgradeCompleted( const UpgradeTemplate *upgradeTemplate );				///< An upgrade just finished, do things like tell all objects to recheck UpgradeModules
 	void onUpgradeRemoved(){}					///< An upgrade just got removed, this doesn't do anything now.
 
-
-
 	///< Power just changed at all.  Didn't make two functions so you can't forget to undo something you didin one of them.
 	///< @todo Can't do edge trigger until after demo; make things check for power on creation
 	void onPowerBrownOutChange( Bool brownOut );
-
 
 	///< one of my command centers just fired a special power, let us reset timers for all command centers.
 	void resetOrStartSpecialPowerReadyFrame( const SpecialPowerTemplate *temp );
@@ -342,7 +328,6 @@ public:
 	UnsignedInt getOrStartSpecialPowerReadyFrame( const SpecialPowerTemplate *temp);
 	void expressSpecialPowerReadyFrame( const SpecialPowerTemplate *temp, UnsignedInt frame );
 	void addNewSharedSpecialPowerTimer( const SpecialPowerTemplate *temp, UnsignedInt frame );
-
 
 	void addRadar( Bool disableProof );///< One more producer of Radar exists
 	void removeRadar( Bool disableProof );///< One less thing produces radar
@@ -438,8 +423,6 @@ public:
 	/// Is this player a cooperative Maverick Army AI player?
 	Bool isMaverickAIPlayer() const;
 
-	// GeneralsX @feature fbraz3 12/05/2026 Enable or disable Maverick AI on this player's AI controller
-	void setMaverickAIPlayer(Bool isMaverick);
 	void setAIStrategyType(GeneralsX::AI::AIStrategyType type);
 
 	/// Have the ai check for bridges.
@@ -538,7 +521,6 @@ public:
 
 	/// set the relationship between this->that. (note that this doesn't affect the that->this relationship.)
 	void setPlayerRelationship(const Player *that, Relationship r);
-	Bool removePlayerRelationship(const Player *that);
 	void setTeamRelationship(const Team *that, Relationship r);
 	Bool removeTeamRelationship(const Team *that);
 
@@ -654,7 +636,6 @@ public:
 	void doBountyForKill(const Object* killer, const Object* victim);
 
 	AcademyStats* getAcademyStats() { return &m_academyStats; }
-	const AcademyStats* getAcademyStats() const { return &m_academyStats; }
 
 	//Set via logical message. Options menu sets the client value in global data. Player::update()
 	//detects a change, and posts a message. When the message gets processed, this value gets set.
@@ -679,8 +660,6 @@ public:
 	Int getRankLevel() const							{ return m_rankLevel; }
 	Int getSkillPointsLevelUp() const			{ return m_levelUp;	}
 	Int getSkillPointsLevelDown() const			{ return m_levelDown;	}
-	UnicodeString getGeneralName() const	{ return m_generalName; }
-	void setGeneralName( UnicodeString name ){ m_generalName = name;	}
 	/// returns TRUE if rank level really changed.
 	Bool setRankLevel(Int level);
 
@@ -693,7 +672,6 @@ public:
 	void addSciencePurchasePoints(Int delta);
 
 	void setSkillPointsModifier(Real expMod) { m_skillPointsModifier = expMod; }
-	Real getSkillPointsModifier() const { return m_skillPointsModifier; }
 
 	/// reset the sciences to just the intrinsic ones from the playertemplate, if any.
 	void resetSciences();
@@ -795,13 +773,11 @@ private:
 
 	/// @todo REMOVE (not disable) these cheat keys
 
-
 	ScoreKeeper						m_scoreKeeper;					///< The local scorekeeper for this player
 
 	typedef std::list<KindOfPercentProductionChange*> KindOfPercentProductionChangeList;
 	typedef KindOfPercentProductionChangeList::iterator KindOfPercentProductionChangeListIt;
 	mutable KindOfPercentProductionChangeList m_kindOfPercentProductionChangeList;
-
 
 	typedef std::list<SpecialPowerReadyTimerType> SpecialPowerReadyTimerList;
 	typedef SpecialPowerReadyTimerList::iterator SpecialPowerReadyTimerListIterator;

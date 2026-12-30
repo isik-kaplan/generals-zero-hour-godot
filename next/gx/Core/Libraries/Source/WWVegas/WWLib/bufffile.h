@@ -36,7 +36,6 @@
 
 #include "RAWFILE.h"
 
-
 /*
 **	This is the definition of a buffered read raw file class.
 */
@@ -46,9 +45,7 @@ class BufferedFileClass : public RawFileClass
 
 	public:
 
-		BufferedFileClass(char const *filename);
 		BufferedFileClass();
-		BufferedFileClass (RawFileClass const & f);
 		BufferedFileClass & operator = (BufferedFileClass const & f);
 		virtual ~BufferedFileClass() override;
 
@@ -58,8 +55,6 @@ class BufferedFileClass : public RawFileClass
 		virtual void Close() override;
 
 	protected:
-
-		static	void		Set_Desired_Buffer_Size( int size ) { _DesiredBufferSize = size; }
 
 		void					Reset_Buffer();
 

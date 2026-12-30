@@ -77,7 +77,6 @@ typedef struct
 #endif
 #endif
 
-
 typedef struct QFUNCTIONS
 {
     CODEXABOUT * (GCALL * CODEX_about)();
@@ -97,15 +96,9 @@ extern struct QFUNCTIONS qfunctions[];
 
 /* Information Functions */
 
-CODEXABOUT *GCALL CODEX_about();
-bool        GCALL CODEX_is(const void *source);
-int         GCALL CODEX_size(const void *source);
-
 /* Decode/Encode Functions */
 
 #ifdef __cplusplus
-int GCALL CODEX_decode(void *dest, const void *source, int *sourcesizeptr=0);
-int GCALL CODEX_encode(void *dest, const void *source, int sourcesize, int *opts=0);
 #else
 int GCALL CODEX_decode(void *dest, const void *source, int *sourcesizeptr);
 int GCALL CODEX_encode(void *dest, const void *source, int sourcesize, int *opts);

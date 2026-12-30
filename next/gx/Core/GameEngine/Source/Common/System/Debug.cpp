@@ -25,7 +25,6 @@
 // SYSTEM INCLUDES
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
-
 // USER INCLUDES
 
 // TheSuperHackers @feature helmutbuhler 04/10/2025
@@ -52,13 +51,9 @@
 #include "thread_compat.h"
 #endif
 
-
 // Horrible reference, but we really, really need to know if we are windowed.
 extern bool DX8Wrapper_IsWindowed;
 extern HWND ApplicationHWnd;
-
-extern const char *gAppPrefix; /// So WB can have a different log file name.
-
 
 // ----------------------------------------------------------------------------
 // ReleaseCrash
@@ -83,7 +78,6 @@ extern const char *gAppPrefix; /// So WB can have a different log file name.
 		}
 	}
 
-
 static const char *getCurrentTimeString()
 {
 	time_t aclock;
@@ -91,7 +85,6 @@ static const char *getCurrentTimeString()
 	struct tm *newtime = localtime(&aclock);
 	return asctime(newtime);
 }
-
 
 void ReleaseCrash(const char *reason)
 {
@@ -163,8 +156,6 @@ void ReleaseCrash(const char *reason)
 			MB_OK|MB_SYSTEMMODAL|MB_ICONERROR);
 	}
 
-
-
 	_exit(1);
 }
 
@@ -184,7 +175,6 @@ void ReleaseCrashLocalized(const AsciiString& p, const AsciiString& m)
 
 	UnicodeString prompt = TheGameText->fetch(p);
 	UnicodeString mesg = TheGameText->fetch(m);
-
 
 	/// do additional reporting on the crash, if possible
 

@@ -96,7 +96,7 @@ add the following CMake option.
 
 ```sh
 cmake --preset linux64-deploy -B build/linux64-60hz -DRTS_EXPERIMENTAL_60HZ_SIMULATION=ON
-cmake --build build/linux64-60hz --target z_generals g_generals
+cmake --build build/linux64-60hz --target z_generals
 ```
 
 The LAN list shows each room's rate. The match and its replay use the rate

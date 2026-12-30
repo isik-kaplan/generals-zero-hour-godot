@@ -89,23 +89,6 @@ struct Region3D
 		}
 	}
 
-	void setFromPoints(const Coord3D* points, Int count)
-	{
-		lo = points[0];
-		hi = points[0];
-		for (Int i = 1; i < count; ++i)
-		{
-			uniteWith(points[i]);
-		}
-	}
-
-	Bool contains( Real x, Real y, Real z ) const
-	{
-		return (lo.x <= x) && (x <= hi.x) &&
-					 (lo.y <= y) && (y <= hi.y) &&
-					 (lo.z <= z) && (z <= hi.z);
-	}
-
 	Bool containsWithin( Real x, Real y, Real z ) const
 	{
 		return (lo.x < x) && (x < hi.x) &&
@@ -113,27 +96,13 @@ struct Region3D
 		       (lo.z < z) && (z < hi.z);
 	}
 
-	Bool contains( const Coord3D& point ) const { return contains(point.x, point.y, point.z); }
 	Bool containsWithin( const Coord3D& point ) const { return containsWithin(point.x, point.y, point.z); }
-
-	Bool contains( const Region3D& other ) const
-	{
-		return (lo.x <= other.lo.x) && (other.hi.x <= hi.x) &&
-					 (lo.y <= other.lo.y) && (other.hi.y <= hi.y) &&
-					 (lo.z <= other.lo.z) && (other.hi.z <= hi.z);
-	}
 
 	Bool containsWithin( const Region3D& other ) const
 	{
 		return (lo.x < other.lo.x) && (other.hi.x < hi.x) &&
 		       (lo.y < other.lo.y) && (other.hi.y < hi.y) &&
 		       (lo.z < other.lo.z) && (other.hi.z < hi.z);
-	}
-
-	Bool contains( const Coord2D& point ) const
-	{
-		return (lo.x <= point.x) && (point.x <= hi.x) &&
-					 (lo.y <= point.y) && (point.y <= hi.y);
 	}
 
 	Bool containsWithin( const Coord2D& point ) const

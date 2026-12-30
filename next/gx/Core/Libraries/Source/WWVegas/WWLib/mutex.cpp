@@ -44,19 +44,6 @@ MutexClass::~MutexClass()
 	#endif
 }
 
-bool MutexClass::Lock(int time)
-{
-	#ifdef _UNIX
-		//assert(0);
-		return true;
-	#else
-		int res = WaitForSingleObject(handle,time==WAIT_INFINITE ? INFINITE : time);
-		if (res!=WAIT_OBJECT_0) return false;
-		locked++;
-		return true;
-	#endif
-}
-
 void MutexClass::Unlock()
 {
 	#ifdef _UNIX
@@ -72,21 +59,10 @@ void MutexClass::Unlock()
 
 // ----------------------------------------------------------------------------
 
-MutexClass::LockClass::LockClass(MutexClass& mutex_,int time) : mutex(mutex_)
-{
-	failed=!mutex.Lock(time);
-}
-
 MutexClass::LockClass::~LockClass()
 {
 	if (!failed) mutex.Unlock();
 }
-
-
-
-
-
-
 
 // ----------------------------------------------------------------------------
 
@@ -143,5 +119,4 @@ CriticalSectionClass::LockClass::~LockClass()
 {
 	CriticalSection.Unlock();
 }
-
 

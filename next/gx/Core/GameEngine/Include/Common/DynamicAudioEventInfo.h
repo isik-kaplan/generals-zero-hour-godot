@@ -50,11 +50,6 @@ class DynamicAudioEventInfo : public AudioEventInfo
     DynamicAudioEventInfo();
     explicit DynamicAudioEventInfo( const AudioEventInfo & baseInfo );
 
-    // DynamicAudioEventInfo interfacing function overrides
-    virtual Bool isLevelSpecific() const override;
-    virtual DynamicAudioEventInfo * getDynamicAudioEventInfo() override;
-    virtual const DynamicAudioEventInfo * getDynamicAudioEventInfo() const override;
-
     // Change various fields from their default (INI) values
     void overrideAudioName( const AsciiString & newName );
     void overrideLoopFlag( Bool newLoopFlag );

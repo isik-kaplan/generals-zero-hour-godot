@@ -58,7 +58,6 @@
 //-----------------------------------------------------------------------------
 class GameMessage;
 
-
 //-----------------------------------------------------------------------------
 // TYPE DEFINES ///////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -72,8 +71,6 @@ public:
 
 	void collectMsgStats( const GameMessage *msg );			///< collects Msg Stats if
 	void collectUnitCountStats();									///< cycle through all units and takes count
-	void incrementScrollMoveCount();
-	void incrementBuildCount();
 	void incrementAttackCount();
 	void incrementMoveCount();
 	void startScrollTime();		///< Start our logging on the amount of time we're scrolling
@@ -106,7 +103,6 @@ private:
 	Int m_lastUpdate;								///< last time we updated
 	Int m_startFrame;								///< frame we started on
 };
-
 
 //-----------------------------------------------------------------------------
 // INLINING ///////////////////////////////////////////////////////////////////

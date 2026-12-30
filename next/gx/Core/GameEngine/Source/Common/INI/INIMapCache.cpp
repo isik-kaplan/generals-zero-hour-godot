@@ -39,26 +39,6 @@
 #include "Common/WellKnownKeys.h"
 #include "Common/QuotedPrintable.h"
 
-// GeneralsX @bugfix Copilot 27/04/2026 Support both POSIX and Windows separators when deriving map display names.
-static const char *findLastPathSeparator(const AsciiString& path)
-{
-	const char *backslash = path.reverseFind('\\');
-	const char *slash = path.reverseFind('/');
-
-	if (!backslash)
-	{
-		return slash;
-	}
-
-	if (!slash)
-	{
-		return backslash;
-	}
-
-	return slash > backslash ? slash : backslash;
-}
-
-
 class MapMetaDataReader
 {
 public:
@@ -80,7 +60,6 @@ public:
 	static const FieldParse m_mapFieldParseTable[];		///< the parse table for INI definition
 	const FieldParse *getFieldParse() const { return m_mapFieldParseTable; }
 };
-
 
 void parseSupplyPositionCoord3D( INI* ini, void * instance, void * /*store*/, const void* /*userData*/ )
 {

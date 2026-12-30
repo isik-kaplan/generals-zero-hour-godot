@@ -270,11 +270,6 @@ Bool OptionPreferences::getCommandDragScrollEnabled() const
 	return FALSE;
 }
 
-void OptionPreferences::setCommandDragScrollEnabled(Bool val)
-{
-	(*this)["UseCommandDragScroll"] = val ? "yes" : "no";
-}
-
 // GeneralsX @feature ClaudeCode 22/11/2026 Hor+ camera projection switch for displays wider than 16:9.
 // The GENERALSX_ULTRAWIDE_HORPLUS environment variable overrides the Options.ini key UltrawideHorPlus.
 Bool OptionPreferences::getUltrawideHorPlusEnabled() const
@@ -293,11 +288,6 @@ Bool OptionPreferences::getUltrawideHorPlusEnabled() const
 		return FALSE;
 
 	return TRUE;
-}
-
-void OptionPreferences::setUltrawideHorPlusEnabled(Bool val)
-{
-	(*this)["UltrawideHorPlus"] = val ? "yes" : "no";
 }
 
 // GeneralsX @feature ClaudeCode 22/11/2026 Upper limit in degrees for the Hor+ horizontal field of view.
@@ -329,17 +319,6 @@ Real OptionPreferences::getUltrawideMaxHorizontalFOV() const
 	return fov;
 }
 
-void OptionPreferences::setUltrawideMaxHorizontalFOV(Real val)
-{
-	if (!(val >= 50.0f))
-		val = 50.0f;
-	else if (val > 170.0f)
-		val = 170.0f;
-	AsciiString s;
-	s.format("%.1f", val);
-	(*this)["UltrawideMaxHorizontalFOV"] = s;
-}
-
 // GeneralsX @feature ClaudeCode 22/11/2026 Centred 16:9 layout for menus and the HUD on displays wider than 16:9.
 // The GENERALSX_ULTRAWIDE_UI environment variable overrides the Options.ini key UltrawideUI.
 Bool OptionPreferences::getUltrawideUIEnabled() const
@@ -358,11 +337,6 @@ Bool OptionPreferences::getUltrawideUIEnabled() const
 		return FALSE;
 
 	return TRUE;
-}
-
-void OptionPreferences::setUltrawideUIEnabled(Bool val)
-{
-	(*this)["UltrawideUI"] = val ? "yes" : "no";
 }
 
 Bool OptionPreferences::getRetaliationModeEnabled()
@@ -636,37 +610,6 @@ UnsignedShort OptionPreferences::getFirewallPortOverride()
 	if (portOverride < 0 || portOverride > 65535)
 		portOverride = 0;
 	return portOverride;
-}
-
-Bool OptionPreferences::getFirewallNeedToRefresh()
-{
-	OptionPreferences::const_iterator it = find("FirewallNeedToRefresh");
-	if (it == end()) {
-		return FALSE;
-	}
-
-	Bool retval = FALSE;
-	AsciiString str = it->second;
-	if (str.compareNoCase("TRUE") == 0) {
-		retval = TRUE;
-	}
-	return retval;
-}
-
-AsciiString OptionPreferences::getPreferred3DProvider()
-{
-	OptionPreferences::const_iterator it = find("3DAudioProvider");
-	if (it == end())
-		return TheAudio->getAudioSettings()->m_preferred3DProvider[MAX_HW_PROVIDERS];
-	return it->second;
-}
-
-AsciiString OptionPreferences::getSpeakerType()
-{
-	OptionPreferences::const_iterator it = find("SpeakerType");
-	if (it == end())
-		return TheAudio->translateUnsignedIntToSpeakerType(TheAudio->getAudioSettings()->m_defaultSpeakerType2D);
-	return it->second;
 }
 
 Real OptionPreferences::getSoundVolume()
@@ -1085,48 +1028,6 @@ Int OptionPreferences::getWheelZoomStepCount() const
 	return val;
 }
 
-Real OptionPreferences::getMinCameraHeight() const
-{
-	OptionPreferences::const_iterator it = find("MinCameraHeight");
-	if (it == end())
-	{
-		Real fallback = TheGlobalData ? TheGlobalData->m_minCameraHeight : 50.0f;
-		if (!isFinite(fallback) || fallback < 50.0f)
-			fallback = 50.0f;
-		else if (fallback > 300.0f)
-			fallback = 300.0f;
-		return fallback;
-	}
-
-	Real val = (Real)atof(it->second.str());
-	if (!isFinite(val) || val < 50.0f)
-		val = 50.0f;
-	else if (val > 300.0f)
-		val = 300.0f;
-	return val;
-}
-
-Real OptionPreferences::getCameraPitch() const
-{
-	OptionPreferences::const_iterator it = find("CameraPitch");
-	if (it == end())
-	{
-		Real fallback = TheGlobalData ? TheGlobalData->m_cameraPitch : 37.5f;
-		if (!isFinite(fallback) || fallback < 20.0f)
-			fallback = 20.0f;
-		else if (fallback > 60.0f)
-			fallback = 60.0f;
-		return fallback;
-	}
-
-	Real val = (Real)atof(it->second.str());
-	if (!isFinite(val) || val < 20.0f)
-		val = 20.0f;
-	else if (val > 60.0f)
-		val = 60.0f;
-	return val;
-}
-
 Real OptionPreferences::getTerrainDrawDistanceScale() const
 {
 	OptionPreferences::const_iterator it = find("TerrainDrawDistanceScale");
@@ -1141,30 +1042,6 @@ Real OptionPreferences::getTerrainDrawDistanceScale() const
 	else if (val > 2.0f)
 		val = 2.0f;
 	return val;
-}
-
-// GeneralsX @feature fbraz3 14/10/2026 Camera height preference setter
-void OptionPreferences::setMaxCameraHeight(Real val)
-{
-	if (!isFinite(val) || val < 100.0f)
-		val = 100.0f;
-	else if (val > 1000.0f)
-		val = 1000.0f;
-	AsciiString s;
-	s.format("%.1f", val);
-	(*this)["MaxCameraHeight"] = s;
-}
-
-// GeneralsX @feature fbraz3 14/10/2026 Terrain draw distance scale preference setter
-void OptionPreferences::setTerrainDrawDistanceScale(Real val)
-{
-	if (!isFinite(val) || val < 1.0f)
-		val = 1.0f;
-	else if (val > 2.0f)
-		val = 2.0f;
-	AsciiString s;
-	s.format("%.2f", val);
-	(*this)["TerrainDrawDistanceScale"] = s;
 }
 
 Real OptionPreferences::getGameWindowTransitionSpeedMultiplier() const
@@ -1218,11 +1095,6 @@ Int OptionPreferences::getNativeSimulationRate() const
 	if (TheHostApp.stepsPerSecond)
 		return TheHostApp.stepsPerSecond;
 	return DefaultSimulationRate;
-}
-
-void OptionPreferences::setNativeSimulationRate(Int rate)
-{
-	(*this)["NativeSimulationRate"] = rate == 60 ? "60" : "30";
 }
 
 // GeneralsX @feature fbraz3 08/10/2026 Enhanced graphics & lighting options helpers
@@ -1318,87 +1190,6 @@ Bool OptionPreferences::getPostProcessFXAA(Bool defaultVal) const
 	return parsePrefBool(find("PostProcessFXAA"), end(), defaultVal);
 }
 
-// GeneralsX @feature Mr. Meeseeks 16/10/2026 Option to toggle air unit ground indicator
-void OptionPreferences::setAdvancedShadows(Bool val)
-{
-	(*this)["AdvancedShadows"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setAdvancedLighting(Bool val)
-{
-	(*this)["AdvancedLighting"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setUseShadowVolumesForSkins(Bool val)
-{
-	(*this)["UseShadowVolumesForSkins"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setExtendedShadowFrustumCulling(Bool val)
-{
-	(*this)["ExtendedShadowFrustumCulling"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setNaturalSunElevation(Bool val)
-{
-	(*this)["NaturalSunElevation"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setShadowsForProjectiles(Bool val)
-{
-	(*this)["ShadowsForProjectiles"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setShadowsForProps(Bool val)
-{
-	(*this)["ShadowsForProps"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setBridgeShadows(Bool val)
-{
-	(*this)["BridgeShadows"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setWaterReflections(Bool val)
-{
-	(*this)["WaterReflections"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setExplosionDynamicLights(Bool val)
-{
-	(*this)["ExplosionDynamicLights"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setVehicleHeadlights(Bool val)
-{
-	(*this)["VehicleHeadlights"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setEnablePostProcessing(Bool val)
-{
-	(*this)["EnablePostProcessing"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setShowFPS(Bool val)
-{
-	(*this)["ShowFPS"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setPostProcessBloom(Bool val)
-{
-	(*this)["PostProcessBloom"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setPostProcessHDR(Bool val)
-{
-	(*this)["PostProcessHDR"] = val ? "yes" : "no";
-}
-
-void OptionPreferences::setPostProcessFXAA(Bool val)
-{
-	(*this)["PostProcessFXAA"] = val ? "yes" : "no";
-}
-
 // GeneralsX @feature Mr. Meeseeks 12/06/2026 Audio driver selection preference
 AsciiString OptionPreferences::getAudioDriver() const
 {
@@ -1408,10 +1199,4 @@ AsciiString OptionPreferences::getAudioDriver() const
 
 	return it->second;
 }
-
-void OptionPreferences::setAudioDriver(const AsciiString &driver)
-{
-	(*this)["AudioDriver"] = driver.isEmpty() ? AsciiString("auto") : driver;
-}
-
 

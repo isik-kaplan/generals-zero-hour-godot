@@ -62,13 +62,6 @@ struct IRegion3D
 	Int height() const { return hi.y - lo.y; }
 	Int depth() const { return hi.z - lo.z; }
 
-	Bool contains( Int x, Int y, Int z ) const
-	{
-		return (lo.x <= x) && (x <= hi.x) &&
-					 (lo.y <= y) && (y <= hi.y) &&
-					 (lo.z <= z) && (z <= hi.z);
-	}
-
 	Bool containsWithin( Int x, Int y, Int z ) const
 	{
 		return (lo.x < x) && (x < hi.x) &&
@@ -76,27 +69,13 @@ struct IRegion3D
 		       (lo.z < z) && (z < hi.z);
 	}
 
-	Bool contains( const ICoord3D& point ) const { return contains(point.x, point.y, point.z); }
 	Bool containsWithin( const ICoord3D& point ) const { return containsWithin(point.x, point.y, point.z); }
-
-	Bool contains( const IRegion3D& other ) const
-	{
-		return (lo.x <= other.lo.x) && (other.hi.x <= hi.x) &&
-					 (lo.y <= other.lo.y) && (other.hi.y <= hi.y) &&
-					 (lo.z <= other.lo.z) && (other.hi.z <= hi.z);
-	}
 
 	Bool containsWithin( const IRegion3D& other ) const
 	{
 		return (lo.x < other.lo.x) && (other.hi.x < hi.x) &&
 		       (lo.y < other.lo.y) && (other.hi.y < hi.y) &&
 		       (lo.z < other.lo.z) && (other.hi.z < hi.z);
-	}
-
-	Bool contains( const ICoord2D& point ) const
-	{
-		return (lo.x <= point.x) && (point.x <= hi.x) &&
-					 (lo.y <= point.y) && (point.y <= hi.y);
 	}
 
 	Bool containsWithin( const ICoord2D& point ) const

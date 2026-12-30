@@ -37,7 +37,4 @@ public:
 	static void parseCommandLineForModInit();
 	static void parseCommandLineForEngineInit();
 
-	// Returns true if command-line parsing consumed the zero-based argument index.
-	// The index excludes the executable name.
-	static bool wasCommandLineArgumentParsed(int argIndex);
 };

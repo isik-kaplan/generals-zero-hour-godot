@@ -22,7 +22,6 @@
 //																																						//
 ////////////////////////////////////////////////////////////////////////////////
 
-
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #ifndef _WIN32
@@ -46,16 +45,10 @@
 #include <errno.h>
 #include <limits.h>
 
-
-Bool TheDebugIgnoreSyncErrors = FALSE;
 Bool TheDebugIgnoreReplaySyncErrors = FALSE;
-
-
 
 // Retval is number of cmd-line args eaten
 typedef Int (*FuncPtr)( char *args[], int num );
-
-static const UnsignedByte F_NOCASE = 1; // Case-insensitive
 
 struct CommandLineParam
 {
@@ -100,46 +93,11 @@ static void ConvertShortMapPathToLongMapPath(AsciiString &mapName)
 
 //=============================================================================
 //=============================================================================
-Int parseNoLogOrCrash(char *args[], int)
-{
-	DEBUG_CRASH(("-NoLogOrCrash not supported in this build"));
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
 Int parseWin(char *args[], int)
 {
 	TheWritableGlobalData->m_windowed = true;
 
 	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseNoMusic(char *args[], int)
-{
-	TheWritableGlobalData->m_musicOn = false;
-
-	return 1;
-}
-
-
-//=============================================================================
-//=============================================================================
-Int parseNoVideo(char *args[], int)
-{
-	TheWritableGlobalData->m_videoOn = false;
-
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseFPUPreserve(char *args[], int argc)
-{
-	// for the old graphics driver only
-	return 2;
 }
 
 //=============================================================================
@@ -160,104 +118,6 @@ Int parseFullViewport(char *args[], int num)
 	return 1;
 }
 
-
-//=============================================================================
-//=============================================================================
-Int parseDebugCRCFromFrame(char *args[], int argc)
-{
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseDebugCRCUntilFrame(char *args[], int argc)
-{
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseKeepCRCSave(char *args[], int argc)
-{
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseSaveDebugCRCPerFrame(char* args[], int argc)
-{
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseCRCLogicModuleData(char *args[], int argc)
-{
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseCRCClientModuleData(char *args[], int argc)
-{
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseClientDeepCRC(char *args[], int argc)
-{
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseVerifyClientCRC(char *args[], int argc)
-{
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseLogObjectCRCs(char *args[], int argc)
-{
-	return 1;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseNetCRCInterval(char *args[], int argc)
-{
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseReplayCRCInterval(char *args[], int argc)
-{
-	return 2;
-}
-
-//=============================================================================
-//=============================================================================
-Int parseNoDraw(char *args[], int argc)
-{
-	return 1;
-}
-
-
-//=============================================================================
-//=============================================================================
-Int parseNoAudio(char *args[], int)
-{
-	TheWritableGlobalData->m_audioOn = false;
-	TheWritableGlobalData->m_speechOn = false;
-	TheWritableGlobalData->m_soundsOn = false;
-	TheWritableGlobalData->m_musicOn = false;
-
-	return 1;
-}
-
 //=============================================================================
 //=============================================================================
 Int parseNoWin(char *args[], int)
@@ -272,24 +132,6 @@ Int parseFullVersion(char *args[], int num)
 	if (TheVersion && num > 1)
 	{
 		TheVersion->setShowFullVersion(atoi(args[1]) != 0);
-	}
-	return 1;
-}
-
-Int parseNoShadows(char *args[], int)
-{
-	TheWritableGlobalData->m_useShadowVolumes = false;
-	TheWritableGlobalData->m_useShadowDecals = false;
-
-	return 1;
-}
-
-Int parseMapName(char *args[], int num)
-{
-	if (num == 2)
-	{
-		TheWritableGlobalData->m_mapName.set( args[ 1 ] );
-		ConvertShortMapPathToLongMapPath(TheWritableGlobalData->m_mapName);
 	}
 	return 1;
 }
@@ -452,7 +294,6 @@ Int parseYRes(char *args[], int num)
 	return 1;
 }
 
-
 Int parseScriptDebug(char *args[], int)
 {
 	TheWritableGlobalData->m_scriptDebug = TRUE;
@@ -469,18 +310,6 @@ Int parseParticleEdit(char *args[], int)
 
 	return 1;
 }
-
-
-Int parseBuildMapCache(char *args[], int)
-{
-	TheWritableGlobalData->m_buildMapCache = true;
-
-	return 1;
-}
-
-
-
-
 
 Int parseLoadSave(char *args[], int num)
 {
@@ -520,36 +349,6 @@ Int parseIgnoreReplaySyncErrors(char *args[], int)
 //=============================================================================
 //=============================================================================
 
-Int parseNoFX(char *args[], int)
-{
-	TheWritableGlobalData->m_useFX = FALSE;
-
-	return 1;
-}
-
-
-Int parseForceBenchmark(char *args[], int)
-{
-	TheWritableGlobalData->m_forceBenchmark = TRUE;
-
-	return 1;
-}
-
-Int parseNoMoveCamera(char *args[], int)
-{
-	TheWritableGlobalData->m_disableCameraMovement = true;
-
-	return 1;
-}
-
-
-Int parseSync(char *args[], int)
-{
-	TheDebugIgnoreSyncErrors = true;
-
-	return 1;
-}
-
 Int parseNoShellMap(char *args[], int)
 {
 	TheWritableGlobalData->m_shellMapOn = FALSE;
@@ -572,25 +371,9 @@ Int parseNoLogo(char *args[], int)
 	return 1;
 }
 
-Int parseShellMap(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_shellMapName = args[1];
-	}
-	return 2;
-}
-
 Int parseNoWindowAnimation(char *args[], int num)
 {
 	TheWritableGlobalData->m_animateWindows = FALSE;
-
-	return 1;
-}
-
-Int parseWinCursors(char *args[], int num)
-{
-	TheWritableGlobalData->m_winCursors = TRUE;
 
 	return 1;
 }
@@ -603,14 +386,6 @@ Int parseQuickStart( char *args[], int num )
 	return 1;
 }
 
-Int parseConstantDebug( char *args[], int num )
-{
-	TheWritableGlobalData->m_constantDebugUpdate = TRUE;
-
-	return 1;
-}
-
-
 //-allAdvice feature
 /*
 Int parseAllAdvice( char *args[], int num )
@@ -621,41 +396,6 @@ Int parseAllAdvice( char *args[], int num )
 }
 */
 
-Int parseShowTeamDot( char *args[], int num )
-{
-	TheWritableGlobalData->m_showTeamDot = TRUE;
-
-	return 1;
-}
-
-
-
-
-Int parseSeed(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_fixedSeed = atoi(args[1]);
-	}
-	return 2;
-}
-
-Int parseIncrAGPBuf(char *args[], int num)
-{
-	TheWritableGlobalData->m_incrementalAGPBuf = TRUE;
-
-	return 1;
-}
-
-Int parseNetMinPlayers(char *args[], int num)
-{
-	if (num > 1)
-	{
-		TheWritableGlobalData->m_netMinPlayers = atoi(args[1]);
-	}
-	return 2;
-}
-
 Int parsePlayStats(char *args[], int num)
 {
 	if (num > 1)
@@ -663,54 +403,6 @@ Int parsePlayStats(char *args[], int num)
 		TheWritableGlobalData->m_playStats  = atoi(args[1]);
 	}
 	return 2;
-}
-
-Int parseDemoLoadScreen(char *args[], int num)
-{
-	TheWritableGlobalData->m_loadScreenDemo = TRUE;
-
-	return 1;
-}
-
-
-
-
-
-
-
-
-
-Int parseNoFPSLimit(char *args[], int num)
-{
-	TheWritableGlobalData->m_useFpsLimit = false;
-	TheWritableGlobalData->m_framesPerSecondLimit = 30000;
-
-	return 1;
-}
-
-Int parseDumpAssetUsage(char *args[], int num)
-{
-	TheWritableGlobalData->m_dumpAssetUsage = true;
-
-	return 1;
-}
-
-Int parseJumpToFrame(char *args[], int num)
-{
-	if (num > 1)
-	{
-		parseNoFPSLimit(args, num);
-		TheWritableGlobalData->m_noDraw = atoi(args[1]);
-		return 2;
-	}
-	return 1;
-}
-
-Int parseUpdateImages(char *args[], int num)
-{
-	TheWritableGlobalData->m_shouldUpdateTGAToDDS = TRUE;
-
-	return 1;
 }
 
 Int parseMod(char *args[], Int num)
@@ -752,7 +444,6 @@ Int parseMod(char *args[], Int num)
 	}
 	return 1;
 }
-
 
 // GeneralsX @feature dogefly233/felipebraz 13/11/2026 Allow loose files on disk to override mod archives (#397)
 Int parseLooseWins(char *args[], int num)
@@ -856,14 +547,8 @@ static CommandLineParam paramsForEngineInit[] =
 	// TheSuperHackers @feature xezon 03/08/2025 Force full viewport for 'Control Bar Pro' Addons like GenTool did it.
 	{ "-forcefullviewport", parseFullViewport },
 
-
-
-
-
 	//-allAdvice feature
 	//{ "-allAdvice", parseAllAdvice },
-
-
 
 };
 
@@ -885,7 +570,6 @@ static void parseCommandLine(const CommandLineParam* params, int numParams, Bool
 
 	// Preserve arguments recorded by the earlier parsing phase.
 	parsedArguments.resize(argc, FALSE);
-
 
 	// Match complete option names without case sensitivity. Each handler returns
 	// the number of arguments consumed, including the option itself.
@@ -914,15 +598,6 @@ static void parseCommandLine(const CommandLineParam* params, int numParams, Bool
 			break;
 		}
 	}
-}
-
-bool CommandLine::wasCommandLineArgumentParsed(int argIndex)
-{
-	if (TheGlobalData == nullptr)
-		return false;
-
-	const BoolVector &parsedArguments = TheGlobalData->m_commandLineData.m_parsedArguments;
-	return argIndex >= 0 && argIndex < static_cast<int>(parsedArguments.size()) && parsedArguments[argIndex];
 }
 
 void createGlobalData()

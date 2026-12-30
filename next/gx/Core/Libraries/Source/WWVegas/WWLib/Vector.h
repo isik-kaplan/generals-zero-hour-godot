@@ -57,7 +57,6 @@
 // Why, oh why does Visual C need this!!! It's bugged. <sigh>
 #pragma warning(disable : 4505)
 
-
 template<class T>
 class VectorClass
 {
@@ -108,7 +107,6 @@ class VectorClass
 		bool VectorClassPad[2];
 };
 
-
 // The vector is placed in the optional preallocated memory block. If this pointer is nullptr (or
 // not provided), then the vector is allocated out of free store (with the "new" operator).
 template<class T>
@@ -132,13 +130,11 @@ VectorClass<T>::VectorClass(int size, T const * array) :
 	}
 }
 
-
 template<class T>
 VectorClass<T>::~VectorClass()
 {
 	VectorClass<T>::Clear();
 }
-
 
 template<class T>
 VectorClass<T>::VectorClass(VectorClass<T> const & vec) :
@@ -149,7 +145,6 @@ VectorClass<T>::VectorClass(VectorClass<T> const & vec) :
 {
 	*this = vec;
 }
-
 
 template<class T>
 VectorClass<T> & VectorClass<T>::operator =(VectorClass<T> const & vec)
@@ -173,7 +168,6 @@ VectorClass<T> & VectorClass<T>::operator =(VectorClass<T> const & vec)
 	return(*this);
 }
 
-
 template<class T>
 bool VectorClass<T>::operator == (VectorClass<T> const & vec) const
 {
@@ -188,7 +182,6 @@ bool VectorClass<T>::operator == (VectorClass<T> const & vec) const
 	return(false);
 }
 
-
 // For "equivalent" object index number (such as with similar integral values) then use the "by
 // value" index number ID function.
 // WARNING: This routine is only valid for actual pointers to object that exist within the vector.
@@ -199,7 +192,6 @@ inline int VectorClass<T>::ID(T const * ptr)
 	if (!IsValid) return(0);
 	return(((uintptr_t)ptr - (uintptr_t)&(*this)[0]) / sizeof(T));
 }
-
 
 // Finds an object with equivalent value. Typical use of this would be for integral types. Returns
 // -1 if no matching value could be found.
@@ -216,7 +208,6 @@ int VectorClass<T>::ID(T const & object)
 	return(-1);
 }
 
-
 // In order for the vector to be useful after this point, the Resize function must be called to give
 // it element space.
 template<class T>
@@ -229,7 +220,6 @@ void VectorClass<T>::Clear()
 	IsAllocated = false;
 	VectorMax = 0;
 }
-
 
 // This is the only way to increase the vector's working room (number of elements). The vector is
 // placed in the optional preallocated memory block, or else allocated from free store.
@@ -307,8 +297,6 @@ bool VectorClass<T>::Resize(int newsize, T const * array)
 	return(true);
 }
 
-
-
 /**************************************************************************
 **	This derivative vector class adds the concept of adding and deleting
 **	objects. The objects are packed to the beginning of the vector array.
@@ -343,7 +331,6 @@ class DynamicVectorClass : public VectorClass<T>
 
 		// retains the memory but zeros the active count
 		void Reset_Active() { ActiveCount = 0; }
-		void Set_Active(int count)	{ ActiveCount = count; }
 
 		// Fetch number of "allocated" vector objects.
 		int Count() const {return(ActiveCount);};
@@ -358,16 +345,12 @@ class DynamicVectorClass : public VectorClass<T>
 
 		// Delete object at this vector index.
 		bool Delete(int index);
-		bool Delete_Index(int index);		// Added to explictly call delete by index
 
 		// Deletes all objects in the vector.
 		void Delete_All();
 
 		// Set amount that vector grows by.
 		int Set_Growth_Step(int step) {return(GrowthStep = step);};
-
-		// Fetch current growth step rate.
-		int Growth_Step() {return GrowthStep;};
 
 		virtual int ID(T const * ptr) override {return(VectorClass<T>::ID(ptr));};
 		virtual int ID(T const & ptr) override;
@@ -404,7 +387,6 @@ class DynamicVectorClass : public VectorClass<T>
 		int GrowthStep;
 };
 
-
 // The memory is allocated from free store unless the optional array parameter is provided. In this
 // case it will place the vector at the memory location specified.
 template<class T>
@@ -414,7 +396,6 @@ DynamicVectorClass<T>::DynamicVectorClass(unsigned size, T const * array)
 	GrowthStep = 10;
 	ActiveCount = 0;
 }
-
 
 // Changes the maximum number of allocated objects within this vector. If a memory buffer is
 // provided, then the vector will be located there. Otherwise, the memory will be allocated out of
@@ -429,7 +410,6 @@ bool DynamicVectorClass<T>::Resize(int newsize, T const * array)
 	return(false);
 }
 
-
 // Unlike the base class ID function of similar name, this one restricts the scan to the current
 // number of valid objects. Returns -1 if no equivalent object could be found.
 template<class T>
@@ -440,7 +420,6 @@ int DynamicVectorClass<T>::ID(T const & object)
 	}
 	return(-1);
 }
-
 
 // The vector will automatically be resized to accommodate the new element IF the vector was
 // allocated previously and the growth rate is not zero.
@@ -473,7 +452,6 @@ bool DynamicVectorClass<T>::Add(T const & object)
 	(*this)[ActiveCount++] = object;
 	return(true);
 }
-
 
 template<class T>
 bool DynamicVectorClass<T>::Add_Head(T const & object)
@@ -509,8 +487,6 @@ bool DynamicVectorClass<T>::Add_Head(T const & object)
 //	(*this)[ActiveCount++] = object;
 	return(true);
 }
-
-
 
 template<class T>
 bool DynamicVectorClass<T>::Insert(int index,T const & object)
@@ -549,7 +525,6 @@ bool DynamicVectorClass<T>::Insert(int index,T const & object)
 	return(true);
 }
 
-
 // All objects in the vector that follow the one deleted will be moved "down" to fill the hole.
 // WARNING: Do not pass a reference to an object that is NOT part of this vector. The results of
 // this are undefined and probably catastrophic.
@@ -562,7 +537,6 @@ bool DynamicVectorClass<T>::Delete(T const & object)
 	}
 	return(false);
 }
-
 
 // All the remaining objects are moved "down" in order to fill the hole. Returns false if the index
 // is out of bounds.
@@ -587,29 +561,6 @@ bool DynamicVectorClass<T>::Delete(int index)
 	return(false);
 }
 
-
-template<class T>
-bool DynamicVectorClass<T>::Delete_Index(int index)
-{
-	if (index < ActiveCount) {
-		ActiveCount--;
-
-		/*
-		**	If there are any objects past the index that was deleted, copy those
-		**	objects down in order to fill the hole. A simple memory copy is
-		**	not sufficient since the vector could contain class objects that
-		**	need to use the assignment operator for movement.
-		*/
-//		(&(*this)[index])->~ T ();
-		for (int i = index; i < ActiveCount; i++) {
-			(*this)[i] = (*this)[i+1];
-		}
-		return(true);
-	}
-	return(false);
-}
-
-
 template<class T>
 void DynamicVectorClass<T>::Delete_All()
 {
@@ -617,7 +568,6 @@ void DynamicVectorClass<T>::Delete_All()
 	Clear();		// Forces destructor call on each object.
 	Resize(len);
 }
-
 
 // To avoid copying when creating an object and adding it to the vector, use this and immediately
 // fill the area that the return value points to with a valid object (by hand for a struct or by
@@ -656,12 +606,8 @@ T * DynamicVectorClass<T>::Uninitialized_Add()
    return &((*this)[ActiveCount++]);
 }
 
-
 void Set_Bit(void * array, int bit, int value);
 int Get_Bit(void const * array, int bit);
-int First_True_Bit(void const * array);
-int First_False_Bit(void const * array);
-
 
 /**************************************************************************
 **	This is a derivative of a vector class that supports boolean flags. Since
@@ -714,43 +660,6 @@ class BooleanVectorClass
 			return(Copy);
 		};
 
-		// Quick check on boolean state.
-		bool Is_True(int index) const {
-			if (index == LastIndex) return(Copy);
-			return(Get_Bit(&BitArray[0], index) != 0);
-		};
-
-		// Find first index that is false.
-		int First_False() const {
-			if (LastIndex != -1) Fixup(-1);
-
-			int retval = First_False_Bit(&BitArray[0]);
-			if (retval < BitCount) return(retval);
-
-			/*
-			**	Failure to find a false boolean value in the vector. Return this
-			**	fact in the form of an invalid index number.
-			*/
-			return(-1);
-		}
-
-		// Find first index that is true.
-		int First_True() const {
-			if (LastIndex != -1) Fixup(-1);
-
-			int retval = First_True_Bit(&BitArray[0]);
-			if (retval < BitCount) return(retval);
-
-			/*
-			**	Failure to find a true boolean value in the vector. Return this
-			**	fact in the form of an invalid index number.
-			*/
-			return(-1);
-		}
-
-		// Accessors (usefull for saving the bit vector)
-		const VectorClass<unsigned char> &	Get_Bit_Array()	{ return BitArray; }
-
 	protected:
 
 		void Fixup(int index=-1) const;
@@ -782,42 +691,6 @@ class BooleanVectorClass
 		*/
 		VectorClass<unsigned char> BitArray;
 };
-
-
-template<class T>
-int Pointer_Vector_Add(T * ptr, VectorClass<T *> & vec)
-{
-	int id = 0;
-	bool foundspot = false;
-	for (int index = 0; index < vec.Length(); index++) {
-		if (vec[index] == nullptr) {
-			id = index;
-			foundspot = true;
-			break;
-		}
-	}
-	if (!foundspot) {
-		id = vec.Length();
-		vec.Resize((vec.Length()+1) * 2);
-		for (int index = id; index < vec.Length(); index++) {
-			vec[index] = nullptr;
-		}
-	}
-	vec[id] = ptr;
-	return(id);
-}
-
-
-template<class T>
-bool Pointer_Vector_Remove(T const * ptr, VectorClass<T *> & vec)
-{
-	int id = vec.ID((T *)ptr);
-	if (id != -1) {
-		vec[id] = nullptr;
-		return(true);
-	}
-	return(false);
-}
 
 #ifdef _MSC_VER
 #pragma warning (default : 4702) // unreachable code, happens with some uses of these templates

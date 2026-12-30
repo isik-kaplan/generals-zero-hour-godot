@@ -127,7 +127,6 @@ public:
 	TeamTemplateInfo(Dict *d);
 
 	enum {MAX_UNIT_TYPES = 7};
-	typedef enum {NORMAL=0, IGNORE_DISTRACTIONS=1, DEAL_AGGRESSIVELY=2} TBehavior;
 
 	TCreateUnitsInfo	m_unitsInfo[MAX_UNIT_TYPES];	///< Quantity of units to create or build.
 	Int								m_numUnitsInfo;								///< Number of entries in m_unitsInfo
@@ -282,11 +281,6 @@ public:
 	inline const AsciiString& getName() const;
 
 	/**
-		Get the count of live things that are either alive or are buildings.
-	*/
-	Int getTargetableCount() const;
-
-	/**
 		Set the team's AI state.
 	*/
 	void setState(const AsciiString& state) {m_state = state;}
@@ -345,7 +339,6 @@ public:
 	Bool didPartialExit(PolygonTrigger *pTrigger, UnsignedInt whichToConsider) const;			///< One member exited the area
 	Bool allInside(PolygonTrigger *pTrigger, UnsignedInt whichToConsider) const;						///< All members are inside the area
 	Bool someInsideSomeOutside(PolygonTrigger *pTrigger, UnsignedInt whichToConsider) const;///< One or more in, one or more out.
-	Bool noneInside(PolygonTrigger *pTrigger, UnsignedInt whichToConsider) const;					///< No members are in the area.
 
 	Object * tryToRecruit(const ThingTemplate *, const Coord3D *teamHome, Real maxDist); ///< Try to recruit the closest unit of this thing type.  Return true if successful.
 
@@ -396,7 +389,6 @@ public:
 	*/
 	void countObjectsByThingTemplate(Int numTmplates, const ThingTemplate* const* things, Bool ignoreDead, Int *counts, Bool ignoreUnderConstruction = TRUE ) const;
 
-
 	/**
 		returns the number of buildings on this team, by checking each things' template kindof against KINDOF_STRUCTURE
 	*/
@@ -443,19 +435,9 @@ public:
 	Bool isIdle() const;
 
 	/**
-		a convenience routine to quickly check if any objects are in a trigger area.
-	*/
-	Bool unitsEntered(PolygonTrigger *pTrigger) const;
-
-	/**
 		a convenience routine to quickly check if any buildfacilities are owned.
 	*/
 	Bool hasAnyBuildFacility() const;
-
-	/**
-		Move team to destination.
-	*/
-	void moveTeamTo(Coord3D destination);
 
 	/**
 		a convenience routine to quickly destroy a team.
@@ -610,16 +592,6 @@ public:
 	*/
 	Bool hasAnyBuildFacility() const;
 
-	/**
-		a convenience routine to quickly destroy a team.
-	*/
-	void damageTeamMembers(Real amount);
-
-	/**
-		Move team to destination.
-	*/
-	void moveTeamTo(Coord3D destination);
-
 	// this is intended for use ONLY by class Player.
 	void friend_setOwningPlayer(Player* p) { m_owningPlayer = p; }
 
@@ -746,13 +718,10 @@ private:
 
 extern TeamFactory *TheTeamFactory;
 
-
 // inline function ------------------------------------------------------------------------
 const AsciiString& Team::getName() const
 {
 	return m_proto->getName();
 }
-
-
 
 // ------------------------------------------------------------------------

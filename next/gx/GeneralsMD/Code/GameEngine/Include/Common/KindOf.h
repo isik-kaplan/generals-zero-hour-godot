@@ -203,11 +203,6 @@ inline void SET_ALL_KINDOFMASK_BITS(KindOfMaskType& m)
 	m.flip();
 }
 
-inline void FLIP_KINDOFMASK(KindOfMaskType& m)
-{
-	m.flip();
-}
-
 // defined in Common/System/Kindof.cpp
 extern KindOfMaskType KINDOFMASK_NONE;	// inits to all zeroes
 extern KindOfMaskType KINDOFMASK_FS;		// Initializes all FS types for faction structures.

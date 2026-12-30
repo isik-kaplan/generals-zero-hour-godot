@@ -46,10 +46,6 @@ __forceinline bool isFinite(T val)
 
 #include <gmath.h>
 
-//-----------------------------------------------------------------------------
-inline Real rad2deg(Real rad) { return rad * (180/PI); }
-inline Real deg2rad(Real rad) { return rad * (PI/180); }
-
 //-------------------------------------------------------------------------------------------------
 
 // note, this function depends on the cpu rounding mode, which we set to CHOP every frame,
@@ -71,7 +67,6 @@ __forceinline long fast_float2long_round(float f)
 	return i;
 }
 
-
 		#define REAL_TO_INT_CEIL(x) (fast_float2long_round(gm_ceilf(x)))
 		#define REAL_TO_INT_FLOOR(x) (fast_float2long_round(gm_floorf(x)))
 
@@ -92,13 +87,3 @@ constexpr inline Bool equalsEnumBitFlagsCount(size_t expectedSize, EnumType bitF
 	return 1 << (expectedSize - 1) == static_cast<size_t>(bitFlagsEnd) - 1;
 }
 
-//-------------------------------------------------------------------------------------------------
-// Casts a value to a narrower or different type and asserts that the value survives the cast.
-//
-template <typename T, typename U>
-inline T check_cast(U value)
-{
-	const T result = static_cast<T>(value);
-	DEBUG_ASSERTCRASH(static_cast<U>(result) == value && (result < T()) == (value < U()), ("check_cast changed the value"));
-	return result;
-}

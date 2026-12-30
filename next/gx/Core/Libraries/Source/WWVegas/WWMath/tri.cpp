@@ -35,46 +35,12 @@
 #include "tri.h"
 #include "vector2.h"
 
-
 struct FDPRec
 {
 	int axis1;
 	int axis2;
 	int axis3;
 };
-
-static inline void find_dominant_plane_fast(const TriClass & tri, FDPRec& info)
-{
-	static const FDPRec dominance[3] =
-	{
-		{ 1, 2, 0 },		// Dominant is the X axis
-		{ 0, 2, 1 },		// Dominant is the Y axis
-		{ 0, 1, 2 }			// Dominant is the Z axis
-	};
-
-	/*
-	** Find the largest component of the normal
-	*/
-	float x = WWMath::Fabsf_Legacy(tri.N->X);
-	float y = WWMath::Fabsf_Legacy(tri.N->Y);
-	float z = WWMath::Fabsf_Legacy(tri.N->Z);
-
-	float val = x;
-	int ni = 0;
-
-	if (y > val)
-	{
-		ni = 1;
-		val = y;
-	}
-
-	if (z > val)
-	{
-		ni = 2;
-	}
-
-	info = dominance[ni];
-}
 
 static inline void find_dominant_plane(const TriClass & tri, int * axis1,int * axis2,int * axis3)
 {
@@ -122,52 +88,6 @@ static inline void find_dominant_plane(const TriClass & tri, int * axis1,int * a
 	}
 }
 
-
-
-void TriClass::Find_Dominant_Plane(int * axis1,int * axis2) const
-{
-	/*
-	** Find the largest component of the normal
-	*/
-	int ni = 0;
-	float x = WWMath::Fabsf_Legacy(N->X);
-	float y = WWMath::Fabsf_Legacy(N->Y);
-	float z = WWMath::Fabsf_Legacy(N->Z);
-	float val = x;
-
-	if (y > val) {
-		ni = 1;
-		val = y;
-	}
-
-	if (z > val) {
-		ni = 2;
-	}
-
-	/*
-	** return the indices of the two axes perpendicular
-	*/
-	switch (ni)
-	{
-	case 0:
-		// Dominant is the X axis
-		*axis1 = 1;
-		*axis2 = 2;
-		break;
-	case 1:
-		// Dominant is the Y axis
-		*axis1 = 0;
-		*axis2 = 2;
-		break;
-	case 2:
-		// Dominant is the Z axis
-		*axis1 = 0;
-		*axis2 = 1;
-		break;
-	}
-}
-
-
 // Performs a 2D point-in-triangle test.
 // WARNING: Assumes that the point is in the plane of the triangle... use this after you've
 // intersected a ray with the plane of the triangle.
@@ -176,7 +96,6 @@ bool TriClass::Contains_Point(const Vector3 & ipoint) const
 /*
 ** New cross-product based point-containment
 */
-
 
 /*
 ** "Optimized" version
@@ -209,6 +128,5 @@ bool TriClass::Contains_Point(const Vector3 & ipoint) const
 
 	bool my_intersect = ((side[0] == side[1]) && (side[1] == side[2]));
 	return my_intersect;
-
 
 }

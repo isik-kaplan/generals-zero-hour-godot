@@ -59,76 +59,6 @@ R4 - Ok
 Rand() - starts breaking in 24 dimensions
 */
 
-
-// This constructor can take an integer as a parameter. This allows the class to be constructed by
-// assigning an integer to an existing object. The compiler creates a temporary with the constructor
-// and then performs a copy constructor operation.
-RandomClass::RandomClass(unsigned seed) :
-	Seed(seed)
-{
-}
-
-
-// WARNING: This routine modifies the seed value so that subsequent calls will not return the same
-// value. Take note that this routine only returns 15 bits of random number.
-int RandomClass::operator ()()
-{
-	/*
-	**	Transform the seed value into the next number in the sequence.
-	*/
-	Seed = (Seed * MULT_CONSTANT) + ADD_CONSTANT;
-
-	/*
-	**	Extract the 'random' bits from the seed and return that value as the
-	**	random number result.
-	*/
-	return((Seed >> THROW_AWAY_BITS) & (~((~0) << SIGNIFICANT_BITS)));
-}
-
-
-// The range is inclusive. This replaces the functionality of IRandom() in the old library.
-// WARNING: The range specified must fall within the maximum bit significance of the random number
-// algorithm (15 bits), otherwise the value returned will be decidedly non-random.
-int RandomClass::operator() (int minval, int maxval)
-{
-	return(Pick_Random_Number(*this, minval, maxval));
-}
-
-
-Random2Class::Random2Class(unsigned seed) :
-	Index1(0),
-	Index2(103)
-{
-	Random3Class random(seed);
-
-	for (int index = 0; index < ARRAY_SIZE(Table); index++) {
-		Table[index] = random;
-	}
-}
-
-
-int Random2Class::operator() ()
-{
-	Table[Index1] ^= Table[Index2];
-	int val = Table[Index1];
-
-	Index1++;
-	Index2++;
-
-	if (Index1 >= ARRAY_SIZE(Table)) Index1 = 0;
-	if (Index2 >= ARRAY_SIZE(Table)) Index2 = 0;
-
-	return(val);
-}
-
-
-// The range is inclusive. It uses a method that will not bias the values in any way.
-int Random2Class::operator() (int minval, int maxval)
-{
-	return(Pick_Random_Number(*this, minval, maxval));
-}
-
-
 /*
 **	This is the seed table for the Random3Class generator. These ensure
 **	that the algorithm is not vulnerable to being primed with a weak seed
@@ -150,7 +80,6 @@ int Random3Class::Mix2[20] = {
 	(int)0xac4874f6, (int)0xa9df0913, (int)0x86be4c74, (int)0xed2c123b
 };
 
-
 // It is suggested that some random value based on user input seed the first value. The second seed
 // adds randomness and thus allows this algorithm to use a 64 bit seed. Due to a peculiarity of the
 // random number design, the second seed value can be used to find the Nth random number generated
@@ -162,7 +91,6 @@ Random3Class::Random3Class(unsigned seed1, unsigned seed2) :
 	Index(seed2)
 {
 }
-
 
 // The number returned is strongly random and is nearly good enough for cryptography.
 int Random3Class::operator() ()
@@ -181,7 +109,6 @@ int Random3Class::operator() ()
 	}
 	return(hiword);
 }
-
 
 // The range is inclusive. It uses a method that will not bias the values in any way.
 int Random3Class::operator() (int minval, int maxval)

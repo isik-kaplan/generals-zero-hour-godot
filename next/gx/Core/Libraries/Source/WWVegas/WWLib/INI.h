@@ -68,20 +68,8 @@ template<class T, class U> class IndexClass;
 class INIClass {
 	public:
 		INIClass();
-		INIClass(FileClass & file);
-		INIClass(const char *filename);
 
 		virtual ~INIClass();
-
-		/*
-		** This setting allows you to control the behavior of loading blank entries.
-		** If you set this to true, a blank entry (ie. "foo=") will be loaded with
-		** a value of " ". If set to false, blank entries will be ignored.
-		** The default behavior is to ignore blank entries.
-		** This is a static method, because in general this is an application-level
-		** decision as opposed to a per-ini file decision.
-		*/
-		static void Keep_Blank_Entries(bool keep_blanks);
 
 		/*
 		**	Fetch and store INI data.
@@ -94,17 +82,10 @@ class INIClass {
 		int Save(const char *filename) const;
 
 		/*
-		** Fetch the name of the INI file (if it wasn't created from a Straw).
-		*/
-		const char * Get_Filename() const;
-
-		/*
 		**	Erase all data within this INI file manager.
 		*/
 		bool Clear(char const * section = nullptr, char const * entry = nullptr);
 
-//		int Line_Count(char const * section) const;
-		bool Is_Loaded() const;
 		int Size() const;
 		bool Is_Present(char const * section, char const * entry = nullptr) const {if (entry == 0) return(Find_Section(section) != 0);return(Find_Entry(section, entry) != 0);}
 
@@ -113,76 +94,23 @@ class INIClass {
 		**	section is present.
 		*/
 		int Section_Count() const;
-		bool Section_Present(char const * section) const {return(Find_Section(section) != nullptr);}
-
-		/*
-		**	Fetch the number of entries in a section or get a particular entry in a section.
-		*/
-		int Entry_Count(char const * section) const;
-		char const * Get_Entry(char const * section, int index) const;
-
-		/*
-		**	Cound how many entries with the indicated prefix followed by a number exist in the section.
-		*/
-		unsigned Enumerate_Entries(const char * section, const char * entry_prefix, unsigned startnumber = 0, unsigned endnumber = (unsigned) -1);
 
 		/*
 		**	Get the various data types from the section and entry specified.
 		*/
 		bool Get_Bool(char const * section, char const * entry, bool defvalue=false) const;
 		float Get_Float(char const * section, char const * entry, float defvalue=0.0f) const;
-		double Get_Double(char const * section, char const * entry, double defvalue=0.0) const;
-		int Get_Hex(char const * section, char const * entry, int defvalue=0) const;
 		int Get_Int(char const * section, char const * entry, int defvalue=0) const;
 		int Get_String(char const * section, char const * entry, char const * defvalue, char * buffer, int size) const;
 		const StringClass& Get_String(StringClass& new_string, char const * section, char const * entry, char const * defvalue="") const;
-		const WideStringClass& Get_Wide_String(WideStringClass& new_string, char const * section, char const * entry, unichar const * defvalue=L"") const;
-		int Get_List_Index(char const * section, char const * entry, int const defvalue, char *list[]);
-		int *	Get_Alloc_Int_Array(char const * section, char const * entry, int listend);
-		int Get_Int_Bitfield(char const * section, char const * entry, int defvalue, char *list[]);
-		char *Get_Alloc_String(char const * section, char const * entry, char const * defvalue) const;
-		int Get_TextBlock(char const * section, char * buffer, int len) const;
-		int Get_UUBlock(char const * section, void * buffer, int len) const;
-		int Get_UUBlock(char const * section, char const *entry, void * block, int len) const;
-		TRect<int> const Get_Rect(char const * section, char const * entry, TRect<int> const & defvalue) const;
-		TPoint3D<int> const Get_Point(char const * section, char const * entry, TPoint3D<int> const & defvalue) const;
-		TPoint2D<int> const Get_Point(char const * section, char const * entry, TPoint2D<int> const & defvalue) const;
-		TPoint3D<float> const Get_Point(char const * section, char const * entry, TPoint3D<float> const & defvalue) const;
-		TPoint2D<float> const Get_Point(char const * section, char const * entry, TPoint2D<float> const & defvalue) const;
 
-
-
-		/*
-		**	Put a data type to the section and entry specified.
-		*/
-		bool Put_Bool(char const * section, char const * entry, bool value);
-		bool Put_Float(char const * section, char const * entry, float number);
-		bool Put_Double(char const * section, char const * entry, double number);
-		bool Put_Hex(char const * section, char const * entry, int number);
-		bool Put_Int(char const * section, char const * entry, int number, int format=0);
 		bool Put_String(char const * section, char const * entry, char const * string);
-		bool Put_TextBlock(char const * section, char const * text);
-		bool Put_UUBlock(char const * section, void const * block, int len);
-		bool Put_UUBlock(char const * section, char const *entry, void const * block, int len);
-		bool Put_Rect(char const * section, char const * entry, TRect<int> const & value);
-		bool Put_Point(char const * section, char const * entry, TPoint3D<int> const & value);
-		bool Put_Point(char const * section, char const * entry, TPoint3D<float> const & value);
-		bool Put_Point(char const * section, char const * entry, TPoint2D<int> const & value);
-		bool Put_Wide_String(char const * section, char const * entry, unichar const * string);
 
 //	protected:
 
 		// Declared here, but assigned a value in ini.cpp. This is done so that we
 		// can change this value in the future without needed to rebuild the entire world.
 		static const int MAX_LINE_LENGTH;
-
-		/*
-		**	Access to the list of all sections within this INI file.
-		*/
-		List<INISection *> & Get_Section_List() { return * SectionList; }
-
-		IndexClass<int, INISection *> & Get_Section_Index() { return * SectionIndex; }
-
 
 		/*
 		**	Utility routines to help find the appropriate section and entry objects.

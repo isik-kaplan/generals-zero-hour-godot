@@ -78,33 +78,15 @@ inline Bool TEST_DISABLEDMASK_ANY(const DisabledMaskType& m, const DisabledMaskT
 	return m.anyIntersectionWith(mask);
 }
 
-inline Bool TEST_DISABLEDMASK_MULTI(const DisabledMaskType& m, const DisabledMaskType& mustBeSet, const DisabledMaskType& mustBeClear)
-{
-	return m.testSetAndClear(mustBeSet, mustBeClear);
-}
-
 inline Bool DISABLEDMASK_ANY_SET(const DisabledMaskType& m)
 {
 	return m.any();
-}
-
-inline void CLEAR_DISABLEDMASK(DisabledMaskType& m)
-{
-	m.clear();
-}
-
-inline void SET_ALL_DISABLEDMASK_BITS(DisabledMaskType& m)
-{
-	m.clear();
-	m.flip();
 }
 
 inline void FLIP_DISABLEDMASK(DisabledMaskType& m)
 {
 	m.flip();
 }
-
-
 
 // defined in Common/System/DisabledTypes.cpp
 extern DisabledMaskType DISABLEDMASK_NONE;	// inits to all zeroes

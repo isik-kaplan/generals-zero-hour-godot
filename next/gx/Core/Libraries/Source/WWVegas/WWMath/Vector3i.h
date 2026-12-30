@@ -45,7 +45,6 @@ public:
 	int		K;
 
 	WWINLINE Vector3i();
-	WWINLINE Vector3i(int i,int j,int k);
 
 	WWINLINE bool			operator== (const Vector3i & v) const;
    WWINLINE bool			operator!= (const Vector3i& v) const;
@@ -53,14 +52,8 @@ public:
 	WWINLINE int&			operator[] (int n);
 };
 
-
 WWINLINE Vector3i::Vector3i()
 {
-}
-
-WWINLINE Vector3i::Vector3i(int i,int j,int k)
-{
-	I = i; J = j; K = k;
 }
 
 WWINLINE bool Vector3i::operator == (const Vector3i & v) const
@@ -94,7 +87,6 @@ public:
 	unsigned short K;
 
 	WWINLINE Vector3i16();
-	WWINLINE Vector3i16(unsigned short i,unsigned short j,unsigned short k);
 
 	WWINLINE bool			operator== (const Vector3i & v) const;
    WWINLINE bool			operator!= (const Vector3i& v) const;
@@ -102,14 +94,8 @@ public:
 	WWINLINE unsigned short & operator[] (int n);
 };
 
-
 WWINLINE Vector3i16::Vector3i16()
 {
-}
-
-WWINLINE Vector3i16::Vector3i16(unsigned short i,unsigned short j,unsigned short k)
-{
-	I = i; J = j; K = k;
 }
 
 WWINLINE bool Vector3i16::operator == (const Vector3i & v) const

@@ -46,8 +46,6 @@
 class BufferPipe : public Pipe
 {
 	public:
-		BufferPipe(Buffer const & buffer) : BufferPtr(buffer), Index(0) {}
-		BufferPipe(void * buffer, int length) : BufferPtr(buffer, length), Index(0) {}
 		virtual int Put(void const * source, int slen) override;
 
 	private:
@@ -59,7 +57,6 @@ class BufferPipe : public Pipe
 		BufferPipe & operator = (BufferPipe const & pipe);
 };
 
-
 /*
 **	This is a store-to-file pipe terminator. Use it as the final link in a pipe process that
 **	needs to store the data to a file. This can only serve as the last link in the chain
@@ -68,7 +65,6 @@ class BufferPipe : public Pipe
 class FilePipe : public Pipe
 {
 	public:
-		FilePipe(FileClass * file) : File(file), HasOpened(false) {}
 		FilePipe(FileClass & file) : File(&file), HasOpened(false) {}
 		virtual ~FilePipe() override;
 

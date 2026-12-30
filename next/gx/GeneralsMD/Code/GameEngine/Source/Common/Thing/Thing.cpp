@@ -46,7 +46,6 @@
 #include "Lib/trig.h"
 #include "GameLogic/TerrainLogic.h"
 
-
 static constexpr const Real InitialThingPosX = 0.0f;
 static constexpr const Real InitialThingPosY = 0.0f;
 
@@ -89,13 +88,6 @@ Thing::~Thing()
 }
 
 //DECLARE_PERF_TIMER(ThingMatrixStuff)
-
-//=============================================================================
-//=============================================================================
-Bool Thing::isPositioned() const
-{
-	return m_cachedPos.x != InitialThingPosX || m_cachedPos.y != InitialThingPosY;
-}
 
 //=============================================================================
 const Coord3D* Thing::getUnitDirectionVector2D() const
@@ -321,7 +313,6 @@ Bool Thing::isSignificantlyAboveTerrain() const
 	// then it's significantly airborne.  jba
 	return (getHeightAboveTerrain() > -(3*3)*TheGlobalData->m_gravity);
 }
-
 
 //-------------------------------------------------------------------------------------------------
 void Thing::convertBonePosToWorldPos(const Coord3D* bonePos, const Matrix3D* boneTransform, Coord3D* worldPos, Matrix3D* worldTransform) const

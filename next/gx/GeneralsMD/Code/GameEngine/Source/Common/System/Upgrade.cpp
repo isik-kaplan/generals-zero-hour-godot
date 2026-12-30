@@ -38,7 +38,6 @@
 #include "GameClient/InGameUI.h"
 #include "GameClient/Image.h"
 
-
 const char *const TheUpgradeTypeNames[] =
 {
 	"PLAYER",
@@ -207,7 +206,6 @@ void UpgradeTemplate::cacheButtonImage()
 		m_buttonImageName.clear();	// we're done with this, so nuke it
 	}
 }
-
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // UPGRADE CENTER /////////////////////////////////////////////////////////////////////////////////
@@ -451,20 +449,6 @@ Bool UpgradeCenter::canAffordUpgrade( Player *player, const UpgradeTemplate *upg
 	/// @todo maybe have prereq checks for upgrades???
 
 	return TRUE;  // all is well
-
-}
-
-//-------------------------------------------------------------------------------------------------
-/** generate a list of upgrade names for WorldBuilder */
-//-------------------------------------------------------------------------------------------------
-std::vector<AsciiString> UpgradeCenter::getUpgradeNames() const
-{
-	std::vector<AsciiString> upgradeNames;
-
-	for( UpgradeTemplate *upgrade = m_upgradeList; upgrade; upgrade = upgrade->friend_getNext() )
-		upgradeNames.push_back(upgrade->getUpgradeName());
-
-	return upgradeNames;
 
 }
 

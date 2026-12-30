@@ -27,7 +27,6 @@
 #define MSGNEW(MSG)                                 new
 #define NEW                                         new
 
-
 /**
 	The DynamicMemoryAllocator class is used to handle unpredictably-sized
 	allocation requests.
@@ -42,7 +41,6 @@ public:
 	/// like allocateBytesImplementation, but zeroes the memory before returning
 	void *allocateBytesDoNotZeroImplementation(Int numBytes);
 
-
 	/// free the bytes. (assumes allocated by this dma.)
 	void freeBytes(void* pMem) noexcept;
 
@@ -53,7 +51,6 @@ public:
 	Int getActualAllocationSize(Int numBytes);
 };
 
-
 /**
 	The class that manages all the MemoryPools and DynamicMemoryAllocators.
 	Usually you will create exactly one of these (TheMemoryPoolFactory)
@@ -63,27 +60,21 @@ class MemoryPoolFactory
 {
 public:
 
-	void memoryPoolUsageReport( const char* filename, FILE *appendToFileInstead = nullptr );
-
 };
-
 
 #define MEMORY_POOL_GLUE_WITHOUT_GCMP(ARGCLASS) \
 protected: \
 	virtual ~ARGCLASS(); \
 public: /* include this line at the end to reset visibility to 'public' */
 
-
 #define MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(ARGCLASS, ARGPOOLNAME) \
 	MEMORY_POOL_GLUE_WITHOUT_GCMP(ARGCLASS)
-
 
 // this is the version for an Abstract Base Class, which will never be instantiated...
 #define MEMORY_POOL_GLUE_ABC(ARGCLASS) \
 protected: \
 	virtual ~ARGCLASS(); \
 public: /* include this line at the end to reset visibility to 'public' */
-
 
 /**
 	This class is provided as a simple and safe way to integrate C++ object allocation
@@ -112,7 +103,6 @@ inline void deleteInstance(MemoryPoolObject* mpo)
 	MemoryPoolObject::deleteInstanceInternal(mpo);
 }
 
-
 /**
 	Initialize the memory manager. Construct a new MemoryPoolFactory and
 	DynamicMemoryAllocator and store 'em in the singletons of the relevant
@@ -120,21 +110,8 @@ inline void deleteInstance(MemoryPoolObject* mpo)
 */
 extern void initMemoryManager();
 
-/**
-	return true if initMemoryManager() has been called.
-	return false if only preMainInitMemoryManager() has been called.
-*/
-extern Bool isMemoryManagerOfficiallyInited();
-
-/**
-	Shut down the memory manager. Throw away TheMemoryPoolFactory and
-	TheDynamicMemoryAllocator.
-*/
-extern void shutdownMemoryManager();
-
 extern MemoryPoolFactory *TheMemoryPoolFactory;
 extern DynamicMemoryAllocator *TheDynamicMemoryAllocator;
-
 
 // TheSuperHackers @info
 // The new operator overloads will zero all memory after allocation.

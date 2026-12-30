@@ -106,27 +106,6 @@ unsigned long  CRC32_Table[ 256 ] =
 
 #define CRC32(c,crc) (CRC32_Table[((unsigned long)(crc) ^ (c)) & 0xFFL] ^ (((crc) >> 8) & 0x00FFFFFFL))
 
-
-unsigned long	CRC_Memory( const unsigned char *data, unsigned long length, unsigned long crc )
-{
- 	crc ^= 0xFFFFFFFF;									// invert previous CRC
-	while ( length-- ) {
-		crc = CRC32( *data++, crc );					// calc crc for each byte
-	}
-	return (crc ^ 0xFFFFFFFF); 						// invert new CRC and return it
-}
-
-
-unsigned long	CRC_String( const char *string, unsigned long crc )
-{
- 	crc ^= 0xFFFFFFFF;									// invert previous CRC
-	while ( *string )	{
-		crc = CRC32( *string++, crc );				// calc crc for each byte
-	}
-	return (crc ^ 0xFFFFFFFF); 						// invert new CRC and return it
-}
-
-
 unsigned long	CRC_Stringi( const char *string, unsigned long crc )
 {
  	crc ^= 0xFFFFFFFF;									// invert previous CRC

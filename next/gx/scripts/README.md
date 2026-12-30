@@ -8,10 +8,8 @@ This folder is organized by function for easier maintenance and discovery.
 
 #### `build/linux/` - Linux & Docker Build
 Scripts for Linux native and Docker-based builds:
-- `build-linux-appimage-generals.sh` - Package GeneralsX as AppImage (portable single-file Linux distribution)
 - `docker-configure-linux.sh` - Configure CMake for Linux build
 - `docker-build-linux-zh.sh` - Build GeneralsXZH (Zero Hour) for Linux
-- `docker-build-linux-generals.sh` - Build GeneralsX (base game) for Linux
 - `docker-build-linux-worldbuilder.sh` - Build WorldBuilderX (MapEditor + MapEditorEngine) for Linux
 - `docker-build-mingw-zh.sh` - Cross-compile Windows .exe via MinGW in Docker
 - `build-linux-appimage-zh.sh` - Package GeneralsXZH as AppImage (portable single-file Linux distribution)
@@ -21,19 +19,14 @@ Scripts for Linux native and Docker-based builds:
 
 #### `build/macos/` - macOS Build
 - `build-macos-zh.sh` - Configure + build GeneralsXZH
-- `build-macos-generals.sh` - Configure + build GeneralsX
 - `bundle-macos-zh.sh` - Bundle app
-- `bundle-macos-generals.sh` - Bundle app
 - `bundle-macos-worldbuilder.sh` - Bundle self-signed WorldBuilderX.app into `macos-arm64-WorldBuilderX.zip`
 - `deploy-macos-zh.sh` - Deploy binaries
-- `deploy-macos-generals.sh` - Deploy binaries
 - `run-macos-zh.sh` - Launch the game
 
 #### `build/windows/` - Windows x64 Build
 - `build-windows-zh.ps1` - Configure and build `GeneralsXZH.exe` (`win64` preset)
-- `build-windows-generals.ps1` - Configure and build `GeneralsX.exe` (`win64` preset)
 - `deploy-windows-zh.ps1` - Stage `GeneralsXZH.exe`, vcpkg DLLs, SDL3 DLLs, `generalsx.big`, and fonts
-- `deploy-windows-generals.ps1` - Stage `GeneralsX.exe` runtime bundle
 
 ### `env/` - Environment Setup
 
@@ -120,9 +113,6 @@ brew install --cask docker
 # 7. Optional: build AppImage package
 ./scripts/build/linux/build-linux-appimage-zh.sh linux64-deploy
 
-# 7b. Optional: build AppImage package for base Generals
-./scripts/build/linux/build-linux-appimage-generals.sh linux64-deploy
-
 # 8. Optional: run AppImage with explicit asset paths
 CNC_GENERALS_ZH_PATH="/path/to/GeneralsZH_or_GeneralsMD" \
 CNC_GENERALS_PATH="/path/to/Generals" \
@@ -207,15 +197,11 @@ All scripts are integrated into VS Code tasks (Cmd+Shift+P → "Tasks: Run Task"
 |------|--------|-------------|
 | [Linux] Configure (Docker) | `build/linux/docker-configure-linux.sh` | Configure CMake |
 | [Linux] Build GeneralsXZH | `build/linux/docker-build-linux-zh.sh` | Build Zero Hour |
-| [Linux] Build GeneralsX | `build/linux/docker-build-linux-generals.sh` | Build base game |
 | [Linux] Deploy GeneralsXZH | `build/linux/deploy-linux-zh.sh` | Deploy binaries |
 | [Linux] Run GeneralsXZH | `build/linux/run-linux-zh.sh -win` | Launch game |
 | [macOS] Build GeneralsXZH | `build/macos/build-macos-zh.sh` | Build + deploy + run |
-| [macOS] Build GeneralsX | `build/macos/build-macos-generals.sh` | Build base game |
 | [macOS] Deploy GeneralsXZH | `build/macos/deploy-macos-zh.sh` | Deploy binaries |
-| [macOS] Deploy GeneralsX | `build/macos/deploy-macos-generals.sh` | Deploy binaries |
 | [macOS] Bundle GeneralsXZH | `build/macos/bundle-macos-zh.sh` | Bundle app (.app + zip) |
-| [macOS] Bundle GeneralsX | `build/macos/bundle-macos-generals.sh` | Bundle app (.app + zip) |
 | Validate: Check Docker Prerequisites | Verify Docker works | Pre-flight check |
 
 ---

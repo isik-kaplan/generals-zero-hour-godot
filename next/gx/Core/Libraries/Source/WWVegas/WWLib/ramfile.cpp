@@ -37,30 +37,6 @@
 
 #include <Utility/algorithm_adapter.h>
 
-
-// Access to the buffer will appear as if it was accessing a file. This is different from the
-// caching ability of the buffered file class in that this file class has no real file counterpart.
-// Typical use of this is for algorithms that were originally designed for file processing, but are
-// now desired to work with a buffer. The buffer will already contain data if the file is opened for
-// READ. It will be considered a scratch buffer if opened for WRITE. If the buffer pointer is
-// nullptr but the length is not, then a buffer will be allocated of the specified length. This case
-// is only useful for opening the file for WRITE.
-RAMFileClass::RAMFileClass(void * buffer, int len) :
-	Buffer((char *)buffer),
-	MaxLength(len),
-	Length(len),
-	Offset(0),
-	Access(READ),
-	IsOpen(false),
-	IsAllocated(false)
-{
-	if (buffer == nullptr && len > 0) {
-		Buffer = W3DNEWARRAY char[len];
-		IsAllocated = true;
-	}
-}
-
-
 // Deallocates any buffer that it allocated. Otherwise it does nothing.
 RAMFileClass::~RAMFileClass()
 {
@@ -71,7 +47,6 @@ RAMFileClass::~RAMFileClass()
 		IsAllocated = false;
 	}
 }
-
 
 // Effectively clears the buffer of data. It only makes the buffer appear empty by resetting the
 // internal length to zero.
@@ -85,7 +60,6 @@ int RAMFileClass::Create()
 	return(false);
 }
 
-
 // Effectively clears the buffer of data. It only makes the buffer appear empty by resetting the
 // internal length to zero.
 // WARNING: If the file was open, then resetting by this routine is not allowed.
@@ -98,19 +72,16 @@ int RAMFileClass::Delete()
 	return(false);
 }
 
-
 // RAM files are always available.
 bool RAMFileClass::Is_Available(int )
 {
 	return(true);
 }
 
-
 bool RAMFileClass::Is_Open() const
 {
 	return(IsOpen);
 }
-
 
 // The name is meaningless so that parameter is ignored. If the access mode is for write, then the
 // pseudo-file can be written until the buffer is full. If the file is opened for read, then the
@@ -119,7 +90,6 @@ int RAMFileClass::Open(char const *, int access)
 {
 	return(Open(access));
 }
-
 
 // If the file is opened for write, the 'file' can be written up to the limit of the buffer's size.
 // If the file is opened for read, then the buffer is presumed to hold the data to be read.
@@ -149,7 +119,6 @@ int RAMFileClass::Open(int access)
 	return(Is_Open());
 }
 
-
 // When the ram buffer is exhausted, less bytes than requested will be read.
 // WARNING: The read function only applies to ram 'files' opened for read access.
 int RAMFileClass::Read(void * buffer, int size)
@@ -178,7 +147,6 @@ int RAMFileClass::Read(void * buffer, int size)
 
 	return(tocopy);
 }
-
 
 int RAMFileClass::Seek(int pos, int dir)
 {
@@ -215,14 +183,12 @@ int RAMFileClass::Seek(int pos, int dir)
 	return(Offset);
 }
 
-
 // The real data is either the entire buffer, if opened for READ, or just the written data if
 // opened for WRITE.
 int RAMFileClass::Size()
 {
 	return(Length);
 }
-
 
 // Returns less than requested if the buffer is exhausted of space prematurely.
 int RAMFileClass::Write(void const * buffer, int size)
@@ -257,21 +223,9 @@ int RAMFileClass::Write(void const * buffer, int size)
 	return(towrite);
 }
 
-
 // Closing a ram file actually does nothing but record that it is now closed.
 void RAMFileClass::Close()
 {
 	IsOpen = false;
 }
 
-
-void RAMFileClass::Bias (int start, int length)
-{
-	Buffer	 = Buffer + start;
-	Length	 = std::min(start + length, Length) - start;
-	MaxLength =	std::min(start + length, MaxLength) - start;
-
-	if (Is_Open()) {
-		Seek (0, SEEK_SET);
-	}
-}

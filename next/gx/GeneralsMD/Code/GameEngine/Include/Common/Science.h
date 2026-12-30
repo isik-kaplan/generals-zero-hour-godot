@@ -106,10 +106,6 @@ public:
 	ScienceType getScienceFromInternalName(const AsciiString& name) const;
 	AsciiString getInternalNameForScience(ScienceType science) const;
 
-	/** return a list of the sciences the given player can purchase now, and a list he might be able to purchase in the future,
-		but currently lacks prereqs or points for. (either might be an empty list) */
-	void getPurchasableSciences(const Player* player, ScienceVec& purchasable, ScienceVec& potentiallyPurchasable) const;
-
 	// this is intended ONLY for use by INI::scanScience.
 	// Don't use it anywhere else. In particular, never, ever, ever
 	// call this with a hardcoded science name. (srj)
@@ -120,7 +116,6 @@ public:
 	// NOTE: this is really only for use by WorldBuilder! Please
 	// do not use it in RTS!
 	std::vector<AsciiString> friend_getScienceNames() const;
-
 
 private:
 

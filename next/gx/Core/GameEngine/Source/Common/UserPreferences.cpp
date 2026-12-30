@@ -51,7 +51,6 @@
 #include <filesystem>
 #endif
 
-
 //-----------------------------------------------------------------------------
 // DEFINES ////////////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -90,17 +89,9 @@ static AsciiString boolAsStr(Bool val)
 	return ret;
 }
 
-static AsciiString realAsStr(Real val)
-{
-	AsciiString ret;
-	ret.format("%g", val);
-	return ret;
-}
-
 //-----------------------------------------------------------------------------
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
-
 
 //-----------------------------------------------------------------------------
 // UserPreferences Class
@@ -244,17 +235,6 @@ Bool UserPreferences::getBool(AsciiString key, Bool defaultValue) const
 	return (val == "1" || val == "t" || val == "true" || val == "y" || val == "yes" || val == "ok");
 }
 
-Real UserPreferences::getReal(AsciiString key, Real defaultValue) const
-{
-	AsciiString val = getAsciiString(key, AsciiString::TheEmptyString);
-	if (val.isEmpty())
-	{
-		return defaultValue;
-	}
-
-	return (Real)atof(val.str());
-}
-
 Int UserPreferences::getInt(AsciiString key, Int defaultValue) const
 {
 	AsciiString val = getAsciiString(key, AsciiString::TheEmptyString);
@@ -280,11 +260,6 @@ AsciiString UserPreferences::getAsciiString(AsciiString key, AsciiString default
 void UserPreferences::setBool(AsciiString key, Bool val)
 {
 	(*this)[key] = boolAsStr(val);
-}
-
-void UserPreferences::setReal(AsciiString key, Real val)
-{
-	(*this)[key] = realAsStr(val);
 }
 
 void UserPreferences::setInt(AsciiString key, Int val)

@@ -39,7 +39,6 @@
 */
 #include	"assert.h"
 
-
 /*
 **	This is a doubly linked list node. Typical use of this node is to derive
 **	objects from this node. The interface class for this node can be used for
@@ -71,13 +70,6 @@ class GenericNode {
 			}
 		}
 
-		GenericList * Main_List() const {
-			GenericNode const * node = this;
-			while (node->PrevNode) {
-				node = PrevNode;
-			}
-			return((GenericList *)this);
-		}
 		void Link(GenericNode * node) {
 			assert(node != (GenericNode *)0);
 			node->Unlink();
@@ -88,20 +80,13 @@ class GenericNode {
 		}
 
 		GenericNode * Next() const {return(NextNode);}
-		GenericNode * Next_Valid() const {
-			return ((NextNode && NextNode->NextNode) ? NextNode : (GenericNode *)nullptr);
-		}
 		GenericNode * Prev() const {return(PrevNode);}
-		GenericNode * Prev_Valid() const {
-			return ((PrevNode && PrevNode->PrevNode) ? PrevNode : (GenericNode *)nullptr);
-		}
 		bool Is_Valid() const {return(this != (GenericNode *)nullptr && NextNode != (GenericNode *)nullptr && PrevNode != (GenericNode *)nullptr);}
 
 	protected:
 		GenericNode * NextNode;
 		GenericNode * PrevNode;
 };
-
 
 /*
 **	This is a generic list handler. It manages N generic nodes. Use the interface class
@@ -113,7 +98,6 @@ class GenericList {
 			FirstNode.Link(&LastNode);
 		}
 
-
 		virtual ~GenericList() {
 			while (FirstNode.Next()->Is_Valid()) {
 				FirstNode.Next()->Unlink();
@@ -121,34 +105,13 @@ class GenericList {
 		}
 
 		GenericNode * First() const {return(FirstNode.Next());}
-		GenericNode * First_Valid() const
-		{
-			GenericNode *node = FirstNode.Next();
-			return (node->Next() ? node : (GenericNode *)nullptr);
-		}
 
 		GenericNode * Last() const {return(LastNode.Prev());}
-		GenericNode * Last_Valid() const
-		{
-			GenericNode *node = LastNode.Prev();
-			return (node->Prev() ? node : (GenericNode *)nullptr);
-		}
 
 		bool Is_Empty() const {return(!FirstNode.Next()->Is_Valid());}
 		void Add_Head(GenericNode * node) {FirstNode.Link(node);}
 		void Add_Tail(GenericNode * node) {LastNode.Prev()->Link(node);}
 //		void Delete() {while (FirstNode.Next()->Is_Valid()) delete FirstNode.Next();}
-
-		int Get_Valid_Count() const
-		{
-			GenericNode * node = First_Valid();
-			int counter = 0;
-			while(node) {
-				counter++;
-				node = node->Next_Valid();
-			}
-			return counter;
-		}
 
 	protected:
 		GenericNode FirstNode;
@@ -158,8 +121,6 @@ class GenericList {
 		GenericList(GenericList & list);
 		GenericList & operator = (GenericList const &);
 };
-
-
 
 /*
 **	This node class serves only as an "interface class" for the normal node
@@ -173,14 +134,9 @@ template<class T> class List;
 template<class T>
 class Node : public GenericNode {
 	public:
-		List<T> * Main_List() const {return((List<T> *)GenericNode::Main_List());}
 		T Next() const {return((T)GenericNode::Next());}
-		T Next_Valid() const {return((T)GenericNode::Next_Valid());}
-		T Prev() const {return((T)GenericNode::Prev());}
-		T Prev_Valid() const {return((T)GenericNode::Prev_Valid());}
 		bool Is_Valid() const {return(GenericNode::Is_Valid());}
 };
-
 
 /*
 **	This is an "interface class" for a list of nodes. The rules for the class T object
@@ -192,16 +148,13 @@ class List : public GenericList {
 		List() {};
 
 		T First() const {return((T)GenericList::First());}
-		T First_Valid() const {return((T)GenericList::First_Valid());}
 		T Last() const {return((T)GenericList::Last());}
-		T Last_Valid() const {return((T)GenericList::Last_Valid());}
 		void Delete() {while (First()->Is_Valid()) delete First();}
 
 	private:
 		List(List<T> const & rvalue);
 		List<T> operator = (List<T> const & rvalue);
 };
-
 
 /*
 
@@ -219,12 +172,7 @@ public:
 	T Get() const { return Value; };
 
 	DataNode<T> * Next() const { return (DataNode<T> *)GenericNode::Next(); }
-	DataNode<T> * Next_Valid() const { return (DataNode<T> *)GenericNode::Next_Valid(); }
-	DataNode<T> * Prev() const { return (DataNode<T> *)GenericNode::Prev(); }
-	DataNode<T> * Prev_Valid() const { return (DataNode<T> *)GenericNode::Prev_Valid(); }
 };
-
-
 
 /*
 
@@ -236,34 +184,7 @@ template<class C, class D>
 class ContextDataNode : public DataNode<D> {
 	C Context;
 public:
-	ContextDataNode() {};
-	ContextDataNode(C context, D data) { Set_Context(context); Set(data); }
-	void Set_Context(C context) { Context = context; };
-	C Get_Context() { return Context; };
 };
-
-
-/*
-**	A SafeContextDataNode requires the user to supply context and
-** Data values to the constructor. This eliminates the problem of
-** uninitialized ContextDataNodes. -DRM
-*/
-template<class C, class D>
-class SafeContextDataNode : public ContextDataNode<C,D>
-{
-public:
-	SafeContextDataNode(C context, D data) : ContextDataNode<C,D>(context, data) { }
-private:
-	// if the compiler complains that it can't access this constructor,
-	// you are trying to construct a SafeContextDataNode without providing
-	// context and data values. Perhaps you've included a SafeContextDataNode
-	// as a member variable, but forgotten to add it to the initializer list
-	// in your class constructor.
-	// DO NOT change the void constructor to public. That would defeat
-	// the purpose of the SafeContextDataNode. -DRM
-	SafeContextDataNode();
-};
-
 
 /*
 	The DoubleNode class has double everything a DataNode has!
@@ -304,7 +225,4 @@ public:
 	DoubleNode(PRIMARY primary, SECONDARY secondary) { Initialize(); Set_Primary(primary); Set_Secondary(secondary); };
 	void Set_Primary(PRIMARY value) { PrimaryValue = value; };
 	void Set_Secondary(SECONDARY value) { SecondaryValue = value; };
-	PRIMARY Get_Primary() { return PrimaryValue; };
-	SECONDARY Get_Secondary() { return SecondaryValue; };
-	void Unlink() { Primary.Unlink(); Secondary.Unlink(); };
 };

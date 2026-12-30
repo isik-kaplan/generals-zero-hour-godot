@@ -59,34 +59,13 @@ inline Bool TEST_SPECIALPOWERMASK(const SpecialPowerMaskType& m, SpecialPowerTyp
 {
 	return m.test(t);
 }
-inline Bool TEST_SPECIALPOWERMASK_ANY(const SpecialPowerMaskType& m, const SpecialPowerMaskType& mask)
-{
-	return m.anyIntersectionWith(mask);
-}
-inline Bool TEST_SPECIALPOWERMASK_MULTI(const SpecialPowerMaskType& m, const SpecialPowerMaskType& mustBeSet, const SpecialPowerMaskType& mustBeClear)
-{
-	return m.testSetAndClear(mustBeSet, mustBeClear);
-}
 inline Bool SPECIALPOWERMASK_ANY_SET(const SpecialPowerMaskType& m)
 {
 	return m.any();
 }
-inline void CLEAR_SPECIALPOWERMASK(SpecialPowerMaskType& m)
-{
-	m.clear();
-}
 inline void SET_SPECIALPOWERMASK( SpecialPowerMaskType& m, SpecialPowerType t, Int val = 1 )
 {
 	m.set( t, val );
-}
-inline void SET_ALL_SPECIALPOWERMASK_BITS(SpecialPowerMaskType& m)
-{
-	m.clear();
-	m.flip();
-}
-inline void FLIP_SPECIALPOWERMASK(SpecialPowerMaskType& m)
-{
-	m.flip();
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -166,12 +145,9 @@ public:
 
 	const SpecialPowerTemplate *findSpecialPowerTemplate( AsciiString name ) { return findSpecialPowerTemplatePrivate(name); }
 	const SpecialPowerTemplate *findSpecialPowerTemplateByID( UnsignedInt id );
-	const SpecialPowerTemplate *getSpecialPowerTemplateByIndex( UnsignedInt index ); // for WorldBuilder
 
 	/// does the object (and therefore the player) meet all the requirements to use this power
 	Bool canUseSpecialPower( Object *obj, const SpecialPowerTemplate *specialPowerTemplate );
-
-	Int getNumSpecialPowers(); // for WorldBuilder
 
 	static void parseSpecialPowerDefinition( INI *ini );
 

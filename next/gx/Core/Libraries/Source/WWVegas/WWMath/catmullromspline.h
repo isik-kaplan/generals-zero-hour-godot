@@ -36,23 +36,3 @@
 
 #include "hermitespline.h"
 
-/**
-** CatmullRomSpline3DClass
-** This is is an implementation of 3D catmull-rom splines
-*/
-class CatmullRomSpline3DClass : public HermiteSpline3DClass
-{
-public:
-	virtual void					Update_Tangents() override;
-};
-
-
-/**
-** CatmullRomSpline1DClass
-** This is is an implementation of 1D catmull-rom splines
-*/
-class CatmullRomSpline1DClass : public HermiteSpline1DClass
-{
-public:
-	virtual void					Update_Tangents() override;
-};

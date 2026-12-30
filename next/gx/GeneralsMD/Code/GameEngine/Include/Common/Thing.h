@@ -64,7 +64,6 @@
 //-----------------------------------------------------------------------------
 
 class Object;
-class AIObject;
 class Drawable;
 class Team;
 class ThingTemplate;
@@ -87,8 +86,6 @@ class Thing : public MemoryPoolObject
 	// they will check for null and return null in these cases.
 	friend Object *AsObject(Thing *thing) { return thing ? thing->asObjectMeth() : nullptr; }
 	friend Drawable *AsDrawable(Thing *thing) { return thing ? thing->asDrawableMeth() : nullptr; }
-	friend const Object *AsObject(const Thing *thing) { return thing ? thing->asObjectMeth() : nullptr; }
-	friend const Drawable *AsDrawable(const Thing *thing) { return thing ? thing->asDrawableMeth() : nullptr; }
 
 	MEMORY_POOL_GLUE_ABC(Thing)
 
@@ -117,8 +114,6 @@ public:
 
 	const Coord3D *getPosition() const { return &m_cachedPos; }
 	Real getOrientation() const { return m_cachedAngle; }
-
-	Bool isPositioned() const;
 
 	const Coord3D *getUnitDirectionVector2D() const;
 	void getUnitDirectionVector2D(Coord3D& dir) const;
@@ -186,7 +181,6 @@ private:
 	mutable Int				m_cacheFlags;
 
 };
-
 
 //-----------------------------------------------------------------------------
 //           Externals

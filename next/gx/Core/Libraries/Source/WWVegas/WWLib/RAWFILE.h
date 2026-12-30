@@ -43,7 +43,6 @@
 #include "WWFILE.h"
 #include "wwstring.h"
 
-
 #ifndef WWERROR
 #define WWERROR	-1
 #endif
@@ -90,14 +89,8 @@ class RawFileClass : public FileClass
 		virtual int Size() override;
 		virtual int Write(void const *buffer, int size) override;
 		virtual void Close() override;
-		virtual unsigned long Get_Date_Time() override;
-		virtual bool Set_Date_Time(unsigned long datetime) override;
 		virtual void Error(int error, int canretry = false, char const * filename=nullptr);
 		virtual void Bias(int start, int length=-1);
-		virtual void * Get_File_Handle() override { return Handle; }
-
-		virtual void	Attach (void *handle, int rights=READ);
-		virtual void	Detach ();
 
 		/*
 		**	These bias values enable a sub-portion of a file to appear as if it
@@ -108,12 +101,6 @@ class RawFileClass : public FileClass
 		int BiasLength;
 
 	protected:
-
-		/*
-		**	This function returns the largest size a low level DOS read or write may
-		**	perform. Larger file transfers are performed in chunks of this size or less.
-		*/
-		int Transfer_Block_Size();
 
 		int Raw_Seek(int pos, int dir=SEEK_CUR);
 		void Reset();

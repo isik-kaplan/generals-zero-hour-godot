@@ -104,7 +104,6 @@
 
 #include <Utility/algorithm_adapter.h>
 
-
 //Grey for neutral.
 #define NEUTRAL_PLAYER_COLOR 0xffffffff
 
@@ -363,8 +362,6 @@ void Player::init(const PlayerTemplate* pt)
 
 	m_unitsShouldHunt = FALSE;
 
-
-
 	if (pt)
 	{
 		m_side = pt->getSide();
@@ -526,29 +523,6 @@ void Player::setPlayerRelationship(const Player *that, Relationship r)
 	}
 }
 
-// ------------------------------------------------------------------------
-Bool Player::removePlayerRelationship(const Player *that)
-{
-	if (!m_playerRelations->m_map.empty())
-	{
-		if (that == nullptr)
-		{
-			m_playerRelations->m_map.clear();
-			return true;
-		}
-		else
-		{
-			PlayerRelationMapType::iterator it = m_playerRelations->m_map.find(that->getPlayerIndex());
-			if (it != m_playerRelations->m_map.end())
-			{
-				m_playerRelations->m_map.erase(it);
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
 //=============================================================================
 void Player::setTeamRelationship(const Team *that, Relationship r)
 {
@@ -664,7 +638,6 @@ void Player::update()
 			}
 		}
 	}
-
 
 	m_money.updateIncomeBucket();
 }
@@ -1006,7 +979,6 @@ void Player::becomingTeamMember(Object *obj, Bool yes)
 		}
 	}
 
-
 	if (obj->isKindOf(KINDOF_DOZER) &&
 			obj->getAIUpdateInterface() &&
 			obj->getAIUpdateInterface()->isIdle())
@@ -1113,19 +1085,11 @@ Bool Player::isMaverickAIPlayer() const
 	return m_ai ? m_ai->isMaverickAI() : false;
 }
 
-// GeneralsX @feature fbraz3 12/05/2026 Enable or disable Maverick AI on this player's AI controller
-void Player::setMaverickAIPlayer(Bool isMaverick)
-{
-	if (m_ai)
-		m_ai->setMaverickAI(isMaverick);
-}
-
 void Player::setAIStrategyType(GeneralsX::AI::AIStrategyType type)
 {
 	if (m_ai)
 		m_ai->setAIStrategy(type);
 }
-
 
 //----------------------------------------------------------------------------------------------------------
 /**
@@ -1170,24 +1134,6 @@ struct PlayerObjectFindInfo
 	UnsignedInt highestPercentage;
 	UnsignedInt numReady;
 };
-
-//-------------------------------------------------------------------------------------------------
-// Iterator function
-// Find the first available command center that is naturally ours (not captured from enemy).
-//-------------------------------------------------------------------------------------------------
-static void doFindCommandCenter(Object* obj, void* userData)
-{
-	PlayerObjectFindInfo* info = (PlayerObjectFindInfo*)userData;
-
-	if (info->obj == nullptr &&
-			obj->isKindOf(KINDOF_COMMANDCENTER) &&
-			obj->getTemplate()->getDefaultOwningSide() == info->player->getSide() &&
-			!obj->testStatus(OBJECT_STATUS_UNDER_CONSTRUCTION) &&
-			!obj->testStatus(OBJECT_STATUS_SOLD))
-	{
-		info->obj = obj;
-	}
-}
 
 //-------------------------------------------------------------------------------------------------
 // Iterator function
@@ -1277,7 +1223,6 @@ static void doCountSpecialPowersReady( Object *obj, void *userData )
 
 				UnsignedInt readyFrame = spmInterface->getReadyFrame();
 
-
 				// A disabled guy should only be considered as a last resort.  We do not want him counted here
 				// so that Disabled guys do not go in to the number on the shortcut button.
 				if( obj->isDisabled() )
@@ -1288,38 +1233,6 @@ static void doCountSpecialPowersReady( Object *obj, void *userData )
 					//This special power is ready now and matches, so simply return the
 					//first one.
 					info->numReady++;
-				}
-			}
-		}
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
-static void doFindMostReadyWeaponForThing( Object *obj, void *userData )
-{
-	PlayerObjectFindInfo* info = (PlayerObjectFindInfo*)userData;
-
-	if( info->highestPercentage >= 100 )
-	{
-		//We already found the best case scenario, so no need to iterate any more.
-		return;
-	}
-
-	if( info->thing && info->thing->isEquivalentTo( obj->getTemplate() ) )
-	{
-		if( !obj->testStatus( OBJECT_STATUS_UNDER_CONSTRUCTION ) &&
-				!obj->testStatus( OBJECT_STATUS_SOLD ) &&
-				!obj->isEffectivelyDead() )
-		{
-			if( obj->hasAnyWeapon() )
-			{
-				UnsignedInt percentage = obj->getMostPercentReadyToFireAnyWeapon();
-				if( percentage > info->highestPercentage )
-				{
-					//This weapon is more ready than any others we've checked.
-					info->obj = obj;
-					info->highestPercentage = percentage;
-					return;
 				}
 			}
 		}
@@ -1386,16 +1299,6 @@ static void doFindExistingObjectWithThingTemplate( Object *obj, void *userData )
 }
 
 //-------------------------------------------------------------------------------------------------
-Object* Player::findNaturalCommandCenter()
-{
-	PlayerObjectFindInfo info;
-	info.player = this;
-	info.obj = nullptr;
-	iterateObjects(doFindCommandCenter, &info);
-	return info.obj;
-}
-
-//-------------------------------------------------------------------------------------------------
 Object* Player::findMostReadyShortcutSpecialPowerOfType( SpecialPowerType spType )
 {
 	PlayerObjectFindInfo info;
@@ -1404,19 +1307,6 @@ Object* Player::findMostReadyShortcutSpecialPowerOfType( SpecialPowerType spType
 	info.spType = spType;
 	info.lowestReadyFrame = 0xffffffff;
 	iterateObjects( doFindSpecialPowerSourceObject, &info );
-	return info.obj;
-}
-
-//-------------------------------------------------------------------------------------------------
-Object* Player::findMostReadyShortcutWeaponForThing( const ThingTemplate *thing, UnsignedInt &mostReadyPercentage )
-{
-	PlayerObjectFindInfo info;
-	info.player = this;
-	info.obj = nullptr;
-	info.thing = thing;
-	info.highestPercentage = 0;
-	iterateObjects( doFindMostReadyWeaponForThing, &info );
-	mostReadyPercentage = info.highestPercentage;
 	return info.obj;
 }
 
@@ -1523,7 +1413,6 @@ void Player::onUnitCreated( Object *factory, Object *unit )
 	if( m_ai )
 		m_ai->onUnitProduced( factory, unit );
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** Is the nearest supply source safe? */
@@ -2284,7 +2173,6 @@ void Player::ungarrisonAllUnits(CommandSourceType source)
 	}
 }
 
-
 //=============================================================================
 void Player::setUnitsShouldIdleOrResume(Bool idle)
 {
@@ -2344,7 +2232,6 @@ void Player::sellEverythingUnderTheSun()
 {
   iterateObjects( sellBuildings, nullptr );
 }
-
 
 //=============================================================================
 Bool Player::allowedToBuild(const ThingTemplate *tmplate) const
@@ -2436,7 +2323,6 @@ void Player::recruitSpecificTeam( TeamPrototype *teamProto, Real recruitRadius)
 		m_ai->recruitSpecificAITeam(teamProto, recruitRadius);
 	}
 }
-
 
 //=============================================================================
 // Calculates the closest construction zone location based on a template. Gets plassed to aiPlayer
@@ -2962,7 +2848,6 @@ Bool Player::canBuild(const ThingTemplate *tmplate) const
 				prereqsOK = false;
 		}
 
-
 		if (!prereqsOK)
 			return false;
 
@@ -2970,7 +2855,6 @@ Bool Player::canBuild(const ThingTemplate *tmplate) const
 
   if ( !canBuildMoreOfType( tmplate ) )
     return false;
-
 
 	return true;
 }
@@ -3165,7 +3049,6 @@ void Player::removeUpgrade( const UpgradeTemplate *upgradeTemplate )
 	}
 }
 
-
 //-------------------------------------------------------------------------------------------------
 Bool Player::okToPlayRadarEdgeSound()
 {
@@ -3292,9 +3175,6 @@ void Player::onPowerBrownOutChange( Bool brownOut )
 	iterateObjects( doPowerDisable, &brownOut );// This function is so cool.
 }
 
-
-
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 // SEVERAL OBJECTS (LIKE MULTIPLE COMMAND CENTERS) MAY HAVE MATCHING SETS OF SPECIAL POWERS
@@ -3331,7 +3211,6 @@ void Player::resetOrStartSpecialPowerReadyFrame( const SpecialPowerTemplate *tem
 	addNewSharedSpecialPowerTimer( temp, now );
 }
 
-
 void Player::expressSpecialPowerReadyFrame( const SpecialPowerTemplate *temp, UnsignedInt frame )
 {
 	SpecialPowerReadyTimerType *timer;
@@ -3349,10 +3228,6 @@ void Player::expressSpecialPowerReadyFrame( const SpecialPowerTemplate *temp, Un
 	addNewSharedSpecialPowerTimer( temp, frame );
 }
 
-
-
-
-
 //-------------------------------------------------------------------------------------------------
 UnsignedInt Player::getOrStartSpecialPowerReadyFrame( const SpecialPowerTemplate *temp)
 {
@@ -3362,7 +3237,6 @@ UnsignedInt Player::getOrStartSpecialPowerReadyFrame( const SpecialPowerTemplate
 
 	SpecialPowerReadyTimerType *timer;
 	SpecialPowerReadyTimerListIterator it;
-
 
 	UnsignedInt count = 0;
 	UnsignedInt timerID = 0xfacade;
@@ -3678,7 +3552,6 @@ void Player::applyBattlePlanBonusesForPlayerObjects( const BattlePlanBonusesData
 
 	iterateObjects(localApplyBattlePlanBonusesToObject, &newBonus);
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** Create a hotkey team based on this GameMessage */
@@ -4442,9 +4315,6 @@ void Player::xfer( Xfer *xfer )
 
 	}
 
-
-
-
 	///////////////////////////////////////////////////////////////////////////
 	if ( version < 4 )
 	{
@@ -4490,9 +4360,6 @@ void Player::xfer( Xfer *xfer )
 		}
 	}
 	///////////////////////////////////////////////////////////////////////////
-
-
-
 
 	// squads
 	UnsignedShort squadCount = NUM_HOTKEY_SQUADS;

@@ -33,7 +33,6 @@
  *---------------------------------------------------------------------------------------------*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-
 #include	"always.h"
 #include	"bufffile.h"
 #include	"WWDebug/wwdebug.h"
@@ -44,15 +43,6 @@ int		BufferedFileClass::_DesiredBufferSize	=	1024*16;
 
 BufferedFileClass::BufferedFileClass() :
 	RawFileClass(),
-	Buffer( nullptr ),
-	BufferSize( 0 ),
-	BufferAvailable( 0 ),
-	BufferOffset( 0 )
-{
-}
-
-BufferedFileClass::BufferedFileClass(char const * filename) :
-	RawFileClass( filename ),
 	Buffer( nullptr ),
 	BufferSize( 0 ),
 	BufferAvailable( 0 ),
@@ -71,7 +61,6 @@ void BufferedFileClass::Close()
 
 	Reset_Buffer();
 }
-
 
 // If buffer or size is null, no read is performed. It is legal to request more bytes than are in
 // the file, in which case fewer bytes are read.
@@ -136,7 +125,6 @@ int BufferedFileClass::Read(void * buffer, int size)
 	return read;
 }
 
-
 // A disk full condition is caught, so this routine will always return with the number matching the
 // size request.
 // WARNING: A fatal file condition could cause this routine to never return.
@@ -148,7 +136,6 @@ int BufferedFileClass::Write(void const * buffer, int size)
 
 	return BASECLASS::Write( buffer, size );
 }
-
 
 // This routine will only return if it successfully performed the seek.
 // WARNING: If there was a file error, then this routine might never return.

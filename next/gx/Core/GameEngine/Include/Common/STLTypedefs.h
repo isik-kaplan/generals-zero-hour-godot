@@ -47,8 +47,6 @@
 //-----------------------------------------------------------------------------
 // srj sez: this must come first, first, first.
 #define _STLP_USE_NEWALLOC					1
-//#define _STLP_USE_CUSTOM_NEWALLOC		STLSpecialAlloc
-class STLSpecialAlloc;
 
 //-----------------------------------------------------------------------------
 #include "Common/AsciiString.h"
@@ -57,7 +55,6 @@ class STLSpecialAlloc;
 #include "Common/GameMemory.h"
 
 //-----------------------------------------------------------------------------
-
 
 // FORWARD DECLARATIONS
 class Object;
@@ -80,7 +77,6 @@ enum ParticleSystemID CPP_11(: Int);
 
 // List of AsciiStrings to allow list of ThingTemplate names from INI and such
 typedef std::list< AsciiString >													AsciiStringList;
-typedef std::list< AsciiString >::iterator								AsciiStringListIterator;
 typedef std::list< AsciiString >::const_iterator					AsciiStringListConstIterator;
 
 // One is used in GameLogic to keep track of objects to be destroyed
@@ -88,11 +84,9 @@ typedef std::list<Object *>																ObjectPointerList;
 typedef std::list<Object *>::iterator											ObjectPointerListIterator;
 
 typedef std::vector<ObjectID>															ObjectIDVector;
-typedef std::vector<ObjectID>::iterator										ObjectIDVectorIterator;
 
 // Terribly useful, especially with Bezier curves
 typedef std::vector<Coord3D> VecCoord3D;
-typedef VecCoord3D::iterator VecCoord3DIt;
 
 // Used to cache off names of objects for faster lookup
 typedef std::pair<AsciiString, Object*>										NamedRequest;
@@ -101,7 +95,6 @@ typedef std::vector<NamedRequest>::iterator								VecNamedRequestsIt;
 
 // Rumor has it that a Vector of Bools gets stored as a bitfield internally.
 typedef std::vector<Bool>																	BoolVector;
-typedef std::vector<Bool>::iterator												BoolVectorIterator;
 
 typedef std::map< NameKeyType, Real, std::less<NameKeyType>/**/> ProductionChangeMap;
 typedef std::map< NameKeyType, VeterancyLevel, std::less<NameKeyType>/**/> ProductionVeterancyMap;
@@ -142,7 +135,6 @@ namespace rts
 			return (__t1 < __t2);
 		}
 	};
-
 
 	template<> struct hash<const Char*>
 	{
@@ -205,13 +197,6 @@ namespace rts
 	{
 		typedef typename String::const_pointer const_pointer;
 
-		static string_key temporary(const_pointer s)
-		{
-			string_key key;
-			key.cstr = s;
-			return key;
-		}
-
 		string_key(const_pointer s)
 			: storage(s)
 			, cstr(storage.str())
@@ -232,25 +217,6 @@ namespace rts
 
 		String storage;
 		const_pointer cstr;
-	};
-
-	struct string_key_hash
-	{
-		template <typename String>
-		size_t operator()(const string_key<String>& key) const
-		{
-			typedef typename String::const_pointer const_pointer;
-			return hash<const_pointer>()(key.c_str());
-		}
-	};
-
-	struct string_key_equal
-	{
-		template <typename String>
-		bool operator()(const string_key<String>& a, const string_key<String>& b) const
-		{
-			return strcmp(a.c_str(), b.c_str()) == 0;
-		}
 	};
 
 } // namespace rts

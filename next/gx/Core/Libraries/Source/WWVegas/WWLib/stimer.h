@@ -51,10 +51,3 @@
 
 #define	GRAYFADETIME			(1 * TICKS_PER_SECOND)
 
-
-class SystemTimerClass
-{
-	public:
-		long operator () () const;
-		operator long () const;
-};

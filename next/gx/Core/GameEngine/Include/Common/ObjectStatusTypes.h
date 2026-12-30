@@ -102,41 +102,5 @@ typedef BitFlags<OBJECT_STATUS_COUNT, struct ObjectStatusMaskTypeTag>	ObjectStat
 #define MAKE_OBJECT_STATUS_MASK4(k,a,b,c) ObjectStatusMaskType(ObjectStatusMaskType::kInit, (k), (a), (b), (c))
 #define MAKE_OBJECT_STATUS_MASK5(k,a,b,c,d) ObjectStatusMaskType(ObjectStatusMaskType::kInit, (k), (a), (b), (c), (d))
 
-inline Bool TEST_OBJECT_STATUS_MASK( const ObjectStatusMaskType& m, ObjectStatusTypes t )
-{
-	return m.test( t );
-}
-
-inline Bool TEST_OBJECT_STATUS_MASK_ANY( const ObjectStatusMaskType& m, const ObjectStatusMaskType& mask )
-{
-	return m.anyIntersectionWith( mask );
-}
-
-inline Bool TEST_OBJECT_STATUS_MASK_MULTI( const ObjectStatusMaskType& m, const ObjectStatusMaskType& mustBeSet, const ObjectStatusMaskType& mustBeClear )
-{
-	return m.testSetAndClear( mustBeSet, mustBeClear );
-}
-
-inline Bool OBJECT_STATUS_MASK_ANY_SET( const ObjectStatusMaskType& m)
-{
-	return m.any();
-}
-
-inline void CLEAR_OBJECT_STATUS_MASK( ObjectStatusMaskType& m )
-{
-	m.clear();
-}
-
-inline void SET_ALL_OBJECT_STATUS_MASK_BITS( ObjectStatusMaskType& m )
-{
-	m.clear( );
-	m.flip( );
-}
-
-inline void FLIP_OBJECT_STATUS_MASK( ObjectStatusMaskType& m )
-{
-	m.flip();
-}
-
 // defined in Common/System/ObjectStatusTypes.cpp
 extern ObjectStatusMaskType OBJECT_STATUS_MASK_NONE;	// inits to all zeroes

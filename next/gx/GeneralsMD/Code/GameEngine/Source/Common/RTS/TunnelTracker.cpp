@@ -46,7 +46,6 @@
 #include "GameLogic/Module/BodyModule.h"
 #include "GameLogic/Module/TunnelContain.h"
 
-
 // ------------------------------------------------------------------------
 TunnelTracker::TunnelTracker()
 {
@@ -331,31 +330,6 @@ void TunnelTracker::healObject( Object *obj, void *frames)
 		body->attemptHealing( &healInfo );
 
 	}
-}
-
-void TunnelTracker::updateFullHealTime()
-{
-	UnsignedInt minFrames = ~0u;
-
-	for (std::list<ObjectID>::const_iterator it = m_tunnelIDs.begin(); it != m_tunnelIDs.end(); ++it)
-	{
-		const Object* tunnelObj = TheGameLogic->findObjectByID(*it);
-		if (!tunnelObj)
-			continue;
-
-		const ContainModuleInterface* contain = tunnelObj->getContain();
-		DEBUG_ASSERTCRASH(contain != nullptr, ("Contain module is null"));
-
-		if (!contain->isTunnelContain())
-			continue;
-
-		const TunnelContain* tunnelContain = static_cast<const TunnelContain*>(contain);
-		const UnsignedInt framesForFullHeal = tunnelContain->getFullTimeForHeal();
-		if (framesForFullHeal < minFrames)
-			minFrames = framesForFullHeal;
-	}
-
-	m_framesForFullHeal = minFrames;
 }
 
 // ------------------------------------------------------------------------------------------------

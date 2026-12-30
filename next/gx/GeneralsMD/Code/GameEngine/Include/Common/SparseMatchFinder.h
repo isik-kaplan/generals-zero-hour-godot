@@ -51,26 +51,6 @@ private:
 	// TYPEDEFS
 	//-------------------------------------------------------------------------------------------------
 
-	struct HashMapHelper
-	{
-		size_t operator()(const BITSET& p) const
-		{
-			/// @todo srj -- provide a better hash function for BITSET
-			size_t result = 0;
-
-			for (int i = 0; i < p.size(); ++i)
-				if (p.test(i))
-					result += (i + 1);
-
-			return result;
-		}
-
-		Bool operator()(const BITSET& a, const BITSET& b) const
-		{
-			return (a == b);
-		}
-	};
-
 	struct MapHelper
 	{
 		bool operator()(const BITSET& a, const BITSET& b) const
@@ -125,7 +105,6 @@ private:
 		Int bestYesMatch = 0;							// want to maximize this
 		Int bestYesExtraneousBits = 999;	// want to minimize this
 
-
 		for (typename std::vector<MATCHABLE>::const_iterator it = v.begin(); it != v.end(); ++it)
 		{
 			for (Int i = it->getConditionsYesCount()-1; i >= 0; --i)
@@ -140,7 +119,6 @@ private:
 				Int yesMatch = countConditionIntersection(bits, yesFlags);
 				Int yesExtraneousBits = countConditionInverseIntersection(bits, yesFlags);
 
-
 				if ((yesMatch > bestYesMatch) ||
 						(yesMatch >= bestYesMatch && yesExtraneousBits < bestYesExtraneousBits))
 				{
@@ -152,12 +130,10 @@ private:
 
 		}
 
-
 		return result;
 	}
 
 public:
-
 
 	//-------------------------------------------------------------------------------------------------
 	SparseMatchFinder() {}

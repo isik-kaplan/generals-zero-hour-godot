@@ -52,16 +52,13 @@ class FrustumClass;
 class CullLinkClass
 {
 public:
-	WWINLINE CullLinkClass(CullSystemClass * system)								{ System = system; WWASSERT(System); }
 	virtual ~CullLinkClass()												{ WWASSERT(System == nullptr); }
 
 	WWINLINE void					Set_Culling_System(CullSystemClass * sys)		{ System = sys; }
-	WWINLINE CullSystemClass * Get_Culling_System()							{ return System; }
 
 protected:
 	CullSystemClass * System;
 };
-
 
 /*
 ** CullableClass
@@ -83,21 +80,11 @@ public:
 	** contained in (if any)
 	*/
 	WWINLINE const AABoxClass & Get_Cull_Box() const							{ return CullBox; }
-	void								Set_Cull_Box(const AABoxClass & box,bool just_loaded = false);
 
-	/*
-	** These functions are used by various culling systems to manage the linkage
-	** pointers.  *The average user should NEVER call these*
-	*/
-	void								Set_Culling_System(CullSystemClass * sys);
-	CullSystemClass *				Get_Culling_System() const;
 	WWINLINE void					Set_Cull_Link(CullLinkClass * c)					{ CullLink = c; }
 	WWINLINE CullLinkClass *	Get_Cull_Link() const							{ return CullLink; }
 
 private:
-
-	WWINLINE void					Set_Next_Collected(CullableClass * c)			{ NextCollected = c; }
-	WWINLINE CullableClass *	Get_Next_Collected()							{ return NextCollected; }
 
 	/*
 	** Culling Data
@@ -131,9 +118,6 @@ private:
 	friend class CullSystemClass;
 };
 
-
-
-
 /*
 ** CullSystemClass
 ** Base class of any culling system.  This interface exists so that things can
@@ -155,15 +139,6 @@ public:
 	** fresh collection!
 	*/
 	void					Reset_Collection();
-	virtual void		Collect_Objects(const Vector3 & point)					= 0;
-	virtual void		Collect_Objects(const AABoxClass & box)				= 0;
-	virtual void		Collect_Objects(const OBBoxClass & box)				= 0;
-	virtual void		Collect_Objects(const FrustumClass & frustum)		= 0;
-
-	/*
-	** This object has moved or changed size, update it
-	*/
-	virtual void		Update_Culling(CullableClass * obj)						= 0;
 
 protected:
 
@@ -172,8 +147,6 @@ protected:
 	*/
 	CullableClass *	Get_First_Collected_Object_Internal();
 	CullableClass *	Get_Next_Collected_Object_Internal(CullableClass * obj);
-	CullableClass *	Peek_First_Collected_Object_Internal();
-	CullableClass *	Peek_Next_Collected_Object_Internal(CullableClass * obj);
 
 	/*
 	** Build the list of collected objects

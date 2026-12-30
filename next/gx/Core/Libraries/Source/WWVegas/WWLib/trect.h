@@ -36,7 +36,6 @@
 
 #include	"Point.h"
 
-
 /*
 **	This class manages a rectangle.
 */
@@ -57,19 +56,6 @@ class TRect
 		TRect<T> const operator + (TPoint2D<T> const & point) {return(TRect<T>(X + point.X, Y + point.Y, Width, Height));}
 		TRect<T> const operator - (TPoint2D<T> const & point) {return(TRect<T>(X - point.X, Y - point.Y, Width, Height));}
 
-		TRect<T> const Intersect(TRect<T> const & rectangle, T * x=nullptr, T * y=nullptr) const;
-		TRect<T> const Union(TRect<T> const & rect2) const;
-
-		/*
-		**	Bias this rectangle within another.
-		*/
-		TRect<T> const Bias_To(TRect<T> const & rect) const {return(TRect<T>(X + rect.X, Y + rect.Y, Width, Height));}
-
-		/*
-		**	Determine if two rectangles overlap.
-		*/
-		bool Is_Overlapping(TRect<T> const & rect) const {return(X < rect.X+rect.Width && Y < rect.Y+rect.Height && X+Width > rect.X && Y+Height > rect.Y);}
-
 		/*
 		**	Determine is rectangle is valid.
 		*/
@@ -80,19 +66,6 @@ class TRect
 		**	to be of size 1.
 		*/
 		int Size() const {return(int(Width) * int(Height));}
-
-		/*
-		**	Fetch points of rectangle (used as a convenience for the programmer).
-		*/
-		TPoint2D<T> Top_Left() const {return(TPoint2D<T>(X, Y));}
-		TPoint2D<T> Top_Right() const {return(TPoint2D<T>(X + Width - 1, Y));}
-		TPoint2D<T> Bottom_Left() const {return(TPoint2D<T>(X, Y + Height - 1));}
-		TPoint2D<T> Bottom_Right() const {return(TPoint2D<T>(X + Width - 1, Y + Height - 1));}
-
-		/*
-		**	Determine if a point lies within the rectangle.
-		*/
-		bool Is_Point_Within(TPoint2D<T> const & point) const {return(point.X >= X && point.X < X+Width && point.Y >= Y && point.Y < Y+Height);}
 
 	public:
 
@@ -110,106 +83,3 @@ class TRect
 		T Height;
 };
 
-
-template<class T>
-TRect<T> const TRect<T>::Intersect(TRect<T> const & rectangle, T * x, T * y) const
-{
-	TRect<T> rect(0, 0, 0, 0);			// Dummy (illegal) rectangle.
-	TRect<T> r = rectangle;				// Working rectangle.
-
-	/*
-	**	Both rectangles must be valid or else no intersection can occur. In such
-	**	a case, return an illegal rectangle.
-	*/
-	if (!Is_Valid() || !rectangle.Is_Valid()) return(rect);
-
-	/*
-	**	The rectangle spills past the left edge.
-	*/
-	if (r.X < X) {
-		r.Width -= X - r.X;
-		r.X = X;
-	}
-	if (r.Width < 1) return(rect);
-
-	/*
-	**	The rectangle spills past top edge.
-	*/
-	if (r.Y < Y) {
-		r.Height -= Y - r.Y;
-		r.Y = Y;
-	}
-	if (r.Height < 1) return(rect);
-
-	/*
-	**	The rectangle spills past the right edge.
-	*/
-	if (r.X + r.Width > X + Width) {
-		r.Width -= (r.X + r.Width) - (X + Width);
-	}
-	if (r.Width < 1) return(rect);
-
-	/*
-	**	The rectangle spills past the bottom edge.
-	*/
-	if (r.Y + r.Height > Y + Height) {
-		r.Height -= (r.Y + r.Height) - (Y + Height);
-	}
-	if (r.Height < 1) return(rect);
-
-	/*
-	**	Adjust Height relative draw position according to Height new rectangle
-	**	union.
-	*/
-	if (x != nullptr) {
-		*x -= (r.X-X);
-	}
-	if (y != nullptr) {
-		*y -= (r.Y-Y);
-	}
-
-	return(r);
-}
-
-
-template<class T>
-TRect<T> const TRect<T>::Union(TRect<T> const & rect2) const
-{
-	if (Is_Valid()) {
-		if (rect2.Is_Valid()) {
-			TRect<T> result = *this;
-
-			if (result.X > rect2.X) {
-				result.Width += result.X-rect2.X;
-				result.X = rect2.X;
-			}
-			if (result.Y > rect2.Y) {
-				result.Height += result.Y-rect2.Y;
-				result.Y = rect2.Y;
-			}
-			if (result.X+result.Width < rect2.X+rect2.Width) {
-				result.Width = ((rect2.X+rect2.Width)-result.X)+1;
-			}
-			if (result.Y+result.Height < rect2.Y+rect2.Height) {
-				result.Height = ((rect2.Y+rect2.Height)-result.Y)+1;
-			}
-			return(result);
-		}
-		return(*this);
-	}
-	return(rect2);
-}
-
-
-template<class T>
-TPoint2D<T> const TPoint2D<T>::Bias_To(TRect<T> const & rect) const
-{
-	return(TPoint2D<T>(X + rect.X, Y + rect.Y));
-}
-
-
-/*
-**	This typedef provides an uncluttered type name for a rectangle that
-**	is composed of integers.
-*/
-typedef TRect<int> Rect;

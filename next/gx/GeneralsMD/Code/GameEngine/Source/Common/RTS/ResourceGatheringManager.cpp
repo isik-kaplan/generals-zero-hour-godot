@@ -60,28 +60,12 @@ void ResourceGatheringManager::addSupplyCenter( Object *newCenter )
 	m_supplyCenters.push_back( newCenter->getID() );
 }
 
-void ResourceGatheringManager::removeSupplyCenter( Object *oldCenter )
-{
-	if( oldCenter == nullptr )
-		return;
-
-	std::erase( m_supplyCenters, oldCenter->getID() );
-}
-
 void ResourceGatheringManager::addSupplyWarehouse( Object *newWarehouse )
 {
 	if( newWarehouse == nullptr )
 		return;
 
 	m_supplyWarehouses.push_back( newWarehouse->getID() );
-}
-
-void ResourceGatheringManager::removeSupplyWarehouse( Object *oldWarehouse )
-{
-	if( oldWarehouse == nullptr )
-		return;
-
-	std::erase( m_supplyWarehouses, oldWarehouse->getID() );
 }
 
 static Real computeRelativeCost( Object *queryObject, Object *destObject, Real *pureDistanceSquared )

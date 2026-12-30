@@ -58,7 +58,6 @@
 // PUBLIC DATA ////////////////////////////////////////////////////////////////////////////////////
 BuildAssistant *TheBuildAssistant = nullptr;
 
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -647,7 +646,6 @@ void BuildAssistant::iterateFootprint( const ThingTemplate *build,
 
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** Check for objects preventing building at this location.
 	* TheSuperHackers @tweak Stubbjax 05/09/2025 Return LBC_SHROUD for shrouded objects near the
@@ -810,7 +808,6 @@ LegalBuildCode BuildAssistant::isLocationClearOfObjects( const Coord3D *worldPos
 		myExitPos.x += c*offset;
 		myExitPos.y += s*offset;
 	}
-
 
 	for( them = iter2->first(); them; them = iter2->next() )
 	{
@@ -1075,37 +1072,6 @@ LegalBuildCode BuildAssistant::isLocationLegalToBuild( const Coord3D *worldPos,
 }
 
 //-------------------------------------------------------------------------------------------------
-/** Adds bibs to structures near to worldPos */
-//-------------------------------------------------------------------------------------------------
-void BuildAssistant::addBibs(const Coord3D *worldPos,
-																	const ThingTemplate *build  )
-{
-
-	Real range = build->friend_calcVisionRange();
-	range += 3*build->getTemplateGeometryInfo().getMajorRadius();
-
-	PartitionFilterAcceptByKindOf f1(MAKE_KINDOF_MASK(KINDOF_STRUCTURE), KINDOFMASK_NONE);
-	PartitionFilter *filters[] = { &f1, nullptr };
-
-	ObjectIterator *iter = ThePartitionManager->iterateObjectsInRange(worldPos, range, FROM_BOUNDINGSPHERE_2D, filters);
-
-	MemoryPoolObjectHolder hold(iter);
-	for( Object *them = iter->first(); them; them = iter->next() )
-	{
-
-		// ignore any kind of class of objects that we will "remove" for building
-		if( isRemovableForConstruction( them ) == TRUE )
-			continue;
-
-		if( them->isKindOf( KINDOF_IMMOBILE ) )	{
-			TheTerrainVisual->addFactionBib(them, true);
-		}
-
-	}
-
-}
-
-//-------------------------------------------------------------------------------------------------
 /** Tiling wall object helper function, we can use this to "tile" walls when building.
 	* This function will fill out the ARRAY world positions named 'positions' starting
 	* at the 'start' point in the world and going to the 'end' point in the world.  No
@@ -1301,7 +1267,6 @@ Bool BuildAssistant::isPossibleToMakeUnit( Object *builder, const ThingTemplate 
 
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** This method will check to make sure it is possible to build the requested unit. and
   * that the player has enough money for 'whatToBuild' */
@@ -1347,7 +1312,6 @@ CanMakeType BuildAssistant::canMakeUnit( Object *builder, const ThingTemplate *w
 	Money *money = player->getMoney();
 	if( whatToBuild->calcCostToBuild( player ) > money->countMoney() )
 		return CANMAKE_NO_MONEY;
-
 
 	// get the command set for the producer object
 	return CANMAKE_OK;
@@ -1555,7 +1519,6 @@ void BuildAssistant::sellObject( Object *obj )
 
 	// for everybody, unselect them at this time.  You can't just deselect a drawable.  Selection is a logic property.
 	TheGameLogic->deselectObject(obj, PLAYERMASK_ALL, TRUE);
-
 
 	//
 	// set the animation durations so that the regular build up loop animations can be

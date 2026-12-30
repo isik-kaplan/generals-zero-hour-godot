@@ -45,7 +45,6 @@ class PlaneClass;
 class SphereClass;
 class Matrix3D;
 
-
 class LineSegClass
 {
 
@@ -57,7 +56,6 @@ public:
 
 	void					Set(const Vector3 & p0,const Vector3 & p1) { P0 = p0; P1 = p1; recalculate(); }
 	void					Set(const LineSegClass & that,const Matrix3D & tm);
-	void					Set_Random(const Vector3 & min,const Vector3 & max);
 
 	const Vector3 &	Get_P0() const { return P0; }				// start point
 	const Vector3 &	Get_P1() const { return P1; }				// end point

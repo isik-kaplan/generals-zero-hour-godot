@@ -248,7 +248,6 @@ private:
 
 	typedef std::list< Snapshot * > SnapshotList;
 	typedef SnapshotList::iterator SnapshotListIterator;
-	typedef SnapshotList::reverse_iterator SnapshotListReverseIterator;
 	SnapshotList m_snapshotPostProcessList;
 
 	AvailableGameInfo *m_availableGames;		///< list of available games we can save over or load from
@@ -259,7 +258,6 @@ private:
 
 // EXTERNALS //////////////////////////////////////////////////////////////////////////////////////
 extern GameState *TheGameState;
-
 
 UnicodeString getUnicodeTimeBuffer(SYSTEMTIME timeVal);
 UnicodeString getUnicodeDateBuffer(SYSTEMTIME timeVal);

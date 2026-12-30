@@ -37,11 +37,7 @@
 #include "LISTNODE.h"
 #include "WWDebug/wwdebug.h"
 
-
 class RefCountClass;
-
-
-
 
 /*
 ** Macros for setting and releasing a pointer to a ref counted object.
@@ -51,7 +47,6 @@ class RefCountClass;
 */
 #define REF_PTR_SET(dst,src)	{ if (src) (src)->Add_Ref(); if (dst) (dst)->Release_Ref(); (dst) = (src); }
 #define REF_PTR_RELEASE(x)		{ if (x) x->Release_Ref(); x = nullptr; }
-
 
 /*
 **  Rules regarding the use of RefCountClass
@@ -70,9 +65,6 @@ class RefCountClass;
 **			otherwise, you DO NOT Add_Ref() or Release_Ref() it
 **
 */
-
-typedef DataNode<RefCountClass *>	RefCountNodeClass;
-typedef List<RefCountNodeClass *>	RefCountListClass;
 
 /*
 ** Note that Add_Ref and Release_Ref are always const, because copying, destroying and reference
@@ -115,7 +107,6 @@ public:
 			const_cast<RefCountClass*>(this)->Delete_This();
 	}
 
-
 	/*
 	** Check the number of references to this object.
 	*/
@@ -127,13 +118,6 @@ public:
 	** job is to actually destroy the object.
 	*/
 	virtual void		Delete_This()							{ delete this; }
-
-	/*
-	** Total_Refs - This static function can be used to get the total number
-	** of references that have been made.  Once you've released all of your
-	** objects, it should go to zero.
-	*/
-	static int			Total_Refs()							{ return TotalRefs; }
 
 protected:
 
@@ -152,27 +136,9 @@ private:
 	*/
 	mutable int			NumRefs;
 
-	/*
-	** Sum of all references to RefCountClass's.  Should equal zero after
-	** everything has been released.
-	*/
-	static int			TotalRefs;
-
-	/*
-	** increments the total reference count
-	*/
-	static void			Inc_Total_Refs(const RefCountClass *);
-
-	/*
-	** decrements the total reference count
-	*/
-	static void			Dec_Total_Refs(const RefCountClass *);
-
 public:
 
-
 };
-
 
 /*
 ** This template class is meant to be used as a class member for compact reference counter placements.

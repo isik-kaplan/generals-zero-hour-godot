@@ -54,22 +54,6 @@ inline void normalizePathSeparatorsToPortable(std::string& path, size_t startOff
 	}
 }
 
-// Returns the leaf directory and map file name: "dir/map.map" (normalized to POSIX separators).
-inline std::string getMapDirAndFileName(const std::string& path)
-{
-	size_t lastSep = path.find_last_of("/\\");
-	if (lastSep == std::string::npos)
-		return path;
-	size_t prevSep = (lastSep > 0) ? path.find_last_of("/\\", lastSep - 1) : std::string::npos;
-	if (prevSep == std::string::npos)
-		return path;
-	std::string result = path.substr(prevSep + 1);
-	for (char &c : result) {
-		if (c == '\\') c = '/';
-	}
-	return result;
-}
-
 // Distinguishes the root location of a map path.
 enum class MapRootType
 {
@@ -286,24 +270,3 @@ struct EnsureTrailingSeparatorInPathResult
 	size_t length;
 };
 
-// Appends the native path separator unless the path is empty or already ends with a separator.
-// Fails when the buffer has no room for the separator. Returns the resulting path length.
-template <typename T> EnsureTrailingSeparatorInPathResult ensureTrailingSeparatorInPath(T* path, size_t size)
-{
-	EnsureTrailingSeparatorInPathResult result;
-	result.ok = true;
-	result.length = strlen_t(path);
-	if (result.length == 0 || isPathSeparator(path[result.length - 1]))
-	{
-		return result;
-	}
-	if (result.length + 1 >= size)
-	{
-		result.ok = false;
-		return result;
-	}
-	path[result.length] = getNativePathSeparator();
-	path[result.length + 1] = 0;
-	++result.length;
-	return result;
-}

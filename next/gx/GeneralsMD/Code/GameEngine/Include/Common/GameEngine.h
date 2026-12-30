@@ -33,7 +33,6 @@
 
 #include "Common/SubsystemInterface.h"
 #include "Common/GameType.h"
-#include "Common/OSDisplay.h"
 
 // forward declarations
 class AudioManager;
@@ -74,17 +73,11 @@ public:
 	virtual Bool getQuitting();						///< is app getting ready to quit.
 
 	Int getExitCode() const { return m_exitCode; }
-	void setExitCode(Int exitCode) { m_exitCode = exitCode; }
 
 	virtual Bool isMultiplayerSession();
 	virtual void serviceWindowsOS() {};		///< service the native OS
 	virtual void setBusyState(Bool busyDisplay, Bool busySystem) {}	///< tell the OS to keep the display and/or system awake
-	// Display a warning box to the user with the specified localized prompt, message, and
-	// buttons. (Feel free to add buttons as appropriate to the OSDisplayButtonType enum).
-	// This function will return the button pressed to close the dialog.
-	virtual OSDisplayButtonType displayWarningBox(AsciiString p, AsciiString m, UnsignedInt buttonFlags, UnsignedInt otherFlags) { return OSDBT_ERROR; }
 	virtual Bool isActive() {return m_isActive;}	///< returns whether app has OS focus.
-	virtual void setIsActive(Bool isActive) { m_isActive = isActive; };
 
 protected:
 
@@ -126,5 +119,3 @@ extern GameEngine *TheGameEngine;
 /// This function creates a new game engine instance, and is device specific
 extern GameEngine *CreateGameEngine();
 
-/// The entry point for the game system
-extern Int GameMain();

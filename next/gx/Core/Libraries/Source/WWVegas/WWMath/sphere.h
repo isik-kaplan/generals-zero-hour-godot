@@ -38,7 +38,6 @@
 #include "vector3.h"
 #include "matrix3d.h"
 
-
 /////////////////////////////////////////////////////////////////////
 // SphereClass
 //
@@ -57,10 +56,7 @@ public:
 
 	inline void Init(const Vector3 & pos,float radius);
 	inline void Init(const Matrix3D& mtx,const Vector3 & pos,float radius);
-	inline void Re_Center(const Vector3 & center);
 	inline void Add_Sphere(const SphereClass & s);
-	inline void Transform(const Matrix3D & tm);
-	inline float Volume() const;
 	inline bool Is_Valid() const;
 
 	inline SphereClass & operator += (const SphereClass & s);
@@ -69,7 +65,6 @@ public:
 	Vector3	Center;
 	float		Radius;
 };
-
 
 inline SphereClass::SphereClass(const Vector3 & center,const SphereClass & s0)
 {
@@ -93,7 +88,6 @@ inline SphereClass::SphereClass(const Vector3 *Position,const int VertCount)
 	Vector3 ymax(Position[0].X,Position[0].Y,Position[0].Z);
 	Vector3 zmin(Position[0].X,Position[0].Y,Position[0].Z);
 	Vector3 zmax(Position[0].X,Position[0].Y,Position[0].Z);
-
 
 	// FIRST PASS:
 	// finding the 6 minima and maxima points
@@ -135,7 +129,6 @@ inline SphereClass::SphereClass(const Vector3 *Position,const int VertCount)
 	dz = zmax.Z - zmin.Z;
 	double zspan = dx*dx + dy*dy + dz*dz;
 
-
 	// Set points dia1 and dia2 to the maximally separated pair
 	// This will be the diameter of the initial sphere
 	Vector3 dia1 = xmin;
@@ -153,7 +146,6 @@ inline SphereClass::SphereClass(const Vector3 *Position,const int VertCount)
 		dia2 = zmax;
 	}
 
-
 	// Compute initial center and radius and radius squared
 	Vector3 center;
 	center.X = (dia1.X + dia2.X) / 2.0f;
@@ -166,7 +158,6 @@ inline SphereClass::SphereClass(const Vector3 *Position,const int VertCount)
 
 	double radsqr = dx*dx + dy*dy + dz*dz;
 	double radius = WWMath::Sqrt(radsqr);
-
 
 	// SECOND PASS:
 	// Increment current sphere if any points fall outside of it.
@@ -199,7 +190,6 @@ inline SphereClass::SphereClass(const Vector3 *Position,const int VertCount)
 	Radius = radius;
 }
 
-
 inline void SphereClass::Init(const Vector3 & pos,float radius)
 {
 	Center = pos;
@@ -211,16 +201,6 @@ inline void SphereClass::Init(const Matrix3D& mtx, const Vector3 & pos,float rad
 	mtx.mulVector3(pos, Center);
 	Radius = radius;
 }
-
-
-// The radius is updated to enclose the old sphere.
-inline void SphereClass::Re_Center(const Vector3 & center)
-{
-	float dist = (Center - center).Length();
-	Center = center;
-	Radius += dist;
-}
-
 
 inline void SphereClass::Add_Sphere(const SphereClass & s)
 {
@@ -255,44 +235,17 @@ inline void SphereClass::Add_Sphere(const SphereClass & s)
    }
 }
 
-inline void SphereClass::Transform(const Matrix3D & tm)
-{
-	// warning, assumes Orthogonal matrix
-	tm.mulVector3(Center, Center);
-}
-
-
-inline float SphereClass::Volume() const
-{
-	return (4.0 / 3.0) * WWMATH_PI * (Radius * Radius * Radius);
-}
-
 inline SphereClass & SphereClass::operator += (const SphereClass & s)
 {
 	Add_Sphere(s);
 	return *this;
 }
 
-
 inline SphereClass & SphereClass::operator *= (const Matrix3D & m)
 {
 	Init(m, Center, Radius);
 	return *this;
 }
-
-
-inline bool Spheres_Intersect(const SphereClass & s0,const SphereClass & s1)
-{
-	Vector3 delta = s0.Center - s1.Center;
-	float dist2 = Vector3::Dot_Product(delta, delta);
-
-	if (dist2 < (s0.Radius + s1.Radius) * (s0.Radius + s1.Radius)) {
-		return true;
-	} else {
-		return false;
-	}
-}
-
 
 inline SphereClass Add_Spheres(const SphereClass & s0, const SphereClass & s1)
 {
@@ -305,27 +258,16 @@ inline SphereClass Add_Spheres(const SphereClass & s0, const SphereClass & s1)
 	}
 }
 
-
 inline SphereClass operator + (const SphereClass & s0,const SphereClass & s1)
 {
 	return Add_Spheres(s0,s1);
 }
-
 
 inline SphereClass Transform_Sphere(const Matrix3D & m, const SphereClass & s)
 {
 	// Warning, assumes Orthogonal matrix
 	return SphereClass(m,s.Center,s.Radius);
 }
-
-
-inline void Transform_Sphere(const Matrix3D & m, const SphereClass & s,SphereClass & res)
-{
-	// warning, assumes Orthogonal matrix
-	m.mulVector3(s.Center, res.Center);
-	res.Radius = s.Radius;
-}
-
 
 inline SphereClass operator * (const Matrix3D & m, const SphereClass & s)
 {

@@ -1,5 +1,4 @@
 set(WWDEBUG_SRC
-    wwdebug.cpp
     wwdebug.h
     wwmemlog.cpp
     wwmemlog.h

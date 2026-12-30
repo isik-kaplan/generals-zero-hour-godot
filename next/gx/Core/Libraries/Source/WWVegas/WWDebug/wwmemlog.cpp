@@ -57,7 +57,6 @@
 	#define FREE_MEMORY(p) ::free(p)
 #endif
 
-
 /*
 ** Enable one of the following #defines to specify which thread-sychronization
 ** method to use.
@@ -78,11 +77,7 @@
 #if (DISABLE_MEMLOG == 0)
 bool WWMemoryLogClass::IsMemoryLogEnabled=true;
 #else
-bool WWMemoryLogClass::IsMemoryLogEnabled=false;
 #endif
-
-static unsigned AllocateCount;
-static unsigned FreeCount;
 
 /*
 ** Name for each memory category.
@@ -109,7 +104,6 @@ static const char *const _MemoryCategoryNames[] =
 };
 static_assert(ARRAY_SIZE(_MemoryCategoryNames) == MEM_COUNT, "Incorrect array size");
 
-
 /**
 ** MemoryCounterClass
 ** This object will store statistics for each memory category.  It can provide things like
@@ -120,18 +114,10 @@ class MemoryCounterClass
 public:
 	MemoryCounterClass() : CurrentAllocation(0), PeakAllocation(0) { }
 
-	void		Memory_Allocated(int size)						{ CurrentAllocation+=size; PeakAllocation = std::max(CurrentAllocation, PeakAllocation); }
-	void		Memory_Released(int size)						{ CurrentAllocation-=size; }
-
-	int		Get_Current_Allocated_Memory()			{ return CurrentAllocation; }
-	int		Get_Peak_Allocated_Memory()				{ return PeakAllocation; }
-
 protected:
 	int		CurrentAllocation;
 	int		PeakAllocation;
 };
-
-
 
 /**
 ** ActiveCategoryStackClass
@@ -159,20 +145,16 @@ public:
 	bool		operator != (const ActiveCategoryStackClass &)	{ return true; }
 
 	void		Init(int thread_id)										{ ThreadID = thread_id; Count = 0; Push(MEM_UNKNOWN); }
-	void		Set_Thread_ID(int id)									{ WWASSERT(ThreadID != -1); ThreadID = id; }
 	int		Get_Thread_ID()										{ return ThreadID; }
 
 	void		Push(int active_category)								{ WWASSERT(ThreadID != -1); (*this)[Count] = active_category; Count++; }
 	void		Pop()													{ WWASSERT(ThreadID != -1) ; Count--; }
-	int		Current()												{ WWASSERT(ThreadID != -1); return (*this)[Count-1]; }
 
 protected:
 
 	int		ThreadID;
 	int		Count;
 };
-
-
 
 /**
 ** ActiveCategoryClass
@@ -190,7 +172,6 @@ public:
 
 	void		Push(int active_category)	{ Get_Active_Stack().Push(active_category); }
 	void		Pop()						{ Get_Active_Stack().Pop(); }
-	int		Current()					{ return Get_Active_Stack().Current(); }
 
 protected:
 
@@ -198,7 +179,6 @@ protected:
 
 	int		Count;
 };
-
 
 /**
 ** MemLogClass
@@ -209,16 +189,6 @@ class MemLogClass
 {
 public:
 
-	int				Get_Current_Allocated_Memory(int category);
-	int				Get_Peak_Allocated_Memory(int category);
-
-	/*
-	** Interface for recording allocations and de-allocations
-	*/
-	int				Register_Memory_Allocated(int size);
-	void				Register_Memory_Released(int category,int size);
-
-	void				Push_Active_Category(int category);
 	void				Pop_Active_Category();
 
 	void				Init();
@@ -230,7 +200,6 @@ private:
 
 };
 
-
 /**
 ** Static Variables
 ** _TheMemLog - object which encapsulates all logging. will be allocated on first use
@@ -238,7 +207,6 @@ private:
 ** _MemLogLockCounter - count of the active mutex locks.
 */
 static MemLogClass *				_TheMemLog = nullptr;
-static bool							_MemLogAllocated = false;
 
 #if MEMLOG_USE_MUTEX
 static void *						_MemLogMutex = nullptr;
@@ -361,8 +329,6 @@ public:
 	~MemLogMutexLockClass() { Unlock_Mem_Log_Mutex(); }
 };
 
-
-
 /***************************************************************************************************
 **
 ** ActiveCategoryStackClass Implementation
@@ -378,7 +344,6 @@ ActiveCategoryStackClass::operator = (const ActiveCategoryStackClass & that)
 	}
 	return *this;
 }
-
 
 /***************************************************************************************************
 **
@@ -414,24 +379,6 @@ ActiveCategoryStackClass & ActiveCategoryClass::Get_Active_Stack()
 	return (*this)[Count-1];
 }
 
-
-/***************************************************************************************************
-**
-** MemLogClass Implementation
-**
-***************************************************************************************************/
-int MemLogClass::Get_Current_Allocated_Memory(int category)
-{
-	MemLogMutexLockClass lock;
-	return _MemoryCounters[category].Get_Current_Allocated_Memory();
-}
-
-int MemLogClass::Get_Peak_Allocated_Memory(int category)
-{
-	MemLogMutexLockClass lock;
-	return _MemoryCounters[category].Get_Peak_Allocated_Memory();
-}
-
 void MemLogClass::Init()
 {
 	{
@@ -441,37 +388,11 @@ void MemLogClass::Init()
 	Pop_Active_Category();	// Remove staticallocation state forever
 }
 
-int MemLogClass::Register_Memory_Allocated(int size)
-{
-	MemLogMutexLockClass lock;
-
-	int active_category = _ActiveCategoryTracker.Current();
-	WWASSERT((active_category >= 0) && (active_category < MEM_COUNT));
-	_MemoryCounters[active_category].Memory_Allocated(size);
-
-	return active_category;
-}
-
-void MemLogClass::Register_Memory_Released(int category,int size)
-{
-	MemLogMutexLockClass lock;
-	_MemoryCounters[category].Memory_Released(size);
-}
-
-void MemLogClass::Push_Active_Category(int category)
-{
-	MemLogMutexLockClass lock;
-	WWASSERT((category >= 0) && (category < MEM_COUNT));
-	_ActiveCategoryTracker.Push(category);
-}
-
 void MemLogClass::Pop_Active_Category()
 {
 	MemLogMutexLockClass lock;
 	_ActiveCategoryTracker.Pop();
 }
-
-
 
 /***************************************************************************************************
 **
@@ -479,57 +400,12 @@ void MemLogClass::Pop_Active_Category()
 **
 ***************************************************************************************************/
 
-int WWMemoryLogClass::Get_Category_Count()
-{
-	return MEM_COUNT;
-}
-
-const char * WWMemoryLogClass::Get_Category_Name(int category)
-{
-	return _MemoryCategoryNames[category];
-}
-
-int WWMemoryLogClass::Get_Current_Allocated_Memory(int category)
-{
-	return Get_Log()->Get_Current_Allocated_Memory(category);
-}
-
-int WWMemoryLogClass::Get_Peak_Allocated_Memory(int category)
-{
-	return Get_Log()->Get_Peak_Allocated_Memory(category);
-}
-
-void WWMemoryLogClass::Push_Active_Category(int category)
-{
-#if (DISABLE_MEMLOG == 0)
-	Get_Log()->Push_Active_Category(category);
-#endif //(DISABLE_MEMLOG == 0)
-}
-
 void WWMemoryLogClass::Pop_Active_Category()
 {
 #if (DISABLE_MEMLOG == 0)
 	Get_Log()->Pop_Active_Category();
 #endif //(DISABLE_MEMLOG == 0)
 }
-
-int WWMemoryLogClass::Register_Memory_Allocated(int size)
-{
-	return Get_Log()->Register_Memory_Allocated(size);
-}
-
-void WWMemoryLogClass::Register_Memory_Released(int category,int size)
-{
-	Get_Log()->Register_Memory_Released(category,size);
-}
-
-
-static void _MemLogCleanup()
-{
-	delete _TheMemLog;
-	_TheMemLog = nullptr;
-}
-
 
 MemLogClass * WWMemoryLogClass::Get_Log()
 {
@@ -543,17 +419,6 @@ MemLogClass * WWMemoryLogClass::Get_Log()
 	return _TheMemLog;
 }
 
-
-// WARNING: Called as part of _onexit processing.
-void WWMemoryLogClass::Release_Log()
-{
-	MemLogMutexLockClass lock;
-
-	delete _TheMemLog;
-	_TheMemLog = nullptr;
-}
-
-
 /***************************************************************************************************
 **
 ** Allocating and Freeing memory
@@ -566,10 +431,6 @@ void WWMemoryLogClass::Release_Log()
 **
 ***************************************************************************************************/
 
-const int WWMEMLOG_KEY0 = (unsigned('G')<<24) | (unsigned('g')<<16) | (unsigned('0')<<8) | unsigned('l');
-const int WWMEMLOG_KEY1 = (unsigned('~')<<24) | (unsigned('_')<<16) | (unsigned('d')<<8) | unsigned('3');
-
-
 /**
 ** MemoryLogStruct
 ** This structure is added to the beginning of each memory allocation to facilitate
@@ -579,14 +440,6 @@ const int WWMEMLOG_KEY1 = (unsigned('~')<<24) | (unsigned('_')<<16) | (unsigned(
 */
 struct MemoryLogStruct
 {
-	MemoryLogStruct(int category,int size) :
-		Key0(WWMEMLOG_KEY0),
-		Key1(WWMEMLOG_KEY1),
-		Category(category),
-		Size(size)
-	{}
-
-	bool		Is_Valid_Memory_Log()	{ return ((Key0 == WWMEMLOG_KEY0) && (Key1 == WWMEMLOG_KEY1)); }
 
 	int		Key0;				// if this is not equal to WWMEMLOG_KEY0 then we don't have a valid log
 	int		Key1;				// should be equal to WWMEMLOG_KEY1
@@ -594,115 +447,7 @@ struct MemoryLogStruct
 	int		Size;				// size of the allocation
 };
 
-
-
-// Adds a header to the memory allocated so that when the memory is freed the proper memory category
-// size can be decremented. The application using this logging system should call this function from
-// inside its overloaded 'new' operator.
-void * WWMemoryLogClass::Allocate_Memory(size_t size)
-{
-	AllocateCount++;
-#if DISABLE_MEMLOG
-	return ALLOC_MEMORY(size);
-#else
-
-	__declspec( thread ) static bool reentrancy_test = false;
-	MemLogMutexLockClass lock;
-
-	if (reentrancy_test) {
-		return ALLOC_MEMORY(size);
-	} else {
-		reentrancy_test = true;
-
-		/*
-		** Allocate space for the requested buffer + our logging structure
-		*/
-		void * ptr = ALLOC_MEMORY(size + sizeof(MemoryLogStruct));
-
-		if (ptr != nullptr) {
-			/*
-			** Record this allocation
-			*/
-			int active_category = WWMemoryLogClass::Register_Memory_Allocated(size);
-
-			/*
-			** Write our logging structure into the beginning of the buffer.  I'm using
-			** placement new syntax to initialize the log structure right in the memory buffer
-			*/
-			new(ptr) MemoryLogStruct(active_category,size);
-
-			/*
-			** Return the allocated memory to the user, skipping past our log structure.
-			*/
-			reentrancy_test = false;
-			return (void*)(((char *)ptr) + sizeof(MemoryLogStruct));
-
-		} else {
-			reentrancy_test = false;
-			return ptr;
-		}
-
-	}
-#endif //DISABLE_MEMLOG
-}
-
-
-// Checks for a wwmemlog header and decrements the relevant memory category. It should be called in
-// the application's custom delete operator.
-void WWMemoryLogClass::Release_Memory(void *ptr)
-{
-	FreeCount++;
-#if DISABLE_MEMLOG
-	FREE_MEMORY(ptr);
-#else
-
-	MemLogMutexLockClass lock;
-	if (ptr) {
-
-		/*
-		** Check if this memory is preceeded by a valid MemoryLogStruct
-		*/
-		MemoryLogStruct * memlog = (MemoryLogStruct*)((char*)ptr - sizeof(MemoryLogStruct));
-		if (memlog->Is_Valid_Memory_Log()) {
-
-			/*
-			** Valid MemoryLogStruct found, track the de-allocation and pass on
-			** to the built-in free function.
-			*/
-			WWMemoryLogClass::Register_Memory_Released(memlog->Category,memlog->Size);
-			FREE_MEMORY((void*)memlog);
-
-		} else {
-
-			/*
-			** No valid MemoryLogStruct found, just call free on the memory.
-			*/
-			FREE_MEMORY(ptr);
-		}
-	}
-
-#endif //DISABLE_MEMLOG
-}
-
 // Reset allocate and free counters
-
-void WWMemoryLogClass::Reset_Counters()
-{
-	AllocateCount=0;
-	FreeCount=0;
-}
-
-// Return allocate count since last reset
-int WWMemoryLogClass::Get_Allocate_Count()
-{
-	return AllocateCount;
-}
-
-// Return allocate count since last reset
-int WWMemoryLogClass::Get_Free_Count()
-{
-	return FreeCount;
-}
 
 void WWMemoryLogClass::Init()
 {

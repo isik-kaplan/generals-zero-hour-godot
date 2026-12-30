@@ -48,30 +48,11 @@
 */
 class RandomClass {
 	public:
-		RandomClass(unsigned seed=0);
-
-		operator int() {return(operator()());};
-		int operator() ();
-		int operator() (int minval, int maxval);
-
-		enum {
-			SIGNIFICANT_BITS=15				// Random number bit significance.
-		};
 
 	protected:
 		unsigned long Seed;
 
-		/*
-		**	Internal working constants that are used to generate the next
-		**	random number.
-		*/
-		enum {
-			MULT_CONSTANT=0x41C64E6D,		// K multiplier value.
-			ADD_CONSTANT=0x00003039,		// K additive value.
-			THROW_AWAY_BITS=10				// Low bits to throw away.
-		};
 };
-
 
 /*
 **	This class functions like a 'magic' number where it returns a different value every
@@ -93,22 +74,12 @@ class RandomClass {
 // HY 6/14/01
 class Random2Class {
 	public:
-		Random2Class(unsigned seed=0);
-
-		operator int() {return(operator()());};
-		int operator() ();
-		int operator() (int minval, int maxval);
-
-		enum {
-			SIGNIFICANT_BITS=32				// Random number bit significance.
-		};
 
 	protected:
 		int Index1;
 		int Index2;
 		int Table[250];
 };
-
 
 /*
 **	This class functions like a 'magic' number where it returns a different value every
@@ -184,7 +155,6 @@ class Random4Class {
 		unsigned int mt[624]; // state vector
 		int mti;			 // index
 };
-
 
 // The range is inclusive, subject to the bit precision limitations of the random number generator
 // itself.

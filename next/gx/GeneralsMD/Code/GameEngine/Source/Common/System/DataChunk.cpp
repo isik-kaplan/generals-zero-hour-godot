@@ -147,11 +147,6 @@ Bool CachedFileInputStream::eof()
 	return m_size==m_pos;
 }
 
-void CachedFileInputStream::rewind()
-{
-	m_pos=0;
-}
-
 // -----------------------------------------------------------
 
 //
@@ -234,15 +229,6 @@ void FileInputStream::rewind()
 //----------------------------------------------------------------------
 
 #define TEMP_FILENAME		"_tmpChunk.dat"
-
-DataChunkOutput::DataChunkOutput( OutputStream *pOut ) :
-m_pOut(pOut)
-{
-	AsciiString tmpFileName = TheGlobalData->getPath_UserData();
-	tmpFileName.concat(TEMP_FILENAME);
-	m_tmp_file = ::fopen( tmpFileName.str(), "wb" );
-	m_chunkStack = nullptr;
-}
 
 DataChunkOutput::~DataChunkOutput()
 {
@@ -337,11 +323,6 @@ void DataChunkOutput::writeInt( Int i )
 void DataChunkOutput::writeByte( Byte b )
 {
 	::fwrite( (const char *)&b, sizeof(Byte) , 1, m_tmp_file );
-}
-
-void DataChunkOutput::writeArrayOfBytes(char *ptr, Int len)
-{
-	::fwrite( (const char *)ptr, 1, len , m_tmp_file );
 }
 
 void DataChunkOutput::writeAsciiString( const AsciiString& theString )
@@ -794,20 +775,6 @@ void DataChunkInput::closeDataChunk()
 	deleteInstance(c);
 }
 
-
-// return label of current data chunk
-AsciiString DataChunkInput::getChunkLabel()
-{
-	if (m_chunkStack == nullptr)
-	{
-		// TODO: Throw exception
-		DEBUG_CRASH(("Bad."));
-		return AsciiString::TheEmptyString;
-	}
-
-	return m_contents.getName( m_chunkStack->id );
-}
-
 // return version of current data chunk
 DataChunkVersionType DataChunkInput::getChunkVersion()
 {
@@ -833,7 +800,6 @@ UnsignedInt DataChunkInput::getChunkDataSize()
 
 	return m_chunkStack->dataSize;
 }
-
 
 // return size of data left to read in this chunk
 UnsignedInt DataChunkInput::getChunkDataSizeLeft()

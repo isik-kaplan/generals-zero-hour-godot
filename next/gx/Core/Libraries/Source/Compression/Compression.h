@@ -51,16 +51,8 @@ public:
 	static Bool isDataCompressed( const void *mem, Int len );
 	static CompressionType getCompressionType( const void *mem, Int len );
 
-	static Int getMaxCompressedSize( Int uncompressedLen, CompressionType compType );
 	static Int getUncompressedSize( const void *mem, Int len );
 
-	static Int compressData( CompressionType compType, void *src, Int srcLen, void *dest, Int destLen ); // 0 on error
 	static Int decompressData( void *src, Int srcLen, void *dest, Int destLen ); // 0 on error
 
-	static const char *getCompressionNameByType( CompressionType compType );
-
-	// For perf timers, so we can have separate ones for compression/decompression
-	static const char *getDecompressionNameByType( CompressionType compType );
-
-	static CompressionType getPreferredCompression();
 };

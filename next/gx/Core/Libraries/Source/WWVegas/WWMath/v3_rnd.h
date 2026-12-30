@@ -68,35 +68,16 @@ class Vector3Randomizer {
 		// RTTI identifiction
 		virtual unsigned int				Class_ID () const											= 0;
 
-		// Return a random vector
-		virtual void						Get_Vector(Vector3 &vector) 									= 0;
-
-		// Get the maximum component possible for generated vectors
-		virtual float						Get_Maximum_Extent()										= 0;
-
-		// Scale all vectors produced in future
-		virtual void						Scale(float scale)												= 0;
-
-		// Clone the randomizer
-		virtual Vector3Randomizer *	Clone() const													= 0;
-
 	protected:
 
 		// Derived classes should have protected copy CTors so users use the Clone() function
 
-		// Utility functions
-		float Get_Random_Float_Minus1_To_1()	{ return Randomizer * OOIntMax; }
-		float Get_Random_Float_0_To_1()			{ return ((unsigned int)Randomizer) * OOUIntMax; }
-
-		static const float OOIntMax;
-		static const float OOUIntMax;
 		static Random3Class	Randomizer;
 
 	private:
 
 		// Derived classes should have a private dummy assignment operator to block usage
 };
-
 
 /*
 ** Vector3SolidBoxRandomizer is a randomizer for generating points uniformly distributed inside a
@@ -106,14 +87,7 @@ class Vector3SolidBoxRandomizer : public Vector3Randomizer {
 
 	public:
 
-		Vector3SolidBoxRandomizer(const Vector3 & extents);
-
 		virtual unsigned int				Class_ID () const override { return CLASSID_SOLIDBOX; }
-		virtual const Vector3 &			Get_Extents () const { return Extents; }
-		virtual void						Get_Vector(Vector3 &vector) override;
-		virtual float						Get_Maximum_Extent() override;
-		virtual void						Scale(float scale) override;
-		virtual Vector3Randomizer *	Clone() const override { return W3DNEW Vector3SolidBoxRandomizer(*this); }
 
 	protected:
 
@@ -128,7 +102,6 @@ class Vector3SolidBoxRandomizer : public Vector3Randomizer {
 		Vector3	Extents;
 };
 
-
 /*
 ** Vector3SolidSphereRandomizer is a randomizer for generating points uniformly distributed inside
 ** a sphere which is centered on the origin.
@@ -137,14 +110,7 @@ class Vector3SolidSphereRandomizer : public Vector3Randomizer {
 
 	public:
 
-		Vector3SolidSphereRandomizer(float radius);
-
 		virtual unsigned int				Class_ID () const override { return CLASSID_SOLIDSPHERE; }
-		virtual float						Get_Radius () const { return Radius; }
-		virtual void						Get_Vector(Vector3 &vector) override;
-		virtual float						Get_Maximum_Extent() override;
-		virtual void						Scale(float scale) override;
-		virtual Vector3Randomizer *	Clone() const override { return W3DNEW Vector3SolidSphereRandomizer(*this); }
 
 	protected:
 
@@ -159,7 +125,6 @@ class Vector3SolidSphereRandomizer : public Vector3Randomizer {
 		float	Radius;
 };
 
-
 /*
 ** Vector3HollowSphereRandomizer is a randomizer for generating points uniformly distributed on the
 ** surface of a sphere which is centered on the origin.
@@ -168,14 +133,7 @@ class Vector3HollowSphereRandomizer : public Vector3Randomizer {
 
 	public:
 
-		Vector3HollowSphereRandomizer(float radius);
-
 		virtual unsigned int				Class_ID () const override { return CLASSID_HOLLOWSPHERE; }
-		virtual float						Get_Radius () const { return Radius; }
-		virtual void						Get_Vector(Vector3 &vector) override;
-		virtual float						Get_Maximum_Extent() override;
-		virtual void						Scale(float scale) override;
-		virtual Vector3Randomizer *	Clone() const override { return W3DNEW Vector3HollowSphereRandomizer(*this); }
 
 	protected:
 
@@ -190,7 +148,6 @@ class Vector3HollowSphereRandomizer : public Vector3Randomizer {
 		float	Radius;
 };
 
-
 /*
 ** Vector3SolidCylinderRandomizer is a randomizer for generating points uniformly distributed
 ** inside a cylinder which is centered on the origin (set extent to 0 for a disk).
@@ -199,15 +156,7 @@ class Vector3SolidCylinderRandomizer : public Vector3Randomizer {
 
 	public:
 
-		Vector3SolidCylinderRandomizer(float extent, float radius);
-
 		virtual unsigned int				Class_ID () const override { return CLASSID_SOLIDCYLINDER; }
-		virtual float						Get_Radius () const { return Radius; }
-		virtual float						Get_Height () const { return Extent; }
-		virtual void						Get_Vector(Vector3 &vector) override;
-		virtual float						Get_Maximum_Extent() override;
-		virtual void						Scale(float scale) override;
-		virtual Vector3Randomizer *	Clone() const override { return W3DNEW Vector3SolidCylinderRandomizer(*this); }
 
 	protected:
 

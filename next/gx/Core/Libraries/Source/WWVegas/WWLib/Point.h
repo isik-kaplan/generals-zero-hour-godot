@@ -68,7 +68,6 @@ class TPoint2D {
 		// Dot and cross product.
 		TPoint2D<T> const operator * (TPoint2D<T> const & rvalue) const {return(TPoint2D<T>(X * rvalue.X, Y * rvalue.Y));}
 		TPoint2D<T> const Dot_Product(TPoint2D<T> const & rvalue) const {return(TPoint2D<T>(X * rvalue.X, Y * rvalue.Y));}
-		TPoint2D<T> const Cross_Product(TPoint2D<T> const & rvalue) const {return(TPoint2D<T>(Y - rvalue.Y, rvalue.X - X));}
 
 		// Negation operator -- simple and effective
 		TPoint2D<T> const operator - () const {return(TPoint2D<T>(-X, -Y));}
@@ -84,12 +83,6 @@ class TPoint2D {
 			}
 		}
 
-		//	Bias a point into a clipping rectangle.
-		TPoint2D<T> const Bias_To(TRect<T> const & rect) const;
-
-		// Find distance between points.
-		T Distance_To(TPoint2D<T> const & point) const {return((*this - point).Length());}
-
 	public:
 		T X;
 		T Y;
@@ -100,14 +93,6 @@ TPoint2D<T> const operator * (T lvalue, TPoint2D<T> const & rvalue)
 {
 	return(rvalue * lvalue);
 }
-
-
-/*
-**	This typedef provides an uncluttered type name for use by simple integer points.
-*/
-typedef TPoint2D<int> Point2D;
-
-
 
 /*
 **	This describes a point in 3 dimensional space using arbitrary
@@ -155,7 +140,6 @@ class TPoint3D : public TPoint2D<T> {
 		// Dot and cross product.
 		TPoint3D<T> const operator * (TPoint3D<T> const & rvalue) const {return(TPoint3D<T>(X * rvalue.X, Y * rvalue.Y, Z * rvalue.Z));}
 		TPoint3D<T> const Dot_Product(TPoint3D<T> const & rvalue) const {return(TPoint3D<T>(X * rvalue.X, Y * rvalue.Y, Z * rvalue.Z));}
-		TPoint3D<T> const Cross_Product(TPoint3D<T> const & rvalue) const {return TPoint3D<T>(Y * rvalue.Z - Z * rvalue.Y, Z * rvalue.X - X * rvalue.Z, X * rvalue.Y - Y * rvalue.X);}
 
 		// Negation operator -- simple and effective
 		TPoint3D<T> const operator - () const {return(TPoint3D<T>(-X, -Y, -Z));}
@@ -171,10 +155,6 @@ class TPoint3D : public TPoint2D<T> {
 			}
 		}
 
-		// Find distance between points.
-		T Distance_To(TPoint3D<T> const & point) const {return((*this - point).Length());}
-		T Distance_To(TPoint2D<T> const & point) const {return(BASECLASS::Distance_To(point));}
-
 	public:
 
 		/*
@@ -189,9 +169,3 @@ TPoint3D<T> const operator * (T lvalue, TPoint3D<T> const & rvalue)
 	return(rvalue * lvalue);
 }
 
-
-/*
-**	This typedef provides a simple uncluttered type name for use by
-**	integer 3D points.
-*/
-typedef TPoint3D<int> Point3D;

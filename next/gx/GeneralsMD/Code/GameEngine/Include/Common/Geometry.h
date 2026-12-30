@@ -134,8 +134,6 @@ public:
 	Real getBoundingCircleRadius() const { return m_boundingCircleRadius; }
 	Real getBoundingSphereRadius() const { return m_boundingSphereRadius; }
 
-	Bool isIntersectedByLineSegment(const Coord3D& loc, const Coord3D& from, const Coord3D& to) const;
-
 	Real getFootprintArea() const;
 
 	// given an object with this geom, how far above the object's canonical position does its max z extend?
@@ -170,6 +168,5 @@ public:
 
 	// given an object with this geom, SET how far above the object's canonical position its max z should extend.
 	void setMaxHeightAbovePosition(Real z);
-
 
 };

@@ -47,7 +47,6 @@
 #define SEEK_END					2	// Seek from end of file.
 #endif
 
-
 class FileClass
 {
 	public:
@@ -70,28 +69,14 @@ class FileClass
 		virtual int Open(int rights=READ) = 0;
 		virtual int Read(void *buffer, int size) = 0;
 		virtual int Seek(int pos, int dir=SEEK_CUR) = 0;
-		virtual int Tell() { return Seek(0); }
 		virtual int Size() = 0;
 		virtual int Write(void const *buffer, int size) = 0;
 		virtual void Close() = 0;
-		virtual unsigned long Get_Date_Time() {return(0);}
-		virtual bool Set_Date_Time(unsigned long ) {return(false);}
-//		virtual void Error(int error, int canretry = false, char const * filename=nullptr) = 0;
-		virtual void * Get_File_Handle() { return reinterpret_cast<void *>(-1); }
 //		virtual void Bias(int start, int length=-1) = 0;
 
 		operator char const * ()
 		{
 			return File_Name();
 		}
-
-		// this form uses a stack buffer of PRINTF_BUFFER_SIZE
-		int Printf(char *str, ...);
-
-		// this form uses the supplied buffer if PRINTF_BUFFER_SIZE is expected to be too small.
-		int Printf(char *buffer, int bufferSize, char *str, ...);
-
-		// this form uses the stack buffer but will prepend any output with the indicated number of tab characters '\t'
-		int Printf_Indented(unsigned depth, char *str, ...);
 
 };

@@ -22,7 +22,6 @@
 //																																						//
 ////////////////////////////////////////////////////////////////////////////////
 
-
 // MapObject.h
 // Class to encapsulate height map.
 // Author: John Ahlquist, April 2001
@@ -32,8 +31,6 @@
 #include "Common/Dict.h"
 #include "Common/GameMemory.h"
 #include "GameClient/TerrainRoads.h"
-
-
 
 class WorldHeightMapInterfaceClass
 {
@@ -133,14 +130,8 @@ public:
 	MapObject *duplicate();		 ///< Allocates a copy.  Caller is responsible for delete-ing this when done with it.
 
 	void setAngle(Real angle) {m_angle = normalizeAngle(angle);}
-	void setLocation(Coord3D *pLoc) {m_location = *pLoc;}
-	void setFlag(Int flag) {m_flags |= flag;}
-	void clearFlag(Int flag) {m_flags &= (~flag);}
 	Bool getFlag(Int flag) const {return (m_flags&flag)?true:false;}
 	Int getFlags() const {return (m_flags);}
-
-	Bool isSelected() const {return (m_runtimeFlags & MO_SELECTED) != 0;}
-	void setSelected(Bool sel) { if (sel) m_runtimeFlags |= MO_SELECTED; else m_runtimeFlags &= ~MO_SELECTED; }
 
 	Bool isLight() const {return (m_runtimeFlags & MO_LIGHT) != 0;}
 	Bool isWaypoint() const {return (m_runtimeFlags & MO_WAYPOINT) != 0;}
@@ -151,10 +142,7 @@ public:
 	void setIsScorch() { m_runtimeFlags |= MO_SCORCH; }
 
 	void setRenderObj(RenderObjClass *pObj);
-	RenderObjClass *getRenderObj() const {return m_renderObj;}
 	void setShadowObj(Shadow *pObj)	{m_shadowObj=pObj;}
-	Shadow *getShadowObj() const {return m_shadowObj;}
-	DrawableID getTreeID() const {return m_treeID;}
 
 	RenderObjClass* getBridgeRenderObject( BridgeTowerType type );
 	void setBridgeRenderObject( BridgeTowerType type, RenderObjClass* renderObj );
@@ -176,7 +164,6 @@ public:
 
 	// The fast version doesn't attempt to verify uniqueness. It goes
 	static void fastAssignAllUniqueIDs();
-
 
 	static MapObject *getFirstMapObject() { return TheMapObjectListPtr; }
 	static Dict* getWorldDict() { return &TheWorldDict; }

@@ -74,11 +74,9 @@
 
 #include <Utility/algorithm_adapter.h>
 
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 const Int USE_EXP_VALUE_FOR_SKILL_VALUE = -999;
-
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
@@ -278,22 +276,6 @@ const FieldParse ThingTemplate::s_objectReskinFieldParseTable[] =
 // NOTE NOTE NOTE -- s_objectFieldParseTable and s_objectReskinFieldParseTable must be updated in tandem -- see comment above
 
 // ------------------------------------------------------------------------------------------------
-/** See if the tag string is present in any of the module info entries here */
-// ------------------------------------------------------------------------------------------------
-const ModuleInfo::Nugget *ModuleInfo::getNuggetWithTag( const AsciiString& tag ) const
-{
-
-	std::vector< Nugget >::const_iterator it;
-	for( it = m_info.begin(); it != m_info.end(); ++it )
-		if( (*it).m_moduleTag == tag )
-			return &(*it);
-
-	// no match
-	return nullptr;
-
-}
-
-// ------------------------------------------------------------------------------------------------
 /** Add this module info to the thing template */
 // ------------------------------------------------------------------------------------------------
 void ModuleInfo::addModuleInfo(ThingTemplate *thingTemplate,
@@ -339,10 +321,6 @@ Bool ModuleInfo::clearModuleDataWithTag(const AsciiString& tagToClear, AsciiStri
 	}
 	return cleared;
 }
-
-
-
-
 
 //-------------------------------------------------------------------------------------------------
 Bool ModuleInfo::clearCopiedFromDefaultEntries(Int interfaceMask, const AsciiString &newName, const ThingTemplate *fullTemplate )
@@ -419,13 +397,6 @@ Bool ModuleInfo::clearCopiedFromDefaultEntries(Int interfaceMask, const AsciiStr
 	}
 	return ret;
 }
-
-
-
-
-
-
-
 
 //-------------------------------------------------------------------------------------------------
 Bool ModuleInfo::clearAiModuleInfo()
@@ -772,7 +743,6 @@ void ThingTemplate::parseInheritableModule(INI *ini, void *instance, void *store
 	self->m_moduleParsingMode = oldMode;
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** mark the module(s) as being "VverrideableByLikeKind". default module will be replaced by any of the exact same class */
 //-------------------------------------------------------------------------------------------------
@@ -790,11 +760,6 @@ void ThingTemplate::OverrideableByLikeKind(INI *ini, void *instance, void *store
 
 	self->m_moduleParsingMode = oldMode;
 }
-
-
-
-
-
 
 //-------------------------------------------------------------------------------------------------
 /** Remove the module whose tag matches moduleToRemove. */
@@ -903,7 +868,6 @@ void ThingTemplate::parseMaxSimultaneous(INI *ini, void *instance, void *store, 
     myTemplate->m_maxSimultaneousDeterminedBySuperweaponRestriction = false;
   }
 }
-
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -1116,7 +1080,6 @@ void ThingTemplate::resolveNames()
 
 //=============================================================================
 
-
 //=============================================================================
 const ArmorTemplateSet* ThingTemplate::findArmorTemplateSet(const ArmorSetFlags& t) const
 {
@@ -1225,9 +1188,6 @@ UnsignedInt ThingTemplate::getMaxSimultaneousOfType() const
   return m_maxSimultaneousOfType;
 }
 
-
-
-
 //-------------------------------------------------------------------------------------------------
 Bool ThingTemplate::isEquivalentTo(const ThingTemplate* tt) const
 {
@@ -1273,12 +1233,6 @@ Bool ThingTemplate::isEquivalentTo(const ThingTemplate* tt) const
 }
 
 //-------------------------------------------------------------------------------------------------
-Bool ThingTemplate::isBuildableItem() const
-{
-	return (getBuildCost() != 0);
-}
-
-//-------------------------------------------------------------------------------------------------
 /** NOTE that we're not paying attention to m_override here, instead the portions
 	* that retrieve template data values use the get() wrappers, which *DO* pay
 	* attention to the override values */
@@ -1306,7 +1260,6 @@ Int ThingTemplate::calcTimeToBuild( const Player* player) const
 
 	Real factionModifier = 1 + player->getProductionTimeChangePercent( getName() );
 	buildTime *= factionModifier;
-
 
 	// Adjust build time based on energy supply.
 

@@ -37,7 +37,6 @@
 #include "vector3.h"
 #include "plane.h"
 
-
 class FrustumClass
 {
 public:
@@ -46,9 +45,6 @@ public:
 							const Vector2 & viewport_max,
 							float znear,
 							float zfar );
-
-	const Vector3 &	Get_Bound_Min() const		{ return BoundMin; }
-	const Vector3 &	Get_Bound_Max() const		{ return BoundMax; }
 
 public:
 

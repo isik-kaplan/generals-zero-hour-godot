@@ -56,43 +56,29 @@
 //         Externals
 //----------------------------------------------------------------------------
 
-
-
 //----------------------------------------------------------------------------
 //         Defines
 //----------------------------------------------------------------------------
-
-
 
 //----------------------------------------------------------------------------
 //         Private Types
 //----------------------------------------------------------------------------
 
-
-
 //----------------------------------------------------------------------------
 //         Private Data
 //----------------------------------------------------------------------------
-
-
 
 //----------------------------------------------------------------------------
 //         Public Data
 //----------------------------------------------------------------------------
 
-
-
 //----------------------------------------------------------------------------
 //         Private Prototypes
 //----------------------------------------------------------------------------
 
-
-
 //----------------------------------------------------------------------------
 //         Private Functions
 //----------------------------------------------------------------------------
-
-
 
 //----------------------------------------------------------------------------
 //         Public Functions
@@ -153,50 +139,13 @@ void	LList::add( LListNode* new_node )
 // LList::addGDFNode
 //============================================================================
 
-void	LList::addItem( Int pri, void* item )
-{
-	LListNode *node = NEW LListNode();	// poolify
-
-	if ( node )
-	{
-		node->setPriority( pri );
-		node->setItem( item );
-		node->autoDelete();
-		add( node );
-	}
-}
-
 //============================================================================
 // LList::addGDFNodeToHead
 //============================================================================
 
-void	LList::addItemToHead( void *item )
-{
-	LListNode *node = NEW LListNode();
-
-	if ( node )
-	{
-		node->setItem( item );
-		node->autoDelete();
-		addToHead( node );
-	}
-}
-
 //============================================================================
 // LList::addGDFNodeToTail
 //============================================================================
-
-void	LList::addItemToTail( void *item )
-{
-	LListNode *node = NEW LListNode();
-
-	if ( node )
-	{
-		node->setItem( item );
-		node->autoDelete();
-		addToTail( node );
-	}
-}
 
 //============================================================================
 // LList::Clear
@@ -217,95 +166,21 @@ void LList::clear()
 // LList::nodeCount
 //=================================================================
 
-Int LList::nodeCount()
-{
-	LListNode* node;
-	Int	count = 0;
-
-	node = firstNode();
-
-	while(node)
-	{
-		count++;
-		node = node->next();
-	}
-
-	return count;
-}
-
 //=================================================================
 // LList::getNode
 //=================================================================
-
-LListNode*	LList::getNode( Int index )
-{
-	LListNode* node;
-
-	node = firstNode();
-
-	while( node && index >= 0 )
-	{
-		if( index-- == 0 )
-		{
-			return node;
-		}
-		node = node->next();
-	}
-
-	return nullptr;
-}
 
 //============================================================================
 // LList::merge
 //============================================================================
 
-void LList::merge( LList *list )
-{
-
-	if ( list == nullptr || list->isEmpty() )
-	{
-			return;
-	}
-
-	m_head.m_prev->m_next = list->m_head.m_next;
-	list->m_head.m_next->m_prev = m_head.m_prev;
-	list->m_head.m_prev->m_next = &m_head;
-	m_head.m_prev = list->m_head.m_prev;
-	list->m_head.m_next = &list->m_head;
-	list->m_head.m_prev = &list->m_head;
-
-}
-
 //============================================================================
 // LList::hasReference
 //============================================================================
 
-Bool LList::hasItem( void *item )
-{
-	return findItem( item ) != nullptr;
-}
-
 //============================================================================
 // LList::findReference
 //============================================================================
-
-LListNode* LList::findItem( void *item )
-{
-	LListNode* node;
-
-	node = firstNode();
-
-	while( node )
-	{
-		if( node->item() == item )
-		{
-			return node;
-		}
-		node = node->next();
-	}
-
-	return nullptr;
-}
 
 //============================================================================
 // LListNode::LListNode
@@ -387,47 +262,9 @@ LListNode*		LListNode::prev()
 // LListNode::loopNext
 //=================================================================
 
-LListNode*		LListNode::loopNext()
-{
-	LListNode*	next;
-
-	next = m_next;
-
-	if( next->isHead())
-	{
-		// skip head node
-		next = next->m_next;
-		if( next->isHead())
-		{
-			return nullptr;	// it is an empty list
-		}
-	}
-
-	return next;
-}
-
 //=================================================================
 // LListNode::loopPrev
 //=================================================================
-
-LListNode*		LListNode::loopPrev()
-{
-	LListNode*	prev;
-
-	prev = m_prev;
-
-	if( prev->isHead())
-	{
-		// skip head node
-		prev = prev->m_prev;
-		if( prev->isHead())
-		{
-			return nullptr;	// it is an empty list
-		}
-	}
-
-	return prev;
-}
 
 //============================================================================
 // LListNode::destroy
@@ -445,7 +282,3 @@ void	LListNode::destroy()
 // LList::addToEndOfGroup
 //============================================================================
 
-void	LList::addToEndOfGroup( Bool yes )
-{
-	m_addToEndOfGroup = yes;
-}

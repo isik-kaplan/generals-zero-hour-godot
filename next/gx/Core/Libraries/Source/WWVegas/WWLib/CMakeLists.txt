@@ -66,7 +66,6 @@ set(WWLIB_SRC
     SLIST.h
     slnode.cpp
     SLNODE.h
-    stimer.cpp
     stimer.h
     straw.cpp
     STRAW.h
@@ -89,7 +88,6 @@ set(WWLIB_SRC
     win.h
     WWCommon.h
     WWDefines.h
-    wwfile.cpp
     WWFILE.h
     wwstring.cpp
     wwstring.h

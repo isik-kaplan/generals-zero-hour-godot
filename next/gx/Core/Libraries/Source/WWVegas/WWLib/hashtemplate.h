@@ -79,13 +79,10 @@ public:
 	~HashTemplateClass();
 
 	void Insert(const KeyType& s, const ValueType& d);
-	void Set_Value(const KeyType& s, const ValueType& d);
 	void Remove(const KeyType& s);
 	void Remove(const KeyType& s, const ValueType& d);
 	ValueType Get(const KeyType& s) const;
 	bool Get(const KeyType& s, ValueType& d) const;
-	bool Exists(const KeyType& s) const;
-	bool Exists(const KeyType& s, const ValueType& d) const;
 	void Remove_All();
 	unsigned int Get_Size() const;
 
@@ -121,12 +118,6 @@ class HashTemplateIterator
 	HashTemplateClass<KeyType,ValueType>& HashTable;
 
 public:
-	HashTemplateIterator(HashTemplateClass<KeyType,ValueType>& hash_table)
-		:
-		HashTable(hash_table)
-	{
-		First();
-	}
 
 	void First()
 	{
@@ -153,16 +144,6 @@ public:
 	bool Is_Done() const
 	{
 		return HashIndex==int(HashTable.Get_Size());
-	}
-
-	ValueType& Peek_Value()
-	{
-		return HashTable.Get_Table()[Handle].Value;
-	}
-
-	const KeyType& Peek_Key()
-	{
-		return HashTable.Get_Table()[Handle].Key;
 	}
 
 };
@@ -252,22 +233,6 @@ template <class KeyType, class ValueType> inline void HashTemplateClass<KeyType,
 	}
 }
 
-// Set the value at existing key, or if not found insert a new value
-template <class KeyType, class ValueType> inline void HashTemplateClass<KeyType,ValueType>::Set_Value (const KeyType& s, const ValueType& v)
-{
-	if (Hash) {
-		int  h = Hash[Get_Hash_Val(s,Size)];
-		while (h!=NIL)	{
-			if (Table[h].Key == s) {
-				Table[h].Value=v;
-				return;
-			}
-			h = Table[h].Next;
-		}
-	}
-	Insert(s,v);
-}
-
 template <class KeyType, class ValueType> inline ValueType HashTemplateClass<KeyType,ValueType>::Get (const KeyType& s) const
 {
 	if (Hash) {
@@ -293,34 +258,6 @@ template <class KeyType, class ValueType> inline bool HashTemplateClass<KeyType,
 				d = Table[h].Value;
 				return true;
 			}
-			h = Table[h].Next;
-		}
-	}
-	return false;
-}
-
-template <class KeyType, class ValueType> inline bool HashTemplateClass<KeyType,ValueType>::Exists(const KeyType& s) const
-{
-	if (Hash) {
-		int  h = Hash[Get_Hash_Val(s,Size)];
-		while (h!=NIL)
-		{
-			if (Table[h].Key == s)
-				return true;
-			h = Table[h].Next;
-		}
-	}
-	return false;
-}
-
-template <class KeyType, class ValueType> inline bool HashTemplateClass<KeyType,ValueType>::Exists(const KeyType& s, const ValueType& d) const
-{
-	if (Hash) {
-		int  h = Hash[Get_Hash_Val(s,Size)];
-		while (h!=NIL)
-		{
-			if (Table[h].Key == s && Table[h].Value == d)
-				return true;
 			h = Table[h].Next;
 		}
 	}

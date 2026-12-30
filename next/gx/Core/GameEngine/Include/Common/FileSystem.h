@@ -98,9 +98,6 @@ typedef UnsignedByte FileInstance;
 // LOAD_TEST_ASSETS automatically loads w3d assets from the TEST_W3D_DIR_PATH
 // without having to add an INI entry.
 
-
-
-
 struct FileInfo {
 
 	FileInfo()
@@ -112,7 +109,6 @@ struct FileInfo {
 	}
 
 	Int64 size() const { return (Int64)sizeHigh << 32 | sizeLow; }
-	Int64 timestamp() const { return (Int64)timestampHigh << 32 | timestampLow; }
 
 	Int sizeHigh;
 	Int sizeLow;
@@ -182,8 +178,6 @@ public:
 };
 
 extern FileSystem*	TheFileSystem;
-
-
 
 //----------------------------------------------------------------------------
 //           Inlining

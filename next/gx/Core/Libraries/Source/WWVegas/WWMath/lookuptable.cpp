@@ -37,12 +37,10 @@
 #include "lookuptable.h"
 #include "curve.h"
 
-
 /*
 ** Static members
 */
 RefMultiListClass<LookupTableClass>	LookupTableMgrClass::Tables;
-
 
 /***********************************************************************************************
 **
@@ -78,8 +76,6 @@ void LookupTableClass::Init(const char * name,Curve1DClass * curve)
 		OutputSamples[i] = y;
 	}
 }
-
-
 
 /***********************************************************************************************
 **
@@ -118,11 +114,6 @@ bool LookupTableMgrClass::Add_Table(LookupTableClass * table)
 	return Tables.Add(table);
 }
 
-bool LookupTableMgrClass::Remove_Table(LookupTableClass * table)
-{
-	return Tables.Remove(table);
-}
-
 LookupTableClass * LookupTableMgrClass::Get_Table(const char * name)
 {
 	// find the table with this name...
@@ -135,6 +126,4 @@ LookupTableClass * LookupTableMgrClass::Get_Table(const char * name)
 
 	return nullptr;
 }
-
-
 

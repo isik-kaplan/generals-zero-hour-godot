@@ -42,7 +42,6 @@
 */
 DEFINE_AUTO_POOL(MultiListNodeClass, 256);
 
-
 /***********************************************************************************************
 
   MultiListObjectClass Implementation.
@@ -55,7 +54,6 @@ MultiListObjectClass::~MultiListObjectClass()
 		ListNode->List->Internal_Remove(this);
 	}
 }
-
 
 /***********************************************************************************************
 
@@ -150,44 +148,6 @@ bool GenericMultiListClass::Internal_Add_Tail(MultiListObjectClass * obj,bool on
 	return true;
 }
 
-bool GenericMultiListClass::Internal_Add_After(MultiListObjectClass * obj,const MultiListObjectClass * existing_list_member,bool onlyonce)
-{
-	WWMEMLOG(MEM_GAMEDATA);
-	assert(obj);
-	assert(existing_list_member);
-
-	if (onlyonce && Is_In_List(obj)) {
-		return false;
-	}
-
-	// find the node hanging off 'existing_list_member' that corresponds to this list (O(numlists))
-	MultiListNodeClass * existing_node = existing_list_member->Get_List_Node();
-	while ((existing_node->List != this) && (existing_node)) {
-		existing_node = existing_node->NextList;
-	}
-
-	if (existing_node == nullptr) {
-		return false;	// he's not in this list!
-	}
-
-	// allocate a node
-	MultiListNodeClass * node = new MultiListNodeClass;
-	node->Object = obj;
-
-	// link the node into the list of list nodes for the object
-	node->NextList = obj->Get_List_Node();
-	obj->Set_List_Node(node);
-
-	// now, link the new node after existing_node
-	node->Prev = existing_node;
-	node->Next = existing_node->Next;
-	node->Next->Prev = node;
-	node->Prev->Next = node;
-	node->List = this;
-
-	return true;
-}
-
 bool GenericMultiListClass::Internal_Remove(MultiListObjectClass *obj)
 {
 	// find the list node in this object that belongs to this list
@@ -237,7 +197,4 @@ MultiListObjectClass * GenericMultiListClass::Internal_Remove_List_Head()
 	// here you go.
 	return obj;
 }
-
-
-
 

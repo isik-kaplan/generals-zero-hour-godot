@@ -47,7 +47,6 @@
 #include "Common/CriticalSection.h"
 #include "ICU/utf8.h"
 
-
 // -----------------------------------------------------
 
 /*static*/ const AsciiString AsciiString::TheEmptyString;
@@ -78,15 +77,6 @@ inline char* skipWhitespace(char* p)
 		++p;
 	return p;
 }
-
-//-----------------------------------------------------------------------------
-inline char* skipNonWhitespace(char* p)
-{
-	while (*p && !isspace(*p))
-		++p;
-	return p;
-}
-
 
 //-----------------------------------------------------------------------------
 struct StringCaseInfo
@@ -128,11 +118,6 @@ AsciiString::AsciiString(const AsciiString& stringSrc) : m_data(stringSrc.m_data
 }
 
 // -----------------------------------------------------
-
-// -----------------------------------------------------
-void AsciiString::debugIgnoreLeaks()
-{
-}
 
 // -----------------------------------------------------
 void AsciiString::ensureUniqueBufferOfSize(int numCharsNeeded, Bool preserveData, const char* strToCopy, const char* strToCat)
@@ -187,7 +172,6 @@ void AsciiString::ensureUniqueBufferOfSize(int numCharsNeeded, Bool preserveData
 
 	validate();
 }
-
 
 // -----------------------------------------------------
 void AsciiString::releaseBuffer()
@@ -371,29 +355,6 @@ void AsciiString::trimEnd()
 }
 
 // -----------------------------------------------------
-void AsciiString::trimEnd(const char c)
-{
-	validate();
-
-	if (m_data)
-	{
-		// Clip trailing consecutive occurrences of c from the string.
-		const int len = strlen(peek());
-		int index = len;
-		while (index > 0 && getCharAt(index - 1) == c)
-		{
-			--index;
-		}
-
-		if (index < len)
-		{
-			truncateTo(index);
-		}
-	}
-	validate();
-}
-
-// -----------------------------------------------------
 void AsciiString::toLower()
 {
 	validate();
@@ -412,31 +373,6 @@ void AsciiString::toLower()
 	while (*str)
 	{
 		*str = tolower((unsigned char)*str);
-		++str;
-	}
-
-	validate();
-}
-
-// -----------------------------------------------------
-void AsciiString::toUpper()
-{
-	validate();
-
-	if (m_data == nullptr)
-		return;
-
-	const StringCaseInfo info = getStringCaseInfo(m_data->peek());
-
-	if (info.lowercaseCount == 0)
-		return;
-
-	ensureUniqueBufferOfSize(info.length + 1, true, nullptr, nullptr);
-
-	char* str = m_data->peek();
-	while (*str)
-	{
-		*str = toupper((unsigned char)*str);
 		++str;
 	}
 

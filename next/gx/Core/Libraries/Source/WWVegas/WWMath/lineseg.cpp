@@ -61,33 +61,6 @@ void LineSegClass::Set(const LineSegClass & that,const Matrix3D & tm)
 	Length = that.Length;
 }
 
-void LineSegClass::Set_Random(const Vector3 & min,const Vector3 & max)
-{
-	float frac;
-
-	frac = WWMath::Random_Float();
-	P0.X = min.X + frac * (max.X - min.X);
-	frac = WWMath::Random_Float();
-	P0.Y = min.Y + frac * (max.Y - min.Y);
-	frac = WWMath::Random_Float();
-	P0.Z = min.Z + frac * (max.Z - min.Z);
-
-	frac = WWMath::Random_Float();
-	P1.X = min.X + frac * (max.X - min.X);
-	frac = WWMath::Random_Float();
-	P1.Y = min.Y + frac * (max.Y - min.Y);
-	frac = WWMath::Random_Float();
-	P1.Z = min.Z + frac * (max.Z - min.Z);
-
-	DP = P1 - P0;
-	Dir = DP;
-	Dir.Normalize();
-	Length = DP.Length();
-}
-
-
-
-
 Vector3 LineSegClass::Find_Point_Closest_To(const Vector3 &pos) const
 {
 	// Get a vector from one line endpoint to point in question.
@@ -106,7 +79,6 @@ Vector3 LineSegClass::Find_Point_Closest_To(const Vector3 &pos) const
 	Vector3 point = P0 + (dotprod * Dir);
 	return(point);
 }
-
 
 // Finds the closest points on the two lines.
 bool

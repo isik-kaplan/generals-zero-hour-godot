@@ -186,20 +186,8 @@ public:
 	// GeneralsX @feature Mr. Meeseeks 24/12/2026 Release-accessible FPS & performance overlay toggle
 	Bool m_showFPS;
 
-	Bool isUseShadowVolumesForSkins() const { return m_advancedShadows && m_useShadowVolumesForSkins; }
-	Bool isShadowsForProjectiles() const { return m_advancedShadows && m_shadowsForProjectiles; }
-	Bool isShadowsForProps() const { return m_advancedShadows && m_shadowsForProps; }
-	Bool isExtendedShadowFrustumCulling() const { return m_advancedShadows && m_extendedShadowFrustumCulling; }
-	Bool isNaturalSunElevation() const { return m_advancedShadows && m_naturalSunElevation; }
-	Bool isBridgeShadows() const { return m_advancedShadows && m_bridgeShadows; }
-	// GeneralsX @feature fbraz3 08/10/2026 Water reflection toggle via INI/Options
-	Bool isWaterReflections() const { return m_waterReflections; }
 	Bool isExplosionDynamicLights() const { return m_advancedLighting && m_explosionDynamicLights; }
 	Bool isVehicleHeadlights() const { return m_advancedLighting && m_vehicleHeadlights; }
-	Bool isEnablePostProcessing() const { return m_enablePostProcessing && (m_postProcessBloom || m_postProcessHDR || m_postProcessFXAA); }
-	Bool isPostProcessBloom() const { return m_enablePostProcessing && m_postProcessBloom; }
-	Bool isPostProcessHDR() const { return m_enablePostProcessing && m_postProcessHDR; }
-	Bool isPostProcessFXAA() const { return m_enablePostProcessing && m_postProcessFXAA; }
 	Bool m_useShadowDecals;
 	Int  m_textureReductionFactor;	//how much to cut texture resolution: 2 is half, 3 is quarter, etc.
 	Bool m_enableBehindBuildingMarkers;
@@ -338,7 +326,6 @@ public:
 	Bool m_winCursors;						///< Should we force use of windows cursors?
 	Bool m_constantDebugUpdate;		///< should we update the debug stats constantly, vs every 2 seconds?
 	Bool m_showTeamDot;						///< Shows the little colored team dot representing which team you are controlling.
-
 
 	Bool m_forceBenchmark;	///<forces running of CPU detection benchmark, even on known cpu's.
 
@@ -495,7 +482,6 @@ public:
 	Real m_baseRegenHealthPercentPerSecond;	///< auto healing for bases
 	SimulationFrameValue<UnsignedInt> m_baseRegenDelay;			///< delay in frames we must be damage free before we can auto heal
 
-
 	Color m_hotKeyTextColor;					///< standard color for all hotkeys.
 
   //THis is put on ice until later - M Lorenzen
@@ -510,7 +496,6 @@ public:
 
 	Real m_standardMinefieldDensity;
 	Real m_standardMinefieldDistance;
-
 
 	Bool  m_showMetrics;								///< whether or not to show the metrics.
 	Money m_defaultStartingCash;				///< The amount of cash a player starts with by default.
@@ -552,9 +537,6 @@ public:
 
 	Bool m_shroudOn;
 
-
-
-
 	Bool				m_isBreakableMovie;							///< if we enter a breakable movie, set this flag
 	Bool				m_breakTheMovie;								///< The user has hit escape!
 	AsciiString m_modDir;
@@ -570,7 +552,6 @@ public:
 
 	//-allAdvice feature
 	//Bool m_allAdvice;
-
 
 	// the trailing '\' is included!
   const AsciiString &getPath_UserData() const { return m_userDataDir; }

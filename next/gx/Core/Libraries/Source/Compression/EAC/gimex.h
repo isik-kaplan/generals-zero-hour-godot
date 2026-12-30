@@ -275,7 +275,6 @@ typedef struct
 #endif
 #endif
 
-
 #if !defined(__cplusplus) && !defined(bool)
 #define bool bool
 typedef enum{ False=0x0, True=0x1}bool;
@@ -310,40 +309,20 @@ extern struct GFUNCTIONS gfunctions[];
 #endif
 /* Information Functions */
 
-GABOUT *GCALL GIMEX_about();
-int     GCALL GIMEX_is(GSTREAM *g);
-
 /* Import Functions */
 
 #ifdef __cplusplus
-int     GCALL GIMEX_open(GINSTANCE **gx, GSTREAM *g, const char *pathname, bool framecountflag=GIMEX_FRAMECOUNT);
 #else
 int     GCALL GIMEX_open(GINSTANCE **gx, GSTREAM *g, const char *pathname, bool framecountflag);
 #endif
-GINFO * GCALL GIMEX_info(GINSTANCE *gx, int framenum);
-bool    GCALL GIMEX_read(GINSTANCE *gx, const GINFO *ginfo, void *dest, int rowbytes);
-bool    GCALL GIMEX_close(GINSTANCE *gx);
 
 /* Example Export Functions */
-
-bool    GCALL GIMEX_wopen(GINSTANCE **gx, GSTREAM *g, const char *pathname, int numframes);
-bool    GCALL GIMEX_write(GINSTANCE *gx, const GINFO *ginfo, const void *source, int rowbytes);
-bool    GCALL GIMEX_wclose(GINSTANCE *gx);
 
 /****************************************************************************/
 /* Application Module Prototypes                                            */
 /****************************************************************************/
 
 /* File Stream Functions */
-
-GSTREAM * GCALL gopen(const char *pathname);
-GSTREAM * GCALL gwopen(const char *pathname);
-bool      GCALL gclose(GSTREAM *g);
-int       GCALL gread(GSTREAM *g, void *buf, int size);
-int       GCALL gwrite(GSTREAM *g, const void *buf, int size);
-bool      GCALL gseek(GSTREAM *g, GPOS offset);
-GPOS      GCALL glen(GSTREAM *g);
-GPOS      GCALL gtell(GSTREAM *g);
 
 /* Memory Functions */
 
@@ -367,127 +346,10 @@ GPOS      GCALL gtell(GSTREAM *g);
 #pragma warning(disable: 4514) // unreferenced inline function has been removed
 #endif
 
-/* get motorola memory */
-static __inline unsigned int ggetm(const void *src, int bytes)
-{
-    if (bytes==1)
-        return (unsigned int) *(const unsigned char *) src;
-// GeneralsX @bugfix fbraz 12/08/2026 Modern macOS (ARM64/x86_64) is little-endian; only PowerPC Apple is big-endian.
-#if (defined(__APPLE__) && defined(__BIG_ENDIAN__)) || (defined(__MWERKS__) && defined(__PPCGEKKO__))
-    else if (bytes==2)
-        return (unsigned int) *(const unsigned short *) src;
-    else if (bytes==4)
-        return (unsigned int) *(const unsigned int *) src;
-#else
-    else if (bytes==2)
-        return (((unsigned int) *(const unsigned char *) src)<<8) | (((unsigned int) *((const unsigned char *) src+1)));
-    else if (bytes==4)
-        return (((unsigned int) *(const unsigned char *) src)<<24) | (((unsigned int) *((const unsigned char *) src+1))<<16) | (((unsigned int) *((const unsigned char *) src+2))<<8) | (((unsigned int) *((const unsigned char *) src+3)));
-#endif
-    else if (bytes==3)
-        return (((unsigned int) *(const unsigned char *) src)<<16) | (((unsigned int) *((const unsigned char *) src+1))<<8) | (((unsigned int) *((const unsigned char *) src+2)));
-    return 0;
-}
-
 /* get intel memory */
-
-static __inline unsigned int ggeti(const void *src, int bytes)
-{
-    if (bytes==1)
-        return (unsigned int) *(const unsigned char *) src;
-#if defined(_MSC_VER) || defined(__i386__)
-    else if (bytes==2)
-        return (unsigned int) *(const unsigned short *) src;
-    else if (bytes==4)
-        return (unsigned int) *(const unsigned int *) src;
-#else
-    else if (bytes==2)
-        return (((unsigned int) *((const unsigned char *) src+1))<<8) | (((unsigned int) *(const unsigned char *) src+0));
-    else if (bytes==4)
-        return (((unsigned int) *((const unsigned char *) src+3))<<24) | (((unsigned int) *((const unsigned char *) src+2))<<16) | (((unsigned int) *((const unsigned char *) src+1))<<8) | (((unsigned int) *(const unsigned char *) src+0));
-#endif
-    else if (bytes==3)
-        return (((unsigned int) *((const unsigned char *) src+2))<<16) | (((unsigned int) *((const unsigned char *) src+1))<<8) | (((unsigned int) *(const unsigned char *) src+0));
-    return 0;
-}
 
 /* put motorolla memory */
 
-static __inline void gputm(void *dst, unsigned int data, int bytes)
-{
-    if (bytes==1)
-    {
-        ((unsigned char *) dst)[0] = (unsigned char) data;
-    }
-// GeneralsX @bugfix fbraz 12/08/2026 Modern macOS (ARM64/x86_64) is little-endian; only PowerPC Apple is big-endian.
-#if (defined(__APPLE__) && defined(__BIG_ENDIAN__)) || (defined(__MWERKS__) && defined(__PPCGEKKO__))
-    else if (bytes==2)
-    {
-        ((unsigned short *) dst)[0] = (unsigned short) data;
-    }
-    else if (bytes==4)
-    {
-        ((unsigned int *) dst)[0] = (unsigned int) data;
-    }
-#else
-    else if (bytes==2)
-    {
-        ((unsigned char *) dst)[0] = (unsigned char) (data>>8);
-        ((unsigned char *) dst)[1] = (unsigned char) data;
-    }
-    else if (bytes==4)
-    {
-        ((unsigned char *) dst)[0] = (unsigned char) (data>>24);
-        ((unsigned char *) dst)[1] = (unsigned char) (data>>16);
-        ((unsigned char *) dst)[2] = (unsigned char) (data>>8);
-        ((unsigned char *) dst)[3] = (unsigned char) data;
-    }
-#endif
-    else if (bytes==3)
-    {
-        ((unsigned char *) dst)[0] = (unsigned char) (data>>16);
-        ((unsigned char *) dst)[1] = (unsigned char) (data>>8);
-        ((unsigned char *) dst)[2] = (unsigned char) data;
-    }
-}
-
 /* put intel memory */
-
-static __inline void gputi(void *dst, unsigned int data, int bytes)
-{
-    if (bytes==1)
-    {
-        ((unsigned char *) dst)[0] = (unsigned char) data;
-    }
-#if defined(_MSC_VER) || defined(__i386__)
-    else if (bytes==2)
-    {
-        ((unsigned short *) dst)[0] = (unsigned short) data;
-    }
-    else if (bytes==4)
-    {
-        ((unsigned int *) dst)[0] = (unsigned int) data;
-    }
-#else
-    else if (bytes==2)
-    {
-        ((unsigned char *) dst)[0] = (unsigned char) data;
-        ((unsigned char *) dst)[1] = (unsigned char) (data>>8);
-    }
-    else if (bytes==4)
-    {
-        ((unsigned char *) dst)[0] = (unsigned char) data;
-        ((unsigned char *) dst)[1] = (unsigned char) (data>>8);
-        ((unsigned char *) dst)[2] = (unsigned char) (data>>16);
-        ((unsigned char *) dst)[3] = (unsigned char) (data>>24);
-    }
-#endif
-    else if (bytes==3)
-    {
-        ((unsigned char *) dst)[0] = (unsigned char) data;
-        ((unsigned char *) dst)[1] = (unsigned char) (data>>8);
-        ((unsigned char *) dst)[2] = (unsigned char) (data>>16);
-    }
-}
 
 /* END ABSTRACT */

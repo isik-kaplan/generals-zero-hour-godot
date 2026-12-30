@@ -136,7 +136,6 @@ public:
 	void updatePlayback();														///< The update function for playing back a file.
 	Bool playbackFile(AsciiString filename);					///< Starts playback of the specified file.
 	void loadQueuedReplay();													///< Play the replay file requested on startup.
-	Bool replayMatchesGameVersion(AsciiString filename); ///< Returns true if the playback is a valid playback file for this version.
 	static Bool replayMatchesGameVersion(const ReplayHeader& header); ///< Returns true if the playback is a valid playback file for this version.
 	AsciiString getCurrentReplayFilename();			///< valid during playback only
 	UnsignedInt getPlaybackFrameCount() const { return m_playbackFrameCount; }			///< valid during playback only
@@ -197,7 +196,6 @@ public:
 
 	GameMode getGameMode() const { return m_originalGameMode; }
 
-	void logPlayerDisconnect(UnicodeString player, Int slot);
 	void logCRCMismatch();
 	Bool sawCRCMismatch() const;
 	UnsignedInt getCRCCompareCount() const;

@@ -54,7 +54,6 @@
 #include "Common/Science.h"
 #include "GameClient/Image.h"
 
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -203,12 +202,6 @@ PlayerTemplate::PlayerTemplate() :
 }
 
 //-----------------------------------------------------------------------------
-const Image *PlayerTemplate::getHeadWaterMarkImage() const
-{
-	return TheMappedImageCollection->findImageByName(m_headWaterMark);
-}
-
-//-----------------------------------------------------------------------------
 const Image *PlayerTemplate::getFlagWaterMarkImage() const
 {
 	return TheMappedImageCollection->findImageByName(m_flagWaterMark);
@@ -218,12 +211,6 @@ const Image *PlayerTemplate::getFlagWaterMarkImage() const
 const Image *PlayerTemplate::getSideIconImage() const
 {
 	return TheMappedImageCollection->findImageByName(m_sideIconImage);
-}
-
-//-----------------------------------------------------------------------------
-const Image *PlayerTemplate::getGeneralImage() const
-{
-	return TheMappedImageCollection->findImageByName(m_generalImage);
 }
 
 //-----------------------------------------------------------------------------
@@ -287,7 +274,6 @@ void PlayerTemplateStore::update()
 	// nothing
 }
 
-
 Int PlayerTemplateStore::getTemplateNumByName(AsciiString name) const
 {
 	for (Int num = 0; num < m_playerTemplates.size(); num++)
@@ -344,38 +330,6 @@ const PlayerTemplate* PlayerTemplateStore::getNthPlayerTemplate(Int i) const
 		return &m_playerTemplates[i];
 
 	return nullptr;
-}
-
-//-------------------------------------------------------------------------------------------------
-// @todo: PERF_EVALUATE Get a perf timer on this.
-// If this function is called frequently, there are some relatively trivial changes we could make to
-// have it run a lot faster.
-void PlayerTemplateStore::getAllSideStrings(AsciiStringList *outStringList)
-{
-	if (!outStringList)
-		return;
-
-	// should outStringList be cleared first? If so, that would go here
-	AsciiStringList tmpList;
-
-	Int numTemplates = getPlayerTemplateCount();
-	for ( Int i = 0; i < numTemplates; ++i )
-	{
-		const PlayerTemplate *pt = getNthPlayerTemplate(i);
-		// Sanity
-		if (!pt)
-			continue;
-
-		if (std::find(tmpList.begin(), tmpList.end(), pt->getSide()) == tmpList.end())
-			tmpList.push_back(pt->getSide());
-	}
-	// tmpList is now filled with all unique sides found in the player templates.
-
-	// splice is a constant-time function which takes all elements from tmpList and
-	// inserts them before outStringList->end(), and also removes them from tmpList
-	outStringList->splice(outStringList->end(), tmpList);
-
-	// all done
 }
 
 //-------------------------------------------------------------------------------------------------

@@ -34,7 +34,6 @@
 
 #pragma once
 
-
 #include "Lib/Debug.h"
 
 // The macro MESSAGE allows user to put:
@@ -48,40 +47,6 @@
 #define STRING_IT(a) #a
 #define TOKEN_IT(a) STRING_IT(,##a)
 #define MESSAGE(a) message (__FILE__ "(" TOKEN_IT(__LINE__) ") : " a)
-
-void Convert_System_Error_To_String(int error_id, char* buffer, int buf_len);
-int Get_Last_System_Error();
-
-/*
-** If 'WWDEBUG' is turned off, all WWDEBUG_xxx macros will
-** be discarded.
-*/
-typedef enum {
-	WWDEBUG_TYPE_INFORMATION,
-	WWDEBUG_TYPE_WARNING,
-	WWDEBUG_TYPE_ERROR,
-	WWDEBUG_TYPE_USER
-} DebugType;
-
-typedef void (*PrintFunc)(DebugType type, const char * message);
-typedef void (*AssertPrintFunc)(const char * message);
-typedef bool (*TriggerFunc)(int trigger_num);
-typedef void (*ProfileFunc)(const char * title);
-
-PrintFunc			WWDebug_Install_Message_Handler(PrintFunc func);
-AssertPrintFunc	WWDebug_Install_Assert_Handler(AssertPrintFunc func);
-TriggerFunc			WWDebug_Install_Trigger_Handler(TriggerFunc func);
-ProfileFunc			WWDebug_Install_Profile_Start_Handler(ProfileFunc func);
-ProfileFunc			WWDebug_Install_Profile_Stop_Handler(ProfileFunc func);
-
-
-/*
-** Users should not call the following three functions directly!  Use the macros below instead...
-*/
-void					WWDebug_Printf(const char * format,...);
-void					WWDebug_Printf_Warning(const char * format,...);
-void					WWDebug_Printf_Error(const char * format,...);
-
 
 /*
 ** Use the following #define so that all of the debugging messages
@@ -122,7 +87,6 @@ void					WWDebug_Printf_Error(const char * format,...);
 #define WWDEBUG_TRIGGER_GENERIC1				1
 
 #define WWDEBUG_TRIGGER(x)						(0)
-
 
 /*
 ** The WWDEBUG_PROFILE macros can be used to time blocks of code

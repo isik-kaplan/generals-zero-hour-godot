@@ -18,7 +18,6 @@
 
 #include "PreRTS.h"
 
-
 // GeneralsX @bugfix BenderAI 24/02/2026 Phase 5 - malloc.h not on macOS
 #ifdef __APPLE__
 #include <stdlib.h>
@@ -81,15 +80,9 @@ Int DynamicMemoryAllocator::getActualAllocationSize(Int numBytes)
 	return numBytes;
 }
 
-
 //-----------------------------------------------------------------------------
 // METHODS for MemoryPoolFactory
 //-----------------------------------------------------------------------------
-
-void MemoryPoolFactory::memoryPoolUsageReport( const char* filename, FILE *appendToFileInstead )
-{
-}
-
 
 //-----------------------------------------------------------------------------
 // GLOBAL FUNCTIONS
@@ -117,39 +110,6 @@ void initMemoryManager()
 
 	theMainInitFlag = true;
 }
-
-//-----------------------------------------------------------------------------
-Bool isMemoryManagerOfficiallyInited()
-{
-	return theMainInitFlag;
-}
-
-//-----------------------------------------------------------------------------
-/**
-	shutdown the memory manager and discard all memory. Note: if preMainInitMemoryManager()
-	was called prior to initMemoryManager(), this call will do nothing.
-*/
-void shutdownMemoryManager()
-{
-	if (TheDynamicMemoryAllocator != nullptr)
-	{
-		TheDynamicMemoryAllocator->~DynamicMemoryAllocator();
-		free((void *)TheDynamicMemoryAllocator);
-		TheDynamicMemoryAllocator = nullptr;
-	}
-
-	if (TheMemoryPoolFactory != nullptr)
-	{
-		TheMemoryPoolFactory->~MemoryPoolFactory();
-		free((void *)TheMemoryPoolFactory);
-		TheMemoryPoolFactory = nullptr;
-	}
-
-	theMainInitFlag = false;
-
-	DEBUG_SHUTDOWN();
-}
-
 
 #ifndef DISABLE_GAMEMEMORY_NEW_OPERATORS
 

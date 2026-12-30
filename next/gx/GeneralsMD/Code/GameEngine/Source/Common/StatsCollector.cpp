@@ -180,20 +180,11 @@ void StatsCollector::update()
 
 }
 
-void StatsCollector::incrementScrollMoveCount()
-{
-	++m_scrollMapCommands;
-}
-
 void StatsCollector::incrementAttackCount()
 {
 	++m_attackCommands;
 }
 
-void StatsCollector::incrementBuildCount()
-{
-	++m_buildCommands;
-}
 void StatsCollector::incrementMoveCount()
 {
 	++m_moveCommands;
@@ -233,7 +224,6 @@ void StatsCollector::writeFileEnd()
 	fprintf(f, "#AIU = # of AI's Units\n");
 	fprintf(f, "===================================================\n");
 	fprintf(f, "* Times are in Game Seconds which are based off of frames. Current fps is set to %d\n", LOGICFRAMES_PER_SECOND);
-
 
 	fclose(f);
 
@@ -346,7 +336,6 @@ void StatsCollector::writeStatInfo()
 	fprintf(f, "%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", m_timeCount, m_buildCommands, m_moveCommands, m_attackCommands,
 					m_scrollMapCommands, m_scrollTime / LOGICFRAMES_PER_SECOND, /*other commands*/0,m->countMoney() ,
 					m_playerUnits, m_AIUnits  );
-
 
 	fclose(f);
 

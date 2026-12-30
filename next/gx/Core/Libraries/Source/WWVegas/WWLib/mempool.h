@@ -41,8 +41,6 @@
 #include <stdlib.h>
 #include <stddef.h>
 
-
-
 /**********************************************************************************************
 ** ObjectPoolClass
 **
@@ -66,9 +64,6 @@ public:
 	ObjectPoolClass();
 	~ObjectPoolClass();
 
-	T *		Allocate_Object();
-	void		Free_Object(T * obj);
-
 	T *		Allocate_Object_Memory();
 	void		Free_Object_Memory(T * obj);
 
@@ -81,8 +76,6 @@ protected:
 	FastCriticalSectionClass ObjectPoolCS;
 
 };
-
-
 
 /**********************************************************************************************
 ** AutoPoolClass
@@ -150,7 +143,6 @@ template<>\
 ObjectPoolClass<T,BLOCKSIZE> AutoPoolClass<T,BLOCKSIZE>::Allocator = {}
 #endif
 
-
 template<class T,int BLOCK_SIZE>
 ObjectPoolClass<T,BLOCK_SIZE>::ObjectPoolClass() :
 	FreeListHead(nullptr),
@@ -176,29 +168,6 @@ ObjectPoolClass<T,BLOCK_SIZE>::~ObjectPoolClass()
 		block_count++;
 	}
 	WWASSERT(block_count == TotalObjectCount / BLOCK_SIZE);
-}
-
-
-
-// If there are no free objects, another block of objects will be allocated.
-template<class T,int BLOCK_SIZE>
-T * ObjectPoolClass<T,BLOCK_SIZE>::Allocate_Object()
-{
-	// allocate memory for the object
-	T * obj = Allocate_Object_Memory();
-
-	// construct the object in-place
-	return new (obj) T;
-}
-
-template<class T,int BLOCK_SIZE>
-void ObjectPoolClass<T,BLOCK_SIZE>::Free_Object(T * obj)
-{
-	// destruct the object
-	obj->T::~T();
-
-	// release the memory
-	Free_Object_Memory(obj);
 }
 
 template<class T,int BLOCK_SIZE>
@@ -232,7 +201,6 @@ T * ObjectPoolClass<T,BLOCK_SIZE>::Allocate_Object_Memory()
 	return obj;
 }
 
-
 template<class T,int BLOCK_SIZE>
 void ObjectPoolClass<T,BLOCK_SIZE>::Free_Object_Memory(T * obj)
 {
@@ -244,14 +212,12 @@ void ObjectPoolClass<T,BLOCK_SIZE>::Free_Object_Memory(T * obj)
 	FreeObjectCount++;
 }
 
-
 template<class T, int BLOCK_SIZE>
 void * AutoPoolClass<T,BLOCK_SIZE>::operator new( size_t size )
 {
 	WWASSERT(size == sizeof(T));
 	return (void *)(Allocator.Allocate_Object_Memory());
 }
-
 
 template<class T, int BLOCK_SIZE>
 void AutoPoolClass<T,BLOCK_SIZE>::operator delete( void * memory )

@@ -53,7 +53,6 @@
 #include "osdep.h"
 #endif
 
-
 class Matrix3x3;
 class Matrix4x4;
 class Quaternion;
@@ -173,7 +172,6 @@ public:
 	WWINLINE void Get_Translation(Vector3 * set) const { set->X = Row[0][3]; set->Y = Row[1][3]; set->Z = Row[2][3]; }
 	WWINLINE void Set_Translation(const Vector3 & t)  { Row[0][3] = t[0]; Row[1][3] = t[1];Row[2][3] = t[2]; }
 
-	void Set_Rotation(const Matrix3x3 & m);
 	void Set_Rotation(const Quaternion & q);
 
 	WWINLINE float Get_X_Translation() const { return Row[0][3]; };
@@ -189,12 +187,6 @@ public:
 	WWINLINE void Adjust_Y_Translation(float y) { Row[1][3] += y; };
 	WWINLINE void Adjust_Z_Translation(float z) { Row[2][3] += z; };
 
-	// These functions will give you the approximate amount that the
-	// matrix has been rotated about a given axis.  These functions
-	// cannot be used to re-build a matrix.  Use the EulerAnglesClass
-	// to convert a matrix into a set of three Euler angles.
-	float Get_X_Rotation() const;
-	float Get_Y_Rotation() const;
 	float Get_Z_Rotation() const;
 
 	// Each of the transformation methods performs an
@@ -204,7 +196,6 @@ public:
 	void	Translate(float x,float y,float z);
 	void	Translate(const Vector3 &t);
    void  Translate_X(float x);
-   void  Translate_Y(float y);
    void  Translate_Z(float z);
 	void	Rotate_X(float theta);
 	void	Rotate_Y(float theta);
@@ -219,25 +210,12 @@ public:
 	// !! with Orthogonal Matrices, for optimization purposes
 	// !!
 	WWINLINE void	Scale(float scale);					 // uniform scale all 3 axis
-	WWINLINE void	Scale(float x, float y, float z); // separate input for each axis
-	WWINLINE void	Scale(Vector3 &scale);				 // scale each axis
 
-
-	// Each of these performs an "optimized" pre-multiplication with the
-	// current matrix. All angles are assumed to be radians. The "In_Place"
-	// versions do not affect the translation part of the matrix,
-	WWINLINE void	Pre_Rotate_X(float theta);
 	WWINLINE void	Pre_Rotate_Y(float theta);
 	WWINLINE void 	Pre_Rotate_Z(float theta);
-	WWINLINE void	Pre_Rotate_X(float s,float c);
-	WWINLINE void	Pre_Rotate_Y(float s,float c);
-	WWINLINE void	Pre_Rotate_Z(float s,float c);
 	WWINLINE void	In_Place_Pre_Rotate_X(float theta);
 	WWINLINE void	In_Place_Pre_Rotate_Y(float theta);
 	WWINLINE void 	In_Place_Pre_Rotate_Z(float theta);
-	WWINLINE void	In_Place_Pre_Rotate_X(float s,float c);
-	WWINLINE void	In_Place_Pre_Rotate_Y(float s,float c);
-	WWINLINE void	In_Place_Pre_Rotate_Z(float s,float c);
 
 	// Points the negative Z axis at the target t.  Assumes that
 	// the "world" uses x-y as the ground and z as altitude.
@@ -259,23 +237,18 @@ public:
 
 	// use the 3x3 sub-matrix only (ignore translation)
 	Vector3 Rotate_Vector(const Vector3 &vect) const;
-	Vector3 Inverse_Rotate_Vector(const Vector3 &vect) const;
 
 	// these get the a vector representing the direction an axis is pointing
 	WWINLINE Vector3 Get_X_Vector() const { return Vector3(Row[0][0], Row[1][0], Row[2][0]); }
 	WWINLINE Vector3 Get_Y_Vector() const { return Vector3(Row[0][1], Row[1][1], Row[2][1]); }
 	WWINLINE Vector3 Get_Z_Vector() const { return Vector3(Row[0][2], Row[1][2], Row[2][2]); }
 	WWINLINE void Get_X_Vector(Vector3 * set_x) const { set_x->Set(Row[0][0], Row[1][0], Row[2][0]); }
-	WWINLINE void Get_Y_Vector(Vector3 * set_y) const { set_y->Set(Row[0][1], Row[1][1], Row[2][1]); }
 	WWINLINE void Get_Z_Vector(Vector3 * set_z) const { set_z->Set(Row[0][2], Row[1][2], Row[2][2]); }
 
 	// Get the inverse of the matrix.
 	static Matrix3D * Get_Inverse(Matrix3D * out, float * detOut, const Matrix3D * m);
 	void Get_Inverse(Matrix3D & inv) const;
 	void Get_Orthogonal_Inverse(Matrix3D & inv) const;
-
-	// used for importing SurRender matrices
-	void Copy_3x3_Matrix(float matrix[3][3]);
 
 	// Optimized Axis-Aligned Box transforms.  One for each of the common forms of
 	// axis aligned box: min,max vectors and center,extent vectors.
@@ -286,23 +259,6 @@ public:
 	static void	Multiply(const Matrix3D &A,const Matrix3D &B,Matrix3D * set_result);
 	static WWINLINE void	Transform_Vector(const Matrix3D & tm,const Vector3 & in,Vector3 * out);
 	static WWINLINE void	Rotate_Vector(const Matrix3D & tm,const Vector3 & in,Vector3 * out);
-
-	// transform a vector by the inverse of this matrix (note: assumes the matrix
-	// is orthogonal; if you've manually scaled or sheared the matrix this function
-	// will not give correct results)
-	static WWINLINE void	Inverse_Transform_Vector(const Matrix3D & tm,const Vector3 & in,Vector3 * out);
-	static WWINLINE void	Inverse_Rotate_Vector(const Matrix3D & tm,const Vector3 & in,Vector3 * out);
-
-	// Solve a linear system of 3 equations and 3 unknowns.  The result of this function is
-	// that the 3x3 portion of the matrix is inverted and the final column is your answer...
-	static bool Solve_Linear_System(Matrix3D & system);
-
-	// Check whether a matrix is orthogonal or FORCE it to be :-)
-	int	Is_Orthogonal() const;
-	void	Re_Orthogonalize();
-
-	static void Lerp(const Matrix3D &A, const Matrix3D &B, float factor, Matrix3D& result);
-
 
 	// does "this = that * this"
 	void preMul(const Matrix3D& that);
@@ -315,10 +271,6 @@ public:
 
 	void mulVector3(const Vector3& in, Vector3& out) const;
 	void mulVector3(Vector3& inout) const { mulVector3(inout, inout); }
-
-
-	void mulVector3Array(const Vector3* in, Vector3* out, int count) const;
-	void mulVector3Array(Vector3* inout, int count) const;
 
 	// some static matrices which are sometimes useful
 	static const Matrix3D		Identity;
@@ -338,8 +290,6 @@ protected:
 
 };
 
-
-
 /* ---------------------------------------------------------------
 	Vector Transformation, Matrix concatenation
 --------------------------------------------------------------- */
@@ -349,7 +299,6 @@ protected:
 --------------------------------------------------------------- */
 bool operator == (const Matrix3D &A, const Matrix3D &B);
 bool operator != (const Matrix3D &A, const Matrix3D &B);
-
 
 WWINLINE Matrix3D::Matrix3D(float m[12])
 {
@@ -423,14 +372,12 @@ WWINLINE Matrix3D & Matrix3D::operator = (const Matrix3D & m)
 	return *this;
 }
 
-
 WWINLINE void Matrix3D::Set(float m[12])
 {
 	Row[0].Set(m[0],m[1],m[2],m[3]);
 	Row[1].Set(m[4],m[5],m[6],m[7]);
 	Row[2].Set(m[8],m[9],m[10],m[11]);
 }
-
 
 WWINLINE void Matrix3D::Set(		float m11,float m12,float m13,float m14,
 										float m21,float m22,float m23,float m24,
@@ -441,7 +388,6 @@ WWINLINE void Matrix3D::Set(		float m11,float m12,float m13,float m14,
 	Row[2].Set(m31,m32,m33,m34);
 }
 
-
 WWINLINE void Matrix3D::Set(		const Vector3	&x,		// x-axis unit vector
 										const Vector3	&y,		// y-axis unit vector
 										const Vector3	&z,		// z-axis unit vector
@@ -451,7 +397,6 @@ WWINLINE void Matrix3D::Set(		const Vector3	&x,		// x-axis unit vector
 	Row[1].Set(x[1],y[1],z[1],pos[1]);
 	Row[2].Set(x[2],y[2],z[2],pos[2]);
 }
-
 
 WWINLINE void Matrix3D::Set(const Vector3 & axis,float angle)
 {
@@ -487,7 +432,6 @@ WWINLINE void Matrix3D::Set(const Vector3 & axis,float s,float c)
 	);
 }
 
-
 // Init a matrix to be a pure translation.
 WWINLINE void Matrix3D::Set(const Vector3 & position)
 {
@@ -496,14 +440,12 @@ WWINLINE void Matrix3D::Set(const Vector3 & position)
 	Row[2].Set(0.0f,0.0f,1.0f,position[2]);
 }
 
-
 WWINLINE void Matrix3D::Make_Identity()
 {
 	Row[0].Set(1.0f,0.0f,0.0f,0.0f);
 	Row[1].Set(0.0f,1.0f,0.0f,0.0f);
 	Row[2].Set(0.0f,0.0f,1.0f,0.0f);
 }
-
 
 // Post-Multiplies by a Translation Matrix.
 WWINLINE void Matrix3D::Translate(float x,float y,float z)
@@ -513,7 +455,6 @@ WWINLINE void Matrix3D::Translate(float x,float y,float z)
 	Row[2][3]  += (float)(Row[2][0]*x + Row[2][1]*y + Row[2][2]*z);
 }
 
-
 // Post-Multiplies the matrix by a translation matrix.
 WWINLINE void Matrix3D::Translate(const Vector3 &t)
 {
@@ -521,7 +462,6 @@ WWINLINE void Matrix3D::Translate(const Vector3 &t)
 	Row[1][3]  += Row[1][0]*t[0] + Row[1][1]*t[1] + Row[1][2]*t[2];
 	Row[2][3]  += Row[2][0]*t[0] + Row[2][1]*t[1] + Row[2][2]*t[2];
 }
-
 
 // Post-Multiplies the matrix by a translation matrix with X only.
 WWINLINE void Matrix3D::Translate_X(float x)
@@ -531,16 +471,6 @@ WWINLINE void Matrix3D::Translate_X(float x)
 	Row[2][3]  += (float)(Row[2][0]*x);
 }
 
-
-// Post-Multiplies the matrix by a translation matrix with Y only.
-WWINLINE void Matrix3D::Translate_Y(float y)
-{
-	Row[0][3]  += (float)(Row[0][1]*y);
-	Row[1][3]  += (float)(Row[1][1]*y);
-	Row[2][3]  += (float)(Row[2][1]*y);
-}
-
-
 // Post-Multiplies the matrix by a translation matrix with Z only.
 WWINLINE void Matrix3D::Translate_Z(float z)
 {
@@ -548,7 +478,6 @@ WWINLINE void Matrix3D::Translate_Z(float z)
 	Row[1][3]  += (float)(Row[1][2]*z);
 	Row[2][3]  += (float)(Row[2][2]*z);
 }
-
 
 // Post-Multiplies the matrix by a rotation about the X axis.
 WWINLINE void Matrix3D::Rotate_X(float theta)
@@ -573,7 +502,6 @@ WWINLINE void Matrix3D::Rotate_X(float theta)
 
 }
 
-
 // Post-Multiplies the matrix by a rotation about the X axis.
 WWINLINE void Matrix3D::Rotate_X(float s,float c)
 {
@@ -591,7 +519,6 @@ WWINLINE void Matrix3D::Rotate_X(float s,float c)
 	Row[2][1] = (float)( c*tmp1 + s*tmp2);
 	Row[2][2] = (float)(-s*tmp1 + c*tmp2);
 }
-
 
 // Post-multiplies the matrix by a rotation about the Y axis.
 WWINLINE void Matrix3D::Rotate_Y(float theta)
@@ -615,7 +542,6 @@ WWINLINE void Matrix3D::Rotate_Y(float theta)
 	Row[2][2] = (float)(s*tmp1 + c*tmp2);
 }
 
-
 // Post-Multiplies the matrix by a rotation about Y.
 WWINLINE void Matrix3D::Rotate_Y(float s,float c)
 {
@@ -633,7 +559,6 @@ WWINLINE void Matrix3D::Rotate_Y(float s,float c)
 	Row[2][0] = (float)(c*tmp1 - s*tmp2);
 	Row[2][2] = (float)(s*tmp1 + c*tmp2);
 }
-
 
 // Post-multiplies the matrix by a rotation about Z.
 WWINLINE void Matrix3D::Rotate_Z(float theta)
@@ -656,7 +581,6 @@ WWINLINE void Matrix3D::Rotate_Z(float theta)
 	Row[2][0] = (float)( c*tmp1 + s*tmp2);
 	Row[2][1] = (float)(-s*tmp1 + c*tmp2);
 }
-
 
 // Post-multiplies the matrix by a rotation about Z.
 WWINLINE void Matrix3D::Rotate_Z(float s,float c)
@@ -697,63 +621,6 @@ WWINLINE void	Matrix3D::Scale(float scale)
 	Row[1][2] *= scale;
 	Row[2][2] *= scale;
 }
-// !!
-// !! Use Scale methods with Extreme Caution
-// !! The Matrix Inverse function, only works
-// !! with Orthogonal Matrices, for optimization purposes
-// !!
-WWINLINE void	Matrix3D::Scale(float x, float y, float z)
-{
-	// separate input for each axis
-	// X
-	Row[0][0] *= x;
-	Row[1][0] *= x;
-	Row[2][0] *= x;
-	// Y
-	Row[0][1] *= y;
-	Row[1][1] *= y;
-	Row[2][1] *= y;
-	// Z
-	Row[0][2] *= z;
-	Row[1][2] *= z;
-	Row[2][2] *= z;
-}
-// !!
-// !! Use Scale methods with Extreme Caution
-// !! The Matrix Inverse function, only works
-// !! with Orthogonal Matrices, for optimization purposes
-// !!
-WWINLINE void	Matrix3D::Scale(Vector3 &scale)
-{
-	// scale each axis
-	Scale(scale.X, scale.Y, scale.Z);
-}
-
-// Pre-multiplies the matrix by a rotation about X.
-WWINLINE void Matrix3D::Pre_Rotate_X(float theta)
-{
-	float tmp1,tmp2;
-	float c,s;
-
-	c = WWMath::Cosf(theta);
-	s = WWMath::Sinf(theta);
-
-	tmp1 = Row[1][0]; tmp2 = Row[2][0];
-	Row[1][0] = (float)(c*tmp1 - s*tmp2);
-	Row[2][0] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[1][1]; tmp2 = Row[2][1];
-	Row[1][1] = (float)(c*tmp1 - s*tmp2);
-	Row[2][1] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[1][2]; tmp2 = Row[2][2];
-	Row[1][2] = (float)(c*tmp1 - s*tmp2);
-	Row[2][2] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[1][3]; tmp2 = Row[2][3];
-	Row[1][3] = (float)(c*tmp1 - s*tmp2);
-	Row[2][3] = (float)(s*tmp1 + c*tmp2);
-}
 
 // Pre-multiplies the matrix by a rotation about Y.
 WWINLINE void Matrix3D::Pre_Rotate_Y(float theta)
@@ -789,72 +656,6 @@ WWINLINE void Matrix3D::Pre_Rotate_Z(float theta)
 
 	c = WWMath::Cosf(theta);
 	s = WWMath::Sinf(theta);
-
-	tmp1 = Row[0][0]; tmp2 = Row[1][0];
-	Row[0][0] = (float)(c*tmp1 - s*tmp2);
-	Row[1][0] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][1]; tmp2 = Row[1][1];
-	Row[0][1] = (float)(c*tmp1 - s*tmp2);
-	Row[1][1] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][2]; tmp2 = Row[1][2];
-	Row[0][2] = (float)(c*tmp1 - s*tmp2);
-	Row[1][2] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][3]; tmp2 = Row[1][3];
-	Row[0][3] = (float)(c*tmp1 - s*tmp2);
-	Row[1][3] = (float)(s*tmp1 + c*tmp2);
-}
-
-// Pre-multiplies the matrix by a rotation about X.
-WWINLINE void Matrix3D::Pre_Rotate_X(float s,float c)
-{
-	float tmp1,tmp2;
-
-	tmp1 = Row[1][0]; tmp2 = Row[2][0];
-	Row[1][0] = (float)(c*tmp1 - s*tmp2);
-	Row[2][0] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[1][1]; tmp2 = Row[2][1];
-	Row[1][1] = (float)(c*tmp1 - s*tmp2);
-	Row[2][1] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[1][2]; tmp2 = Row[2][2];
-	Row[1][2] = (float)(c*tmp1 - s*tmp2);
-	Row[2][2] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[1][3]; tmp2 = Row[2][3];
-	Row[1][3] = (float)(c*tmp1 - s*tmp2);
-	Row[2][3] = (float)(s*tmp1 + c*tmp2);
-}
-
-// Pre-multiplies the matrix by a rotation about Y.
-WWINLINE void Matrix3D::Pre_Rotate_Y(float s,float c)
-{
-	float tmp1,tmp2;
-
-	tmp1 = Row[0][0]; tmp2 = Row[2][0];
-	Row[0][0] = (float)( c*tmp1 + s*tmp2);
-	Row[2][0] = (float)(-s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][1]; tmp2 = Row[2][1];
-	Row[0][1] = (float)( c*tmp1 + s*tmp2);
-	Row[2][1] = (float)(-s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][2]; tmp2 = Row[2][2];
-	Row[0][2] = (float)( c*tmp1 + s*tmp2);
-	Row[2][2] = (float)(-s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][3]; tmp2 = Row[2][3];
-	Row[0][3] = (float)( c*tmp1 + s*tmp2);
-	Row[2][3] = (float)(-s*tmp1 + c*tmp2);
-}
-
-// Pre-multiplies the matrix by a rotation about Z.
-WWINLINE void Matrix3D::Pre_Rotate_Z(float s,float c)
-{
-	float tmp1,tmp2;
 
 	tmp1 = Row[0][0]; tmp2 = Row[1][0];
 	Row[0][0] = (float)(c*tmp1 - s*tmp2);
@@ -938,61 +739,6 @@ WWINLINE void Matrix3D::In_Place_Pre_Rotate_Z(float theta)
 	Row[0][2] = (float)(c*tmp1 - s*tmp2);
 	Row[1][2] = (float)(s*tmp1 + c*tmp2);
 }
-
-// Pre-multiplies rotation part of matrix by a rotation about X.
-WWINLINE void Matrix3D::In_Place_Pre_Rotate_X(float s,float c)
-{
-	float tmp1,tmp2;
-
-	tmp1 = Row[1][0]; tmp2 = Row[2][0];
-	Row[1][0] = (float)(c*tmp1 - s*tmp2);
-	Row[2][0] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[1][1]; tmp2 = Row[2][1];
-	Row[1][1] = (float)(c*tmp1 - s*tmp2);
-	Row[2][1] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[1][2]; tmp2 = Row[2][2];
-	Row[1][2] = (float)(c*tmp1 - s*tmp2);
-	Row[2][2] = (float)(s*tmp1 + c*tmp2);
-}
-
-// Pre-multiplies rotation part of matrix by a rotation about Y.
-WWINLINE void Matrix3D::In_Place_Pre_Rotate_Y(float s,float c)
-{
-	float tmp1,tmp2;
-
-	tmp1 = Row[0][0]; tmp2 = Row[2][0];
-	Row[0][0] = (float)( c*tmp1 + s*tmp2);
-	Row[2][0] = (float)(-s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][1]; tmp2 = Row[2][1];
-	Row[0][1] = (float)( c*tmp1 + s*tmp2);
-	Row[2][1] = (float)(-s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][2]; tmp2 = Row[2][2];
-	Row[0][2] = (float)( c*tmp1 + s*tmp2);
-	Row[2][2] = (float)(-s*tmp1 + c*tmp2);
-}
-
-// Pre-multiplies rotation part of matrix by a rotation about Z.
-WWINLINE void Matrix3D::In_Place_Pre_Rotate_Z(float s,float c)
-{
-	float tmp1,tmp2;
-
-	tmp1 = Row[0][0]; tmp2 = Row[1][0];
-	Row[0][0] = (float)(c*tmp1 - s*tmp2);
-	Row[1][0] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][1]; tmp2 = Row[1][1];
-	Row[0][1] = (float)(c*tmp1 - s*tmp2);
-	Row[1][1] = (float)(s*tmp1 + c*tmp2);
-
-	tmp1 = Row[0][2]; tmp2 = Row[1][2];
-	Row[0][2] = (float)(c*tmp1 - s*tmp2);
-	Row[1][2] = (float)(s*tmp1 + c*tmp2);
-}
-
 
 WWINLINE float submul(const Vector4& row, float tmp1, float tmp2, float tmp3)
 {
@@ -1095,8 +841,6 @@ WWINLINE void Matrix3D::mul(const Matrix3D& A, const Matrix3D& B)
 	this->Row[2].W = submul(A.Row[2], tmp1, tmp2, tmp3) + A.Row[2].W;
 }
 
-
-
 WWINLINE void Matrix3D::mulVector3(const Vector3& in, Vector3& out) const
 {
 	// note, it's ok for in==out here.
@@ -1104,33 +848,6 @@ WWINLINE void Matrix3D::mulVector3(const Vector3& in, Vector3& out) const
 	float y = (Row[1].X * in.X + Row[1].Y * in.Y + Row[1].Z * in.Z + Row[1].W);
 	float z = (Row[2].X * in.X + Row[2].Y * in.Y + Row[2].Z * in.Z + Row[2].W);
 	out.Set(x, y, z);
-}
-
-
-WWINLINE void Matrix3D::mulVector3Array(const Vector3* in, Vector3* out, int count) const
-{
-	assert(in != out);
-	while (count--)
-	{
-		// we know that in != out, so no temps needed
-		out->X = (Row[0].X * in->X + Row[0].Y * in->Y + Row[0].Z * in->Z + Row[0].W);
-		out->Y = (Row[1].X * in->X + Row[1].Y * in->Y + Row[1].Z * in->Z + Row[1].W);
-		out->Z = (Row[2].X * in->X + Row[2].Y * in->Y + Row[2].Z * in->Z + Row[2].W);
-		++in;
-		++out;
-	}
-}
-
-WWINLINE void Matrix3D::mulVector3Array(Vector3* inout, int count) const
-{
-	while (count--)
-	{
-		float x = (Row[0].X * inout->X + Row[0].Y * inout->Y + Row[0].Z * inout->Z + Row[0].W);
-		float y = (Row[1].X * inout->X + Row[1].Y * inout->Y + Row[1].Z * inout->Z + Row[1].W);
-		float z = (Row[2].X * inout->X + Row[2].Y * inout->Y + Row[2].Z * inout->Z + Row[2].W);
-		inout->Set(x, y, z);
-		++inout;
-	}
 }
 
 WWINLINE bool operator == (const Matrix3D &A, const Matrix3D &B)
@@ -1143,12 +860,10 @@ WWINLINE bool operator == (const Matrix3D &A, const Matrix3D &B)
    return true;
 }
 
-
 WWINLINE bool operator != (const Matrix3D &A, const Matrix3D &B)
 {
    return !(A == B);
 }
-
 
 WWINLINE void Matrix3D::Transform_Vector(const Matrix3D & A,const Vector3 & in,Vector3 * out)
 {
@@ -1186,40 +901,6 @@ WWINLINE void	Matrix3D::Rotate_Vector(const Matrix3D & A,const Vector3 & in,Vect
 	out->Z = (A[2][0] * v->X + A[2][1] * v->Y + A[2][2] * v->Z);
 }
 
-WWINLINE void	Matrix3D::Inverse_Transform_Vector(const Matrix3D & A,const Vector3 & in,Vector3 * out)
-{
-	Vector3 tmp;
-	Vector3 * v;
-
-	// check for aliased parameters
-	if (out == &in) {
-		tmp = in;
-		v = &tmp;
-	} else {
-		v = (Vector3 *)&in;		// whats the right way to do this...
-	}
-
-	Vector3 diff(v->X - A[0][3], v->Y - A[1][3], v->Z - A[2][3]);
-	Matrix3D::Inverse_Rotate_Vector(A, diff, out);
-}
-
-WWINLINE void	Matrix3D::Inverse_Rotate_Vector(const Matrix3D & A,const Vector3 & in,Vector3 * out)
-{
-	Vector3 tmp;
-	Vector3 * v;
-
-	// check for aliased parameters
-	if (out == &in) {
-		tmp = in;
-		v = &tmp;
-	} else {
-		v = (Vector3 *)&in;
-	}
-	out->X = (A[0][0] * v->X + A[1][0] * v->Y + A[2][0] * v->Z);
-	out->Y = (A[0][1] * v->X + A[1][1] * v->Y + A[2][1] * v->Z);
-	out->Z = (A[0][2] * v->X + A[1][2] * v->Y + A[2][2] * v->Z);
-}
-
 class DynamicMatrix3D
 {
 	W3DMPO_CODE(DynamicMatrix3D)
@@ -1227,15 +908,9 @@ public:
 	Matrix3D Mat;
 };
 
-
 // TheSuperHackers @info Always convert Matrix3D to D3DMATRIX or vice versa with the conversion functions below.
 // Reason being, D3DMATRIX is row-major, and Matrix3D is column-major and therefore copying one matrix to the
 // other will always require a transpose.
 
-// GeneralsX @build fbraz 10/02/2026 Remove Windows-only guard (DXVK provides D3DMATRIX on Linux/macOS)
-struct _D3DMATRIX;
 struct D3DXMATRIX;
 
-extern void To_D3DMATRIX(_D3DMATRIX& dxm, const Matrix3D& m);
-extern _D3DMATRIX To_D3DMATRIX(const Matrix3D& m);
-extern D3DXMATRIX To_D3DXMATRIX(const Matrix3D& m);

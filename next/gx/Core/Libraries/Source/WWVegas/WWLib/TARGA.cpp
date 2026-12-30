@@ -157,7 +157,6 @@ Targa::Targa()
 	memset(&mExtension, 0, sizeof(TGA2Extension));
 	}
 
-
 /****************************************************************************
 *
 * NAME
@@ -191,7 +190,6 @@ Targa::~Targa()
 	if ((mImage != nullptr) && (mFlags & TGAF_IMAGE))
 		free(mImage);
 }
-
 
 /****************************************************************************
 *
@@ -335,7 +333,6 @@ long Targa::Open(const char* name, long mode)
 	return (error);
 }
 
-
 /****************************************************************************
 *
 * NAME
@@ -373,7 +370,6 @@ void Targa::Close()
 	}
 #endif
 }
-
 
 /****************************************************************************
 *
@@ -514,7 +510,6 @@ long Targa::LoadBuffers(const char* name, bool invert_image)
 	return (error);
 }
 
-
 /****************************************************************************
 *
 * NAME
@@ -619,7 +614,6 @@ long Targa::Load(const char* name, long flags, bool invert_image)
 	return (error);
 }
 
-
 /****************************************************************************
 *
 * NAME
@@ -703,7 +697,6 @@ long Targa::Save(const char* name, long flags, bool addextension)
 				{
 				memcpy(temppal, palette, size);
 				ptr = temppal;
-
 
 				/* Write the palette. */
 				if (File_Write(temppal, size) != size)
@@ -797,7 +790,6 @@ long Targa::Save(const char* name, long flags, bool addextension)
 	return (error);
 	}
 
-
 /****************************************************************************
 *
 * NAME
@@ -849,7 +841,6 @@ void Targa::XFlip()
 			}
 		}
 	}
-
 
 /****************************************************************************
 *
@@ -978,30 +969,6 @@ void Targa::YFlip()
 *
 ****************************************************************************/
 
-char *Targa::SetImage(char *buffer, long size)
-{
-	char *oldbuffer = nullptr;
-
-	/* Free any image buffer before assigning another. */
-	if ((mImage != nullptr) && (mFlags & TGAF_IMAGE))
-	{
-		free(mImage);
-		mImage = nullptr;
-		mFlags &= ~TGAF_IMAGE;
-	}
-
-	/* Get the old user buffer. */
-	if (mImage != nullptr)
-		oldbuffer = mImage;
-
-	/* Assign the new image buffer. */
-	mImage = buffer;
-	mImageSize = size;
-
-	return (oldbuffer);
-}
-
-
 /****************************************************************************
 *
 * NAME
@@ -1021,39 +988,6 @@ char *Targa::SetImage(char *buffer, long size)
 *     OldPal - Pointer to previous user palette.
 *
 ****************************************************************************/
-
-char *Targa::SetPalette(char *buffer, long size)
-{
-	char *oldbuffer = nullptr;
-
-	/* Free any image buffer before assigning another. */
-	if ((mPalette != nullptr) && (mFlags & TGAF_PAL))
-	{
-		free(mPalette);
-		mPalette = nullptr;
-		mFlags &= ~TGAF_PAL;
-	}
-
-	/* Get the old user buffer. */
-	if (mPalette != nullptr)
-		oldbuffer = mPalette;
-
-	/* Assign the new image buffer. */
-	mPalette = buffer;
-	mPaletteSize = size;
-
-	return (oldbuffer);
-}
-
-
-bool Targa::IsCompressed()
-	{
-	if (Header.ImageType > 8)
-		return true;
-
-	return false;
-	}
-
 
 /****************************************************************************
 *
@@ -1076,15 +1010,6 @@ bool Targa::IsCompressed()
 *     Ext - Pointer to Extension data, nullptr if not available.
 *
 ****************************************************************************/
-
-TGA2Extension *Targa::GetExtension()
-	{
-	if (mFlags & TGAF_TGA2)
-		return (&mExtension);
-
-	return (nullptr);
-	}
-
 
 /****************************************************************************
 *
@@ -1198,7 +1123,6 @@ long Targa::DecodeImage()
 
 	return (0);
 	}
-
 
 /****************************************************************************
 *
@@ -1344,7 +1268,6 @@ long Targa::EncodeImage()
 	return (error);
 	}
 
-
 /****************************************************************************
 *
 * NAME
@@ -1397,7 +1320,6 @@ void Targa::InvertImage()
 			}
 		}
 	}
-
 
 /*
 ** These functions are just for ease of ifdef'ing between standard io calls and FileClass.
@@ -1491,30 +1413,3 @@ int Targa::File_Write(void *buffer, int size)
 //
 // ----------------------------------------------------------------------------
 
-long Targa_Error_Handler(long load_err,const char* filename)
-{
-	switch (load_err) {
-	case 0:
-		return 0;
-	case TGAERR_OPEN:
-		WWDEBUG_SAY(("Targa: Failed to open file \"%s\"", filename));
-		break;
-
-	case TGAERR_READ:
-		WWDEBUG_SAY(("Targa: Failed to read file \"%s\"", filename));
-		break;
-
-	case TGAERR_NOTSUPPORTED:
-		WWDEBUG_SAY(("Targa: File \"%s\" is an unsupported Targa type", filename));
-		break;
-
-	case TGAERR_NOMEM:
-		WWDEBUG_SAY(("Targa: Failed to allocate memory for file \"%s\"", filename));
-		break;
-
-	default:
-		WWDEBUG_SAY(("Targa: Unknown error when loading file \"%s\"", filename));
-		break;
-	}
-	return load_err;
-}

@@ -39,7 +39,6 @@
 
 class HashTableIteratorClass;
 
-
 /*
 ** HashableClass
 */
@@ -56,7 +55,6 @@ private:
 	friend	class		HashTableClass;
 	friend	class		HashTableIteratorClass;
 };
-
 
 /*
 ** HashTableClass
@@ -84,20 +82,17 @@ private:
 	friend	class		HashTableIteratorClass;
 };
 
-
 /*
 **
 */
 class HashTableIteratorClass
 {
 public:
-	HashTableIteratorClass( HashTableClass & table ) : Table( table ) { First(); }
 	virtual ~HashTableIteratorClass() {}
 
 	void					First();
 	void					Next();
 	bool					Is_Done()		{ return CurrentEntry == nullptr; }
-	HashableClass *	Get_Current()	{ return CurrentEntry; }
 
 private:
 	const HashTableClass	&	Table;

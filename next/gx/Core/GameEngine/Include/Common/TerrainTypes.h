@@ -154,12 +154,6 @@ public:
 	/// get the name for this terrain
 	AsciiString getName() { return m_name; }
 
-	/// get whether this terrain is blend edge terrain.
-	Bool isBlendEdge() { return m_blendEdgeTexture; }
-
-	/// get the type of this terrain
-	TerrainClass getClass() { return m_class; }
-
 	/// get the construction restrictions
 	Bool getRestrictConstruction() { return m_restrictConstruction; }
 
@@ -177,18 +171,6 @@ public:
 
 	/// set the next pointer for the terrain list, for use by terrain collection only
 	void friend_setNext( TerrainType *next ) { m_next = next; }
-
-	/// set the texture, for use by terrain collection only
-	void friend_setTexture( AsciiString texture ) { m_texture = texture; }
-
-	/// set the class, for use by terrain collection only
-	void friend_setClass( TerrainClass terrainClass ) { m_class = terrainClass; }
-
-	/// set the restrict construction flag, for use by terrain collection only
-	void friend_setRestrictConstruction( Bool restrict ) { m_restrictConstruction = restrict; }
-
-	/// set whether this terrain is blend edge terrain, for use by terrain collection only
-	void friend_setBlendEdge( Bool isBlend ) { m_blendEdgeTexture = isBlend; }
 
 	/// get the parsing table for INI
 	const FieldParse *getFieldParse() { return m_terrainTypeFieldParseTable; }
@@ -228,12 +210,6 @@ public:
 	TerrainType *findTerrain( const AsciiString &name );		///< find terrain by name
 	TerrainType *newTerrain( AsciiString name );			///< allocate a new terrain
 	void removeNewest();																	///< take back the last newTerrain(), its name was new
-
-	/// get first terrain in list
-	TerrainType *firstTerrain() { return m_terrainList; }
-
-	/// get next terrain in list
-	TerrainType *nextTerrain( TerrainType *terrainType ) { return terrainType->friend_getNext(); }
 
 protected:
 

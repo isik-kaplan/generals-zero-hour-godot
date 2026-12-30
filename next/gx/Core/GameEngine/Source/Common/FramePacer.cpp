@@ -31,7 +31,6 @@
 
 #include <Utility/algorithm_adapter.h>
 
-
 namespace
 {
 Int nativeRate = DefaultSimulationRate;
@@ -297,7 +296,6 @@ Int FramePacer::takeOfflineLogicFrames(Bool fastMode)
 	return due;
 }
 
-
 Int FramePacer::getLogicTimeScaleFps() const
 {
 	return m_logicTimeScaleFPS;
@@ -363,11 +361,6 @@ Real FramePacer::getActualLogicTimeScaleOverFpsRatio(LogicTimeQueryFlags flags) 
 		// Clamps ratio to min 1, because the logic frame rate is currently capped by the render frame rate.
 		return std::min((Real)getActualLogicTimeScaleFps(flags) / getUpdateFps(), 1.0f);
 	}
-}
-
-Real FramePacer::getLogicTimeStepSeconds(LogicTimeQueryFlags flags) const
-{
-	return SECONDS_PER_LOGICFRAME_REAL * getActualLogicTimeScaleOverFpsRatio(flags);
 }
 
 Real FramePacer::getLogicTimeStepMilliseconds(LogicTimeQueryFlags flags) const

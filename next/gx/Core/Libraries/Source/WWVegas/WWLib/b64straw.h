@@ -48,7 +48,6 @@ class Base64Straw : public Straw
 			DECODE
 		} CodeControl;
 
-		Base64Straw(CodeControl control) : Control(control), Counter(0) {}
 		virtual int Get(void * source, int slen) override;
 
 	private:

@@ -48,27 +48,6 @@ public:
 			reinterpret_cast<void* volatile*>(&m_head), node, head) != head);
 	}
 
-	// Detaches all nodes and returns them linked in push order, or null if the queue is
-	// empty. Must only be called by the single consumer thread. The whole chain is taken
-	// with one exchange, so nodes are never popped individually and the push loop cannot
-	// suffer ABA.
-	T* Flush()
-	{
-		T* list = static_cast<T*>(InterlockedExchangePointer(
-			reinterpret_cast<void* volatile*>(&m_head), nullptr));
-
-		// The detached chain is in last-in-first-out order, so reverse it.
-		T* reversed = nullptr;
-		while (list != nullptr)
-		{
-			T* next = list->next;
-			list->next = reversed;
-			reversed = list;
-			list = next;
-		}
-		return reversed;
-	}
-
 private:
 	MPSCIntrusiveQueue(const MPSCIntrusiveQueue&) CPP_11(= delete);
 	MPSCIntrusiveQueue& operator=(const MPSCIntrusiveQueue&) CPP_11(= delete);

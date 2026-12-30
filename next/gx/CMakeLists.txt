@@ -125,10 +125,6 @@ if(RTS_BUILD_ZEROHOUR)
     add_subdirectory(GeneralsMD)
 endif()
 
-if(RTS_BUILD_GENERALS)
-    add_subdirectory(Generals)
-endif()
-
 option(RTS_BUILD_GODOT "Build the engine as a Godot extension" OFF)
 if(RTS_BUILD_GODOT)
     add_subdirectory(Godot)

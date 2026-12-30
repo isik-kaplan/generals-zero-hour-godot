@@ -32,11 +32,6 @@
 
 namespace Platform {
 
-inline uintptr_t GetWin32ContextPC(const CONTEXT *context)
-{
-	return context != nullptr ? static_cast<uintptr_t>(GX_CTX_PC(context)) : 0;
-}
-
 inline void WalkWin32StackFromContext(
 	const CONTEXT *initialContext,
 	uintptr_t fallbackPc,
@@ -218,39 +213,6 @@ inline void GetWin32SymbolDetails(
 			}
 		}
 	}
-}
-
-inline void FormatWin32ContextRegisters(const CONTEXT *context, void (*emitLine)(const char *line, void *userData), void *userData)
-{
-	if (!context || !emitLine)
-		return;
-
-	char buf[256];
-#if defined(_M_X64) || defined(_M_AMD64)
-	std::snprintf(buf, sizeof(buf), "Rip:%016llX\tRsp:%016llX\tRbp:%016llX", static_cast<unsigned long long>(context->Rip), static_cast<unsigned long long>(context->Rsp), static_cast<unsigned long long>(context->Rbp));
-	emitLine(buf, userData);
-	std::snprintf(buf, sizeof(buf), "Rax:%016llX\tRbx:%016llX\tRcx:%016llX", static_cast<unsigned long long>(context->Rax), static_cast<unsigned long long>(context->Rbx), static_cast<unsigned long long>(context->Rcx));
-	emitLine(buf, userData);
-	std::snprintf(buf, sizeof(buf), "Rdx:%016llX\tRsi:%016llX\tRdi:%016llX", static_cast<unsigned long long>(context->Rdx), static_cast<unsigned long long>(context->Rsi), static_cast<unsigned long long>(context->Rdi));
-	emitLine(buf, userData);
-	std::snprintf(buf, sizeof(buf), "R8 :%016llX\tR9 :%016llX\tR10:%016llX", static_cast<unsigned long long>(context->R8), static_cast<unsigned long long>(context->R9), static_cast<unsigned long long>(context->R10));
-	emitLine(buf, userData);
-	std::snprintf(buf, sizeof(buf), "R11:%016llX\tR12:%016llX\tR13:%016llX", static_cast<unsigned long long>(context->R11), static_cast<unsigned long long>(context->R12), static_cast<unsigned long long>(context->R13));
-	emitLine(buf, userData);
-	std::snprintf(buf, sizeof(buf), "R14:%016llX\tR15:%016llX", static_cast<unsigned long long>(context->R14), static_cast<unsigned long long>(context->R15));
-	emitLine(buf, userData);
-#else
-	std::snprintf(buf, sizeof(buf), "Eip:%08X\tEsp:%08X\tEbp:%08X", context->Eip, context->Esp, context->Ebp);
-	emitLine(buf, userData);
-	std::snprintf(buf, sizeof(buf), "Eax:%08X\tEbx:%08X\tEcx:%08X", context->Eax, context->Ebx, context->Ecx);
-	emitLine(buf, userData);
-	std::snprintf(buf, sizeof(buf), "Edx:%08X\tEsi:%08X\tEdi:%08X", context->Edx, context->Esi, context->Edi);
-	emitLine(buf, userData);
-#endif
-	std::snprintf(buf, sizeof(buf), "EFlags:%08X ", context->EFlags);
-	emitLine(buf, userData);
-	std::snprintf(buf, sizeof(buf), "CS:%04x  SS:%04x  DS:%04x  ES:%04x  FS:%04x  GS:%04x", context->SegCs, context->SegSs, context->SegDs, context->SegEs, context->SegFs, context->SegGs);
-	emitLine(buf, userData);
 }
 
 } // namespace Platform

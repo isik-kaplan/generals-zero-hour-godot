@@ -60,8 +60,6 @@ public:
 	WideStringClass (int initial_len = 0,				bool hint_temporary = false);
 	WideStringClass (const WideStringClass &string,	bool hint_temporary = false);
 	WideStringClass (const WCHAR *string,				bool hint_temporary = false);
-	WideStringClass (WCHAR ch,								bool hint_temporary = false);
-	WideStringClass (const char *string,				bool hint_temporary = false);
 	~WideStringClass ();
 
 	////////////////////////////////////////////////////////////
@@ -105,14 +103,9 @@ public:
 	int __cdecl  Format (const WCHAR *format, ...);
 	int __cdecl  Format_Args (const WCHAR *format, va_list arg_list );
 	bool			Convert_From (const char *text);
-	bool			Convert_To (StringClass &string);
-	bool			Convert_To (StringClass &string) const;
 
 	// Trim leading and trailing whitespace (chars <= 32)
 	void Trim();
-
-	// Check if the string is composed of ANSI range characters. (0-255)
-	bool Is_ANSI();
 
 	WCHAR *		Get_Buffer (int new_length);
 	WCHAR *		Peek_Buffer ();
@@ -196,17 +189,6 @@ WideStringClass::WideStringClass (int initial_len, bool hint_temporary)
 //	WideStringClass
 ///////////////////////////////////////////////////////////////////
 inline
-WideStringClass::WideStringClass (WCHAR ch, bool hint_temporary)
-	:	m_Buffer (m_EmptyString)
-{
-	Get_String (2, hint_temporary);
-	(*this) = ch;
-}
-
-///////////////////////////////////////////////////////////////////
-//	WideStringClass
-///////////////////////////////////////////////////////////////////
-inline
 WideStringClass::WideStringClass (const WideStringClass &string, bool hint_temporary)
  	:	m_Buffer (m_EmptyString)
 {
@@ -232,21 +214,6 @@ WideStringClass::WideStringClass (const WCHAR *string, bool hint_temporary)
 	(*this) = string;
 }
 
-
-///////////////////////////////////////////////////////////////////
-//	WideStringClass
-///////////////////////////////////////////////////////////////////
-inline
-WideStringClass::WideStringClass (const char *string, bool hint_temporary)
-	:	m_Buffer (m_EmptyString)
-{
-	if (hint_temporary || (string && strlen(string)>0)) {
-		Get_String (strlen(string) + 1, hint_temporary);
-	}
-
-	(*this) = string;
-}
-
 ///////////////////////////////////////////////////////////////////
 //	~WideStringClass
 ///////////////////////////////////////////////////////////////////
@@ -255,7 +222,6 @@ WideStringClass::~WideStringClass ()
 {
 	Free_String ();
 }
-
 
 ///////////////////////////////////////////////////////////////////
 //	Is_Empty
@@ -397,7 +363,6 @@ WideStringClass::operator >= (const WCHAR *string) const
 	return true;
 }
 
-
 ///////////////////////////////////////////////////////////////////
 //	Erase
 ///////////////////////////////////////////////////////////////////
@@ -429,7 +394,6 @@ inline void WideStringClass::Trim()
 	int len = wcslen(m_Buffer);
 	Store_Length(len);
 }
-
 
 ///////////////////////////////////////////////////////////////////
 //	operator=
@@ -740,18 +704,3 @@ WideStringClass::Store_Length (int length)
 	}
 }
 
-///////////////////////////////////////////////////////////////////
-// Convert_To
-///////////////////////////////////////////////////////////////////
-inline bool
-WideStringClass::Convert_To (StringClass &string)
-{
-	return (string.Copy_Wide (m_Buffer));
-}
-
-
-inline bool
-WideStringClass::Convert_To (StringClass &string) const
-{
-	return (string.Copy_Wide (m_Buffer));
-}
