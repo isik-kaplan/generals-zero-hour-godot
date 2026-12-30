@@ -31,14 +31,12 @@
 
 #include "GameClient/ChallengeGenerals.h"
 
-
 ChallengeGenerals *TheChallengeGenerals = nullptr;
 
 ChallengeGenerals *createChallengeGenerals()
 {
 	return MSGNEW("ChallengeGenerals") ChallengeGenerals;
 }
-
 
 // GeneralsX @bugfix felipebraz 06/10/2026 Initialize template number and difficulty in ChallengeGenerals constructor
 ChallengeGenerals::ChallengeGenerals() :
@@ -49,19 +47,16 @@ ChallengeGenerals::ChallengeGenerals() :
 	//ctor
 }
 
-
 ChallengeGenerals::~ChallengeGenerals()
 {
 	//dtor
 }
-
 
 void ChallengeGenerals::init()
 {
 	INI ini;
 	ini.loadFileDirectory( "Data\\INI\\ChallengeMode", INI_LOAD_OVERWRITE, nullptr );
 }
-
 
 void ChallengeGenerals::parseGeneralPersona(INI *ini, void *instance, void *store, const void *userData)
 {
@@ -99,7 +94,6 @@ void ChallengeGenerals::parseGeneralPersona(INI *ini, void *instance, void *stor
 	ini->initFromINI(store, dataFieldParse);
 }
 
-
 const FieldParse ChallengeGenerals::s_fieldParseTable[] =
 {
 	{ "GeneralPersona0", ChallengeGenerals::parseGeneralPersona, nullptr, offsetof( ChallengeGenerals, m_position[0] ) },
@@ -116,7 +110,6 @@ const FieldParse ChallengeGenerals::s_fieldParseTable[] =
 	{ "GeneralPersona11", ChallengeGenerals::parseGeneralPersona, nullptr, offsetof( ChallengeGenerals, m_position[11] ) },
 	{ nullptr, nullptr, nullptr, 0 }
 };
-
 
 //-------------------------------------------------------------------------------------------------
 /** Parse Gen Challenge entries */
@@ -137,7 +130,6 @@ const GeneralPersona* ChallengeGenerals::getPlayerGeneralByCampaignName( AsciiSt
 		if (campaignName.compareNoCase( name.str() ) == 0)
 			return &m_position[i];
 	}
-	DEBUG_CRASH(("Can't find General by Campaign Name"));
 	return nullptr;
 }
 

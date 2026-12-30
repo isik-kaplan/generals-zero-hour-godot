@@ -58,7 +58,6 @@
 //external declarations of the Gadgets the callbacks can use
 WindowLayout *popupCommunicatorLayout = nullptr;
 
-
 //-------------------------------------------------------------------------------------------------
 /** Input procedure for the left HUD */
 //-------------------------------------------------------------------------------------------------
@@ -80,7 +79,6 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 
 	switch( msg )
 	{
-
 		/** @todo
 			This is wrong.  The radar should be in the message stream, and eat all messages and propagate them
 			as a new message with the coords converted to world coords and the message flagged as being from
@@ -93,7 +91,6 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 		case GWM_MOUSE_ENTERING:
 		case GWM_MOUSE_LEAVING:
 		{
-
 			//
 			// consider changing the mouse cursor if we are not in the process of firing
 			// targeted "superweapons" which we can use the radar itself to fire
@@ -124,7 +121,6 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 
 				// Groovy
 				TheMouse->setCursor(cur);
-
 			}
 
 			return MSG_HANDLED;
@@ -133,7 +129,6 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 		// --------------------------------------------------------------------------------------------
 		case GWM_MOUSE_POS:
 		{
-
 			// get mouse position
 			ICoord2D mouse;
 			mouse.x = mData1 & 0xFFFF;
@@ -151,7 +146,6 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 			ICoord2D radar;
 			if( TheRadar->localPixelToRadar( &mouse, &radar ) )
 			{
-
 /*
 //
 // this is an example piece of code to find the object under the pixel position
@@ -182,7 +176,6 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 						TheMouse->setCursor( (Mouse::MouseCursor)index );
 					else
 						TheMouse->setCursor( Mouse::CROSS );
-
 				}
 				else
 				{
@@ -207,11 +200,9 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 					// Groovy
 					TheMouse->setCursor(cur);
 				}
-
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -251,7 +242,6 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 			if( TheRadar->localPixelToRadar( &mouse, &radar ) &&
 			    TheRadar->radarToWorld( &radar, &world ) )
 			{
-
 				// No drawables, or a right click automatically means its a look at.
 				// Having drawables and being in attack move mode means that we should attack move.
 				// Having drawables and not being in attack move mode means that we should move.
@@ -274,10 +264,8 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 					BitIsSet( command->getOptions(), NEED_TARGET_POS )
 					)
 				{
-
 					// do the command
 					TheGameClient->evaluateContextCommand( nullptr, &world, CommandTranslator::DO_COMMAND );
-
 				}
 				else if( command && command->getCommandType() == GUI_COMMAND_ATTACK_MOVE)
 				{
@@ -295,39 +283,23 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 
 					// Do the superweapon stuff here, before issuing these other messages
 
-					// GS Leaving commented out to show that isInAttackMoveToMode is NEVER SET.  It's a command now, not a modifier.
-//					if (TheInGameUI->isInAttackMoveToMode())
-//					{
-//						newMsg = TheMessageStream->appendMessage(GameMessage::MSG_DO_ATTACKMOVETO);
-//						newMsg->appendLocationArgument(world);
-//						// Play the unit voice response
-//						pickAndPlayUnitVoiceResponse(drawableList, GameMessage::MSG_DO_ATTACKMOVETO);
-//						break;
-//					}
-
 					newMsg = TheMessageStream->appendMessage(GameMessage::MSG_DO_MOVETO);
 					newMsg->appendLocationArgument(world);
 					// Play the unit voice response
 					pickAndPlayUnitVoiceResponse(drawableList, GameMessage::MSG_DO_MOVETO);
-
 				}
-
 			}
 
-
 	break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	TheInGameUI->clearAttackMoveToMode();
 	return MSG_HANDLED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -336,9 +308,7 @@ WindowMsgHandledType LeftHUDInput( GameWindow *window, UnsignedInt msg,
 WindowMsgHandledType ControlBarInput( GameWindow *window, UnsignedInt msg,
 																			WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	return MSG_IGNORED;
-
 }
 void ToggleQuitMenu();
 //-------------------------------------------------------------------------------------------------
@@ -355,12 +325,10 @@ WindowMsgHandledType ControlBarSystem( GameWindow *window, UnsignedInt msg,
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			// get ids for our children controls
 			buttonCommunicator = TheNameKeyGenerator->nameToKey( "ControlBar.wnd:PopupCommunicator" );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -382,8 +350,6 @@ WindowMsgHandledType ControlBarSystem( GameWindow *window, UnsignedInt msg,
 			static NameKeyType beaconDeleteButtonID = NAMEKEY("ControlBar.wnd:ButtonDeleteBeacon");
 			static NameKeyType beaconClearTextButtonID = NAMEKEY("ControlBar.wnd:ButtonClearBeaconText");
 			static NameKeyType beaconGeneralButtonID = NAMEKEY("ControlBar.wnd:ButtonGeneral");
-//			static NameKeyType buttonSmallID = NAMEKEY("ControlBar.wnd:ButtonSmall");
-//			static NameKeyType buttonMediumID = NAMEKEY("ControlBar.wnd:ButtonMedium");
 			static NameKeyType buttonLargeID = NAMEKEY("ControlBar.wnd:ButtonLarge");
 			static NameKeyType buttonOptions = NAMEKEY("ControlBar.wnd:ButtonOptions");
 			static NameKeyType buttonIdleWorker = NAMEKEY("ControlBar.wnd:ButtonIdleWorker");
@@ -417,14 +383,6 @@ WindowMsgHandledType ControlBarSystem( GameWindow *window, UnsignedInt msg,
 				HideQuitMenu();
 				TheControlBar->togglePurchaseScience();
 			}
-			//else if( controlID == buttonSmallID)
-			//			{
-			//				TheControlBar->switchControlBarStage( CONTROL_BAR_STAGE_LOW	);
-			//			}
-			//			else if( controlID == buttonMediumID)
-			//			{
-			//				TheControlBar->switchControlBarStage( CONTROL_BAR_STAGE_SQUISHED	);
-			//			}
 
 			else if( controlID == buttonLargeID)
 			{
@@ -448,7 +406,6 @@ WindowMsgHandledType ControlBarSystem( GameWindow *window, UnsignedInt msg,
 				TheControlBar->processContextSensitiveButtonClick( control, (GadgetGameMessage)msg );
 			}
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -479,11 +436,9 @@ WindowMsgHandledType ControlBarSystem( GameWindow *window, UnsignedInt msg,
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -533,7 +488,6 @@ void ShowControlBar( Bool immediate )
 		if (TheControlBar->m_animateWindowManager && !immediate)
 		{
 			TheControlBar->m_animateWindowManager->reset();
-			//TheControlBar->m_animateWindowManager->registerGameWindow(window, WIN_ANIMATION_SLIDE_BOTTOM_TIMED, TRUE, 1000, 0);
 			TheControlBar->m_animateWindowManager->registerGameWindow(window, WIN_ANIMATION_SLIDE_BOTTOM, TRUE, 500, 0);
 			TheControlBar->animateSpecialPowerShortcut(TRUE);
 		}
@@ -562,11 +516,7 @@ void HideControlBar( Bool immediate )
 
 	if (window)
 	{
-#ifdef SLIDE_LETTERBOX
-		TheControlBar->setScaledViewportHeight();
-#else
 		TheControlBar->setFullViewportHeight();
-#endif
 		if (immediate)
 		{
 			window->winHide(TRUE);
@@ -610,7 +560,6 @@ void ToggleControlBar( Bool immediate )
 			if (TheControlBar->m_animateWindowManager && !immediate)
 			{
 				TheControlBar->m_animateWindowManager->reset();
-				//TheControlBar->m_animateWindowManager->registerGameWindow(window, WIN_ANIMATION_SLIDE_BOTTOM_TIMED, FALSE, 500, 0);
 				TheControlBar->m_animateWindowManager->registerGameWindow(window, WIN_ANIMATION_SLIDE_BOTTOM, TRUE, 500, 0);
 				TheControlBar->animateSpecialPowerShortcut(TRUE);
 			}

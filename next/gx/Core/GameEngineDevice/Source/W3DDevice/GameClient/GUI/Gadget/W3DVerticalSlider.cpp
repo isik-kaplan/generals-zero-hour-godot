@@ -48,7 +48,6 @@
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "GameClient/GadgetSlider.h"
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "W3DDevice/GameClient/W3DGadget.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
@@ -85,52 +84,39 @@ void W3DGadgetVerticalSliderDraw( GameWindow *window,
 	// get the right colors
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		backBorder		= GadgetSliderGetDisabledBorderColor( window );
 		backColor			= GadgetSliderGetDisabledColor( window );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		backBorder		= GadgetSliderGetHiliteBorderColor( window );
 		backColor			= GadgetSliderGetHiliteColor( window );
-
 	}
 	else
 	{
-
 		backBorder		= GadgetSliderGetEnabledBorderColor( window );
 		backColor			= GadgetSliderGetEnabledColor( window );
-
 	}
 
 	// draw background border and rect over whole control
 	if( backBorder != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x;
 		start.y = origin.y;
 		end.x = start.x + size.x;
 		end.y = start.y + size.y;
 		TheWindowManager->winOpenRect( backBorder, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 	if( backColor != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x + 1;
 		start.y = origin.y + 1;
 		end.x = start.x + size.x - 2;
 		end.y = start.y + size.y - 2;
 		TheWindowManager->winFillRect( backColor, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
-
-
-
 }
 
 // W3DGadgetVerticalSliderImageDraw ===========================================
@@ -155,30 +141,24 @@ void W3DGadgetVerticalSliderImageDraw( GameWindow *window,
 	// get the right images
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		topImage					= GadgetSliderGetDisabledImageTop( window );
 		bottomImage				= GadgetSliderGetDisabledImageBottom( window );
 		centerImage				= GadgetSliderGetDisabledImageCenter( window );
 		smallCenterImage	= GadgetSliderGetDisabledImageSmallCenter( window );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		topImage					= GadgetSliderGetHiliteImageTop( window );
 		bottomImage				= GadgetSliderGetHiliteImageBottom( window );
 		centerImage				= GadgetSliderGetHiliteImageCenter( window );
 		smallCenterImage	= GadgetSliderGetHiliteImageSmallCenter( window );
-
 	}
 	else
 	{
-
 		topImage					= GadgetSliderGetEnabledImageTop( window );
 		bottomImage				= GadgetSliderGetEnabledImageBottom( window );
 		centerImage				= GadgetSliderGetEnabledImageCenter( window );
 		smallCenterImage	= GadgetSliderGetEnabledImageSmallCenter( window );
-
 	}
 
 	// sanity, we need to have these images to make it look right
@@ -210,7 +190,6 @@ void W3DGadgetVerticalSliderImageDraw( GameWindow *window,
 	}
 	else
 	{
-
 		// get two key points used in the end drawing
 		ICoord2D topEnd, bottomStart;
 		topEnd.x = origin.x + topSize.x + xOffset;
@@ -234,13 +213,11 @@ void W3DGadgetVerticalSliderImageDraw( GameWindow *window,
 		end.y = start.y + centerImage->getImageHeight();
 		for( i = 0; i < pieces; i++ )
 		{
-
 			TheWindowManager->winDrawImage( centerImage,
 																			start.x, start.y,
 																			end.x, end.y );
 			start.y += centerImage->getImageHeight();
 			end.y += centerImage->getImageHeight();
-
 		}
 
 		//
@@ -253,13 +230,11 @@ void W3DGadgetVerticalSliderImageDraw( GameWindow *window,
 		end.y = start.y + smallCenterImage->getImageHeight();
 		for( i = 0; i < pieces; i++ )
 		{
-
 			TheWindowManager->winDrawImage( smallCenterImage,
 																			start.x, start.y,
 																			end.x, end.y );
 			start.y += smallCenterImage->getImageHeight();
 			end.y += smallCenterImage->getImageHeight();
-
 		}
 
 		// draw top end
@@ -274,8 +249,5 @@ void W3DGadgetVerticalSliderImageDraw( GameWindow *window,
 		end.y = start.y + bottomSize.y;
 		TheWindowManager->winDrawImage(bottomImage, start.x, start.y, end.x, end.y);
 	}
-
-
 }
-
 

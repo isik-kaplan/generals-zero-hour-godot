@@ -82,13 +82,11 @@ static void doGameStart()
 	isShuttingDown = true;
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** This is called when a shutdown is complete for this menu */
 //-------------------------------------------------------------------------------------------------
 static void shutdownComplete( WindowLayout *layout )
 {
-
 	isShuttingDown = false;
 
 	// hide the layout
@@ -96,7 +94,6 @@ static void shutdownComplete( WindowLayout *layout )
 
 	// our shutdown is complete
 	TheShell->shutdownComplete( layout );
-
 }
 
 void SetDifficultyRadioButton()
@@ -139,9 +136,7 @@ void SetDifficultyRadioButton()
 
 		default:
 			{
-				DEBUG_CRASH(("unrecognized difficulty level in the script engine"));
 			}
-
 		}
 	}
 }
@@ -173,7 +168,6 @@ void MapSelectMenuInit( WindowLayout *layout, void *userData )
 		populateMapListbox( mapList, usesSystemMapDir, !showSoloMaps );
 	}
 
-
 	// set keyboard focus to main parent
 	NameKeyType parentID = TheNameKeyGenerator->nameToKey( "MapSelectMenu.wnd:MapSelectMenuParent" );
 	GameWindow *parent = TheWindowManager->winGetWindowFromId( nullptr, parentID );
@@ -184,7 +178,6 @@ void MapSelectMenuInit( WindowLayout *layout, void *userData )
 
 	NameKeyType buttonOKID = TheNameKeyGenerator->nameToKey( "MapSelectMenu.wnd:ButtonOK" );
 	GameWindow *buttonOK = TheWindowManager->winGetWindowFromId( nullptr, buttonOKID );
-
 
 	TheShell->registerWithAnimateManager(buttonBack, WIN_ANIMATION_SLIDE_RIGHT, TRUE,0);
 	TheShell->registerWithAnimateManager(buttonOK, WIN_ANIMATION_SLIDE_LEFT, TRUE, 0);
@@ -213,15 +206,12 @@ void MapSelectMenuShutdown( WindowLayout *layout, void *userData )
 	Bool popImmediate = *(Bool *)userData;
 	if( popImmediate )
 	{
-
 		shutdownComplete( layout );
 		return;
-
 	}
 
 	if (!startGame)
 		TheShell->reverseAnimatewindow();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -229,15 +219,12 @@ void MapSelectMenuShutdown( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void MapSelectMenuUpdate( WindowLayout *layout, void *userData )
 {
-
 	if (startGame && TheShell->isAnimFinished())
 		doGameStart();
 
 	// We'll only be successful if we've requested to
 	if(isShuttingDown && TheShell->isAnimFinished())
 		shutdownComplete(layout);
-
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -246,10 +233,8 @@ void MapSelectMenuUpdate( WindowLayout *layout, void *userData )
 WindowMsgHandledType MapSelectMenuInput( GameWindow *window, UnsignedInt msg,
 																				 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -260,11 +245,9 @@ WindowMsgHandledType MapSelectMenuInput( GameWindow *window, UnsignedInt msg,
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -276,22 +259,16 @@ WindowMsgHandledType MapSelectMenuInput( GameWindow *window, UnsignedInt msg,
 
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)button, buttonID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -308,11 +285,9 @@ WindowMsgHandledType MapSelectMenuSystem( GameWindow *window, UnsignedInt msg,
 	static NameKeyType radioButtonHardAI = NAMEKEY_INVALID;
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			// get ids for our children controls
 			buttonBack = TheNameKeyGenerator->nameToKey( "MapSelectMenu.wnd:ButtonBack" );
 			buttonOK = TheNameKeyGenerator->nameToKey( "MapSelectMenu.wnd:ButtonOK" );
@@ -321,27 +296,22 @@ WindowMsgHandledType MapSelectMenuSystem( GameWindow *window, UnsignedInt msg,
 			radioButtonMediumAI = TheNameKeyGenerator->nameToKey( "MapSelectMenu.wnd:RadioButtonMediumAI" );
 			radioButtonHardAI = TheNameKeyGenerator->nameToKey( "MapSelectMenu.wnd:RadioButtonHardAI" );
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -387,15 +357,12 @@ WindowMsgHandledType MapSelectMenuSystem( GameWindow *window, UnsignedInt msg,
 			}
 			else if( controlID == buttonBack )
 			{
-
 				// go back one screen
 				TheShell->pop();
 				buttonPushed = true;
-
 			}
 			else if( controlID == buttonOK )
 			{
-
 				Int selected;
 				UnicodeString map;
 				GameWindow *mapWindow = TheWindowManager->winGetWindowFromId( nullptr, listboxMap );
@@ -411,11 +378,9 @@ WindowMsgHandledType MapSelectMenuSystem( GameWindow *window, UnsignedInt msg,
 					  TheCampaignManager->setCampaign( "" );
 					// get text of the map to load
 					const char *mapFname = (const char *)GadgetListBoxGetItemData( mapWindow, selected );
-					DEBUG_ASSERTCRASH(mapFname, ("No map item data"));
 					if (mapFname)
 						setupGameStart(mapFname);
 				}
-
 			}
 			else if( controlID == radioButtonEasyAI)
 			{
@@ -430,7 +395,6 @@ WindowMsgHandledType MapSelectMenuSystem( GameWindow *window, UnsignedInt msg,
 				s_AIDiff = DIFFICULTY_HARD;
 			}
 			break;
-
 		}
 		case GLM_DOUBLE_CLICKED:
 			{
@@ -445,7 +409,6 @@ WindowMsgHandledType MapSelectMenuSystem( GameWindow *window, UnsignedInt msg,
 
 					if (rowSelected >= 0)
 					{
-						//buttonPushed = true;
 						GadgetListBoxSetSelected( control, rowSelected );
 						NameKeyType buttonOKID = TheNameKeyGenerator->nameToKey( "MapSelectMenu.wnd:ButtonOK" );
 						GameWindow *buttonOK = TheWindowManager->winGetWindowFromId( nullptr, buttonOKID );
@@ -458,9 +421,7 @@ WindowMsgHandledType MapSelectMenuSystem( GameWindow *window, UnsignedInt msg,
 			}
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }

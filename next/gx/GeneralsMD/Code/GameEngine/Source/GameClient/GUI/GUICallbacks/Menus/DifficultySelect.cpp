@@ -114,14 +114,10 @@ static void SetDifficultyRadioButton()
 
 		default:
 			{
-				DEBUG_CRASH(("unrecognized difficulty level in the script engine"));
 			}
-
 		}
 	}
-
 }
-
 
 void DifficultySelectInit( WindowLayout *layout, void *userData )
 {
@@ -141,18 +137,9 @@ void DifficultySelectInit( WindowLayout *layout, void *userData )
 
 	s_AIDiff = DIFFICULTY_NORMAL;
 	SetDifficultyRadioButton();
-	// set keyboard focus to main parent
-//	AsciiString parentName( "SkirmishMapSelectMenu.wnd:SkrimishMapSelectMenuParent" );
-//	NameKeyType parentID = TheNameKeyGenerator->nameToKey( parentName );
-//	parent = TheWindowManager->winGetWindowFromId( nullptr, parentID );
-//
-//	TheWindowManager->winSetFocus( parent );
-//
 	parent->winBringToTop();
 	TheWindowManager->winSetModal(parent);
-
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** Map select menu input callback */
@@ -160,51 +147,7 @@ void DifficultySelectInit( WindowLayout *layout, void *userData )
 WindowMsgHandledType DifficultySelectInput( GameWindow *window, UnsignedInt msg,
 																				 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
-//	switch( msg )
-//	{
-//
-//		// --------------------------------------------------------------------------------------------
-//		case GWM_CHAR:
-//		{
-//			UnsignedByte key = mData1;
-//			UnsignedByte state = mData2;
-//
-//			switch( key )
-//			{
-//
-//				// ----------------------------------------------------------------------------------------
-//				case KEY_ESC:
-//				{
-//
-//					//
-//					// send a simulated selected event to the parent window of the
-//					// back/exit button
-//					//
-//					if( BitIsSet( state, KEY_STATE_UP ) )
-//					{
-//						AsciiString buttonName( "SkirmishMapSelectMenu.wnd:ButtonBack" );
-//						NameKeyType buttonID = TheNameKeyGenerator->nameToKey( buttonName );
-//						GameWindow *button = TheWindowManager->winGetWindowFromId( window, buttonID );
-//
-//						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
-//																								(WindowMsgData)button, buttonID );
-//
-//					}  // end if
-//
-//					// don't let key fall through anywhere else
-//					return MSG_HANDLED;
-//
-//				}  // end escape
-//
-//			}  // end switch( key )
-//
-//		}  // end char
-//
-//	}  // end switch( msg )
-
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -213,34 +156,28 @@ WindowMsgHandledType DifficultySelectInput( GameWindow *window, UnsignedInt msg,
 WindowMsgHandledType DifficultySelectSystem( GameWindow *window, UnsignedInt msg,
 																				  WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -276,7 +213,6 @@ WindowMsgHandledType DifficultySelectSystem( GameWindow *window, UnsignedInt msg
 					layout->destroyWindows();
 					deleteInstance(layout);
 				}
-
 			}
 			else if ( controlID == radioButtonEasyAIID )
 			{
@@ -292,16 +228,13 @@ WindowMsgHandledType DifficultySelectSystem( GameWindow *window, UnsignedInt msg
 			}
 
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 //-----------------------------------------------------------------------------
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////

@@ -40,9 +40,7 @@
 WindowMsgHandledType ReplayControlInput( GameWindow *window, UnsignedInt msg,
 																			WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -53,22 +51,17 @@ WindowMsgHandledType ReplayControlSystem( GameWindow *window, UnsignedInt msg,
 {
 	switch( msg )
 	{
-
 		//---------------------------------------------------------------------------------------------
 		case GBM_SELECTED:
 		{
-
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 

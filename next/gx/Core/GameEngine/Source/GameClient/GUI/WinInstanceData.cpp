@@ -72,20 +72,17 @@
 //=============================================================================
 WinInstanceData::WinInstanceData()
 {
-
 	// we don't allocate strings unless we need them
 	m_text = nullptr;
 	m_tooltip = nullptr;
 	m_videoBuffer = nullptr;
 	init();
-
 }
 
 // WinInstanceData::~WinInstanceData ==========================================
 //=============================================================================
 WinInstanceData::~WinInstanceData()
 {
-
 	if( m_text )
 		TheDisplayStringManager->freeDisplayString( m_text );
 
@@ -93,7 +90,6 @@ WinInstanceData::~WinInstanceData()
 		TheDisplayStringManager->freeDisplayString( m_tooltip );
 
 	m_videoBuffer = nullptr; //Video Buffer needs to be clean up by the control that is in charge of the video.
-
 }
 
 // WinInstanceData::init ======================================================
@@ -106,7 +102,6 @@ void WinInstanceData::init()
 	// init our draw data images/colors for the states
 	for( i = 0; i < MAX_DRAW_DATA; i++ )
 	{
-
 		m_enabledDrawData[ i ].image = nullptr;
 		m_enabledDrawData[ i ].color = WIN_COLOR_UNDEFINED;
 		m_enabledDrawData[ i ].borderColor = WIN_COLOR_UNDEFINED;
@@ -118,7 +113,6 @@ void WinInstanceData::init()
 		m_hiliteDrawData[ i ].image = nullptr;
 		m_hiliteDrawData[ i ].color = WIN_COLOR_UNDEFINED;
 		m_hiliteDrawData[ i ].borderColor = WIN_COLOR_UNDEFINED;
-
 	}
 
 	// initialize text colors
@@ -146,37 +140,28 @@ void WinInstanceData::init()
 	m_font = nullptr;
 	if( m_text )
 	{
-
 		TheDisplayStringManager->freeDisplayString( m_text );
 		m_text = nullptr;
-
 	}
 	if( m_tooltip )
 	{
-
 		TheDisplayStringManager->freeDisplayString( m_tooltip );
 		m_tooltip = nullptr;
-
 	}
 
 	m_videoBuffer = nullptr;
-
-
 }
 
 // WinInstanceData::setTooltipText ============================================
 //=============================================================================
 void WinInstanceData::setTooltipText( UnicodeString tip )
 {
-
 	// allocate a text tooltip string if needed
 	if( m_tooltip == nullptr )
 		m_tooltip = TheDisplayStringManager->newDisplayString();
-	DEBUG_ASSERTCRASH( m_tooltip, ("no tooltip") );
 
 	// set text
 	m_tooltip->setText( tip );
-
 }
 
 // WinInstanceData:setText ====================================================
@@ -184,15 +169,12 @@ void WinInstanceData::setTooltipText( UnicodeString tip )
 //=============================================================================
 void WinInstanceData::setText( UnicodeString text )
 {
-
 	// allocate a text instance if needed
 	if( m_text == nullptr )
 		m_text = TheDisplayStringManager->newDisplayString();
-	DEBUG_ASSERTCRASH( m_text, ("no text") );
 
 	// set the text
 	m_text->setText( text );
-
 }
 
 // WinInstanceData:setText ====================================================

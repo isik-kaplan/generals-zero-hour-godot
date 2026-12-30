@@ -62,11 +62,9 @@
 
 const FieldParse ShellMenuSchemeManager::m_shellMenuSchemeFieldParseTable[] =
 {
-
 	{ "ImagePart",						ShellMenuSchemeManager::parseImagePart,			nullptr, 0 },
 	{ "LinePart",							ShellMenuSchemeManager::parseLinePart,	nullptr, 0 },
 	{ nullptr,										nullptr,													nullptr, 0 }
-
 };
 
 //-----------------------------------------------------------------------------
@@ -84,7 +82,6 @@ void INI::parseShellMenuSchemeDefinition( INI *ini )
 
 	// find existing item if present
 	SMSchemeManager = TheShell->getShellMenuSchemeManager();
-	DEBUG_ASSERTCRASH( SMSchemeManager, ("parseShellMenuSchemeDefinition: Unable to Get SMSchemeManager") );
 	if( !SMSchemeManager )
 		return;
 
@@ -93,11 +90,9 @@ void INI::parseShellMenuSchemeDefinition( INI *ini )
 	SMScheme = SMSchemeManager->newShellMenuScheme( name );
 
 	// sanity
-	DEBUG_ASSERTCRASH( SMScheme, ("parseControlBarSchemeDefinition: Unable to allocate Scheme '%s'", name.str()) );
 
 	// parse the ini definition
 	ini->initFromINI( SMScheme, SMSchemeManager->getFieldParse() );
-
 }
 
 ShellMenuSchemeLine::ShellMenuSchemeLine()
@@ -126,7 +121,6 @@ ShellMenuSchemeImage::~ShellMenuSchemeImage()
 
 ShellMenuScheme::ShellMenuScheme()
 {
-
 }
 
 ShellMenuScheme::~ShellMenuScheme()
@@ -146,8 +140,6 @@ ShellMenuScheme::~ShellMenuScheme()
 		lineIt = m_lineList.erase( lineIt );
 		delete line;
 	}
-
-
 }
 
 void ShellMenuScheme::addLine( ShellMenuSchemeLine* schemeLine )
@@ -157,7 +149,6 @@ void ShellMenuScheme::addLine( ShellMenuSchemeLine* schemeLine )
 
 	m_lineList.push_back( schemeLine );
 }
-
 
 void ShellMenuScheme::addImage( ShellMenuSchemeImage* schemeImage )
 {
@@ -169,7 +160,6 @@ void ShellMenuScheme::addImage( ShellMenuSchemeImage* schemeImage )
 
 void ShellMenuScheme::draw()
 {
-
 	ShellMenuSchemeImageListIt imageIt = m_imageList.begin();
 	while(imageIt != m_imageList.end())
 	{
@@ -194,8 +184,6 @@ void ShellMenuScheme::draw()
 		}
 		++it;
 	}
-
-
 }
 
 ShellMenuSchemeManager::ShellMenuSchemeManager()
@@ -207,7 +195,6 @@ ShellMenuSchemeManager::~ShellMenuSchemeManager()
 {
 	m_currentScheme = nullptr;
 
-
 	ShellMenuSchemeListIt it = m_schemeList.begin();
 	while(it != m_schemeList.end())
 	{
@@ -215,7 +202,6 @@ ShellMenuSchemeManager::~ShellMenuSchemeManager()
 		it = m_schemeList.erase( it );
 		delete scheme;
 	}
-
 }
 
 void ShellMenuSchemeManager::parseImagePart(INI *ini, void *instance, void* /*store*/, const void* /*userData*/)
@@ -231,7 +217,6 @@ void ShellMenuSchemeManager::parseImagePart(INI *ini, void *instance, void* /*st
 	ShellMenuSchemeImage *schemeImage = NEW ShellMenuSchemeImage;
 	ini->initFromINI(schemeImage, myFieldParse);
 	((ShellMenuScheme*)instance)->addImage(schemeImage);
-
 }
 
 void ShellMenuSchemeManager::parseLinePart(INI *ini, void *instance, void* /*store*/, const void* /*userData*/)
@@ -249,7 +234,6 @@ void ShellMenuSchemeManager::parseLinePart(INI *ini, void *instance, void* /*sto
 	ShellMenuSchemeLine *schemeLine = NEW ShellMenuSchemeLine;
 	ini->initFromINI(schemeLine, myFieldParse);
 	((ShellMenuScheme*)instance)->addLine(schemeLine);
-
 }
 
 ShellMenuScheme *ShellMenuSchemeManager::newShellMenuScheme(AsciiString name)
@@ -281,7 +265,6 @@ void ShellMenuSchemeManager::init()
 	// Read from INI all the ControlBarSchemes
 	ini.loadFileDirectory( "Data\\INI\\Default\\ShellMenuScheme", INI_LOAD_OVERWRITE, nullptr );
 	ini.loadFileDirectory( "Data\\INI\\ShellMenuScheme", INI_LOAD_OVERWRITE, nullptr );
-
 }
 
 void ShellMenuSchemeManager::setShellMenuScheme( AsciiString name )
@@ -315,7 +298,6 @@ void ShellMenuSchemeManager::draw()
 
 void ShellMenuSchemeManager::update()
 {
-
 }
 //-----------------------------------------------------------------------------
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////

@@ -40,9 +40,6 @@
 #include "GameClient/InGameUI.h"
 #include "GameLogic/Object.h"
 
-
-
-
 //-------------------------------------------------------------------------------------------------
 /** Reset the common command data */
 //-------------------------------------------------------------------------------------------------
@@ -56,7 +53,6 @@ void ControlBar::resetCommonCommandData()
 		//Clear out any remnant overlays.
 		GadgetButtonDrawOverlayImage( m_commandWindows[ i ], nullptr );
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -82,14 +78,12 @@ void ControlBar::addCommonCommands( Drawable *draw, Bool firstDrawable )
 	const CommandSet *commandSet = findCommandSet( obj->getCommandSetString() );
 	if( commandSet == nullptr )
 	{
-
 		//
 		// if there is no command set for this drawable, none of the selected drawables
 		// can possibly have matching commands so we'll get rid of them all
 		//
 		for( i = 0; i < MAX_COMMANDS_PER_SET; i++ )
 		{
-
 			m_commonCommands[ i ] = nullptr;
 			if (m_commandWindows[ i ])
 			{
@@ -97,14 +91,10 @@ void ControlBar::addCommonCommands( Drawable *draw, Bool firstDrawable )
 			}
 			// After Every change to the m_commandWIndows, we need to show fill in the missing blanks with the images
 	// removed from multiplayer branch
-			//showCommandMarkers();
-
 		}
 
 		return;
-
 	}
-
 
 	//
 	// easy case, if we're adding the first drawable we simply just add any of the commands
@@ -112,7 +102,6 @@ void ControlBar::addCommonCommands( Drawable *draw, Bool firstDrawable )
 	//
 	if( firstDrawable == TRUE )
 	{
-
 		// just add each command that is classified as a common command
 		for( i = 0; i < MAX_COMMANDS_PER_SET; i++ )
 		{
@@ -125,7 +114,6 @@ void ControlBar::addCommonCommands( Drawable *draw, Bool firstDrawable )
 			// add if present and can be used in a multi select
 			if( command && BitIsSet( command->getOptions(), OK_FOR_MULTI_SELECT ) == TRUE )
 			{
-
 				// put it in the common command set
 				m_commonCommands[ i ] = command;
 
@@ -135,19 +123,14 @@ void ControlBar::addCommonCommands( Drawable *draw, Bool firstDrawable )
 
 				// set the command into the control
 				setControlCommand( m_commandWindows[ i ], command );
-
 			}
-
 		}
-
 	}
 	else
 	{
-
 		// go through each command one by one
 		for( i = 0; i < MAX_COMMANDS_PER_SET; i++ )
 		{
-
 			// our implementation doesn't necessarily make use of the max possible command buttons
 			if (! m_commandWindows[ i ]) continue;
 
@@ -188,15 +171,11 @@ void ControlBar::addCommonCommands( Drawable *draw, Bool firstDrawable )
 				//
 				m_commandWindows[ i ]->winHide( TRUE );
 			}
-
 		}
-
 	}
 
 	// After Every change to the m_commandWIndows, we need to show fill in the missing blanks with the images
 	// removed from multiplayer branch
-	//showCommandMarkers();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -224,28 +203,21 @@ void ControlBar::populateMultiSelect()
 	}
 
 	// sanity
-	DEBUG_ASSERTCRASH( TheInGameUI->getSelectCount() > 1,
-										 ("populateMultiSelect: Can't populate multiselect context cause there are only '%d' things selected",
-										  TheInGameUI->getSelectCount()) );
 
 	// get the list of drawable IDs from the in game UI
 	const DrawableList *selectedDrawables = TheInGameUI->getAllSelectedDrawables();
 
 	// sanity
-	DEBUG_ASSERTCRASH( selectedDrawables->empty() == FALSE, ("populateMultiSelect: Drawable list is empty") );
 
 	// loop through all the selected drawables
 	for( DrawableListCIt it = selectedDrawables->begin();
 			 it != selectedDrawables->end(); ++it )
 	{
-
 		// get the drawable
 		draw = *it;
 
-
 		if (draw->getObject()->isKindOf(KINDOF_IGNORED_IN_GUI)) // ignore these guys
 			continue;
-
 
 		//
 		// add command for this drawable, note that we also sanity check to make sure the
@@ -258,7 +230,6 @@ void ControlBar::populateMultiSelect()
 		if( draw && draw->getObject() &&
 				!draw->getObject()->getStatusBits().test( OBJECT_STATUS_SOLD ) )
 		{
-
 			// add the common commands of this drawable to the common command set
 			addCommonCommands( draw, firstDrawable );
 
@@ -271,22 +242,17 @@ void ControlBar::populateMultiSelect()
 			//
 			if( portraitSet == FALSE )
 			{
-
 				portrait = draw->getTemplate()->getSelectedPortraitImage();
 				portraitObj = draw->getObject();
 				portraitSet = TRUE;
-
 			}
 			else if( draw->getTemplate()->getSelectedPortraitImage() != portrait )
 				portrait = nullptr;
-
 		}
-
 	}
 
 	// set the portrait image
 	setPortraitByObject( portraitObj );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -305,27 +271,21 @@ void ControlBar::updateContextMultiSelect()
 	memset( objectsThatCanDoCommand, 0, sizeof( objectsThatCanDoCommand ) );
 
 	// sanity
-	DEBUG_ASSERTCRASH( TheInGameUI->getSelectCount() > 1,
-										 ("updateContextMultiSelect: TheInGameUI only has '%d' things selected",
-										  TheInGameUI->getSelectCount()) );
 
 	// get the list of drawable IDs from the in game UI
 	const DrawableList *selectedDrawables = TheInGameUI->getAllSelectedDrawables();
 
 	// sanity
-	DEBUG_ASSERTCRASH( selectedDrawables->empty() == FALSE, ("populateMultiSelect: Drawable list is empty") );
 
 	// loop through all the selected drawable IDs
 	for( DrawableListCIt it = selectedDrawables->begin();
 			 it != selectedDrawables->end(); ++it )
 	{
-
 		// get the drawable from the ID
 		draw = *it;
 
 		if (draw->getObject()->isKindOf(KINDOF_IGNORED_IN_GUI)) // ignore these guys
 			continue;
-
 
 		// get the object
 		obj = draw->getObject();
@@ -337,7 +297,6 @@ void ControlBar::updateContextMultiSelect()
 		// for each of the visible command windows make sure the object can execute the command
 		for( i = 0; i < MAX_COMMANDS_PER_SET; i++ )
 		{
-
 			// get the control window
 			win = m_commandWindows[ i ];
 
@@ -389,9 +348,7 @@ void ControlBar::updateContextMultiSelect()
 
 			if( availability == COMMAND_AVAILABLE || availability == COMMAND_ACTIVE )
 					objectsThatCanDoCommand[ i ]++;
-
 		}
-
 	}
 
 	//
@@ -416,12 +373,8 @@ void ControlBar::updateContextMultiSelect()
 			m_commandWindows[ i ]->winEnable( TRUE );
 		else
 			m_commandWindows[ i ]->winEnable( FALSE );
-
 	}
 
 	// After Every change to the m_commandWIndows, we need to show fill in the missing blanks with the images
 	// removed from multiplayer branch
-	//showCommandMarkers();
-
-
 }

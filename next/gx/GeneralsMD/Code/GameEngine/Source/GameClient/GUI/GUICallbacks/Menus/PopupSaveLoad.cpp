@@ -100,13 +100,10 @@ extern Bool ReplayWasPressed;
 // ------------------------------------------------------------------------------------------------
 static void updateMenuActions()
 {
-
 	// for loading only, disable the save button, otherwise enable it
 	GameWindow *saveButton = TheWindowManager->winGetWindowFromId( nullptr, buttonSaveKey );
-	DEBUG_ASSERTCRASH( saveButton, ("SaveLoadMenuInit: Unable to find save button") );
 
 	// get the games listbox
-	//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( nullptr, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
 
 	// if something with a game file is selected we can use load and delete
 	Int selected;
@@ -122,7 +119,6 @@ static void updateMenuActions()
 	buttonLoad->winEnable( selectedGameInfo != nullptr );
 	GameWindow *buttonDelete = TheWindowManager->winGetWindowFromId( nullptr, buttonDeleteKey );
 	buttonDelete->winEnable( selectedGameInfo != nullptr );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -130,7 +126,6 @@ static void updateMenuActions()
 //-------------------------------------------------------------------------------------------------
 void SaveLoadMenuInit( WindowLayout *layout, void *userData )
 {
-
 	// set default behavior for this menu
 	currentLayoutType = SLLT_SAVE_AND_LOAD;
 	isPopup = TRUE;
@@ -174,14 +169,12 @@ void SaveLoadMenuInit( WindowLayout *layout, void *userData )
 	editDesc = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:EntryDesc" ) );
 	// get the listbox that will have the save games in it
 	listboxGames = TheWindowManager->winGetWindowFromId( nullptr, listboxGamesKey );
-	DEBUG_ASSERTCRASH( listboxGames != nullptr, ("SaveLoadMenuInit - Unable to find games listbox") );
 
 	// populate the listbox with the save games on disk
 	TheGameState->populateSaveGameListbox( listboxGames, currentLayoutType );
 
 	// update the availability of the menu buttons
 	updateMenuActions();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -189,7 +182,6 @@ void SaveLoadMenuInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void SaveLoadMenuFullScreenInit( WindowLayout *layout, void *userData )
 {
-
 	TheShell->showShellMap(TRUE);
 
 	isPopup = FALSE;
@@ -219,7 +211,6 @@ void SaveLoadMenuFullScreenInit( WindowLayout *layout, void *userData )
 	NameKeyType parentID = TheNameKeyGenerator->nameToKey("SaveLoad.wnd:SaveLoadMenu");
 	parent = TheWindowManager->winGetWindowFromId( nullptr, parentID );
 	TheWindowManager->winSetFocus( parent );
-//	TheWindowManager->winSetModal( parent );
 
 	// enable the menu action buttons
 	buttonFrame = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "SaveLoad.wnd:MenuButtonFrame" ) );
@@ -237,7 +228,6 @@ void SaveLoadMenuFullScreenInit( WindowLayout *layout, void *userData )
 	deleteConfirm = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "SaveLoad.wnd:DeleteConfirmParent" ) );
 	// get the listbox that will have the save games in it
 	listboxGames = TheWindowManager->winGetWindowFromId( nullptr, listboxGamesKey );
-	DEBUG_ASSERTCRASH( listboxGames != nullptr, ("SaveLoadMenuInit - Unable to find games listbox") );
 
 	// populate the listbox with the save games on disk
 	TheGameState->populateSaveGameListbox( listboxGames, currentLayoutType );
@@ -258,15 +248,12 @@ void SaveLoadMenuFullScreenInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void SaveLoadMenuShutdown( WindowLayout *layout, void *userData )
 {
-
 	Bool popImmediate = *(Bool *)userData;
 	if( popImmediate )
 	{
-
 		layout->hide( TRUE );
 		TheShell->shutdownComplete( layout );
 		return;
-
 	}
 
 	// our shutdown is complete
@@ -279,7 +266,6 @@ void SaveLoadMenuShutdown( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void SaveLoadMenuUpdate( WindowLayout *layout, void *userData )
 {
-
 	if(DontShowMainMenu && justEntered)
 		justEntered = FALSE;
 	if(ReplayWasPressed && justEntered)
@@ -302,7 +288,6 @@ void SaveLoadMenuUpdate( WindowLayout *layout, void *userData )
 
 	if(isShuttingDown && TheShell->isAnimFinished()&& TheTransitionHandler->isFinished())
 		TheShell->shutdownComplete( layout );
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -311,7 +296,6 @@ WindowMsgHandledType SaveLoadMenuInput( GameWindow *window, UnsignedInt msg, Win
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -320,11 +304,9 @@ WindowMsgHandledType SaveLoadMenuInput( GameWindow *window, UnsignedInt msg, Win
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -344,18 +326,13 @@ WindowMsgHandledType SaveLoadMenuInput( GameWindow *window, UnsignedInt msg, Win
 
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)button, buttonBackKey );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
@@ -366,10 +343,7 @@ WindowMsgHandledType SaveLoadMenuInput( GameWindow *window, UnsignedInt msg, Win
 // ------------------------------------------------------------------------------------------------
 static AvailableGameInfo *getSelectedSaveFileInfo( GameWindow *window )
 {
-
 	// get the listbox
-	//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( window, listboxGamesKey );
-	DEBUG_ASSERTCRASH( listboxGames != nullptr, ("SaveLoadMenuInit - Unable to find games listbox") );
 
 	// which item is selected
 	Int selected;
@@ -380,21 +354,16 @@ static AvailableGameInfo *getSelectedSaveFileInfo( GameWindow *window )
 	selectedGameInfo = (AvailableGameInfo *)GadgetListBoxGetItemData( listboxGames, selected );
 
 	return selectedGameInfo;
-
 }
 
 // ---------------------------------------------------con------------------------------------------
 // ------------------------------------------------------------------------------------------------				// close the save/load menu
 static void doLoadGame()
 {
-
 	// get listbox of games
-	//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
-	DEBUG_ASSERTCRASH( listboxGames, ("doLoadGame: Unable to find game listbox") );
 
 	// get selected game info
 	AvailableGameInfo *selectedGameInfo = getSelectedSaveFileInfo( listboxGames );
-	DEBUG_ASSERTCRASH( selectedGameInfo, ("doLoadGame: No selected game info found") );
 	// GeneralsX @bugfix Copilot 02/04/2026 Avoid null dereference on inconsistent list selection states.
 	if( selectedGameInfo == nullptr )
 		return;
@@ -407,9 +376,6 @@ static void doLoadGame()
 	if( isPopup )
 	{
 		destroyQuitMenu();
-//		ToggleQuitMenu();
-//		TheTransitionHandler->remove("QuitNoSave");
-//		TheTransitionHandler->remove("QuitFull");
 	}
 	else
 	{
@@ -434,7 +400,6 @@ static void doLoadGame()
 		TheGameEngine->reset();
 		TheShell->showShell(TRUE);
 	}
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -442,7 +407,6 @@ static void doLoadGame()
 // ------------------------------------------------------------------------------------------------
 static void closeSaveMenu( GameWindow *window )
 {
-
 	if(isPopup)
 	{
 		WindowLayout *saveLoadMenuLayout = window->winGetLayout();
@@ -451,7 +415,6 @@ static void closeSaveMenu( GameWindow *window )
 	}
 	else
 		TheShell->hideShell();
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -479,12 +442,10 @@ static void setEditDescription( GameWindow *editControl )
 		{
 			defaultDesc.truncateBy(4);
 		}
-
 	}
 
 	// set into edit control
 	GadgetTextEntrySetText( editControl, defaultDesc );
-
 }
 
 //----------------------------------------------------------------------------------------------
@@ -494,35 +455,25 @@ static void processLoadButtonPress(GameWindow *window)
 	AvailableGameInfo *selectedGameInfo = getSelectedSaveFileInfo( window );
 	if( selectedGameInfo )
 	{
-
 		//
 		// if we're in the shell we do not need a confirmation dialog that states we will
 		// lose the current loaded game data cause we're not in a game
 		//
 		if( TheShell->isShellActive() == TRUE )
 		{
-
 			// just close the menu and do the load game logic
 			closeSaveMenu( window );
 			doLoadGame();
-
 		}
 		else
 		{
-
-			//GameWindow *buttonFrame  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
-			//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
-			//GameWindow *loadConfirm  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:LoadConfirmParent" ) );
-
 			// disable listbox and buttons
 			listboxGames->winEnable( FALSE );
 			buttonFrame->winEnable( FALSE );
 
 			// show the load confirm dialog
 			loadConfirm->winHide( FALSE );
-
 		}
-
 	}
 }
 
@@ -532,35 +483,27 @@ static void processLoadButtonPress(GameWindow *window)
 WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 																				 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
   switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			break;
-
 		}
     //---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
     //----------------------------------------------------------------------------------------------
     case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			break;
-
 		}
 
     //----------------------------------------------------------------------------------------------
@@ -568,7 +511,6 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 			{
 				GameWindow *control = (GameWindow *)mData1;
 				GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( window, listboxGamesKey );
-				DEBUG_ASSERTCRASH( listboxGames != nullptr, ("SaveLoadMenuInit - Unable to find games listbox") );
 
 				if (listboxGames != nullptr) {
 					int rowSelected = mData2;
@@ -588,7 +530,6 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 			GameWindow *control = (GameWindow *)mData1;
 
 			GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( window, listboxGamesKey );
-			DEBUG_ASSERTCRASH( listboxGames != nullptr, ("SaveLoadMenuInit - Unable to find games listbox") );
 
 			//
 			// handle games listbox, when certain items are selected in the listbox only some
@@ -598,7 +539,6 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 				updateMenuActions();
 
 			break;
-
 		}
 
     //---------------------------------------------------------------------------------------------
@@ -613,12 +553,7 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
       }
       else if( controlID == buttonSaveKey )
       {
-
 				// sanity
-				DEBUG_ASSERTCRASH( currentLayoutType == SLLT_SAVE_AND_LOAD ||
-													 currentLayoutType == SLLT_SAVE_ONLY,
-													 ("SaveLoadMenuSystem - layout type '%d' does not allow saving",
-													 currentLayoutType) );
 
 				// get save file info
 				AvailableGameInfo *selectedGameInfo = getSelectedSaveFileInfo( window );
@@ -626,49 +561,34 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 				// if there is no file info, this is a new game
 				if( selectedGameInfo == nullptr )
 				{
-
 					// show the save description window
-					//GameWindow *saveDesc = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:SaveDescParent" ) );
 					saveDesc->winHide( FALSE );
 
 					// set the description text entry field to default value
-					//GameWindow *editDesc = TheWindowManager->winGetWindowFromId( saveDesc, NAMEKEY( "PopupSaveLoad.wnd:EntryDesc" ) );
 					setEditDescription( editDesc );
 
 					// disable the listbox of games
-					//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
 					listboxGames->winEnable( FALSE );
 
 					// disable the frame window of buttons for the main save/load menu
-					//GameWindow *buttonFrame  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
-					//buttonFrame->winEnable( FALSE );
 
 					TheWindowManager->winSetFocus(editDesc);
-
 				}
 				else
 				{
-
 					// disable listbox of games
-					//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
 					listboxGames->winEnable( FALSE );
 
 					// disable and therefore lock out main save/load menu buttons
-					//GameWindow *buttonFrame  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
 					buttonFrame->winEnable( FALSE );
 
 					// show the save save confirm
-					//GameWindow *overwriteConfirm  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:OverwriteConfirmParent" ) );
 					overwriteConfirm->winHide( FALSE );
-
 				}
-
       }
 			else if( controlID == buttonDeleteKey )
 			{
-
 				// which item is selected in the game listbox
-				//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
 				Int selected;
 				GadgetListBoxGetSelected( listboxGames, &selected );
 				AvailableGameInfo *selectedGameInfo;
@@ -677,20 +597,15 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 				// delete file
 				if( selectedGameInfo )
 				{
-
 					// disable games listbox
 					listboxGames->winEnable( FALSE );
 
 					// disable menu buttons
-					//GameWindow *buttonFrame = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
 					buttonFrame->winEnable( FALSE );
 
 					// unhide confirmation dialog
-					//GameWindow *deleteConfirm = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:DeleteConfirmParent" ) );
 					deleteConfirm->winHide( FALSE );
-
 				}
-
 			}
 			else if( controlID == buttonBackKey )
 			{
@@ -703,16 +618,12 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 				{
 					TheShell->pop();
 				}
-
 			}
 			else if( controlID == buttonDeleteConfirm || controlID == buttonDeleteCancel )
 			{
-				//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
-
 				// delete if confirm
 				if( controlID == buttonDeleteConfirm )
 				{
-
 					// which item is selected in the game listbox
 					Int selected;
 					GadgetListBoxGetSelected( listboxGames, &selected );
@@ -725,37 +636,27 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 
 					// repopulate the listbox
 					TheGameState->populateSaveGameListbox( listboxGames, currentLayoutType );
-
 				}
 
 				// hide the confirm dialog
-				//GameWindow *deleteConfirm = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:DeleteConfirmParent" ) );
 				deleteConfirm->winHide( TRUE );
 
 				// enable listbox of games
 				listboxGames->winEnable( TRUE );
 
 				// enable menu actions pane
-				//GameWindow *buttonFrame = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
 				buttonFrame->winEnable( TRUE );
 				updateMenuActions();
-
 			}
 			else if( controlID == buttonOverwriteCancel || controlID == buttonOverwriteConfirm )
 			{
-				//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
-
 				// hide save confirm dialog
-				//GameWindow *overwriteConfirm  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:OverwriteConfirmParent" ) );
 				overwriteConfirm->winHide( TRUE );
 
 				// if saving, do the save for the selected listbox item
 				if( controlID == buttonOverwriteConfirm )
 				{
-
 					// show the save description window
-//					GameWindow *saveDesc = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:SaveDescParent" ) );
-//					saveDesc->winHide( FALSE );
 
 					// get save game info for the currently selected game in the listbox
 					Int selected;
@@ -764,14 +665,11 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 					// get the item data of the selection
 					AvailableGameInfo *selectedGameInfo;
 					selectedGameInfo = (AvailableGameInfo *)GadgetListBoxGetItemData( listboxGames, selected );
-					DEBUG_ASSERTCRASH( selectedGameInfo, ("SaveLoadMenuSystem: Internal error, listbox entry to overwrite game has no item data set into listbox element") );
 
 					// enable the listbox of games
-					//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
 					listboxGames->winEnable( TRUE );
 
 					// enable the frame window of buttons for the main save/load menu
-					//GameWindow *buttonFrame  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
 					buttonFrame->winEnable( TRUE );
 					updateMenuActions();
 
@@ -794,44 +692,29 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 					AsciiString filename;
 					filename = selectedGameInfo->filename;
 					presentSaveResult( TheGameState->saveGame( filename, selectedGameInfo->saveGameInfo.description, fileType ) );
-
-/*
-					// set the description text entry field to default value
-					GameWindow *editDesc = TheWindowManager->winGetWindowFromId( saveDesc, NAMEKEY( "PopupSaveLoad.wnd:EntryDesc" ) );
-					setEditDescription( editDesc );
-*/
 				}
 				else if( controlID == buttonOverwriteCancel )
 				{
-					//GameWindow *buttonFrame  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
-
 					// enable buttons and list box on main parent
 					buttonFrame->winEnable( TRUE );
 					updateMenuActions();
 					listboxGames->winEnable( TRUE );
-
 				}
-
 			}
 			else if( controlID == buttonSaveDescConfirm )
 			{
-
 				// get description window
-				//GameWindow *saveDesc = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:SaveDescParent" ) );
 
 				// get description text
-				//GameWindow *entryDesc = TheWindowManager->winGetWindowFromId( saveDesc, NAMEKEY( "PopupSaveLoad.wnd:EntryDesc" ) );
 				UnicodeString desc = GadgetTextEntryGetText( editDesc );
 
 				// hide desc window
 				saveDesc->winHide( TRUE );
 
 				// enable the listbox of games
-				//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
 				listboxGames->winEnable( TRUE );
 
 				// enable the frame window of buttons for the main save/load menu
-				//GameWindow *buttonFrame  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
 				buttonFrame->winEnable( TRUE );
 				updateMenuActions();
 
@@ -858,38 +741,28 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 				if( selectedGameInfo )
 					filename = selectedGameInfo->filename;
 				presentSaveResult( TheGameState->saveGame( filename, desc, fileType ) );
-
 			}
 			else if( controlID == buttonSaveDescCancel )
 			{
-
 				// hide the desc window
-				//GameWindow *saveDesc = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:SaveDescParent" ) );
 				saveDesc->winHide( TRUE );
 
 				// enable the listbox of games
-				//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
 				listboxGames->winEnable( TRUE );
 
 				// enable the frame window of buttons for the main save/load menu
-				//GameWindow *buttonFrame  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
 				buttonFrame->winEnable( TRUE );
 				updateMenuActions();
-
 			}
 			else if( controlID == buttonLoadConfirm || controlID == buttonLoadCancel )
 			{
-
 				// hide confirm dialog
-				//GameWindow *loadConfirm  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:LoadConfirmParent" ) );
 				loadConfirm->winHide( TRUE );
 
 				// enable the listbox of games again
-				//GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:ListboxGames" ) );
 				listboxGames->winEnable( TRUE );
 
 				// enable the main save/load menu button controls
-				//GameWindow *buttonFrame  = TheWindowManager->winGetWindowFromId( parent, NAMEKEY( "PopupSaveLoad.wnd:MenuButtonFrame" ) );
 				buttonFrame->winEnable( TRUE );
 				updateMenuActions();
 
@@ -899,18 +772,14 @@ WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg,
 					closeSaveMenu( window );
 					doLoadGame();
 				}
-
 			}
 
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }

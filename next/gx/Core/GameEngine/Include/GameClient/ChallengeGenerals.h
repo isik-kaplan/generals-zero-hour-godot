@@ -36,7 +36,6 @@
 #include "GeneralsX/AI/IAIStrategy.h"
 
 // DEFINES ////////////////////////////////////////////////////////////////////////////////////////
-//static const Int NUM_GENERALS = 12;  // ChallengeMenu.wnd dependent
 #define NUM_GENERALS (12)
 
 // FORWARD REFERENCES /////////////////////////////////////////////////////////////////////////////
@@ -75,7 +74,6 @@ private:
 	AsciiString m_strPreviewSound;
 	AsciiString m_strNameSound ;
 
-
 public:
 	// GeneralsX @bugfix felipebraz 06/10/2026 Initialize m_bStartsEnabled and image pointers to eliminate garbage memory reads
 	GeneralPersona() :
@@ -86,7 +84,6 @@ public:
 		m_imageVictorious(nullptr)
 	{
 	}
-//	~GeneralPersona();
 
 	Bool isStartingEnabled() const { return m_bStartsEnabled; }
 	const AsciiString& getBioName() const { return m_strBioName; }
@@ -121,10 +118,8 @@ public:
 	const AsciiString& getNameSound() const { return m_strNameSound; }
 };
 
-
 class ChallengeGenerals
 {
-
 private:
 	/*const*/ GeneralPersona m_position[ NUM_GENERALS ];
 	Int m_PlayerTemplateNum;		// the template number as ThePlayerTemplateStore has it
@@ -158,10 +153,7 @@ public:
 	Bool isMaverickMode() const { return m_aiStrategyType == GeneralsX::AI::AIStrategyType::Maverick; }
 protected:
 	static const FieldParse s_fieldParseTable[];
-
 };
-
-
 
 // EXTERNALS //////////////////////////////////////////////////////////////////////////////////////
 extern ChallengeGenerals *TheChallengeGenerals;

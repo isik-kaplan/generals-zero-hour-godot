@@ -54,9 +54,7 @@ EMPTY_DTOR(GameFont)
 //-------------------------------------------------------------------------------------------------
 class FontLibrary : public SubsystemInterface
 {
-
 public:
-
 
 public:
 
@@ -87,7 +85,6 @@ protected:
 
 	GameFont *m_fontList;  ///< list of fonts we have loaded
 	Int m_count;  ///< number of unique fonts loaded in this lib
-
 };
 
 // TheSuperHackers @performance CryoTheRenegade 14/10/2026

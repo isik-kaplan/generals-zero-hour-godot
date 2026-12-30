@@ -30,7 +30,6 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
-
 #include "Common/AudioAffect.h"
 #include "Common/AudioSettings.h"
 #include "Common/GameAudio.h"
@@ -80,8 +79,6 @@
 // This is for non-RC builds only!!!
 #define VERBOSE_VERSION L"Release"
 
-
-
 static NameKeyType		comboBoxOnlineIPID	= NAMEKEY_INVALID;
 static GameWindow *		comboBoxOnlineIP		= nullptr;
 
@@ -126,14 +123,6 @@ static GameWindow *		checkMoveAnchor			= nullptr;
 
 static NameKeyType		buttonFirewallRefreshID	= NAMEKEY_INVALID;
 static GameWindow *		buttonFirewallRefresh		= nullptr;
-//
-//static NameKeyType    checkAudioHardwareID = NAMEKEY_INVALID;
-//static GameWindow *   checkAudioHardware   = nullptr;
-//
-//static NameKeyType    checkAudioSurroundID = NAMEKEY_INVALID;
-//static GameWindow *   checkAudioSurround   = nullptr;
-////volume controls
-//
 static NameKeyType    sliderMusicVolumeID = NAMEKEY_INVALID;
 static GameWindow *   sliderMusicVolume   = nullptr;
 
@@ -195,17 +184,6 @@ static GameWindow *   checkUnlockFps   = nullptr;
 static NameKeyType    checkHeatEffectsID = NAMEKEY_INVALID;
 static GameWindow *   checkHeatEffects   = nullptr;
 
-/*
-
-static NameKeyType    radioHighID = NAMEKEY_INVALID;
-static GameWindow *   radioHigh   = nullptr;
-static NameKeyType    radioMediumID = NAMEKEY_INVALID;
-static GameWindow *   radioMedium   = nullptr;
-static NameKeyType    radioLowID = NAMEKEY_INVALID;
-static GameWindow *   radioLow   = nullptr;
-
-*/
-
 DisplaySettings oldDispSettings, newDispSettings;
 Bool dispChanged = FALSE;
 extern Int timer;
@@ -221,11 +199,9 @@ static void setDefaults()
 
 	//-------------------------------------------------------------------------------------------------
 	// provider type
-//	GadgetCheckBoxSetChecked(checkAudioHardware, FALSE);
 
 	//-------------------------------------------------------------------------------------------------
 	// speaker type
-//	GadgetCheckBoxSetChecked(checkAudioSurround, FALSE);
 
 	//-------------------------------------------------------------------------------------------------
 	// language filter
@@ -269,7 +245,6 @@ static void setDefaults()
 //	// scroll speed val
 	Int scrollPos = (Int)(TheGlobalData->m_keyboardDefaultScrollFactor*100.0f);
 	GadgetSliderSetPosition( sliderScrollSpeed, scrollPos );
-
 
 	Int valMin, valMax;
 
@@ -373,32 +348,19 @@ static void saveOptions()
 	Int index;
 	Int val;
 	//-------------------------------------------------------------------------------------------------
-//	// provider type
-//	Bool isChecked = GadgetCheckBoxIsChecked(checkAudioHardware);
-//	TheAudio->setHardwareAccelerated(isChecked);
-//	(*pref)["3DAudioProvider"] = TheAudio->getProviderName(TheAudio->getSelectedProvider());
-//
 	//-------------------------------------------------------------------------------------------------
-//	// speaker type
-	//	isChecked = GadgetCheckBoxIsChecked(checkAudioSurround);
-	//	TheAudio->setSpeakerSurround(isChecked);
-	//	(*pref)["SpeakerType"] = TheAudio->translateUnsignedIntToSpeakerType(TheAudio->getSpeakerType());
-	//
 	//-------------------------------------------------------------------------------------------------
 	// language filter
 	if( GadgetCheckBoxIsChecked( checkLanguageFilter ) )
 	{
-			//GadgetCheckBoxSetChecked( checkLanguageFilter, true);
 			TheWritableGlobalData->m_languageFilterPref = true;
 			(*pref)["LanguageFilter"] = "true";
 	}
 	else
 	{
-			//GadgetCheckBoxSetChecked( checkLanguageFilter, false);
 			TheWritableGlobalData->m_languageFilterPref = false;
 			(*pref)["LanguageFilter"] = "false";
 	}
-
 
 	//-------------------------------------------------------------------------------------------------
 	// Custom game detail settings.
@@ -444,7 +406,6 @@ static void saveOptions()
 		(*pref)["HeatEffects"] = TheGlobalData->m_useHeatEffects ? "yes" : "no";
 
 		// Never write this out
-		//TheWritableGlobalData->m_useFpsLimit = !GadgetCheckBoxIsChecked( checkUnlockFps );
 		//(*pref)["FPSLimit"] = TheGlobalData->m_useFpsLimit ? "yes" : "no";
 
 		TheWritableGlobalData->m_enableBehindBuildingMarkers = GadgetCheckBoxIsChecked( checkBuildingOcclusion );
@@ -620,7 +581,6 @@ static void saveOptions()
 	if(val > 0)
 	{
 		TheWritableGlobalData->m_keyboardScrollFactor = val/100.0f;
-		DEBUG_LOG(("Scroll Speed val %d, keyboard scroll factor %f", val, TheGlobalData->m_keyboardScrollFactor));
 		AsciiString prefString;
 		prefString.format("%d", val);
 		(*pref)["ScrollFactor"] = prefString;
@@ -902,7 +862,6 @@ static void saveOptions()
 }
 
 static void DestroyOptionsLayout() {
-
 	SignalUIInteraction(SHELL_SCRIPT_HOOK_OPTIONS_CLOSED);
 
 	TheShell->destroyOptionsLayout();
@@ -1007,10 +966,6 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 	checkUseCamera         = TheWindowManager->winGetWindowFromId( nullptr, checkUseCameraID );
 
 //	// Speakers and 3-D Audio
-//	checkAudioSurroundID   = TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:CheckAudioSurround" );
-//	checkAudioSurround     = TheWindowManager->winGetWindowFromId( nullptr, checkAudioSurroundID );
-//	checkAudioHardwareID   = TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:CheckAudioHardware" );
-//	checkAudioHardware     = TheWindowManager->winGetWindowFromId( nullptr, checkAudioHardwareID );
 //
 	// Volume Controls
 	sliderMusicVolumeID    = TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:SliderMusicVolume" );
@@ -1021,9 +976,6 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 	sliderVoiceVolume      = TheWindowManager->winGetWindowFromId( nullptr, sliderVoiceVolumeID );
  	sliderGammaID    = TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:SliderGamma" );
  	sliderGamma      = TheWindowManager->winGetWindowFromId( nullptr, sliderGammaID );
-
-//	checkBoxLowTextureDetailID = TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:CheckLowTextureDetail" );
-//	checkBoxLowTextureDetail      = TheWindowManager->winGetWindowFromId( nullptr, checkBoxLowTextureDetailID );
 
 	WinAdvancedDisplayID		= TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:WinAdvancedDisplayOptions" );
 	WinAdvancedDisplay      = TheWindowManager->winGetWindowFromId( nullptr, WinAdvancedDisplayID );
@@ -1302,7 +1254,6 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 	GadgetCheckBoxSetChecked( checkBuildingOcclusion, TheGlobalData->m_enableBehindBuildingMarkers);
 
 	GadgetCheckBoxSetChecked( checkProps, TheGlobalData->m_useTrees);
-	//checkProps->winEnable(false);	//gray out the option for now.
 
 	GadgetSliderSetPosition( sliderParticleCap, TheGlobalData->m_maxParticleCount );
 
@@ -1343,7 +1294,6 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 
 	//set scroll options
 	AsciiString test = (*pref)["DrawScrollAnchor"];
-	DEBUG_LOG(("DrawScrollAnchor == [%s]", test.str()));
 	if (test == "yes" || (test.isEmpty() && TheInGameUI->getDrawRMBScrollAnchor()))
 	{
 		GadgetCheckBoxSetChecked( checkDrawAnchor, true);
@@ -1355,7 +1305,6 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 		TheInGameUI->setDrawRMBScrollAnchor(false);
 	}
 	test = (*pref)["MoveScrollAnchor"];
-	DEBUG_LOG(("MoveScrollAnchor == [%s]", test.str()));
 	if (test == "yes" || (test.isEmpty() && TheInGameUI->getMoveRMBScrollAnchor()))
 	{
 		GadgetCheckBoxSetChecked( checkMoveAnchor, true);
@@ -1368,8 +1317,6 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 	}
 
 //	// Audio Init shiznat
-//	GadgetCheckBoxSetChecked(checkAudioHardware, TheAudio->getHardwareAccelerated());
-//	GadgetCheckBoxSetChecked(checkAudioSurround, TheAudio->getSpeakerSurround());
 
 	// set the mouse mode
 	GadgetCheckBoxSetChecked(checkAlternateMouse, TheGlobalData->m_useAlternateMouse);
@@ -1387,7 +1334,6 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 	{
 		GadgetSliderSetPosition( sliderScrollSpeed, scrollPos );
 	}
-	DEBUG_LOG(("Scroll Speed %d", scrollPos));
 
  	// set volume sliders
 
@@ -1436,14 +1382,7 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 
 		if (textEntryFirewallPortOverride)
 			textEntryFirewallPortOverride->winEnable(FALSE);
-
-//		if (checkAudioSurround)
-//			checkAudioSurround->winEnable(FALSE);
-//
-//		if (checkAudioHardware)
-//			checkAudioHardware->winEnable(FALSE);
 	}
-
 
 	TheWindowManager->winSetModal(parent);
 	ignoreSelected = FALSE;
@@ -1454,23 +1393,6 @@ void OptionsMenuInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void OptionsMenuShutdown( WindowLayout *layout, void *userData )
 {
-/* moved into the back button stuff
-	if (pref)
-	{
-		pref->write();
-		delete pref;
-		pref = nullptr;
-	}
-
-	comboBoxIP = nullptr;
-
-	// hide menu
-	layout->hide( TRUE );
-
-	// our shutdown is complete
-	TheShell->shutdownComplete( layout );
-*/
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1478,7 +1400,6 @@ void OptionsMenuShutdown( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void OptionsMenuUpdate( WindowLayout *layout, void *userData )
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1487,10 +1408,8 @@ void OptionsMenuUpdate( WindowLayout *layout, void *userData )
 WindowMsgHandledType OptionsMenuInput( GameWindow *window, UnsignedInt msg,
 																			 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -1499,11 +1418,9 @@ WindowMsgHandledType OptionsMenuInput( GameWindow *window, UnsignedInt msg,
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -1515,22 +1432,16 @@ WindowMsgHandledType OptionsMenuInput( GameWindow *window, UnsignedInt msg,
 
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)button, buttonID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1547,11 +1458,9 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			// get ids for our children controls
 			buttonBack = TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:ButtonBack" );
 			buttonDefaults = TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:ButtonDefaults" );
@@ -1559,27 +1468,22 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 			buttonKeyboardOptionsMenu = TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:ButtonKeyboardOptions" );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -1613,7 +1517,6 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 			if( controlID == buttonBack )
 			{
 				// go back one screen
-				//TheShell->pop();
 
 				delete pref;
 				pref = nullptr;
@@ -1624,7 +1527,6 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 				{
 					DestroyOptionsLayout();
 				}
-
 			}
 			else if (controlID == buttonAccept )
 			{
@@ -1643,7 +1545,6 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 				if(!TheGameLogic->isInGame() || TheGameLogic->isInShellGame())
 					destroyQuitMenu(); // if we're in a game, the change res then enter the same kind of game, we nee the quit menu to be gone.
 
-
 				{
 					DestroyOptionsLayout();
 					if (dispChanged)
@@ -1651,7 +1552,6 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 						DoResolutionDialog();
 					}
 				}
-
 			}
 			else if (controlID == buttonDefaults )
 			{
@@ -1660,7 +1560,6 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 			else if (controlID == ButtonAdvancedAcceptID )
 			{
 				acceptAdvancedOptions();
-
 			}
 			else if (controlID == ButtonAdvancedCancelID )
 			{
@@ -1735,14 +1634,11 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 				(*pref)["FirewallBehavior"] = numstr;
 			}
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }

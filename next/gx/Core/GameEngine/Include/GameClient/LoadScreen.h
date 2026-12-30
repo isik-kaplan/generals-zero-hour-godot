@@ -45,8 +45,6 @@ class VideoBuffer;
 class VideoStreamInterface;
 class WindowVideoManager;
 
-
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // Class LoadScreen is the parent class for each other kind of load screen
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -67,7 +65,6 @@ protected:
 	GameWindow *m_loadScreen;		///< The GameWindow that is our loadscreen
 
 private:
-
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -83,12 +80,10 @@ public:
 	virtual void reset() override;		///< Reset the system
 	virtual void update() override
 	{
-		DEBUG_CRASH(("Call update(Int) instead.  This update isn't supported"));
 	};
 	virtual void update(Int percent) override;		 ///< Update the state of the progress bar
 	virtual void processProgress(Int playerId, Int percentage) override
 	{
-		DEBUG_CRASH(("We Got to a single player load screen throw the Network..."));
 	}
 
 	virtual void setProgressRange( Int min, Int max ) override;
@@ -112,13 +107,10 @@ private:
 	VideoBuffer *m_videoBuffer;
 	VideoStreamInterface *m_videoStream;
 
-	void moveWindows( Int frame );
 
 	AudioEventRTS m_ambientLoop;
 	AudioHandle m_ambientLoopHandle;
 };
-
-
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // class ChallengeLoadScreen is to be used only when we're loading a Generals' Challenge mission
@@ -133,12 +125,10 @@ public:
 	virtual void reset() override;		///< Reset the system
 	virtual void update() override
 	{
-		DEBUG_CRASH(("Call update(Int) instead.  This update isn't supported"));
 	};
 	virtual void update(Int percent) override;		 ///< Update the state of the progress bar
 	virtual void processProgress(Int playerId, Int percentage) override
 	{
-		DEBUG_CRASH(("We Got to a single player load screen throw the Network..."));
 	}
 
 	virtual void setProgressRange( Int min, Int max ) override;
@@ -178,7 +168,6 @@ private:
 	GameWindow *m_portraitMovieLeft;
 	GameWindow *m_portraitMovieRight;
 
-//	GameWindow *m_overlayReticleCrosshairs;
 	GameWindow *m_overlayReticleCircleLineOuter;
 	GameWindow *m_overlayReticleCircleLineInner;
 	GameWindow *m_overlayReticleCircleAlphaOuter;
@@ -189,8 +178,6 @@ private:
 	void activatePieces( Int frame, const GeneralPersona *generalPlayer, const GeneralPersona *generalOpponent );
 	void activatePiecesMinSpec(const GeneralPersona *generalPlayer, const GeneralPersona *generalOpponent);
 };
-
-
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // class ShellGameLoadScreen is to be used for the Shell Game loadscreen
@@ -205,20 +192,16 @@ public:
 	virtual void reset() override;		///< Reset the system
 	virtual void update() override
 	{
-		DEBUG_CRASH(("Call update(Int) instead.  This update isn't supported"));
 	};
 	virtual void update(Int percent) override;		 ///< Update the state of the progress bar
 	virtual void processProgress(Int playerId, Int percentage) override
 	{
-		DEBUG_CRASH(("We Got to a single player load screen throw the Network..."));
 	}
 	virtual void setProgressRange( Int min, Int max ) override { }
 
 private:
 	GameWindow *m_progressBar	;				///< Pointer to the Progress Bar on the window
-
 };
-
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // class MultiPlayerLoadScreen is to be used for multiplayer communication on the loadscreens
@@ -233,7 +216,6 @@ public:
 	virtual void reset() override;		///< Reset the system
 	virtual void update() override
 	{
-		DEBUG_CRASH(("Call update(Int) instead.  This update isn't supported"));
 	};
 	virtual void update(Int percent) override;		 ///< Update the state of the progress bar
 	virtual void processProgress(Int playerId, Int percentage) override;
@@ -248,7 +230,6 @@ private:
 	GameWindow *m_portraitLocalGeneral;
 	GameWindow *m_featuresLocalGeneral;
 	GameWindow *m_nameLocalGeneral;
-
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -264,12 +245,10 @@ public:
 	virtual void reset() override;							///< Reset the system
 	virtual void update() override
 	{
-		DEBUG_CRASH(("Call update(Int) instead.  This update isn't supported"));
 	};
 	virtual void update(Int percent) override;				///< Update the state of the progress bar
 	virtual void processProgress(Int playerId, Int percentage) override
 	{
-		DEBUG_CRASH(("Call processProgress(Int, Int, AsciiString) instead."));
 	}
 	void processProgress(Int playerId, Int percentage, AsciiString stateStr);
 	virtual void setProgressRange( Int min, Int max ) override { }

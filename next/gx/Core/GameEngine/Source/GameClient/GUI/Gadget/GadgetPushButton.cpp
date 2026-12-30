@@ -90,11 +90,9 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 
 	switch( msg )
 	{
-
 		// ------------------------------------------------------------------------
 		case GWM_MOUSE_ENTERING:
 		{
-
 			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
 				BitSet( instData->m_state, WIN_STATE_HILITED );
@@ -103,8 +101,6 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 																						GBM_MOUSE_ENTERING,
 																						(WindowMsgData)window,
 																						mData1 );
-
-				//TheWindowManager->winSetFocus( window );
 			}
 			if(window->winGetParent() && BitIsSet(window->winGetParent()->winGetStyle(),GWS_HORZ_SLIDER) )
 			{
@@ -112,13 +108,11 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 				BitSet(instDataParent->m_state, WIN_STATE_HILITED);
 			}
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_MOUSE_LEAVING:
 		{
-
 			if(BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
 				BitClear( instData->m_state, WIN_STATE_HILITED );
@@ -135,24 +129,20 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 			if( BitIsSet( window->winGetStatus(), WIN_STATUS_CHECK_LIKE ) == FALSE )
 				if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 					BitClear( instData->m_state, WIN_STATE_SELECTED );
-			//TheWindowManager->winSetFocus( nullptr );
 			if(window->winGetParent() && BitIsSet(window->winGetParent()->winGetStyle(),GWS_HORZ_SLIDER) )
 			{
 				WinInstanceData *instDataParent = window->winGetParent()->winGetInstanceData();
 				BitClear(instDataParent->m_state, WIN_STATE_HILITED);
 			}
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_LEFT_DRAG:
 		{
-
 			TheWindowManager->winSendSystemMsg( instData->getOwner(), GGM_LEFT_DRAG,
 																					(WindowMsgData)window, mData1 );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -177,20 +167,15 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 			//
 			if( BitIsSet( window->winGetStatus(), WIN_STATUS_CHECK_LIKE ) )
 			{
-
 				if( BitIsSet( instData->m_state, WIN_STATE_SELECTED ) )
 					BitClear( instData->m_state, WIN_STATE_SELECTED );
 				else
 					BitSet( instData->m_state, WIN_STATE_SELECTED );
-
-
 			}
 			else
 			{
-
 				// just select as normal
 				BitSet( instData->m_state, WIN_STATE_SELECTED );
-
 			}
 
 			if (buttonTriggersOnMouseDown(window)) {
@@ -242,7 +227,6 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 		//-------------------------------------------------------------------------
 		case GWM_LEFT_UP:
 		{
-
 			//
 			// note check like selected messages aren't sent here ... they are sent
 			// on the down press
@@ -250,7 +234,6 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 			if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) &&
 					BitIsSet( window->winGetStatus(), WIN_STATUS_CHECK_LIKE ) == FALSE )
 			{
-
 				if (!buttonTriggersOnMouseDown(window)) {
 					// If it didn't trigger on mouse down, trigger on the mouse up. jba  [8/6/2003]
 					TheWindowManager->winSendSystemMsg( instData->getOwner(), GBM_SELECTED,
@@ -258,18 +241,14 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 				}
 
 				BitClear( instData->m_state, WIN_STATE_SELECTED );
-
 			}
 			else
 			{
-
 				// this up click was not meant for this button
 				return MSG_IGNORED;
-
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -281,7 +260,6 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 				buttonClick.setEventName(pData->altSound);
 			else
 				buttonClick.setEventName("GUIClick");
-
 
 			if( BitIsSet( instData->getStatus(), WIN_STATUS_RIGHT_CLICK ) )
 			{
@@ -298,7 +276,6 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 				//
 				if( BitIsSet( window->winGetStatus(), WIN_STATUS_CHECK_LIKE ) )
 				{
-
 					if( BitIsSet( instData->m_state, WIN_STATE_SELECTED ) )
 						BitClear( instData->m_state, WIN_STATE_SELECTED );
 					else
@@ -306,16 +283,12 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 
 					TheWindowManager->winSendSystemMsg( instData->getOwner(), GBM_SELECTED_RIGHT,
 																							(WindowMsgData)window, mData1 );
-
 				}
 				else
 				{
-
 					// just select as normal
 					BitSet( instData->m_state, WIN_STATE_SELECTED );
-
 				}
-
 			}
 			else
 			{
@@ -328,10 +301,8 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 		//-------------------------------------------------------------------------
 		case GWM_RIGHT_UP:
 		{
-
 			if( BitIsSet( instData->getStatus(), WIN_STATUS_RIGHT_CLICK ) )
 			{
-
 				//
 				// note check like selected messages aren't sent here ... they are sent
 				// on the down press
@@ -339,21 +310,16 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 				if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) &&
 						BitIsSet( window->winGetStatus(), WIN_STATUS_CHECK_LIKE ) == FALSE )
 				{
-
 					TheWindowManager->winSendSystemMsg( instData->getOwner(), GBM_SELECTED_RIGHT,
 																							(WindowMsgData)window, mData1 );
 
 					BitClear( instData->m_state, WIN_STATE_SELECTED );
-
 				}
 				else
 				{
-
 					// this up click was not meant for this button
 					return MSG_IGNORED;
-
 				}
-
 			}
 			else
 			{
@@ -362,7 +328,6 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -374,10 +339,8 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 				case KEY_ENTER:
 				case KEY_SPACE:
 				{
-
 					if( BitIsSet( mData2, KEY_STATE_UP ) )
 					{
-
 						//
 						// note check like selected messages aren't sent here ... they are sent
 						// on the down press
@@ -385,18 +348,14 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 						if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) &&
 								BitIsSet( window->winGetStatus(), WIN_STATUS_CHECK_LIKE ) == FALSE )
 						{
-
 							TheWindowManager->winSendSystemMsg( instData->getOwner(), GBM_SELECTED,
 																									(WindowMsgData)window, 0 );
 
 							BitClear( instData->m_state, WIN_STATE_SELECTED );
-
 						}
-
 					}
 					else
 					{
-
 						//
 						// for 'check-like' buttons we have "dual state", we flip the selected status
 						// in that case instead of just turning it on like normal ... also note
@@ -404,7 +363,6 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 						//
 						if( BitIsSet( window->winGetStatus(), WIN_STATUS_CHECK_LIKE ) )
 						{
-
 							if( BitIsSet( instData->m_state, WIN_STATE_SELECTED ) )
 								BitClear( instData->m_state, WIN_STATE_SELECTED );
 							else
@@ -412,21 +370,15 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 
 							TheWindowManager->winSendSystemMsg( instData->getOwner(), GBM_SELECTED,
 																									(WindowMsgData)window, mData1 );
-
 						}
 						else
 						{
-
 							// just select as normal
 							BitSet( instData->m_state, WIN_STATE_SELECTED );
-
 						}
-
-
 					}
 
 					break;
-
 				}
 
 				// --------------------------------------------------------------------
@@ -434,42 +386,34 @@ WindowMsgHandledType GadgetPushButtonInput( GameWindow *window,
 				case KEY_RIGHT:
 				case KEY_TAB:
 				{
-
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 						TheWindowManager->winNextTab(window);
 					break;
-
 				}
 
 				// --------------------------------------------------------------------
 				case KEY_UP:
 				case KEY_LEFT:
 				{
-
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 						TheWindowManager->winPrevTab(window);
 					break;
-
 				}
 
 				// --------------------------------------------------------------------
 				default:
 					return MSG_IGNORED;
-
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GadgetPushButtonSystem =====================================================
@@ -482,7 +426,6 @@ WindowMsgHandledType GadgetPushButtonSystem( GameWindow *window, UnsignedInt msg
 
 	switch( msg )
 	{
-
 		// ------------------------------------------------------------------------
 		case GGM_SET_LABEL:
 		{
@@ -523,11 +466,9 @@ WindowMsgHandledType GadgetPushButtonSystem( GameWindow *window, UnsignedInt msg
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -536,7 +477,6 @@ WindowMsgHandledType GadgetPushButtonSystem( GameWindow *window, UnsignedInt msg
 // ------------------------------------------------------------------------------------------------
 void GadgetCheckLikeButtonSetVisualCheck( GameWindow *g, Bool checked )
 {
-
 	// sanity
 	if( g == nullptr )
 		return;
@@ -549,49 +489,23 @@ void GadgetCheckLikeButtonSetVisualCheck( GameWindow *g, Bool checked )
 	// sanity, must be a check like button
 	if( BitIsSet( g->winGetStatus(), WIN_STATUS_CHECK_LIKE ) == FALSE )
 	{
-
-		DEBUG_CRASH(( "GadgetCheckLikeButtonSetVisualCheck: Window is not 'CHECK-LIKE'" ));
 		return;
-
 	}
 
 	// set or clear the 'pushed' state
 	if( instData )
 	{
-
 		if( checked == TRUE )
 			BitSet( instData->m_state, WIN_STATE_SELECTED );
 		else
 			BitClear( instData->m_state, WIN_STATE_SELECTED );
-
 	}
-
-}
-
-// ------------------------------------------------------------------------------------------------
-// ------------------------------------------------------------------------------------------------
-Bool GadgetCheckLikeButtonIsChecked( GameWindow *g )
-{
-
-	// sanity
-	if( g == nullptr )
-		return FALSE;
-
-	// get instance data
-	WinInstanceData *instData = g->winGetInstanceData();
-	if( instData == nullptr )
-		return FALSE;
-
-	// we just hold this "check like dual state thingy" using the selected state
-	return BitIsSet( instData->m_state, WIN_STATE_SELECTED );
-
 }
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 void GadgetButtonEnableCheckLike( GameWindow *g, Bool makeCheckLike, Bool initiallyChecked )
 {
-
 	// sanity
 	if( g == nullptr )
 		return;
@@ -612,7 +526,6 @@ void GadgetButtonEnableCheckLike( GameWindow *g, Bool makeCheckLike, Bool initia
 		BitSet( instData->m_state, WIN_STATE_SELECTED );
 	else
 		BitClear( instData->m_state, WIN_STATE_SELECTED );
-
 }
 
 // GadgetButtonSetText ========================================================
@@ -620,13 +533,11 @@ void GadgetButtonEnableCheckLike( GameWindow *g, Bool makeCheckLike, Bool initia
 //=============================================================================
 void GadgetButtonSetText( GameWindow *g, UnicodeString text )
 {
-
 	// sanity
 	if( g == nullptr )
 		return;
 
 	TheWindowManager->winSendSystemMsg( g, GGM_SET_LABEL, (WindowMsgData)&text, 0 );
-
 }
 
 PushButtonData * getNewPushButtonData()
@@ -675,31 +586,11 @@ void GadgetButtonSetBorder( GameWindow *g, Color color, Bool drawBorder = TRUE )
 	pData->colorBorder = color;
 }
 
-// GadgetButtonDrawClock ======================================================
-/** Set to draw a rectClock on the button */
-//=============================================================================
-void GadgetButtonDrawClock( GameWindow *g, Int percent, Color color )
-{
-
-	if( g == nullptr )
-		return;
-
-	PushButtonData *pData = getOrCreatePushButtonData( g );
-	if( pData == nullptr )
-		return;
-
-	pData->drawClock = NORMAL_CLOCK;
-	pData->percentClock = percent;
-	pData->colorClock = color;
-
-}
-
 // GadgetButtonDrawInverseClock ======================================================
 /** Set to draw an inversed rectClock on the button */
 //=============================================================================
 void GadgetButtonDrawInverseClock( GameWindow *g, Int percent, Color color )
 {
-
 	if( g == nullptr )
 		return;
 
@@ -710,7 +601,6 @@ void GadgetButtonDrawInverseClock( GameWindow *g, Int percent, Color color )
 	pData->drawClock = INVERSE_CLOCK;
 	pData->percentClock = percent;
 	pData->colorClock = color;
-
 }
 
 void GadgetButtonDrawOverlayImage( GameWindow *g, const Image *image )
@@ -724,7 +614,6 @@ void GadgetButtonDrawOverlayImage( GameWindow *g, const Image *image )
 
 	pData->overlayImage = image;
 }
-
 
 // GadgetButtonSetData ======================================================
 /** Sets random data that the user can contain on the button */
@@ -767,6 +656,5 @@ void GadgetButtonSetAltSound(GameWindow *g, AsciiString altSound )
 		return;
 	}
 	pData->altSound = altSound;
-
 }
 

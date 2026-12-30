@@ -49,9 +49,6 @@ extern void PopupReplayShutdown( WindowLayout *layout, void *userData );
 extern WindowMsgHandledType PopupReplaySystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 extern WindowMsgHandledType PopupReplayInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 
-// Extended MessageBox ----------------------------------------------------------------------------------
-extern WindowMsgHandledType ExtendedMessageBoxSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
-
 // game window draw table -----------------------------------------------------------------------
 static FunctionLexicon::TableEntry gameWinDrawTable[] =
 {
@@ -63,7 +60,6 @@ static FunctionLexicon::TableEntry gameWinDrawTable[] =
 // game window system table -----------------------------------------------------------------------
 static FunctionLexicon::TableEntry gameWinSystemTable[] =
 {
-
 
 	{ NAMEKEY_INVALID, "PassSelectedButtonsToParentSystem",  (void*)PassSelectedButtonsToParentSystem },
 	{ NAMEKEY_INVALID, "PassMessagesToParentSystem",         (void*)PassMessagesToParentSystem },
@@ -83,7 +79,7 @@ static FunctionLexicon::TableEntry gameWinSystemTable[] =
 	{ NAMEKEY_INVALID, "MessageBoxSystem",                   (void*)MessageBoxSystem },
 	{ NAMEKEY_INVALID, "QuitMessageBoxSystem",               (void*)QuitMessageBoxSystem },
 
-	{ NAMEKEY_INVALID, "ExtendedMessageBoxSystem",           (void*)ExtendedMessageBoxSystem },
+	{ NAMEKEY_INVALID, "ExtendedMessageBoxSystem",           nullptr },
 
 	{ NAMEKEY_INVALID, "MOTDSystem",                         (void*)MOTDSystem },
 	{ NAMEKEY_INVALID, "MainMenuSystem",                     (void*)MainMenuSystem },
@@ -222,7 +218,6 @@ static FunctionLexicon::TableEntry gameWinInputTable[] =
 // game window tooltip table ----------------------------------------------------------------------
 static FunctionLexicon::TableEntry gameWinTooltipTable[] =
 {
-
 
 	{ NAMEKEY_INVALID, "GameWinDefaultTooltip",  (void*)GameWinDefaultTooltip },
 
@@ -470,7 +465,6 @@ void *FunctionLexicon::findFunction( NameKeyType key, TableIndex index )
 
 }
 
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PUBLIC FUNCTIONS
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -617,8 +611,6 @@ Bool FunctionLexicon::validate()
 							if( sourceEntry->func == lookAtEntry->func )
 							{
 
-								DEBUG_LOG(( "WARNING! Function lexicon entries match same address! '%s' and '%s'",
-														sourceEntry->name, lookAtEntry->name ));
 								valid = FALSE;
 
 							}

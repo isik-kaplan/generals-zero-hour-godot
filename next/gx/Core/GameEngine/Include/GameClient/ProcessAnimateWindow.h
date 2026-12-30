@@ -104,9 +104,7 @@ Int m_slowDownThreshold;  // when windows get this close to their resting
 																		// positions they start to slow down
 Real m_slowDownRatio;  // how fast the windows slow down (smaller slows quicker)
 Real m_speedUpRatio;  // how fast the windows speed up
-
 };
-
 
 //-----------------------------------------------------------------------------
 
@@ -127,9 +125,7 @@ Int m_slowDownThreshold;  // when windows get this close to their resting
 																		// positions they start to slow down
 Real m_slowDownRatio;  // how fast the windows slow down (smaller slows quicker)
 Real m_speedUpRatio;  // how fast the windows speed up
-
 };
-
 
 //-----------------------------------------------------------------------------
 
@@ -150,7 +146,6 @@ Int m_slowDownThreshold;  // when windows get this close to their resting
 																		// positions they start to slow down
 Real m_slowDownRatio;  // how fast the windows slow down (smaller slows quicker)
 Real m_speedUpRatio;  // how fast the windows speed up
-
 };
 
 //-----------------------------------------------------------------------------
@@ -171,9 +166,7 @@ Int m_slowDownThreshold;  // when windows get this close to their resting
 																		// positions they start to slow down
 Real m_slowDownRatio;  // how fast the windows slow down (smaller slows quicker)
 Real m_speedUpRatio;  // how fast the windows speed up
-
 };
-
 
 //-----------------------------------------------------------------------------
 
@@ -194,7 +187,6 @@ Int m_slowDownThreshold;  // when windows get this close to their resting
 																		// positions they start to slow down
 Real m_slowDownRatio;  // how fast the windows slow down (smaller slows quicker)
 Real m_speedUpRatio;  // how fast the windows speed up
-
 };
 
 //-----------------------------------------------------------------------------
@@ -232,7 +224,6 @@ public:
 
 private:
 	UnsignedInt m_maxDuration;
-
 };
 
 class ProcessAnimateWindowSlideFromRightFast : public ProcessAnimateWindow
@@ -252,9 +243,7 @@ Int m_slowDownThreshold;  // when windows get this close to their resting
 																		// positions they start to slow down
 Real m_slowDownRatio;  // how fast the windows slow down (smaller slows quicker)
 Real m_speedUpRatio;  // how fast the windows speed up
-
 };
-
 
 //-----------------------------------------------------------------------------
 // INLINING ///////////////////////////////////////////////////////////////////

@@ -72,7 +72,6 @@ static NameKeyType parentID = NAMEKEY_INVALID;
 static NameKeyType staticTextMessageID = NAMEKEY_INVALID;
 static NameKeyType buttonOkID = NAMEKEY_INVALID;
 
-
 static GameWindow *parent = nullptr;
 static GameWindow *staticTextMessage = nullptr;
 static GameWindow *buttonOk = nullptr;
@@ -89,7 +88,6 @@ static Bool shouldPause = FALSE;
 //-------------------------------------------------------------------------------------------------
 void InGamePopupMessageInit( WindowLayout *layout, void *userData )
 {
-
 	parentID = TheNameKeyGenerator->nameToKey("InGamePopupMessage.wnd:InGamePopupMessageParent");
 	parent = TheWindowManager->winGetWindowFromId(nullptr, parentID);
 
@@ -102,7 +100,6 @@ void InGamePopupMessageInit( WindowLayout *layout, void *userData )
 
 	if(!pMData)
 	{
-		DEBUG_ASSERTCRASH(pMData, ("We're in InGamePopupMessage without a pointer to pMData") );
 		///< @todo: add a call to the close this bitch method when I implement it CLH
 		return;
 	}
@@ -140,26 +137,20 @@ void InGamePopupMessageInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 WindowMsgHandledType InGamePopupMessageInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 		switch( msg )
 		{
-
 			// --------------------------------------------------------------------------------------------
 			case GWM_CHAR:
 			{
 				UnsignedByte key = mData1;
 				UnsignedByte state = mData2;
-	//			if (buttonPushed)
-	//				break;
 
 				switch( key )
 				{
-
 					// ----------------------------------------------------------------------------------------
 					case KEY_ENTER:
 					case KEY_ESC:
 					{
-
 						//
 						// send a simulated selected event to the parent window of the
 						// back/exit button
@@ -168,22 +159,15 @@ WindowMsgHandledType InGamePopupMessageInput( GameWindow *window, UnsignedInt ms
 						{
 							TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)buttonOk, buttonOkID );
-
 						}
 
 						// don't let key fall through anywhere else
 						return MSG_HANDLED;
-
 					}
-
 				}
-
 			}
-
 		}
 		return MSG_IGNORED;
-
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -191,35 +175,27 @@ WindowMsgHandledType InGamePopupMessageInput( GameWindow *window, UnsignedInt ms
 //-------------------------------------------------------------------------------------------------
 WindowMsgHandledType InGamePopupMessageSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 )
 {
-
   switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			break;
-
 		}
     //---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
     //----------------------------------------------------------------------------------------------
     case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			break;
-
 		}
     //---------------------------------------------------------------------------------------------
 		case GBM_SELECTED:
@@ -238,12 +214,9 @@ WindowMsgHandledType InGamePopupMessageSystem( GameWindow *window, UnsignedInt m
 		}
 		default:
 			return MSG_IGNORED;
-
 	}
 
-
 	return MSG_HANDLED;
-
 }
 
 //-----------------------------------------------------------------------------

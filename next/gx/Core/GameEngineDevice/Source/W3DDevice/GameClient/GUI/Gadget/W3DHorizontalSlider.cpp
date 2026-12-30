@@ -47,7 +47,6 @@
 #include <stdlib.h>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetSlider.h"
 #include "W3DDevice/GameClient/W3DGadget.h"
@@ -84,51 +83,39 @@ void W3DGadgetHorizontalSliderDraw( GameWindow *window, WinInstanceData *instDat
 	// get the right colors
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		backBorder		= GadgetSliderGetDisabledBorderColor( window );
 		backColor			= GadgetSliderGetDisabledColor( window );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		backBorder		= GadgetSliderGetHiliteBorderColor( window );
 		backColor			= GadgetSliderGetHiliteColor( window );
-
 	}
 	else
 	{
-
 		backBorder		= GadgetSliderGetEnabledBorderColor( window );
 		backColor			= GadgetSliderGetEnabledColor( window );
-
 	}
 
 	// draw background border and rect over whole control
 	if( backBorder != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x;
 		start.y = origin.y;
 		end.x = start.x + size.x;
 		end.y = start.y + size.y;
 		TheWindowManager->winOpenRect( backBorder, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 	if( backColor != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x + 1;
 		start.y = origin.y + 1;
 		end.x = start.x + size.x - 2;
 		end.y = start.y + size.y - 2;
 		TheWindowManager->winFillRect( backColor, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
-
-
 }
 
 // W3DGadgetHorizontalSliderImageDraw =========================================

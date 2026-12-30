@@ -30,7 +30,6 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
-
 #include "Common/HostApp.h"
 #include "GameNetwork/SimulationRules.h"
 #include "Common/FileSystem.h"
@@ -80,11 +79,6 @@ static GameWindow *buttonDelete = nullptr;
 static GameWindow *buttonCopy = nullptr;
 static Int	initialGadgetDelay = 2;
 static Bool justEntered = FALSE;
-
-
-#if defined(RTS_DEBUG)
-static GameWindow *buttonAnalyzeReplay = nullptr;
-#endif
 
 void deleteReplay();
 void copyReplay();
@@ -299,7 +293,6 @@ void PopulateReplayFileListbox(GameWindow *listbox, const AsciiString &directory
 			// map
 			UnicodeString mapStr = createMapName(asciistr, info, mapData);
 
-
 			// pick a color
 			Color color;
 			Color mapColor;
@@ -346,7 +339,6 @@ void PopulateReplayFileListbox(GameWindow *listbox, const AsciiString &directory
 			}
 
 			const Int insertionIndex = GadgetListBoxAddEntryText(listbox, replayNameToShow, color, -1, 0);
-			DEBUG_ASSERTCRASH(insertionIndex >= 0, ("Expects valid index"));
 			if (insertionIndex < 0)
 				break;
 			entries.emplace_back();
@@ -371,10 +363,6 @@ void PopulateReplayFileListbox(GameWindow *listbox, const AsciiString &directory
 				GadgetListBoxAddEntryText(listbox, displayDateBuffer, color, insertionIndex, 2);
 				GadgetListBoxAddEntryText(listbox, header.versionString, color, insertionIndex, 3);
 				GadgetListBoxAddEntryText(listbox, mapStr, mapColor, insertionIndex, 4);
-			}
-			else
-			{
-				DEBUG_CRASH(("Replay menu uses %d columns; expected either 4 or 5", columns));
 			}
 
 			// TheSuperHackers @performance Now stops processing when the list is full.
@@ -421,19 +409,6 @@ void ReplayMenuInit( WindowLayout *layout, void *userData )
 	GadgetListBoxReset(listboxReplayFiles);
 	PopulateReplayFileListbox(listboxReplayFiles, AsciiString::TheEmptyString);
 
-#if defined(RTS_DEBUG)
-	WinInstanceData instData;
-	instData.init();
-	BitSet( instData.m_style, GWS_PUSH_BUTTON | GWS_MOUSE_TRACK );
-	instData.m_textLabelString = "Debug: Analyze Replay";
-	instData.setTooltipText(L"Only Used in Debug and Internal!");
-	buttonAnalyzeReplay = TheWindowManager->gogoGadgetPushButton( parentReplayMenu,
-																									 WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																									 4, 4,
-																									 180, 26,
-																									 &instData, nullptr, TRUE );
-#endif
-
 	// show menu
 	layout->hide( FALSE );
 
@@ -445,7 +420,6 @@ void ReplayMenuInit( WindowLayout *layout, void *userData )
 	if(win)
 		win->winHide(TRUE);
 	isShuttingDown = FALSE;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -453,15 +427,12 @@ void ReplayMenuInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void ReplayMenuShutdown( WindowLayout *layout, void *userData )
 {
-
 	Bool popImmediate = *(Bool *)userData;
 	if( popImmediate )
 	{
-
 		layout->hide( TRUE );
 		TheShell->shutdownComplete( layout );
 		return;
-
 	}
 
 	// our shutdown is complete
@@ -494,7 +465,6 @@ void ReplayMenuUpdate( WindowLayout *layout, void *userData )
 		// We'll only be successful if we've requested to
 	if(isShuttingDown && TheShell->isAnimFinished()&& TheTransitionHandler->isFinished())
 		TheShell->shutdownComplete( layout );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -503,10 +473,8 @@ void ReplayMenuUpdate( WindowLayout *layout, void *userData )
 WindowMsgHandledType ReplayMenuInput( GameWindow *window, UnsignedInt msg,
 																						WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -515,36 +483,27 @@ WindowMsgHandledType ReplayMenuInput( GameWindow *window, UnsignedInt msg,
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
 					//
 					if( BitIsSet( state, KEY_STATE_UP ) )
 					{
-
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)buttonBack, buttonBackID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 static void handleReplayLoadFailure()
@@ -673,37 +632,28 @@ static void loadReplay(UnicodeString filename)
 WindowMsgHandledType ReplayMenuSystem( GameWindow *window, UnsignedInt msg,
 														 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
-
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're given the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 		//---------------------------------------------------------------------------------------------
 		case GLM_DOUBLE_CLICKED:
@@ -729,34 +679,6 @@ WindowMsgHandledType ReplayMenuSystem( GameWindow *window, UnsignedInt msg,
 			GameWindow *control = (GameWindow *)mData1;
 			Int controlID = control->winGetWindowId();
 
-#if defined(RTS_DEBUG)
-			if( controlID == buttonAnalyzeReplay->winGetWindowId() )
-			{
-				if(listboxReplayFiles)
-				{
-					Int selected;
-					GadgetListBoxGetSelected( listboxReplayFiles,  &selected );
-					if(selected < 0)
-					{
-						MessageBoxOk(L"Blah Blah",L"Please select something munkee boy", nullptr);
-						break;
-					}
-
-					filename = getReplayPathFromListbox(listboxReplayFiles, selected);
-
-					AsciiString asciiFilename;
-					asciiFilename.translate(filename);
-					if (TheRecorder->analyzeReplay(asciiFilename))
-					{
-						do
-						{
-							TheRecorder->update();
-						} while (TheRecorder->isPlaybackInProgress());
-					}
-				}
-			}
-			else
-#endif
 			if( controlID == buttonLoadID )
 			{
 				if(listboxReplayFiles)
@@ -775,10 +697,8 @@ WindowMsgHandledType ReplayMenuSystem( GameWindow *window, UnsignedInt msg,
 			}
 			else if( controlID == buttonBackID )
 			{
-
 				// thou art directed to return to thy known solar system immediately!
 				TheShell->pop();
-
 			}
 			else if( controlID == buttonDeleteID )
 			{
@@ -841,7 +761,6 @@ void deleteReplay()
 	PopulateReplayFileListbox(listboxReplayFiles, AsciiString::TheEmptyString);
 }
 
-
 void copyReplay()
 {
 	callCopy = FALSE;
@@ -886,5 +805,4 @@ void copyReplay()
 		MessageBoxOk(TheGameText->fetch("GUI:Error"),errorStr, nullptr);
 	}
 	else if (TheHostApp.replayCopied) TheHostApp.replayCopied(filename.str(), newFilename.str());
-
 }

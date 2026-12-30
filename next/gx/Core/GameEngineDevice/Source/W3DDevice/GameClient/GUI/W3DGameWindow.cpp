@@ -48,7 +48,6 @@
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "GameClient/Gadget.h"
-#include "GameClient/GameWindowGlobal.h"
 #include "W3DDevice/GameClient/W3DGameWindow.h"
 #include "W3DDevice/GameClient/W3DGameWindowManager.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
@@ -80,7 +79,6 @@ static const Image *borderPieces[NUM_BORDER_PIECES] = { nullptr };
 //=============================================================================
 static void initBorders()
 {
-
 	borderPieces[ BORDER_CORNER_UL ] =
 						TheMappedImageCollection->findImageByName( "BorderCornerUL" );
 
@@ -118,7 +116,6 @@ static void initBorders()
 						TheMappedImageCollection->findImageByName( "BorderBottomShort" );
 
 	bordersInit = TRUE;
-
 }
 
 // W3DGameWindow::blitBorderRect ==============================================
@@ -148,12 +145,10 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 
 	for( x=(originalX + OffsetLower); x <= x2; x += BORDER_LINE_SIZE )
 	{
-
 		TheDisplay->drawImage( borderPieces[ BORDER_HORIZONTAL_TOP ],
 													 x, y, x + size, y + size );
 		TheDisplay->drawImage( borderPieces[ BORDER_HORIZONTAL_BOTTOM ],
 													 x, y2, x + size, y2 + size );
-
 	}
 
 	x2 = maxX - 5;//BORDER_CORNER_SIZE;
@@ -161,7 +156,6 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 	// x == place to draw remainder if any
 	if( (x2 - x) >= (BORDER_LINE_SIZE / 2) )
 	{
-
 		//Blit Half piece
 		TheDisplay->drawImage( borderPieces[ BORDER_HORIZONTAL_TOP_SHORT ],
 													 x, y, x + halfSize, y + size );
@@ -169,7 +163,6 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 													 x, y2, x + halfSize, y2 + size );
 
 		x += (BORDER_LINE_SIZE / 2);
-
 	}
 
 	// x2 - x ... must now be less than a half piece
@@ -185,7 +178,6 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 													 x, y, x + halfSize, y + size );
 		TheDisplay->drawImage( borderPieces[ BORDER_HORIZONTAL_BOTTOM_SHORT ],
 													 x, y2, x + halfSize, y2 + size );
-
 	}
 
 	// Draw Vertical Lines
@@ -196,12 +188,10 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 
 	for( y=(originalY + OffsetLower); y <= y2; y += BORDER_LINE_SIZE )
 	{
-
 		TheDisplay->drawImage( borderPieces[ BORDER_VERTICAL_LEFT ],
 													 x, y, x + size, y + size );
 		TheDisplay->drawImage( borderPieces[ BORDER_VERTICAL_RIGHT ],
 													 x2, y, x2 + size, y + size );
-
 	}
 
 	y2 = maxY - OffsetLower;//BORDER_CORNER_SIZE;
@@ -209,7 +199,6 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 	// y == place to draw remainder if any
 	if( (y2 - y) >= (BORDER_LINE_SIZE / 2) )
 	{
-
 		//Blit Half piece
 		TheDisplay->drawImage( borderPieces[ BORDER_VERTICAL_LEFT_SHORT ],
 													 x, y, x + size, y + halfSize );
@@ -232,7 +221,6 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 													 x, y, x + size, y + halfSize );
 		TheDisplay->drawImage( borderPieces[ BORDER_VERTICAL_RIGHT_SHORT ],
 													 x2, y, x2 + size, y + halfSize );
-
 	}
 
 	// Draw Corners
@@ -252,7 +240,6 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 	y = maxY - 5;//BORDER_CORNER_SIZE;
 	TheDisplay->drawImage( borderPieces[ BORDER_CORNER_LR ],
 												 x, y, x + size, y + size );
-
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -263,7 +250,6 @@ void W3DGameWindow::blitBorderRect( Int x, Int y, Int width, Int height )
 //=============================================================================
 W3DGameWindow::W3DGameWindow()
 {
-
 	// override the default draw with our own default draw function for W3D
 	winSetDrawFunc( TheWindowManager->getDefaultDraw() );
 
@@ -271,14 +257,12 @@ W3DGameWindow::W3DGameWindow()
 	m_currTextColor = WIN_COLOR_UNDEFINED;
 	m_needPolyDraw = FALSE;
 	m_newTextPos = FALSE;
-
 }
 
 // W3DGameWindow::~W3DGameWindow ==============================================
 //=============================================================================
 W3DGameWindow::~W3DGameWindow()
 {
-
 }
 
 // W3DGameWinDefaultDraw ======================================================
@@ -329,9 +313,7 @@ void W3DGameWinDefaultDraw( GameWindow *window, WinInstanceData *instData )
 			end.x = start.x + size.x;
 			end.y = start.y + size.y;
 			TheWindowManager->winDrawImage( image, start.x, start.y, end.x, end.y );
-
 		}
-
 	}
 	else
 	{
@@ -340,24 +322,18 @@ void W3DGameWinDefaultDraw( GameWindow *window, WinInstanceData *instData )
 		// get colors
 		if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 		{
-
 			color				= window->winGetDisabledColor( 0 );
 			borderColor = window->winGetDisabledBorderColor( 0 );
-
 		}
 		else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 		{
-
 			color				= window->winGetHiliteColor( 0 );
 			borderColor = window->winGetHiliteBorderColor( 0 );
-
 		}
 		else
 		{
-
 			color				= window->winGetEnabledColor( 0 );
 			borderColor = window->winGetEnabledBorderColor( 0 );
-
 		}
 
 		//
@@ -375,7 +351,6 @@ void W3DGameWinDefaultDraw( GameWindow *window, WinInstanceData *instData )
 																		 origin.y + borderWidth,
 																		 origin.x + size.x - borderWidth,
 																		 origin.y + size.y - borderWidth );
-
 	}
 
 	// if we have a video buffer, draw the video buffer
@@ -387,7 +362,6 @@ void W3DGameWinDefaultDraw( GameWindow *window, WinInstanceData *instData )
 
 		TheDisplay->drawVideoBuffer( instData->m_videoBuffer, pos.x, pos.y, pos.x + size.x, pos.y + size.y );
 	}
-
 }
 
 // W3DGameWindow::winDrawBorder ===============================================
@@ -411,12 +385,10 @@ void W3DGameWindow::winDrawBorder()
 
 	for( i = 0; (i < (sizeof(UnsignedInt) * 8)) && (found == FALSE); i++ )
 	{
-
 		bits = (1 << i);
 
 		if( m_instData.getStyle() & bits )
 		{
-
 			switch( m_instData.getStyle() & bits )
 			{
 				case GWS_CHECK_BOX:
@@ -425,7 +397,6 @@ void W3DGameWindow::winDrawBorder()
 
 				case GWS_ENTRY_FIELD:
 				{
-//					EntryData *e = (EntryData *)m_userData;
 					width = m_size.x;
 
 					x = originalX;
@@ -441,7 +412,6 @@ void W3DGameWindow::winDrawBorder()
 																							&textWidth, nullptr, 0 );
 						width -= textWidth + 6;
 						x += textWidth + 6;
-
 					}
 
 /*
@@ -467,7 +437,6 @@ void W3DGameWindow::winDrawBorder()
 				// is the axis of the slider
 				case GWS_VERT_SLIDER:
 				case GWS_HORZ_SLIDER:
-//					blitBorderLine( originalX, originalY, window->size.x, window->size.y );
 
 					found = TRUE;
 					break;
@@ -485,7 +454,6 @@ void W3DGameWindow::winDrawBorder()
 
 						child->winGetSize( &size.x, &size.y );
 						sliderAdjustment = size.y;
-
 					}
 
 					if( m_instData.getTextLength() )
@@ -510,13 +478,9 @@ void W3DGameWindow::winDrawBorder()
 
 					found = TRUE;
 					break;
-
 			}
-
 		}
-
 	}
-
 }
 
 // W3DGameWindow::winSetFont ==================================================
@@ -524,7 +488,6 @@ void W3DGameWindow::winDrawBorder()
 //=============================================================================
 void W3DGameWindow::winSetFont( GameFont *font )
 {
-
 	if (font == nullptr)
 		return;
 
@@ -536,7 +499,6 @@ void W3DGameWindow::winSetFont( GameFont *font )
 
 	// this is a visual change
 	m_needPolyDraw = TRUE;
-
 }
 
 // W3DGameWindow::winSetText ==================================================
@@ -544,7 +506,6 @@ void W3DGameWindow::winSetFont( GameFont *font )
 //=============================================================================
 Int W3DGameWindow::winSetText( UnicodeString newText )
 {
-
 	// extending functionality
 	GameWindow::winSetText( newText );
 
@@ -555,6 +516,5 @@ Int W3DGameWindow::winSetText( UnicodeString newText )
 	m_needPolyDraw = TRUE;
 
 	return WIN_ERR_OK;
-
 }
 

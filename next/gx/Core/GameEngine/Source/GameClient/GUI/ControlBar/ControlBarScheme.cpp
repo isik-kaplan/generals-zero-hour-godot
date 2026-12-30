@@ -79,7 +79,6 @@ enum{
 
 const FieldParse ControlBarSchemeManager::m_controlBarSchemeFieldParseTable[] =
 {
-
 	{ "ImagePart",						ControlBarSchemeManager::parseImagePart,			nullptr, 0 },
 	{ "AnimatingPart",				ControlBarSchemeManager::parseAnimatingPart,	nullptr, 0 },
 	{ "ScreenCreationRes",		INI::parseICoord2D,						nullptr, offsetof( ControlBarScheme, m_ScreenCreationRes ) },
@@ -164,7 +163,6 @@ const FieldParse ControlBarSchemeManager::m_controlBarSchemeFieldParseTable[] =
 	{ "PowerPurchaseImage",			INI::parseMappedImage,				nullptr, offsetof( ControlBarScheme, m_powerPurchaseImage) },
 
 	{ nullptr,										nullptr,													nullptr, 0 }
-
 };
 
 // used to parse the anim types that each animation part of a scheme can have
@@ -210,7 +208,6 @@ ControlBarSchemeAnimation::~ControlBarSchemeAnimation()
 	m_animImage = nullptr;
 }
 
-
 void ControlBarScheme::reset()
 {
 	for (Int i = 0; i < MAX_CONTROL_BAR_SCHEME_IMAGE_LAYERS; i++)
@@ -224,9 +221,7 @@ void ControlBarScheme::reset()
 			it ++;
 		}
 		m_layer[i].clear();
-
 	}
-
 
 	ControlBarSchemeAnimationList::iterator it = m_animations.begin();
 
@@ -276,7 +271,6 @@ void ControlBarScheme::reset()
 	m_commandMarkerImage = nullptr;
 	m_expBarForeground = nullptr;
 	m_powerPurchaseImage = nullptr;
-
 }
 
 ControlBarScheme::~ControlBarScheme()
@@ -286,7 +280,6 @@ ControlBarScheme::~ControlBarScheme()
 
 ControlBarScheme::ControlBarScheme()
 {
-
 	m_animations.clear();
 	for (Int i = 0; i < MAX_CONTROL_BAR_SCHEME_IMAGE_LAYERS; i++)
 		m_layer[i].clear();
@@ -407,13 +400,10 @@ ControlBarScheme::ControlBarScheme()
 	m_moneyLR.y = 0;
 }
 
-
 void ControlBarScheme::validate() const
 {
 	if (m_ScreenCreationRes.x <= 0 || m_ScreenCreationRes.y <= 0)
 	{
-		DEBUG_CRASH(("ControlBarScheme '%s' has an invalid screen creation resolution (%d, %d)",
-			m_name.str(), m_ScreenCreationRes.x, m_ScreenCreationRes.y));
 		throw INI_INVALID_DATA;
 	}
 }
@@ -880,7 +870,6 @@ void ControlBarScheme::init()
 		TheControlBar->updateBuildUpClockColor( m_buildUpClockColor );
 		TheControlBar->updateCommandBarBorderColors(m_borderBuildColor, m_borderActionColor, m_borderUpgradeColor,m_borderSystemColor);
 		TheControlBar->updateBorderColor(m_commandBarBorderColor);
-		//TheControlBar->updateCommandMarkerImage(m_commandMarkerImage);
 		TheControlBar->updateSlotExitImage(m_commandMarkerImage);
 		TheControlBar->updateUpDownImages(m_toggleButtonUpIn, m_toggleButtonUpOn, m_toggleButtonUpPushed, m_toggleButtonDownIn, m_toggleButtonDownOn, m_toggleButtonDownPushed, m_generalButtonEnable, m_generalButtonHightlited);
 		TheControlBar->setArrowImage( m_genArrow);
@@ -895,9 +884,6 @@ void ControlBarScheme::init()
 	win= TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:PopupCommunicator" ) );
 	if(win)
 	{
-//		DEBUG_ASSERTCRASH(m_buddyButtonEnable,     ("No enable button image for communicator in scheme %s!", m_name.str()));
-//		DEBUG_ASSERTCRASH(m_buddyButtonHightlited, ("No hilite button image for communicator in scheme %s!", m_name.str()));
-//		DEBUG_ASSERTCRASH(m_buddyButtonPushed,     ("No pushed button image for communicator in scheme %s!", m_name.str()));
 		GadgetButtonSetEnabledImage(win, m_buddyButtonEnable);
 		GadgetButtonSetHiliteImage(win, m_buddyButtonHightlited);
 		GadgetButtonSetHiliteSelectedImage(win, m_buddyButtonPushed);
@@ -945,7 +931,6 @@ void ControlBarScheme::init()
 		win->winSetPosition(x,y );
 
 		win->winSetSize((m_workerLR.x - m_workerUL.x)*resMultiplier.x+ static_cast<float>(COMMAND_BAR_SIZE_OFFSET),(m_workerLR.y - m_workerUL.y)*resMultiplier.y+ static_cast<float>(COMMAND_BAR_SIZE_OFFSET));
-
 	}
 	win= TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ExpBarForeground" ) );
 	if(win)
@@ -1005,7 +990,6 @@ void ControlBarScheme::init()
 	win= TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:MoneyDisplay" ) );
 	if(win)
 	{
-
 		Int x, y;
 		GameWindow* parent =win->winGetParent();
 		if(parent)
@@ -1027,7 +1011,6 @@ void ControlBarScheme::init()
 	win= TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:PowerWindow" ) );
 	if(win)
 	{
-
 		Int x, y;
 		GameWindow* parent =win->winGetParent();
 		if(parent)
@@ -1044,13 +1027,11 @@ void ControlBarScheme::init()
 		}
 		win->winSetPosition(x,y );
 		win->winSetSize((m_powerBarLR.x - m_powerBarUL.x)*resMultiplier.x+ static_cast<float>(COMMAND_BAR_SIZE_OFFSET),(m_powerBarLR.y - m_powerBarUL.y)*resMultiplier.y+ static_cast<float>(COMMAND_BAR_SIZE_OFFSET));
-		DEBUG_LOG(("Power Bar UL X:%d Y:%d LR X:%d Y:%d size X:%d Y:%d",m_powerBarUL.x, m_powerBarUL.y,m_powerBarLR.x, m_powerBarLR.y, (m_powerBarLR.x - m_powerBarUL.x)*resMultiplier.x+ static_cast<float>(COMMAND_BAR_SIZE_OFFSET),(m_powerBarLR.y - m_powerBarUL.y)*resMultiplier.y+ static_cast<float>(COMMAND_BAR_SIZE_OFFSET)  ));
 	}
 
 	win= TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ButtonGeneral" ) );
 	if(win)
 	{
-
 		GadgetButtonSetEnabledImage(win, m_generalButtonEnable);
 		GadgetButtonSetHiliteImage(win, m_generalButtonHightlited);
 		GadgetButtonSetHiliteSelectedImage(win, m_generalButtonPushed);
@@ -1077,11 +1058,6 @@ void ControlBarScheme::init()
 	win= TheWindowManager->winGetWindowFromId( nullptr, TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ButtonLarge" ) );
 	if(win)
 	{
-		// The images are set above
-//		GadgetButtonSetEnabledImage(win, m_minMaxButtonEnable);
-//		GadgetButtonSetHiliteImage(win, m_minMaxButtonHightlited);
-//		GadgetButtonSetHiliteSelectedImage(win, m_minMaxButtonPushed);
-
 				Int x, y;
 		GameWindow* parent =win->winGetParent();
 		if(parent)
@@ -1170,7 +1146,6 @@ void ControlBarScheme::addAnimation( ControlBarSchemeAnimation *schemeAnim )
 {
 	if( !schemeAnim )
 	{
-		DEBUG_CRASH(("Trying to add a null animation to the controlbarscheme"));
 		return;
 	}
 	m_animations.push_back( schemeAnim );
@@ -1183,14 +1158,11 @@ void ControlBarScheme::addImage( ControlBarSchemeImage *schemeImage )
 {
 	if( !schemeImage )
 	{
-		DEBUG_CRASH(("Trying to add a null image to the controlbarscheme"));
 		return;
 	}
 
 	if(schemeImage->m_layer < 0 || schemeImage->m_layer >= MAX_CONTROL_BAR_SCHEME_IMAGE_LAYERS)
 	{
-		DEBUG_CRASH(("SchemeImage %s attempted to be added to layer %d which is not Between to %d, %d",
-								 schemeImage->m_name.str(), schemeImage->m_layer, 0, MAX_CONTROL_BAR_SCHEME_IMAGE_LAYERS));
 		// bring the foobar to the front so we make it obvious that something's wrong
 		schemeImage->m_layer = 0;
 	}
@@ -1212,7 +1184,6 @@ void ControlBarScheme::updateAnim (ControlBarSchemeAnimation * anim)
 		}
 		default:
 		{
-			DEBUG_CRASH(("We tried to animate but not animate function was found %d", anim->m_animType));
 		}
 	}
 }
@@ -1229,13 +1200,11 @@ void ControlBarScheme::update()
 		ControlBarSchemeAnimation *anim = *it;
 		if( !anim )
 		{
-			DEBUG_CRASH(("THere's no Animation in the ControlBarSchemeAnimationList:m_animations"));
 			return;
 		}
 		updateAnim( anim );
 		it ++;
 	}
-
 }
 
 //
@@ -1251,7 +1220,6 @@ void ControlBarScheme::drawForeground( Coord2D multi, ICoord2D offset )
 			ControlBarSchemeImage *schemeImage = *it;
 			if( !schemeImage )
 			{
-				DEBUG_CRASH(("There is no ControlBarSchemeImage found in the m_layer list"));
 				it++;
 				continue;
 			}
@@ -1279,7 +1247,6 @@ void ControlBarScheme::drawForeground( Coord2D multi, ICoord2D offset )
 //-----------------------------------------------------------------------------
 void ControlBarScheme::drawBackground( Coord2D multi, ICoord2D offset )
 {
-
 	for(Int i = MAX_CONTROL_BAR_SCHEME_IMAGE_LAYERS - 1; i >= CONTROL_BAR_SCHEME_FOREGROUND_IMAGE_LAYERS; i--)
 	{
 		ControlBarSchemeImageList::iterator it = m_layer[i].begin();
@@ -1288,7 +1255,6 @@ void ControlBarScheme::drawBackground( Coord2D multi, ICoord2D offset )
 			ControlBarSchemeImage *schemeImage = *it;
 			if( !schemeImage )
 			{
-				DEBUG_CRASH(("There is no ControlBarSchemeImage found in the m_layer list"));
 				it++;
 				continue;
 			}
@@ -1318,7 +1284,6 @@ void ControlBarScheme::drawBackground( Coord2D multi, ICoord2D offset )
 	}
 }
 
-
 //
 // Constructor for the manager
 //-----------------------------------------------------------------------------
@@ -1345,7 +1310,6 @@ ControlBarSchemeManager::~ControlBarSchemeManager()
 	}
 	m_schemeList.clear();
 	m_currentScheme = nullptr;
-
 }
 
 //
@@ -1365,7 +1329,6 @@ void ControlBarSchemeManager::parseImagePart(INI *ini, void *instance, void* /*s
 	ControlBarSchemeImage *schemeImage = NEW ControlBarSchemeImage;
 	ini->initFromINI(schemeImage, myFieldParse);
 	((ControlBarScheme*)instance)->addImage(schemeImage);
-
 }
 
 //
@@ -1385,7 +1348,6 @@ void ControlBarSchemeManager::parseAnimatingPartImage(INI *ini, void *instance, 
 	ControlBarSchemeImage *schemeImage = NEW ControlBarSchemeImage;
 	ini->initFromINI(schemeImage, myFieldParse);
 	((ControlBarSchemeAnimation*)instance)->m_animImage = schemeImage;
-
 }
 
 //
@@ -1409,7 +1371,6 @@ void ControlBarSchemeManager::parseAnimatingPart(INI *ini, void *instance, void*
 	((ControlBarScheme*)instance)->addImage(schemeAnim->m_animImage);
 }
 
-
 //
 // Create a new control bar and return it.  Link it into our control bar list
 //-----------------------------------------------------------------------------
@@ -1418,7 +1379,6 @@ ControlBarScheme *ControlBarSchemeManager::newControlBarScheme( AsciiString name
 	ControlBarScheme *cbScheme = 	findControlBarScheme(name);
 	if(cbScheme)
 	{
-		DEBUG_CRASH(("We're overwriting a previous control bar scheme %s",name.str()));
 		cbScheme->reset();
 		cbScheme->m_name.set( name );
 		cbScheme->m_name.toLower();
@@ -1429,7 +1389,6 @@ ControlBarScheme *ControlBarSchemeManager::newControlBarScheme( AsciiString name
 
 	if( !cbScheme  || name.isEmpty() )
 	{
-		DEBUG_CRASH(("Could not create controlbar %s", name.str()));
 		return nullptr;
 	}
 
@@ -1456,7 +1415,6 @@ ControlBarScheme *ControlBarSchemeManager::findControlBarScheme( AsciiString nam
 		ControlBarScheme *CBScheme = *it;
 		if( !CBScheme )
 		{
-			DEBUG_CRASH(("There's no ControlBarScheme in the ControlBarSchemeList:m_schemeList"));
 			return nullptr;
 		}
 		if(CBScheme->m_name.compareNoCase( name ) == 0)
@@ -1476,7 +1434,6 @@ void ControlBarSchemeManager::preloadAssets( TimeOfDay timeOfDay )
 		ControlBarScheme *CBScheme = *it;
 		if( !CBScheme )
 		{
-			DEBUG_CRASH(("There's no ControlBarScheme in the ControlBarSchemeList:m_schemeList"));
 			continue;
 		}
 
@@ -1513,50 +1470,15 @@ void ControlBarSchemeManager::preloadAssets( TimeOfDay timeOfDay )
 //-----------------------------------------------------------------------------
 void ControlBarSchemeManager::init()
 {
-
 	INI ini;
 	// Read from INI all the ControlBarSchemes
 	ini.loadFileDirectory( "Data\\INI\\Default\\ControlBarScheme", INI_LOAD_OVERWRITE, nullptr );
 	ini.loadFileDirectory( "Data\\INI\\ControlBarScheme", INI_LOAD_OVERWRITE, nullptr );
 
-//	//Load the user modified control bar schemes
-//	WIN32_FIND_DATA findData;
-//	AsciiString userDataPath;
-//	if(TheGlobalData)
-//	{
-//		userDataPath.format("%sINI\\ControlBarScheme",TheGlobalData->getPath_UserData().str());
-//		if	(FindFirstFile(userDataPath.str(), &findData) !=INVALID_HANDLE_VALUE)
-//			ini.loadFileDirectory(userDataPath,  INI_LOAD_OVERWRITE, nullptr );
-//	}
 	if( m_schemeList.empty() )
 	{
-		DEBUG_CRASH(("There's no ControlBarScheme in the ControlBarSchemeList:m_schemeList that was just read from the INI file"));
 		return;
 	}
-
-}
-
-//
-// only recommended to use if you know what you're doing, cause you could actually load in
-// a control bar built for 16x12 into an 8x6 screen which would use a lot more memory then it should
-//-----------------------------------------------------------------------------
-void ControlBarSchemeManager::setControlBarScheme(AsciiString schemeName)
-{
-	ControlBarScheme *tempScheme = findControlBarScheme( schemeName );
-	if(tempScheme)
-	{
-		// setup the multiplier value
-		m_multiplier.x = (Real)TheDisplay->getUILayoutWidth() / (Real)tempScheme->m_ScreenCreationRes.x;
-		m_multiplier.y = (Real)TheDisplay->getHeight() / tempScheme->m_ScreenCreationRes.y;
-		m_currentScheme = tempScheme;
-	}
-	else
-	{
-		DEBUG_CRASH(("There's no ControlBarScheme in the ControlBarSchemeList:m_schemeList"));
-		m_currentScheme = nullptr;
-	}
-	if(m_currentScheme)
-		m_currentScheme->init();
 }
 
 //
@@ -1607,14 +1529,12 @@ void ControlBarSchemeManager::setControlBarSchemeByPlayerTemplate( const PlayerT
 	{
 		m_currentScheme->init();
 
-		DEBUG_LOG(("setControlBarSchemeByPlayer already is using %s as its side", side.str()));
 		return;
 	}
 
 	// if we don't have a side, set it to Observer shell
 	if(side.isEmpty())
 		side.set("Observer");
-	DEBUG_LOG(("setControlBarSchemeByPlayer used %s as its side", side.str()));
 	ControlBarScheme *tempScheme = nullptr;
 
 	ControlBarSchemeList::iterator it = m_schemeList.begin();
@@ -1625,14 +1545,12 @@ void ControlBarSchemeManager::setControlBarSchemeByPlayerTemplate( const PlayerT
 		ControlBarScheme *CBScheme = *it;
 		if( !CBScheme )
 		{
-			DEBUG_CRASH(("There's no ControlBarScheme in the ControlBarSchemeList:m_schemeList"));
 			it++;
 			continue;
 		}
 		// find the scheme that best matches our resolution
 		if(CBScheme->m_side.compareNoCase( side ) == 0)
 		{
-
 			if((!tempScheme || tempScheme->m_ScreenCreationRes.x < CBScheme->m_ScreenCreationRes.x) )//&& TheDisplay->getWidth() >= CBScheme->m_ScreenCreationRes.x )
 				tempScheme = CBScheme;
 		}
@@ -1650,8 +1568,6 @@ void ControlBarSchemeManager::setControlBarSchemeByPlayerTemplate( const PlayerT
 	{
 		// well, we couldn't find
 		m_currentScheme = findControlBarScheme("Default");
-		DEBUG_LOG(("There's no ControlBarScheme with a side of %s", side.str()));
-//		m_currentScheme = nullptr;
 	}
 	if(m_currentScheme)
 		m_currentScheme->init();
@@ -1675,14 +1591,12 @@ void ControlBarSchemeManager::setControlBarSchemeByPlayer(Player *p)
 	{
 		m_currentScheme->init();
 
-		DEBUG_LOG(("setControlBarSchemeByPlayer already is using %s as its side", side.str()));
 		return;
 	}
 
 	// if we don't have a side, set it to Observer shell
 	if(side.isEmpty())
 		side.set("Observer");
-	DEBUG_LOG(("setControlBarSchemeByPlayer used %s as its side", side.str()));
 	ControlBarScheme *tempScheme = nullptr;
 
 	ControlBarSchemeList::iterator it = m_schemeList.begin();
@@ -1693,14 +1607,12 @@ void ControlBarSchemeManager::setControlBarSchemeByPlayer(Player *p)
 		ControlBarScheme *CBScheme = *it;
 		if( !CBScheme )
 		{
-			DEBUG_CRASH(("There's no ControlBarScheme in the ControlBarSchemeList:m_schemeList"));
 			it++;
 			continue;
 		}
 		// find the scheme that best matches our resolution
 		if(CBScheme->m_side.compareNoCase( side ) == 0)
 		{
-
 			if((!tempScheme || tempScheme->m_ScreenCreationRes.x < CBScheme->m_ScreenCreationRes.x) )//&& TheDisplay->getWidth() >= CBScheme->m_ScreenCreationRes.x )
 				tempScheme = CBScheme;
 		}
@@ -1718,13 +1630,10 @@ void ControlBarSchemeManager::setControlBarSchemeByPlayer(Player *p)
 	{
 		// well, we couldn't find
 		m_currentScheme = findControlBarScheme("Default");
-		DEBUG_LOG(("There's no ControlBarScheme with a side of %s", side.str()));
-//		m_currentScheme = nullptr;
 	}
 	if(m_currentScheme)
 		m_currentScheme->init();
 }
-
 
 //-----------------------------------------------------------------------------
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////
@@ -1760,7 +1669,5 @@ static void animSlideRight( ControlBarSchemeAnimation *anim )
 
 	// now lets find what position we should be at.
 	anim->m_animImage->m_position.x = startPos.x + (((anim->m_finalPos.x - startPos.x) * currentFrame) / anim->m_animDuration);
-
-
 }
 

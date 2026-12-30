@@ -61,7 +61,6 @@
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/GadgetPushButton.h"
 #include "GameClient/GadgetSlider.h"
-#include "GameClient/GameWindowGlobal.h"
 
 // DEFINES ////////////////////////////////////////////////////////////////////
 
@@ -88,19 +87,15 @@ void HideListBox(GameWindow * window);
 WindowMsgHandledType GadgetComboBoxInput( GameWindow *window, UnsignedInt msg,
 												 WindowMsgData mData1, WindowMsgData mData2 )
 {
-//	ComboBoxData *combo = (ComboBoxData *)window->winGetUserData();
 	WinInstanceData *instData = window->winGetInstanceData();
 	GameWindow *editBox = GadgetComboBoxGetEditBox(window);
 	switch (msg)
 	{
-
 		// ------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
-
 			switch (mData1)
 			{
-
 				// --------------------------------------------------------------------
 				case KEY_DOWN:
 				case KEY_RIGHT:
@@ -121,26 +116,21 @@ WindowMsgHandledType GadgetComboBoxInput( GameWindow *window, UnsignedInt msg,
 				// --------------------------------------------------------------------
 				default:
 					return TheWindowManager->winSendInputMsg( editBox, GWM_CHAR, mData1, mData2 );
-
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_WHEEL_DOWN:
 		{
-
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_WHEEL_UP:
 		{
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -148,7 +138,6 @@ WindowMsgHandledType GadgetComboBoxInput( GameWindow *window, UnsignedInt msg,
 		{
 			ComboBoxData *comboData = (ComboBoxData *)window->winGetUserData();
 				ICoord2D winSize;
-				//ICoord2D winPosition;
 				ICoord2D newSize;
 				Int listX =0;
 				Int multiplier;
@@ -196,7 +185,6 @@ WindowMsgHandledType GadgetComboBoxInput( GameWindow *window, UnsignedInt msg,
 								listData->downButton->winHide(FALSE);
 							if(listData->slider)
 								listData->slider->winHide(FALSE);
-
 						}
 
 						newSize.y = ((TheWindowManager->winFontHeight( listInstData->getFont() ) ) * multiplier) + multiplier * 2 + 4;
@@ -211,55 +199,13 @@ WindowMsgHandledType GadgetComboBoxInput( GameWindow *window, UnsignedInt msg,
 						HideListBox(window);
 					}
 				}			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_RIGHT_UP:
 		{
 			break;
-
 		}
-
-/*
-		// ------------------------------------------------------------------------
-		case GWM_MOUSE_ENTERING:
-		{
-
-			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
-			{
-
-				BitSet( instData->m_state, WIN_STATE_HILITED );
-				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
-																						GBM_MOUSE_ENTERING,
-																						(WindowMsgData)window,
-																						0 );
-				TheWindowManager->winSetFocus( window );
-
-			}
-
-			break;
-
-		}
-
-		// ------------------------------------------------------------------------
-		case GWM_MOUSE_LEAVING:
-		{
-
-			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ))
-			{
-
-				BitClear( instData->m_state, WIN_STATE_HILITED );
-				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
-																						GBM_MOUSE_LEAVING,
-																						(WindowMsgData)window,
-																						0 );
-			}
-
-			break;
-
-		}
-*/
 
 		// ------------------------------------------------------------------------
 		case GWM_LEFT_DRAG:
@@ -280,11 +226,9 @@ WindowMsgHandledType GadgetComboBoxInput( GameWindow *window, UnsignedInt msg,
 		//-------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // HideListBox ================================================================
@@ -314,7 +258,6 @@ void HideListBox(GameWindow * window)
 WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 													WindowMsgData mData1, WindowMsgData mData2 )
 {
-//	ListboxData *list = (ListboxData *)window->winGetUserData();
 	WinInstanceData *instData = window->winGetInstanceData();
 	ComboBoxData *comboData = (ComboBoxData *)window->winGetUserData();
 	switch( msg )
@@ -324,7 +267,6 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 		{
 			instData->setText(*(UnicodeString*)mData1);
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -341,7 +283,6 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 			if (comboData->editBox)
 				GadgetTextEntrySetText(comboData->editBox,*(const UnicodeString*)mData1);
 			break;
-
 		}
 
 		case GEM_UPDATE_TEXT:
@@ -395,7 +336,6 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 				GadgetListBoxGetSelected(comboData->listBox, (Int *)mData2);
 			else
 			{
-				DEBUG_CRASH(("We don't have a listbox as part of the combo box"));
 				*(Int *)mData2 = -1;
 			}
 			break;
@@ -460,9 +400,7 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 		// ------------------------------------------------------------------------
 		case GGM_LEFT_DRAG:
 		{
-
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -473,24 +411,19 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 			if ( comboData->editBox )
 				GadgetTextEntrySetText(comboData->editBox, UnicodeString::TheEmptyString );
 			comboData->entryCount = 0;
-			//HideListBox(window);
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GCM_DEL_ENTRY:
 		{
-
 			break;
-
 		}
 		// ------------------------------------------------------------------------
 		case GGM_CLOSE:
 		{
 			HideListBox(window);
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -552,7 +485,6 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 			return( (WindowMsgHandledType) addedIndex );
 		}
 
-
 		// ------------------------------------------------------------------------
 		case GWM_CREATE:
 			break;
@@ -586,7 +518,6 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 				}
 			}
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -604,7 +535,6 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 		// ------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// If we're losing focus
 			if( mData1 == FALSE )
 			{
@@ -627,9 +557,7 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 
 			*(Bool*)mData2 = TRUE;
 			break;
-
 		}
-
 
 		case GBM_SELECTED:
 		{
@@ -637,7 +565,6 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 			if( (GameWindow *)mData1 == comboData->dropDownButton )
 			{
 				ICoord2D winSize;
-				//ICoord2D winPosition;
 				ICoord2D newSize;
 				Int listX =0;
 				Int multiplier;
@@ -678,7 +605,6 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 								listData->downButton->winHide(FALSE);
 							if(listData->slider)
 								listData->slider->winHide(FALSE);
-
 						}
 
 						newSize.y = ((TheWindowManager->winFontHeight( listInstData->getFont() ) ) * multiplier) + multiplier * 2 + 4;
@@ -698,11 +624,9 @@ WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 		}
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GadgetComboBoxSetColors ====================================================
@@ -724,7 +648,6 @@ void GadgetComboBoxSetColors( GameWindow *comboBox,
 														 Color hiliteSelectedItemColor,
 														 Color hiliteSelectedItemBorderColor )
 {
-//	ComboBoxData *comboBoxData = (ComboBoxData *)comboBox->winGetUserData();
 	// enabled
 
 // enabled
@@ -819,7 +742,6 @@ void GadgetComboBoxSetIsEditable(GameWindow *comboBox, Bool isEditable  )
 		status = editBox->winGetStatus();
 
 		BitClear(status, WIN_STATUS_NO_INPUT);
-//		BitClear(status, WIN_STATUS_NO_FOCUS);
 		editBox->winSetStatus(status);
 	}
 	else
@@ -827,41 +749,8 @@ void GadgetComboBoxSetIsEditable(GameWindow *comboBox, Bool isEditable  )
 		status = editBox->winGetStatus();
 
 		BitSet(status, WIN_STATUS_NO_INPUT);
-//		BitSet(status, WIN_STATUS_NO_FOCUS);
 		editBox->winSetStatus(status);
 	}
-}
-
-// GadgetComboBoxSetIsAsciiOnly ==================================================
-/** Get the text the Combo Box */
-//=============================================================================
-void GadgetComboBoxSetLettersAndNumbersOnly(GameWindow *comboBox, Bool isLettersAndNumbersOnly)
-{
-	//sanity
-	if(comboBox == nullptr)
-		return;
-	ComboBoxData *comboData = (ComboBoxData *)comboBox->winGetUserData();
-
-	comboData->lettersAndNumbersOnly = isLettersAndNumbersOnly;
-	if(comboData->entryData)
-		comboData->entryData->alphaNumericalOnly = isLettersAndNumbersOnly;
-
-}
-
-// GadgetComboBoxSetAsciiOnly ==================================================
-/** Get the text the Combo Box */
-//=============================================================================
-void GadgetComboBoxSetAsciiOnly(GameWindow *comboBox, Bool isAsciiOnly  )
-{
-	//sanity
-	if(comboBox == nullptr)
-		return;
-	ComboBoxData *comboData = (ComboBoxData *)comboBox->winGetUserData();
-
-	comboData->asciiOnly = isAsciiOnly;
-	if(comboData->entryData)
-		comboData->entryData->aSCIIOnly = isAsciiOnly;
-
 }
 
 // GadgetComboBoxSetMaxChars ==================================================
@@ -876,7 +765,6 @@ void GadgetComboBoxSetMaxChars( GameWindow *comboBox, Int maxChars )
 	ComboBoxData *comboData = (ComboBoxData *)comboBox->winGetUserData();
 	comboData->maxChars = maxChars;
 	comboData->entryData->maxTextLen = maxChars;
-
 }
 
 // GadgetComboBoxSetMaxDisplay ================================================
@@ -886,7 +774,6 @@ void GadgetComboBoxSetMaxDisplay( GameWindow *comboBox, Int maxDisplay )
 {
 	ComboBoxData *comboData = (ComboBoxData *)comboBox->winGetUserData();
 	comboData->maxDisplay = maxDisplay;
-
 }
 
 // GadgetComboBoxGetText =======================================================
@@ -894,7 +781,6 @@ void GadgetComboBoxSetMaxDisplay( GameWindow *comboBox, Int maxDisplay )
 //=============================================================================
 UnicodeString GadgetComboBoxGetText( GameWindow *comboBox )
 {
-
 	// sanity
 	if( comboBox == nullptr )
 		return UnicodeString::TheEmptyString;

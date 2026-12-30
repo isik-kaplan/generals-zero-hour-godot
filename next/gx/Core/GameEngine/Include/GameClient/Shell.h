@@ -110,7 +110,6 @@ enum AnimTypes CPP_11(: Int);
 //-------------------------------------------------------------------------------------------------
 class Shell : public SubsystemInterface
 {
-
 public:
 
 	Shell();
@@ -139,13 +138,11 @@ public:
 
 	void shutdownComplete( WindowLayout *layout, Bool impendingPush = FALSE );	///< layout has completed shutdown
 
-	WindowLayout *findScreenByFilename( AsciiString filename );		///< find screen
 	Bool isShellActive() { return m_isShellActive; }  ///<	Returns true if the shell is active
 
 	void registerWithAnimateManager( GameWindow *win, AnimTypes animType, Bool needsToFinish, UnsignedInt delayMS = 0);
 	Bool isAnimFinished();
 	void reverseAnimatewindow();
-	Bool isAnimReversed();
 
 	void loadScheme( AsciiString name );
 	ShellMenuSchemeManager *getShellMenuSchemeManager() { return m_schemeManager;	}
@@ -201,7 +198,6 @@ protected:
 	WindowLayout *m_saveLoadMenuLayout;											///< save/load menu layout
 	WindowLayout *m_popupReplayLayout;											///< replay save menu layout
 	WindowLayout *m_optionsLayout;													///< options menu layout
-
 };
 
 // INLINING ///////////////////////////////////////////////////////////////////////////////////////

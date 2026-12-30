@@ -153,7 +153,6 @@ protected:
 	TEXTONFRAMETRANSITION_START = 0,
 	TEXTONFRAMETRANSITION_END	 = 1		// Max text type we'll allow.
 	};
-
 };
 
 //-----------------------------------------------------------------------------
@@ -176,7 +175,6 @@ protected:
 	REVERSESOUNDTRANSITION_FIRESOUND = 1,
 	REVERSESOUNDTRANSITION_END	 = 2		// Max text type we'll allow.
 	};
-
 };
 
 //-----------------------------------------------------------------------------
@@ -202,7 +200,6 @@ protected:
 	ICoord2D m_size;
 	Real m_percent;
 	Int m_drawState;
-
 };
 //-----------------------------------------------------------------------------
 class ControlBarArrowTransition : public Transition
@@ -231,7 +228,6 @@ protected:
 	Real m_fadePercent;
 	Int m_drawState;
 	const Image* m_arrowImage;
-
 };
 //-----------------------------------------------------------------------------
 class ScreenFadeTransition : public Transition
@@ -256,7 +252,6 @@ protected:
 	ICoord2D m_size;
 	Real m_percent;
 	Int m_drawState;
-
 };
 //-----------------------------------------------------------------------------
 class CountUpTransition : public Transition
@@ -347,7 +342,6 @@ protected:
 	ICoord2D m_incrementSize;
 	GameWindow *m_growWin;
 };
-
 
 //-----------------------------------------------------------------------------
 class MainMenuMediumScaleUpTransition : public Transition
@@ -489,7 +483,6 @@ protected:
 
 //-----------------------------------------------------------------------------
 
-
 class FadeTransition : public Transition
 {
 public:
@@ -521,7 +514,6 @@ protected:
 	ICoord2D m_size;
 	Int m_drawState;
 };
-
 
 //-----------------------------------------------------------------------------
 
@@ -689,7 +681,6 @@ private:
 };
 
 void PushButtonImageDrawThree(GameWindow *window, Int alpha );
-
 
 //-----------------------------------------------------------------------------
 // INLINING ///////////////////////////////////////////////////////////////////

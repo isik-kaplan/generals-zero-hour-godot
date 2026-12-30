@@ -75,14 +75,12 @@
 WindowMsgHandledType GadgetStaticTextInput( GameWindow *window, UnsignedInt msg,
 											      WindowMsgData mData1, WindowMsgData mData2 )
 {
-
   switch( msg )
 	{
 		// ------------------------------------------------------------------------
     case GWM_CHAR:
       switch (mData1)
 			{
-
         case KEY_DOWN:
         case KEY_RIGHT:
         case KEY_TAB:
@@ -105,11 +103,8 @@ WindowMsgHandledType GadgetStaticTextInput( GameWindow *window, UnsignedInt msg,
 
 		default:
 			return MSG_IGNORED;
-
   }
 	return MSG_HANDLED;
-
-
 }
 
 // GadgetStaticTextSystem =====================================================
@@ -118,8 +113,6 @@ WindowMsgHandledType GadgetStaticTextInput( GameWindow *window, UnsignedInt msg,
 WindowMsgHandledType GadgetStaticTextSystem( GameWindow *window, UnsignedInt msg,
 														 WindowMsgData mData1, WindowMsgData mData2 )
 {
-//	WinInstanceData *instData = window->winGetInstanceData();
-
   switch( msg )
 	{
 		// ------------------------------------------------------------------------
@@ -129,7 +122,6 @@ WindowMsgHandledType GadgetStaticTextSystem( GameWindow *window, UnsignedInt msg
 			if (tData && tData->text)
 				*(UnicodeString*)mData2 = tData->text->getText();
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -143,7 +135,6 @@ WindowMsgHandledType GadgetStaticTextSystem( GameWindow *window, UnsignedInt msg
 			}
 
       break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -163,12 +154,10 @@ WindowMsgHandledType GadgetStaticTextSystem( GameWindow *window, UnsignedInt msg
 			window->winSetUserData( nullptr );
 
       break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
   }
 
 	return MSG_HANDLED;
@@ -182,7 +171,6 @@ void GadgetStaticTextSetText( GameWindow *window, UnicodeString text )
 	if(!window)
 		return;
 	TheWindowManager->winSendSystemMsg( window, GGM_SET_LABEL, (WindowMsgData)&text, 0 );
-
 }
 
 UnicodeString GadgetStaticTextGetText( GameWindow *window )
@@ -216,11 +204,8 @@ void GadgetStaticTextSetFont( GameWindow *g, GameFont *font )
 	// static text specific
 	if( textData )
 	{
-
 		dString = textData->text;
 		if( dString )
 			dString->setFont( font );
-
 	}
-
 }

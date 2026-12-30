@@ -47,7 +47,6 @@
 #include <stdlib.h>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetComboBox.h"
 #include "GameClient/GadgetListBox.h"
@@ -68,7 +67,6 @@
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-
 ///////////////////////////////////////////////////////////////////////////////
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
@@ -80,7 +78,6 @@ void W3DGadgetComboBoxDraw( GameWindow *window, WinInstanceData *instData )
 {
 	Int width, height, fontHeight, x, y;
 	Color background, border, titleColor, titleBorder;
-//	ComboBoxData *combo = (ComboBoxData *)window->winGetUserData();
 	ICoord2D size;
 	DisplayString *title = instData->getTextDisplayString();
 
@@ -121,7 +118,6 @@ void W3DGadgetComboBoxDraw( GameWindow *window, WinInstanceData *instData )
 	// Draw the title
 	if( title && title->getTextLength() )
 	{
-
 		// set the font of this text to that of the window if not already
 		if( title->getFont() != window->winGetFont() )
 			title->setFont( window->winGetFont() );
@@ -131,7 +127,6 @@ void W3DGadgetComboBoxDraw( GameWindow *window, WinInstanceData *instData )
 
 		y += fontHeight + 1;
 		height -= fontHeight + 1;
-
 	}
 
 	// draw the back border
@@ -144,7 +139,6 @@ void W3DGadgetComboBoxDraw( GameWindow *window, WinInstanceData *instData )
 		TheWindowManager->winFillRect( background, WIN_DRAW_LINE_WIDTH,
 																	 x + 1, y + 1,
 																	 x + width - 1, y + height - 1 );
-
 }
 
 // W3DGadgetComboBoxImageDraw ==================================================
@@ -154,7 +148,6 @@ void W3DGadgetComboBoxImageDraw( GameWindow *window, WinInstanceData *instData )
 {
 	Int width, height, x, y;
 	const Image *image;
-//	ComboBoxData *combo = (ComboBoxData *)window->winGetUserData();
 	ICoord2D size;
 	Color titleColor, titleBorder;
 	DisplayString *title = instData->getTextDisplayString();
@@ -199,13 +192,11 @@ void W3DGadgetComboBoxImageDraw( GameWindow *window, WinInstanceData *instData )
 		TheWindowManager->winDrawImage( image,
 																		start.x, start.y,
 																		end.x, end.y );
-
 	}
 
 	// Draw the title
 	if( title && title->getTextLength() )
 	{
-
 		// set font to font of the window if not already
 		if( title->getFont() != window->winGetFont() )
 			title->setFont( window->winGetFont() );
@@ -215,9 +206,6 @@ void W3DGadgetComboBoxImageDraw( GameWindow *window, WinInstanceData *instData )
 
 		y += TheWindowManager->winFontHeight( instData->getFont() );
 		height -= TheWindowManager->winFontHeight( instData->getFont() ) + 1;
-
 	}
-
-
 }
 

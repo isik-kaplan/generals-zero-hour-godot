@@ -48,7 +48,6 @@
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "Common/GlobalData.h"
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetStaticText.h"
 #include "W3DDevice/GameClient/W3DGameWindow.h"
@@ -92,8 +91,6 @@ static void drawStaticTextText( GameWindow *window, WinInstanceData *instData,
 
 	// Set the text Wrap width
 	wordWrap = size.x - 10;
-	//if(wordWrap == 89)
-	//	wordWrap = 95;
 	text->setWordWrap(wordWrap);
 	if( BitIsSet(window->winGetStatus(), WIN_STATUS_WRAP_CENTERED)		)
 		text->setWordWrapCentered(TRUE);
@@ -103,7 +100,6 @@ static void drawStaticTextText( GameWindow *window, WinInstanceData *instData,
 		text->setUseHotkey(TRUE, TheGlobalData->m_hotKeyTextColor);
 	else
 		text->setUseHotkey(FALSE, 0);
-
 
 	// how much space will this text take up
 	text->getSize( &textWidth, &textHeight );
@@ -137,7 +133,6 @@ static void drawStaticTextText( GameWindow *window, WinInstanceData *instData,
 	// draw the text
 	text->setClipRegion(&clipRegion);
 	text->draw( textPos.x, textPos.y, textColor, textDropColor );
-
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -160,40 +155,33 @@ void W3DGadgetStaticTextDraw( GameWindow *window, WinInstanceData *instData )
 	// get the colors we will use
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		backColor					= GadgetStaticTextGetDisabledColor( window );
 		backBorder				= GadgetStaticTextGetDisabledBorderColor( window );
 		textColor					= window->winGetDisabledTextColor();
 		textOutlineColor	= window->winGetDisabledTextBorderColor();
-
 	}
 	else
 	{
-
 		backColor					= GadgetStaticTextGetEnabledColor( window );
 		backBorder				= GadgetStaticTextGetEnabledBorderColor( window );
 		textColor					= window->winGetEnabledTextColor();
 		textOutlineColor	= window->winGetEnabledTextBorderColor();
-
 	}
 
 	// draw the back border
 	if( backBorder != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x;
 		start.y = origin.y;
 		end.x = start.x + size.x;
 		end.y = start.y + size.y;
 		TheWindowManager->winOpenRect( backBorder, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 
 	// draw the back fill area
 	if( backColor != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x + 1;
 		start.y = origin.y + 1;
 		end.x = start.x + size.x - 2;
@@ -205,9 +193,6 @@ void W3DGadgetStaticTextDraw( GameWindow *window, WinInstanceData *instData )
 	// draw the text
   if( tData->text && (textColor != WIN_COLOR_UNDEFINED) )
 		drawStaticTextText( window, instData, textColor, textOutlineColor );
-
-
-
 }
 
 // W3DGadgetStaticTextImageDraw ===============================================
@@ -227,38 +212,29 @@ void W3DGadgetStaticTextImageDraw( GameWindow *window, WinInstanceData *instData
 	// get the colors we will use
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		image							= GadgetStaticTextGetDisabledImage( window );
 		textColor					= window->winGetDisabledTextColor();
 		textOutlineColor	= window->winGetDisabledTextBorderColor();
-
 	}
 	else
 	{
-
 		image							= GadgetStaticTextGetEnabledImage( window );
 		textColor					= window->winGetEnabledTextColor();
 		textOutlineColor	= window->winGetEnabledTextBorderColor();
-
 	}
 
 	// draw the back image
 	if( image )
 	{
-
 		start.x = origin.x + instData->m_imageOffset.x;
 		start.y = origin.y + instData->m_imageOffset.y;
 		end.x = start.x + size.x;
 		end.y = start.y + size.y;
 		TheWindowManager->winDrawImage( image, start.x, start.y, end.x, end.y );
-
 	}
 
 	// draw the text
   if( tData->text && (textColor != WIN_COLOR_UNDEFINED) )
 		drawStaticTextText( window, instData, textColor, textOutlineColor );
-
-
-
 }
 

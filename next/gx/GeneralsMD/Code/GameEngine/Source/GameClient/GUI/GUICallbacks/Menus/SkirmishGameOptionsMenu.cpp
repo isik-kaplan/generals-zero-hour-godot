@@ -31,7 +31,6 @@
 #include "PreRTS.h"
 #include "Common/HostApp.h"	// This must go first in EVERY cpp file in the GameEngine
 
-
 #include "Common/BattleHonors.h"
 #include "Common/FileSystem.h"
 #include "Common/GameEngine.h"
@@ -65,14 +64,12 @@
 #include "Common/MultiplayerSettings.h"
 #include "GameClient/GameText.h"
 #include "GeneralsX/AI/AIStrategyRegistry.h"
-#include "GameClient/ExtendedMessageBox.h"
 #include "GameClient/MessageBox.h"
 #include "GameNetwork/GameInfo.h"
 #include "GameNetwork/GUIUtil.h"
 #include "GameNetwork/IPEnumeration.h"
 
 #include <Utility/algorithm_adapter.h>
-
 
 SkirmishGameInfo *TheSkirmishGameInfo = nullptr;
 
@@ -98,11 +95,6 @@ static NameKeyType comboBoxTeamID[MAX_SLOTS] = { NAMEKEY_INVALID,NAMEKEY_INVALID
 																										NAMEKEY_INVALID,NAMEKEY_INVALID,
 																										NAMEKEY_INVALID,NAMEKEY_INVALID,
 																										NAMEKEY_INVALID,NAMEKEY_INVALID };
-
-//static NameKeyType buttonStartPositionID[MAX_SLOTS] = { NAMEKEY_INVALID,NAMEKEY_INVALID,
-//																										NAMEKEY_INVALID,NAMEKEY_INVALID,
-//																										NAMEKEY_INVALID,NAMEKEY_INVALID,
-//																										NAMEKEY_INVALID,NAMEKEY_INVALID };
 
 static NameKeyType buttonMapStartPositionID[MAX_SLOTS] = { NAMEKEY_INVALID,NAMEKEY_INVALID,
 																										NAMEKEY_INVALID,NAMEKEY_INVALID,
@@ -140,8 +132,6 @@ static GameWindow *comboBoxPlayerTemplate[MAX_SLOTS] = {0};
 
 static GameWindow *comboBoxTeam[MAX_SLOTS] = {0};
 
-//static GameWindow *buttonStartPosition[MAX_SLOTS] = {0};
-//
 static GameWindow *buttonMapStartPosition[MAX_SLOTS] = {0};
 //external declarations of the Gadgets the callbacks can use
 
@@ -367,8 +357,6 @@ Int SkirmishPreferences::getSkirmishTickRate() const
 	return optionPref.getSkirmishTickRate();
 }
 
-
-
 Bool SkirmishPreferences::write()
 {
 	if (!TheSkirmishGameInfo)
@@ -391,37 +379,12 @@ Bool SkirmishPreferences::write()
 
 	setSlotList();
 
-//	NameKeyType sliderGameSpeedID = TheNameKeyGenerator->nameToKey( "SkirmishGameOptionsMenu.wnd:SliderGameSpeed" );
 	GameWindow *sliderGameSpeed = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, sliderGameSpeedID );
 	Int maxFPS = GadgetSliderGetPosition( sliderGameSpeed );
 	setInt(TheHostApp.runsUi ? "GameSpeed" : "FPS", maxFPS);
 
 	return UserPreferences::write();
 }
-
-/*
-static void playerTooltip(GameWindow *window,
-													WinInstanceData *instData,
-													UnsignedInt mouse)
-{
-	Int idx = -1;
-	for (Int i=1; i<MAX_SLOTS; ++i)
-	{
-		if (window && window == GadgetComboBoxGetEditBox(comboBoxPlayer[i]))
-		{
-			idx = i;
-			break;
-		}
-	}
-	if (idx == -1)
-		return;
-
-	UnicodeString tooltip;
-	/// @todo get this to display the correct tooltip for the player field CCB
-	tooltip.format(TheGameText->fetch("TOOLTIP:LANPlayer") );
-	TheMouse->setCursorTooltip( tooltip );
-}
-*/
 
 void setFPSTextBox( Int sliderPos )
 {
@@ -450,10 +413,8 @@ void reallyDoStart()
 	if (TheGameLogic->isInGame())
 		TheGameLogic->clearGameData(FALSE);
 
-	//NameKeyType sliderGameSpeedID = TheNameKeyGenerator->nameToKey( "SkirmishGameOptionsMenu.wnd:SliderGameSpeed" );
 	GameWindow *sliderGameSpeed = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, sliderGameSpeedID );
 	Int maxFPS = GadgetSliderGetPosition( sliderGameSpeed );
-	DEBUG_LOG(("GameSpeedSlider was at %d", maxFPS));
 	if (maxFPS > GREATER_NO_FPS_LIMIT)
 		maxFPS = 1000;
 	// GeneralsX @tweak felipebraz 20/06/2026 Clamp FPS limit from skirmish game speed slider to 30..120
@@ -499,7 +460,6 @@ void reallyDoStart()
 Bool sandboxOk = FALSE;
 static void startPressed()
 {
-
 	BOOL isReady = FALSE;
 	Int playerCount = TheSkirmishGameInfo->getNumPlayers();
 	// GeneralsX @bugfix felipebraz 06/11/2026 Use findMap to handle mixed/normalized path separators on macOS/Linux (Issue #372).
@@ -518,13 +478,6 @@ static void startPressed()
 		msg.format(TheGameText->fetch("GUI:TooManyPlayers"), mmd.m_numPlayers);
 		MessageBoxOk(TheGameText->fetch("GUI:ErrorStartingGame"), msg, nullptr);
 	}
-	/*
-  else if (playerCount < 2 && !sandboxOk)
-  {
-		sandboxOk = TRUE;
-		MessageBoxOk(TheGameText->fetch("GUI:ErrorStartingGame"), TheGameText->fetch("GUI:SandboxWarning"), nullptr);
-  }
-	*/
 	else
 	{
 		isReady = TRUE;
@@ -534,7 +487,6 @@ static void startPressed()
 	{
 		reallyDoStart();
 	}
-
 }
 
 /////////////////////////////////////////////////////
@@ -553,7 +505,6 @@ void MapSelectorTooltip(GameWindow *window,
 
 	const Image *image = TheMappedImageCollection->findImageByName("TecBuilding");
 	const Image *image2 = TheMappedImageCollection->findImageByName("Cash");
-
 
 	ICoord2DList::iterator it = TheSupplyAndTechImageLocations.m_techPosList.begin();
 	ICoord2DList::iterator it2 = TheSupplyAndTechImageLocations.m_supplyPosList.begin();
@@ -587,15 +538,12 @@ void MapSelectorTooltip(GameWindow *window,
 			it2++;
 		}
 	}
-
 }
-
 
 void positionStartSpotControls( GameWindow *win, GameWindow *mapWindow, Coord3D *pos, MapMetaData *mmd, GameWindow *buttonMapStartPositions[])
 {
 	if(!win || !mmd || !mapWindow || !buttonMapStartPositions)
 		return;
-	DEBUG_ASSERTCRASH(win && mmd,("positionStartSpotControls:: we don't have a window to position or any mapmetadata"));
 	ICoord2D winMapSize, winMapPos, gadgetPos, gadgetSize;
 	mapWindow->winGetSize(&winMapSize.x, &winMapSize.y);
 	mapWindow->winGetScreenPosition(&winMapPos.x, &winMapPos.y);
@@ -612,8 +560,6 @@ void positionStartSpotControls( GameWindow *win, GameWindow *mapWindow, Coord3D 
 
 	position = (pos->y - mmd->m_extent.lo.y) / (mmd->m_extent.hi.y - mmd->m_extent.lo.y);
 	gadgetPos.y = ((1- position) * smallHeight) - gadgetSize.y /2 + ul.y;// + winMapPos.y;
-
-
 
 	// loop through and make sure we're not on top of anyone else
 	for(Int i = 0; i < MAX_SLOTS; ++i)
@@ -671,7 +617,6 @@ void positionAdditionalImages( MapMetaData *mmd, GameWindow *mapWindow, Bool for
 		// loop through and make sure we're not on top of anyone else
 	while( it != mmd->m_supplyPositions.end())
 	{
-
 		ICoord2D markerPos;
 
 		// When we actually draw the map, save off it's screen position and use that instead of the map window's position/size
@@ -689,7 +634,6 @@ void positionAdditionalImages( MapMetaData *mmd, GameWindow *mapWindow, Bool for
 		// loop through and make sure we're not on top of anyone else
 	while( it != mmd->m_techPositions.end())
 	{
-
 		ICoord2D markerPos;
 		// When we actually draw the map, save off it's screen position and use that instead of the map window's position/size
 		Real position;
@@ -701,7 +645,6 @@ void positionAdditionalImages( MapMetaData *mmd, GameWindow *mapWindow, Bool for
 		TheSupplyAndTechImageLocations.m_techPosList.push_front(markerPos);
 		it++;
 	}
-
 
 	//TheSupplyAndTechImageLocations
 }
@@ -784,10 +727,6 @@ void positionStartSpots( AsciiString mapName, GameWindow *buttonMapStartPosition
 				{
 					buttonMapStartPositions[i]->winHide(FALSE);
 				}
-			}
-			else
-			{
-				DEBUG_CRASH(("positionStartSpots:: someone messed with the map cash.  We couldn't find waypoint <%s> in map <%s>", waypointName.str(),mapName.str()));
 			}
 		}
 		// hide the rest
@@ -898,9 +837,7 @@ static void handlePlayerSelection(int index)
     if(!slot)
       return;
     slot->setState(SlotState(playerType), title);
-
 	}
-  //skirmishUpdateSlotList();
 }
 
 static void handleColorSelection(int index)
@@ -940,7 +877,6 @@ static void handleColorSelection(int index)
 		  }
     slot->setColor(color);
   }
-  //skirmishUpdateSlotList();
 }
 
 static void handlePlayerTemplateSelection(int index)
@@ -961,12 +897,10 @@ static void handlePlayerTemplateSelection(int index)
 
 		slot->setPlayerTemplate(playerTemplate);
 	}
-  //skirmishUpdateSlotList();
 }
 
 static void handleStartPositionSelection(int index, Int position)
 {
-
 	GameInfo *myGame = TheSkirmishGameInfo;
 
 	if (myGame)
@@ -1014,7 +948,6 @@ static void handleTeamSelection(int index)
 
 		slot->setTeamNumber(team);
 	}
-  //skirmishUpdateSlotList();
 }
 
 static void handleStartingCashSelection()
@@ -1051,7 +984,6 @@ static void handleLimitSuperweaponsClick()
   }
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** Initialize the Gadgets Options Menu */
 //-------------------------------------------------------------------------------------------------
@@ -1071,31 +1003,20 @@ void InitSkirmishGameGadgets()
 
 	// Initialize the pointers to our gadgets
 	parentSkirmishGameOptions = TheWindowManager->winGetWindowFromId( nullptr, parentSkirmishGameOptionsID );
-	DEBUG_ASSERTCRASH(parentSkirmishGameOptions, ("Could not find the parentSkirmishGameOptions" ));
 	buttonSelectMap = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions,buttonSelectMapID  );
-	DEBUG_ASSERTCRASH(buttonSelectMap, ("Could not find the buttonSelectMap"));
 	buttonStart = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions,buttonStartID  );
-	DEBUG_ASSERTCRASH(buttonStart, ("Could not find the buttonStart"));
 	buttonExit = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions,  buttonExitID);
-	DEBUG_ASSERTCRASH(buttonExit, ("Could not find the buttonExit"));
 	textEntryMapDisplay = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, textEntryMapDisplayID );
-	DEBUG_ASSERTCRASH(textEntryMapDisplay, ("Could not find the textEntryMapDisplay"));
 	buttonReset = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, buttonResetID );
-	DEBUG_ASSERTCRASH(buttonReset, ("Could not find the buttonReset"));
 	staticTextGameSpeed = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, staticTextGameSpeedID );
-	DEBUG_ASSERTCRASH(staticTextGameSpeed, ("Could not find the staticTextGameSpeed"));
   checkBoxLimitSuperweapons = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, checkBoxLimitSuperweaponsID );
-  DEBUG_ASSERTCRASH(checkBoxLimitSuperweapons, ("Could not find the checkBoxLimitSuperweapons"));
   comboBoxStartingCash = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, comboBoxStartingCashID );
-  DEBUG_ASSERTCRASH(comboBoxStartingCash, ("Could not find the comboBoxStartingCash"));
   PopulateStartingCashComboBox(comboBoxStartingCash, TheSkirmishGameInfo );
 
 	textEntryPlayerNameID = TheNameKeyGenerator->nameToKey( "SkirmishGameOptionsMenu.wnd:TextEntryPlayerName" );
   textEntryPlayerName = TheWindowManager->winGetWindowFromId( nullptr, textEntryPlayerNameID );
-	DEBUG_ASSERTCRASH(textEntryPlayerName, ("Could not find the textEntryPlayerName" ));
 
 	windowMap = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions,windowMapID  );
-	DEBUG_ASSERTCRASH(windowMap, ("Could not find the SkirmishGameOptionsMenu.wnd:MapWindow" ));
 
 	windowMap->winSetTooltipFunc(MapSelectorTooltip);
 
@@ -1109,15 +1030,12 @@ void InitSkirmishGameGadgets()
       comboBoxPlayerID[i] = TheNameKeyGenerator->nameToKey( tmpString );
 		  comboBoxPlayer[i] = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, comboBoxPlayerID[i] );
 		  GadgetComboBoxReset(comboBoxPlayer[i]);
-		  //GadgetComboBoxGetEditBox(comboBoxPlayer[i])->winSetTooltipFunc(playerTooltip);
     }
 		Color white = GameMakeColor( 255, 255, 255, 255 );
 
 		if( i == 0 )
 		{
       GadgetTextEntrySetText(textEntryPlayerName, TheGameText->fetch("GUI:Player") );
-			//GadgetComboBoxAddEntry(comboBoxPlayer[i], TheGameText->fetch( "GUI:Start" ), white);
-			//GadgetComboBoxSetSelectedPos(comboBoxPlayer[i],0);
 		}
 		else
 		{
@@ -1133,18 +1051,15 @@ void InitSkirmishGameGadgets()
       GadgetComboBoxSetItemData(comboBoxPlayer[i], 4, (void *)SLOT_BRUTAL_AI);
 			GeneralsX::AI::populateAIStrategyComboBox(comboBoxPlayer[i], white, GeneralsX::AI::AIGameMode::Skirmish);
 			GadgetComboBoxSetSelectedPos(comboBoxPlayer[i],0);
-
 		}
 
 		tmpString.format("SkirmishGameOptionsMenu.wnd:ComboBoxColor%d", i);
 		comboBoxColorID[i] = TheNameKeyGenerator->nameToKey( tmpString );
 		comboBoxColor[i] = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, comboBoxColorID[i] );
-		DEBUG_ASSERTCRASH(comboBoxColor[i], ("Could not find the comboBoxColor[%d]",i ));
 
 		tmpString.format("SkirmishGameOptionsMenu.wnd:ComboBoxPlayerTemplate%d", i);
 		comboBoxPlayerTemplateID[i] = TheNameKeyGenerator->nameToKey( tmpString );
 		comboBoxPlayerTemplate[i] = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, comboBoxPlayerTemplateID[i] );
-		DEBUG_ASSERTCRASH(comboBoxPlayerTemplate[i], ("Could not find the comboBoxPlayerTemplate[%d]",i ));
 
 		// add tooltips to the player template combobox and listbox
 		comboBoxPlayerTemplate[i]->winSetTooltipFunc(playerTemplateComboBoxTooltip);
@@ -1153,18 +1068,10 @@ void InitSkirmishGameGadgets()
 		tmpString.format("SkirmishGameOptionsMenu.wnd:ComboBoxTeam%d", i);
 		comboBoxTeamID[i] = TheNameKeyGenerator->nameToKey( tmpString );
 		comboBoxTeam[i] = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, comboBoxTeamID[i] );
-		DEBUG_ASSERTCRASH(comboBoxTeam[i], ("Could not find the comboBoxTeam[%d]",i ));
 
-
-//		tmpString.format("SkirmishGameOptionsMenu.wnd:ButtonStartPosition%d", i);
-//		buttonStartPositionID[i] = TheNameKeyGenerator->nameToKey( tmpString );
-//		buttonStartPosition[i] = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, buttonStartPositionID[i] );
-//		DEBUG_ASSERTCRASH(buttonStartPosition[i], ("Could not find the ButtonStartPosition[%d]",i ));
-//
 		tmpString.format("SkirmishGameOptionsMenu.wnd:ButtonMapStartPosition%d", i);
 		buttonMapStartPositionID[i] = TheNameKeyGenerator->nameToKey( tmpString );
 		buttonMapStartPosition[i] = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, buttonMapStartPositionID[i] );
-		DEBUG_ASSERTCRASH(buttonMapStartPosition[i], ("Could not find the ButtonMapStartPosition[%d]",i ));
 	}
 
 	for (i = 0; i < MAX_SLOTS; ++i)
@@ -1173,9 +1080,6 @@ void InitSkirmishGameGadgets()
 		GadgetComboBoxSetSelectedPos(comboBoxColor[i], 0);
 		PopulatePlayerTemplateComboBox(i, comboBoxPlayerTemplate, TheSkirmishGameInfo, FALSE );
 		PopulateTeamComboBox(i, comboBoxTeam, TheSkirmishGameInfo );
-
-//		if (buttonStartPosition[i])
-//			buttonStartPosition[i]->winHide(TRUE); // not using these right now
 	}
 
 	populateSkirmishBattleHonors();
@@ -1208,14 +1112,6 @@ void skirmishPositionStartSpots()
 
 	updateSkirmishGameOptions();
 }
-//-------------------------------------------------------------------------------------------------
-/** Init TextEntryMapDisplay */
-//-------------------------------------------------------------------------------------------------
-void initSkirmishGameOptions()
-{
-
-}
-
 static const char *layoutFilename = "SkirmishGameOptionsMenu.wnd";
 static const char *parentName = "SkirmishGameOptionsMenuParent";
 static const char *gadgetsToHide[] =
@@ -1250,7 +1146,6 @@ void updateSkirmishGameOptions()
 	}
 	else
 	{
-		DEBUG_CRASH(("map not found, should not happen"));
 		UnicodeString mapDisplay;
 		mapDisplay.translate(AsciiString(TheSkirmishGameInfo->getMap().str()));
 		GadgetStaticTextSetText(textEntryMapDisplay, mapDisplay);
@@ -1280,8 +1175,6 @@ void updateSkirmishGameOptions()
       break;
     }
   }
-
-  DEBUG_ASSERTCRASH( index < itemCount, ("Could not find new starting cash amount %d in list", TheSkirmishGameInfo->getStartingCash().countMoney() ) );
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1368,11 +1261,8 @@ void SkirmishGameOptionsMenuInit( WindowLayout *layout, void *userData )
   }
 
 	skirmishPositionStartSpots();
-	//updateSkirmishGameOptions();
-	//initSkirmishGameOptions();
 
 	// set up the game speed slider
-//	NameKeyType sliderGameSpeedID = TheNameKeyGenerator->nameToKey( "SkirmishGameOptionsMenu.wnd:SliderGameSpeed" );
 	GameWindow *sliderGameSpeed = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, sliderGameSpeedID );
 	// GeneralsX @tweak felipebraz 20/06/2026 Set up the skirmish slider to represent rendering FPS limit (30..120+)
 	GadgetSliderSetMinMax( sliderGameSpeed, 30, 121 );
@@ -1381,9 +1271,6 @@ void SkirmishGameOptionsMenuInit( WindowLayout *layout, void *userData )
 	setFPSTextBox(sliderPos);
 	buttonStart->winSetText(TheGameText->fetch("GUI:Start"));
 	/* hey, for now we're also going to disable the map select button until it doesn't crash */
-	//buttonSelectMap->winEnable( FALSE );
-	//buttonSelectMap->winEnable( TRUE );
-	//updateSkirmishGameOptions();
 
 	for (Int i = 0; i < MAX_SLOTS; ++i)
 	{
@@ -1400,7 +1287,6 @@ void SkirmishGameOptionsMenuInit( WindowLayout *layout, void *userData )
 
 	// animate controls
   TheShell->showShellMap(TRUE);
-//	TheShell->registerWithAnimateManager(buttonExit, WIN_ANIMATION_SLIDE_RIGHT, TRUE, 1);
   doUpdateSlotList = TRUE;
   skirmishUpdateSlotList();
 	justEntered = TRUE;
@@ -1416,23 +1302,12 @@ void SkirmishGameOptionsMenuInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 static void shutdownComplete( WindowLayout *layout )
 {
-
 	// hide the layout
 	layout->hide( TRUE );
   TheShell->shutdownComplete( layout );
 
 	// our shutdown is complete
 	// what the munkees does this do?
-
-	//TheShell->shutdownComplete( layout, (LANnextScreen != nullptr) );
-
-	//if (LANnextScreen != nullptr)
-	//{
-	//	TheShell->push(LANnextScreen);
-	//}
-
-	//LANnextScreen = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1448,21 +1323,16 @@ void SkirmishGameOptionsMenuShutdown( WindowLayout *layout, void *userData )
 	Bool popImmediate = *(Bool *)userData;
 	if( popImmediate )
 	{
-
 		shutdownComplete( layout );
 		return;
-
 	}
 
 	TheShell->reverseAnimatewindow();
 
-
 	// hide menu
-//	layout->hide( TRUE );
 
 	// our shutdown is complete
 	TheTransitionHandler->reverse("SkirmishGameOptionsMenuFade");
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1508,7 +1378,6 @@ WindowMsgHandledType SkirmishGameOptionsMenuInput( GameWindow *window, UnsignedI
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -1538,7 +1407,6 @@ WindowMsgHandledType SkirmishGameOptionsMenuInput( GameWindow *window, UnsignedI
 	}
 	return MSG_IGNORED;
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** Skirmish Game Options menu window system callback */
@@ -1621,10 +1489,8 @@ WindowMsgHandledType SkirmishGameOptionsMenuSystem( GameWindow *window, Unsigned
 		//-------------------------------------------------------------------------------------------------
 		case GBM_SELECTED:
 			{
-
 				GameWindow *control = (GameWindow *)mData1;
 				Int controlID = control->winGetWindowId();
-///				static NameKeyType buttonResetFPSID = TheNameKeyGenerator->nameToKey( "SkirmishGameOptionsMenu.wnd:ButtonResetFPS" );
 				if(buttonPushed)
 					break;
 				if ( controlID == buttonExitID )
@@ -1641,23 +1507,14 @@ WindowMsgHandledType SkirmishGameOptionsMenuSystem( GameWindow *window, Unsigned
 					TheShell->pop();
           delete TheSkirmishGameInfo;
           TheSkirmishGameInfo = nullptr;
-
 				}
-//				else if ( controlID == buttonResetFPSID )
-//				{
-//					static NameKeyType sliderGameSpeedID = TheNameKeyGenerator->nameToKey( "SkirmishGameOptionsMenu.wnd:SliderGameSpeed" );
-//					GameWindow *sliderGameSpeed = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, sliderGameSpeedID );
-//					GadgetSliderSetPosition( sliderGameSpeed, TheGlobalData->m_framesPerSecondLimit );
-//				}
 				else if ( controlID == buttonSelectMapID )
 				{
 					sandboxOk = FALSE;
-					//buttonBack->winEnable( false );
 					skirmishMapSelectLayout = TheWindowManager->winCreateLayout( "Menus/SkirmishMapSelectMenu.wnd" );
 					skirmishMapSelectLayout->runInit();
 					skirmishMapSelectLayout->hide( FALSE );
 					skirmishMapSelectLayout->bringForward();
-
 				}
 				else if ( controlID == buttonStartID )
 				{
@@ -1765,7 +1622,6 @@ WindowMsgHandledType SkirmishGameOptionsMenuSystem( GameWindow *window, Unsigned
         if( controlID == textEntryPlayerNameID)
         {
           TheSkirmishGameInfo->getSlot(0)->setName(GadgetTextEntryGetText(textEntryPlayerName));
-          //GadgetTextEntrySetText( textEntryPlayerName, TheSkirmishGameInfo->getSlot(0)->getName() );
         }
         break;
       }
@@ -2096,56 +1952,4 @@ void populateSkirmishBattleHonors()
 		BATTLE_HONOR_ULTIMATE, row, column);
 
 	// TEST FOR CHALLENGE HONOR
-
-	/*
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_USA"), (honors & BATTLE_HONOR_LOYALTY_USA),
-		BATTLE_HONOR_LOYALTY_USA, row, column);
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_China"), (honors & BATTLE_HONOR_LOYALTY_CHINA),
-		BATTLE_HONOR_LOYALTY_CHINA, row, column);
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_GLA"), (honors & BATTLE_HONOR_LOYALTY_GLA),
-		BATTLE_HONOR_LOYALTY_GLA, row, column);
-	*/
-
-	/*
-	if(BitIsSet(challenge, BH_CHALLENGE_MASK_7))
-	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("HonorChallenge7"), TRUE,
-			BATTLE_HONOR_CHALLENGE, row, column);
-	}
-	else if (BitIsSet(challenge, BH_CHALLENGE_MASK_6))
-	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("HonorChallenge6"), TRUE,
-			BATTLE_HONOR_CHALLENGE, row, column);
-	}
-	else if (BitIsSet(challenge, BH_CHALLENGE_MASK_5))
-	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("HonorChallenge5"), TRUE,
-			BATTLE_HONOR_CHALLENGE, row, column);
-	}
-	else if (BitIsSet(challenge, BH_CHALLENGE_MASK_4))
-	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("HonorChallenge4"), TRUE,
-			BATTLE_HONOR_CHALLENGE, row, column);
-	}
-	else if (BitIsSet(challenge, BH_CHALLENGE_MASK_3))
-	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("HonorChallenge3"), TRUE,
-			BATTLE_HONOR_CHALLENGE, row, column);
-	}
-	else if (BitIsSet(challenge, BH_CHALLENGE_MASK_2))
-	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("HonorChallenge2"), TRUE,
-			BATTLE_HONOR_CHALLENGE, row, column);
-	}
-	else if (BitIsSet(challenge, BH_CHALLENGE_MASK_1))
-	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("HonorChallenge1"), TRUE,
-			BATTLE_HONOR_CHALLENGE, row, column);
-	}
-	else
-	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("HonorChallenge1"), FALSE,
-			BATTLE_HONOR_CHALLENGE, row, column);
-	}
-	*/
 }

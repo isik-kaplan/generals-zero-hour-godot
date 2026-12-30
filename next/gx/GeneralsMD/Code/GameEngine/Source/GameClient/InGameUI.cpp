@@ -62,8 +62,6 @@
 #include "GameClient/Drawable.h"
 #include "GameClient/GadgetPushButton.h"
 #include "GameClient/GameClient.h"
-#include "GameClient/GameWindowGlobal.h"
-#include "GameClient/GameWindowID.h"
 #include "GameClient/GUICallbacks.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/VideoPlayer.h"

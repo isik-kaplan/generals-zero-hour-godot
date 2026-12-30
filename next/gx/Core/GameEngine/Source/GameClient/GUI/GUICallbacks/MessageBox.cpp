@@ -57,7 +57,6 @@
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/MessageBox.h"
 
-
 GameWindow *MessageBoxYesNo(UnicodeString titleString,UnicodeString bodyString,GameWinMsgBoxFunc yesCallback,GameWinMsgBoxFunc noCallback)  ///< convenience function for displaying a Message box with Yes and No buttons
 {
 	return TheWindowManager->gogoMessageBox(-1,-1,-1,-1,MSG_BOX_NO | MSG_BOX_YES , titleString, bodyString, yesCallback, noCallback, nullptr, nullptr);
@@ -66,13 +65,6 @@ GameWindow *QuitMessageBoxYesNo(UnicodeString titleString,UnicodeString bodyStri
 {
 	return TheWindowManager->gogoMessageBox(-1,-1,-1,-1,MSG_BOX_NO | MSG_BOX_YES , titleString, bodyString, yesCallback, noCallback, nullptr, nullptr, TRUE);
 }
-
-
-GameWindow *MessageBoxYesNoCancel(UnicodeString titleString,UnicodeString bodyString, GameWinMsgBoxFunc yesCallback, GameWinMsgBoxFunc noCallback, GameWinMsgBoxFunc cancelCallback)///< convenience function for displaying a Message box with Yes,No and Cancel buttons
-{
-	return TheWindowManager->gogoMessageBox(-1,-1,-1,-1,MSG_BOX_NO | MSG_BOX_YES | MSG_BOX_CANCEL , titleString, bodyString, yesCallback, noCallback, nullptr, cancelCallback);
-}
-
 
 GameWindow *MessageBoxOkCancel(UnicodeString titleString,UnicodeString bodyString,GameWinMsgBoxFunc okCallback,GameWinMsgBoxFunc cancelCallback)///< convenience function for displaying a Message box with Ok and Cancel buttons
 {
@@ -84,16 +76,7 @@ GameWindow *MessageBoxOk(UnicodeString titleString,UnicodeString bodyString,Game
 	return TheWindowManager->gogoMessageBox(-1,-1,-1,-1,MSG_BOX_OK, titleString, bodyString, nullptr, nullptr, okCallback, nullptr);
 }
 
-
-GameWindow *MessageBoxCancel(UnicodeString titleString,UnicodeString bodyString,GameWinMsgBoxFunc cancelCallback)///< convenience function for displaying a Message box with Cancel button
-{
-	return TheWindowManager->gogoMessageBox(-1,-1,-1,-1, MSG_BOX_CANCEL, titleString, bodyString, nullptr, nullptr, nullptr, cancelCallback);
-}
-
-
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
-
-
 
 //-------------------------------------------------------------------------------------------------
 /** Message Box window system callback */
@@ -101,30 +84,24 @@ GameWindow *MessageBoxCancel(UnicodeString titleString,UnicodeString bodyString,
 WindowMsgHandledType MessageBoxSystem( GameWindow *window, UnsignedInt msg,
 										 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
-
 	switch( msg )
 	{
-
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
 			delete (WindowMessageBoxData *)window->winGetUserData();
 			window->winSetUserData( nullptr );
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -145,7 +122,6 @@ WindowMsgHandledType MessageBoxSystem( GameWindow *window, UnsignedInt msg,
 					MsgBoxCallbacks->okCallback();
 
 				TheWindowManager->winDestroy(window);
-
 			}
 			else if( controlID == buttonYesID )
 			{
@@ -167,17 +143,14 @@ WindowMsgHandledType MessageBoxSystem( GameWindow *window, UnsignedInt msg,
 			}
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 //-------------------------------------------------------------------------------------------------
 /** Message Box window system callback */
@@ -185,30 +158,24 @@ WindowMsgHandledType MessageBoxSystem( GameWindow *window, UnsignedInt msg,
 WindowMsgHandledType QuitMessageBoxSystem( GameWindow *window, UnsignedInt msg,
 										 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
-
 	switch( msg )
 	{
-
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
 			delete (WindowMessageBoxData *)window->winGetUserData();
 			window->winSetUserData( nullptr );
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -229,7 +196,6 @@ WindowMsgHandledType QuitMessageBoxSystem( GameWindow *window, UnsignedInt msg,
 					MsgBoxCallbacks->okCallback();
 
 				TheWindowManager->winDestroy(window);
-
 			}
 			else if( controlID == buttonYesID )
 			{
@@ -251,15 +217,12 @@ WindowMsgHandledType QuitMessageBoxSystem( GameWindow *window, UnsignedInt msg,
 			}
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }

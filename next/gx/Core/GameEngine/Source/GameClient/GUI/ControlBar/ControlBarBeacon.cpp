@@ -43,7 +43,6 @@
 //-------------------------------------------------------------------------------------------------
 void ControlBar::populateBeacon( Object *beacon )
 {
-
 	// set the portrait for the thing being constructed
 	setPortraitByObject( beacon );
 
@@ -87,7 +86,6 @@ void ControlBar::populateBeacon( Object *beacon )
 //-------------------------------------------------------------------------------------------------
 void ControlBar::updateContextBeacon()
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -102,5 +100,4 @@ WindowMsgHandledType BeaconWindowInput( GameWindow *window, UnsignedInt msg,
 	}
 
 	return MSG_IGNORED;
-
 }

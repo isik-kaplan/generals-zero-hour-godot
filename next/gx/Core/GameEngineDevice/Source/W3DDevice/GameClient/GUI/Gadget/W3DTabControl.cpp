@@ -47,7 +47,6 @@
 #include <stdlib.h>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetTabControl.h"
 #include "W3DDevice/GameClient/W3DGameWindow.h"
@@ -402,7 +401,6 @@ void W3DGadgetTabControlDraw( GameWindow *tabControl, WinInstanceData *instData 
 																		 tabX + 1, tabY + 1, tabX + tabWidth - 1, tabY + tabHeight - 1 );
 		}
 	}
-
 }
 
 // W3DGadgetRadioButtonImageDraw ==============================================
@@ -698,5 +696,4 @@ void W3DGadgetTabControlImageDraw( GameWindow *tabControl,
 																			);
 		}
 	}
-
 }

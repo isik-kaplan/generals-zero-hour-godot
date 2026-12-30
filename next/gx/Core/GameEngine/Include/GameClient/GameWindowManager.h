@@ -51,7 +51,6 @@ typedef std::list <GameWindow *> GameWindowList;
 
 class WindowLayoutInfo
 {
-
 public:
 	WindowLayoutInfo();
 
@@ -71,7 +70,6 @@ public:
 //-------------------------------------------------------------------------------------------------
 class GameWindowManager : public SubsystemInterface
 {
-
 friend class GameWindow;
 
 public:
@@ -91,7 +89,6 @@ public:
 	void linkWindow( GameWindow *window );  ///< link into master list
 	void unlinkWindow( GameWindow *window );  ///< unlink from master list
 	void unlinkChildWindow( GameWindow *window );  ///< remove child from parent list
-	void insertWindowAheadOf( GameWindow *window, GameWindow *aheadOf );  ///< add window to list 'ahead of'
 
 	virtual GameWinDrawFunc getPushButtonImageDrawFunc() = 0;
 	virtual GameWinDrawFunc getPushButtonDrawFunc() = 0;
@@ -138,7 +135,6 @@ public:
                         GameWinMsgBoxFunc noCallback,
                         GameWinMsgBoxFunc okCallback,
                         GameWinMsgBoxFunc cancelCallback, Bool useLogo );
-
 
 	//---------------------------------------------------------------------------
 	// gadget creation
@@ -321,7 +317,6 @@ public:
 	virtual GameFont *winFindFont( AsciiString fontName, Int pointSize, Bool bold );  ///< get a font given a name
 
 	/// @todo just for testing, remov this
-	Bool initTestGUI();
 
 	virtual GameWindow *getWindowUnderCursor( Int x, Int y, Bool ignoreEnabled = FALSE );	///< find the top window at the given coordinates
 
@@ -356,7 +351,6 @@ protected:
 	GameWindowList m_tabList;			// we have to register a tab list to make a tab list.
 	const Image *m_cursorBitmap;
 	UnsignedInt m_captureFlags;
-
 };
 
 // INLINE /////////////////////////////////////////////////////////////////////////////////////////

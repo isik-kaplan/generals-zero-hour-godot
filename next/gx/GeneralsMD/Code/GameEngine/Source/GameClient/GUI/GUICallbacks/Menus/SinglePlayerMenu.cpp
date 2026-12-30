@@ -45,7 +45,6 @@ static Bool buttonPushed = false;
 //-------------------------------------------------------------------------------------------------
 static void shutdownComplete( WindowLayout *layout )
 {
-
 	isShuttingDown = false;
 
 	// hide the layout
@@ -53,7 +52,6 @@ static void shutdownComplete( WindowLayout *layout )
 
 	// our shutdown is complete
 	TheShell->shutdownComplete( layout );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -84,10 +82,6 @@ void SinglePlayerMenuInit( WindowLayout *layout, void *userData )
 	NameKeyType buttonBackID = TheNameKeyGenerator->nameToKey( "SinglePlayerMenu.wnd:ButtonBack" );
 	GameWindow *buttonBack = TheWindowManager->winGetWindowFromId( nullptr, buttonBackID );
 	TheShell->registerWithAnimateManager(buttonBack, WIN_ANIMATION_SLIDE_RIGHT, TRUE,1);
-
-
-	//TheShell->registerWithAnimateManager(parent, WIN_ANIMATION_SLIDE_TOP, TRUE);
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -101,14 +95,11 @@ void SinglePlayerMenuShutdown( WindowLayout *layout, void *userData )
 	Bool popImmediate = *(Bool *)userData;
 	if( popImmediate )
 	{
-
 		shutdownComplete( layout );
 		return;
-
 	}
 
 	TheShell->reverseAnimatewindow();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -116,11 +107,9 @@ void SinglePlayerMenuShutdown( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void SinglePlayerMenuUpdate( WindowLayout *layout, void *userData )
 {
-
 	// We'll only be successful if we've requested to
 	if(isShuttingDown && TheShell->isAnimFinished())
 		shutdownComplete(layout);
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -129,10 +118,8 @@ void SinglePlayerMenuUpdate( WindowLayout *layout, void *userData )
 WindowMsgHandledType SinglePlayerMenuInput( GameWindow *window, UnsignedInt msg,
 																						WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -143,11 +130,9 @@ WindowMsgHandledType SinglePlayerMenuInput( GameWindow *window, UnsignedInt msg,
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -159,22 +144,16 @@ WindowMsgHandledType SinglePlayerMenuInput( GameWindow *window, UnsignedInt msg,
 
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)button, buttonID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -189,38 +168,31 @@ WindowMsgHandledType SinglePlayerMenuSystem( GameWindow *window, UnsignedInt msg
 
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			// get ids for our children controls
 			buttonNew = TheNameKeyGenerator->nameToKey( "SinglePlayerMenu.wnd:ButtonNew" );
 			buttonLoad = TheNameKeyGenerator->nameToKey( "SinglePlayerMenu.wnd:ButtonLoad" );
 			buttonBack = TheNameKeyGenerator->nameToKey( "SinglePlayerMenu.wnd:ButtonBack" );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -233,27 +205,18 @@ WindowMsgHandledType SinglePlayerMenuSystem( GameWindow *window, UnsignedInt msg
 
 			if( controlID == buttonNew )
 			{
-
 				// open up the map select menu
 				TheShell->push( "Menus/MapSelectMenu.wnd" );
 				buttonPushed = true;
-
-			}
-			else if( controlID == buttonLoad )
-			{
-
 			}
 			else if( controlID == buttonBack )
 			{
-
 				// thou art directed to return to thy known solar system immediately!
 				TheShell->pop();
 				buttonPushed = true;
-
 			}
 
 			break;
-
 		}
 
 		default:

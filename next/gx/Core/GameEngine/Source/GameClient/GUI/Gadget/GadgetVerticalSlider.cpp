@@ -78,20 +78,16 @@ WindowMsgHandledType GadgetVerticalSliderInput( GameWindow *window, UnsignedInt 
 
 	switch( msg )
 	{
-
 		// ------------------------------------------------------------------------
 		case GWM_MOUSE_ENTERING:
 
 			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
-
 				BitSet( instData->m_state, WIN_STATE_HILITED );
 				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
 																						GBM_MOUSE_ENTERING,
 																						(WindowMsgData)window,
 																						0 );
-				//TheWindowManager->winSetFocus( window );
-
 			}
 			break;
 
@@ -100,7 +96,6 @@ WindowMsgHandledType GadgetVerticalSliderInput( GameWindow *window, UnsignedInt 
 
 			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
-
 				BitClear( instData->m_state, WIN_STATE_HILITED );
 				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
 																						GBM_MOUSE_LEAVING,
@@ -127,7 +122,6 @@ WindowMsgHandledType GadgetVerticalSliderInput( GameWindow *window, UnsignedInt 
 		case GWM_LEFT_UP:
 		{
 			Int x, y;
-//			Int mousex = mData1 & 0xFFFF;
 			Int mousey = mData1 >> 16;
 			ICoord2D size, childSize, childCenter;
 			GameWindow *child = window->winGetChild();
@@ -149,19 +143,15 @@ WindowMsgHandledType GadgetVerticalSliderInput( GameWindow *window, UnsignedInt 
 			clickPos = mousey - y;
 			if( clickPos >= childCenter.y )
 			{
-
 				clickPos = childCenter.y + pageClickSize;
 				if( clickPos > mousey - y )
 					clickPos = mousey - y;
-
 			}
 			else
 			{
-
 				clickPos = childCenter.y - pageClickSize;
 				if( clickPos < mousey - y )
 					clickPos = mousey - y;
-
 			}
 
 			// keep pos valid on window
@@ -173,22 +163,18 @@ WindowMsgHandledType GadgetVerticalSliderInput( GameWindow *window, UnsignedInt 
 			child->winSetPosition( 0, clickPos - childSize.y / 2 );
 			TheWindowManager->winSendSystemMsg( window, GGM_LEFT_DRAG, 0, mData1 );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
-
 			switch (mData1)
 			{
-
 				// --------------------------------------------------------------------
 				case KEY_UP:
 
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 					{
-
 						if( s->position < s->maxVal - 1)
 						{
 							GameWindow *child = window->winGetChild();
@@ -200,9 +186,7 @@ WindowMsgHandledType GadgetVerticalSliderInput( GameWindow *window, UnsignedInt 
 																									s->position );
 							// Translate to window coords
 							child->winSetPosition( 0, (Int)((s->maxVal - s->position) * s->numTicks) );
-
 						}
-
 					}
 
 					break;
@@ -212,7 +196,6 @@ WindowMsgHandledType GadgetVerticalSliderInput( GameWindow *window, UnsignedInt 
 
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 					{
-
 						if( s->position > s->minVal + 1 )
 						{
 							GameWindow *child = window->winGetChild();
@@ -245,20 +228,16 @@ WindowMsgHandledType GadgetVerticalSliderInput( GameWindow *window, UnsignedInt 
 
 				default:
 					return MSG_IGNORED;
-
 			}
 
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GadgetVerticalSliderSystem =================================================
@@ -272,7 +251,6 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 
 	switch( msg )
 	{
-
 		// ------------------------------------------------------------------------
 		case GBM_SELECTED:
 		{
@@ -282,13 +260,11 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 																					(WindowMsgData)window,
 																					s->position );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GGM_LEFT_DRAG:
 		{
-//			Int mousex = mData2 & 0xFFFF;
 			Int mousey = mData2 >> 16;
 			Int x, y, delta;
 			ICoord2D size, childSize, childCenter;
@@ -307,8 +283,6 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 			//
 			if( mousey > y + size.y )
 			{
-
-				//s->position = s->minVal;
 				TheWindowManager->winSendSystemMsg( window, GSM_SET_SLIDER,
 																						s->minVal, 0 );
 				// tell owner i moved
@@ -317,12 +291,9 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 																						(WindowMsgData)window,
 																						s->position );
 				break;
-
 			}
 			else if( mousey < y )
 			{
-
-				//s->position = s->maxVal;
 				TheWindowManager->winSendSystemMsg( window, GSM_SET_SLIDER,
 																						s->maxVal, 0 );
 				// tell owner i moved
@@ -331,7 +302,6 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 																						(WindowMsgData)window,
 																						s->position );
 				break;
-
 			}
 
 			if( childCenter.y <= y + childSize.y / 2 )
@@ -360,7 +330,6 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 
 				// Invert slider position so that maxval is at the top
 				s->position = s->maxVal - s->position;
-
 			}
 
 			// tell owner i moved
@@ -369,7 +338,6 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 																					(WindowMsgData)window,
 																					s->position );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -390,7 +358,6 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 			child->winSetPosition( 0, newPos );
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -412,7 +379,6 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 
 			child->winSetPosition( 0, newPos );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -449,22 +415,18 @@ WindowMsgHandledType GadgetVerticalSliderSystem( GameWindow *window, UnsignedInt
 		case GGM_RESIZED:
 		{
 			Int width = (Int)mData1;
-//			Int height = (Int)mData2;
 			GameWindow *thumb = window->winGetChild();
 
 			if( thumb )
 				thumb->winSetSize( width, GADGET_SIZE );
 
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 

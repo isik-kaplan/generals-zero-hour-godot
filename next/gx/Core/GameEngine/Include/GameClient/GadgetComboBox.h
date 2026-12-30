@@ -73,8 +73,6 @@ extern Int  GadgetComboBoxGetLength( GameWindow *comboBox );
 
 extern void GadgetComboBoxHideList( GameWindow *comboBox );
 // Functions that set the ComboBoxData Parameters
-extern void GadgetComboBoxSetAsciiOnly(GameWindow *comboBox, Bool isAsciiOnly  );
-extern void GadgetComboBoxSetLettersAndNumbersOnly(GameWindow *comboBox, Bool isLettersAndNumbersOnly  );
 extern void GadgetComboBoxSetMaxChars( GameWindow *comboBox, Int maxChars );
 extern void GadgetComboBoxSetMaxDisplay( GameWindow *comboBox, Int maxDisplay );
 extern void GadgetComboBoxSetIsEditable(GameWindow *comboBox, Bool isEditable  );
@@ -176,7 +174,6 @@ inline GameWindow *GadgetComboBoxGetListBox( GameWindow *g )
 	if( comboBoxData && comboBoxData->listBox)
 		return comboBoxData->listBox;
 	return nullptr;
-
 }
 
 inline GameWindow *GadgetComboBoxGetEditBox( GameWindow *g )
@@ -186,7 +183,6 @@ inline GameWindow *GadgetComboBoxGetEditBox( GameWindow *g )
 	if( comboBoxData && comboBoxData->editBox)
 		return comboBoxData->editBox;
 	return nullptr;
-
 }
 
 // EXTERNALS //////////////////////////////////////////////////////////////////

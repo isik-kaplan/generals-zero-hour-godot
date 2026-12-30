@@ -64,7 +64,6 @@
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 
-
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
@@ -110,7 +109,6 @@ void ControlBarPopupDescriptionUpdateFunc( WindowLayout *layout, void *param )
 	else if(!TheControlBar->getShowBuildTooltipLayout() && (!TheGlobalData->m_animateWindows || !useAnimation))
 		TheControlBar->deleteBuildTooltipLayout();
 
-
 	if ( useAnimation && theAnimateWindowManager && TheGlobalData->m_animateWindows)
 	{
 		Bool wasFinished = theAnimateWindowManager->isFinished();
@@ -122,7 +120,6 @@ void ControlBarPopupDescriptionUpdateFunc( WindowLayout *layout, void *param )
 			TheControlBar->deleteBuildTooltipLayout();
 		}
 	}
-
 }
 
 // ---------------------------------------------------------------------------------------
@@ -142,7 +139,6 @@ void ControlBar::showBuildTooltipLayout( GameWindow *cmdButton )
 		m_showBuildToolTipLayout = TRUE;
 		if(!isInitialized &&  beginWaitTime + cmdButton->getTooltipDelay() < timeGetTime())
 		{
-			//DEBUG_LOG(("%d beginwaittime, %d tooltipdelay, %dtimegettime", beginWaitTime, cmdButton->getTooltipDelay(), timeGetTime()));
 			passedWaitTime = TRUE;
 		}
 
@@ -159,15 +155,11 @@ void ControlBar::showBuildTooltipLayout( GameWindow *cmdButton )
 		}
 		else
 		{
-//			m_buildToolTipLayout->destroyWindows();
-//			deleteInstance(m_buildToolTipLayout);
-//			m_buildToolTipLayout = nullptr;
 			m_buildToolTipLayout->hide(TRUE);
 			prevWindow = nullptr;
 		}
 		return;
 	}
-
 
 	// will only get here the firsttime through the function through this window
 	if(!passedWaitTime)
@@ -201,13 +193,6 @@ void ControlBar::showBuildTooltipLayout( GameWindow *cmdButton )
 		if (TheInGameUI->isQuitMenuVisible())
 			return;
 
-		//	if (m_buildToolTipLayout)
-		//	{
-		//		m_buildToolTipLayout->destroyWindows();
-		//		deleteInstance(m_buildToolTipLayout);
-		//
-		//	}
-
 		m_showBuildToolTipLayout = TRUE;
 
 		populateBuildTooltipLayout(commandButton);
@@ -227,10 +212,7 @@ void ControlBar::showBuildTooltipLayout( GameWindow *cmdButton )
 		theAnimateWindowManager->reset();
 		theAnimateWindowManager->registerGameWindow( m_buildToolTipLayout->getFirstWindow(), WIN_ANIMATION_SLIDE_RIGHT_FAST, TRUE, 200 );
 	}
-
-
 }
-
 
 void ControlBar::repopulateBuildTooltipLayout()
 {
@@ -385,10 +367,6 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 								descrip.concat( TheGameText->fetch( "TOOLTIP:TooltipCannotBuildUnitBecauseMaximumNumber" ) );
 							}
 							break;
-						//case CANMAKE_NO_PREREQ:
-						//	descrip.concat( L"\n\n" );
-						//	descrip.concat( TheGameText->fetch( "TOOLTIP:TooltipCannotBuildDueToPrerequisites" ) );
-						//	break;
 					}
 				}
 
@@ -411,9 +389,7 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 						}
 					}
 				}
-
 			}
-
 		}
 
 		name = TheGameText->fetch(commandButton->getTextLabel().str());
@@ -453,7 +429,6 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 				if(!descrip.isEmpty())
 					descrip.concat(L"\n");
 				descrip.concat(requiresFormat);
-
 			}
 		}
 		else if( upgradeTemplate )
@@ -508,7 +483,6 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 			}
 			else if( !hasUpgradeAlready )
 			{
-
 				//Do we have a prerequisite science?
 				for( size_t i = 0; i < commandButton->getScienceVec().size(); i++ )
 				{
@@ -573,12 +547,10 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 					descrip.concat(requiresFormat);
 				}
 			}
-
 		}
 	}
 	else if(tooltipWin)
 	{
-
 		if( tooltipWin == TheWindowManager->winGetWindowFromId(m_buildToolTipLayout->getFirstWindow(), TheNameKeyGenerator->nameToKey("ControlBar.wnd:MoneyDisplay")))
 		{
 			name = TheGameText->fetch("CONTROLBAR:Money");
@@ -608,10 +580,8 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 		}
 		else
 		{
-			DEBUG_CRASH(("ControlBar::populateBuildTooltipLayout We attempted to call the popup tooltip on a game window that has yet to be hand coded in as this fuction was/is designed for only buttons but has been hacked to work with GameWindows."));
 			return;
 		}
-
 	}
 	GameWindow *win = TheWindowManager->winGetWindowFromId(m_buildToolTipLayout->getFirstWindow(), TheNameKeyGenerator->nameToKey("ControlBarPopupDescription.wnd:StaticTextName"));
 	if(win)
@@ -670,14 +640,6 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 
 		parent->winSetSize(size.x, size.y + diffSize);
  		parent->winGetPosition(&pos.x, &pos.y);
-//		if(size.y + diffSize < 102)
-//		{
-//
-//			parent->winSetPosition(pos.x, pos.y -  (102 - (newSize.y + size.y + diffSize) ));
-//		}
-//		else
-
-//		heightChange = controlBarPos.y - m_defaultControlBarPosition.y;
 
 		GameWindow *marker =  TheWindowManager->winGetWindowFromId(nullptr,winNamekey);
 		static ICoord2D basePos;
@@ -716,7 +678,6 @@ void ControlBar::hideBuildTooltipLayout()
 		theAnimateWindowManager->reverseAnimateWindow();
 	else
 		deleteBuildTooltipLayout();
-
 }
 
 void ControlBar::deleteBuildTooltipLayout()
@@ -724,14 +685,7 @@ void ControlBar::deleteBuildTooltipLayout()
 	m_showBuildToolTipLayout = FALSE;
 	prevWindow= nullptr;
 	m_buildToolTipLayout->hide(TRUE);
-//	if(!m_buildToolTipLayout)
-//		return;
-//
-//	m_buildToolTipLayout->destroyWindows();
-//	deleteInstance(m_buildToolTipLayout);
-//	m_buildToolTipLayout = nullptr;
 
 	delete theAnimateWindowManager;
 	theAnimateWindowManager = nullptr;
-
 }

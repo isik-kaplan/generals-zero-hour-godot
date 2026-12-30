@@ -37,7 +37,6 @@
 #include "GameClient/DisplayString.h"
 #include "GameClient/DisplayStringManager.h"
 
-
 Int	IMECandidateWindowLineSpacing = 2;
 
 static DisplayString *Dstring = nullptr;
@@ -48,9 +47,7 @@ static DisplayString *Dstring = nullptr;
 WindowMsgHandledType IMECandidateWindowInput( GameWindow *window, UnsignedInt msg,
 																			WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	return MSG_HANDLED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -80,11 +77,9 @@ WindowMsgHandledType IMECandidateWindowSystem( GameWindow *window, UnsignedInt m
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // IMECandidateDraw ================================================================
@@ -114,32 +109,25 @@ void IMECandidateTextAreaDraw( GameWindow *window, WinInstanceData *instData )
 	// get the right colors for drawing
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		textSelectColor		= window->winGetDisabledTextColor();
 		textSelectBorder	= window->winGetDisabledTextBorderColor();
 		textColor		= window->winGetDisabledTextColor();
 		textBorder	= window->winGetDisabledTextBorderColor();
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		textColor		= window->winGetEnabledTextColor();
 		textBorder	= window->winGetEnabledTextBorderColor();
 		textSelectColor		= window->winGetHiliteTextColor();
 		textSelectBorder	= window->winGetHiliteTextBorderColor();
-
 	}
 	else
 	{
-
 		textSelectColor		= window->winGetHiliteTextColor();
 		textSelectBorder	= window->winGetHiliteTextBorderColor();
 		textColor		= window->winGetEnabledTextColor();
 		textBorder	= window->winGetEnabledTextBorderColor();
-
 	}
-
 
 	{
 		Real borderWidth = 1.0f;
@@ -246,30 +234,23 @@ void IMECandidateMainDraw( GameWindow *window, WinInstanceData *instData )
 	// get the right colors for drawing
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		backColor		= window->winGetDisabledColor( 0 );
 		backBorder	= window->winGetDisabledBorderColor( 0 );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		backColor		= window->winGetHiliteColor( 0 );
 		backBorder	= window->winGetHiliteBorderColor( 0 );
-
 	}
 	else
 	{
-
 		backColor		= window->winGetEnabledColor( 0 );
 		backBorder	= window->winGetEnabledBorderColor( 0 );
-
 	}
 
 	// draw the back border
 	if( backBorder != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x;
 		start.y = origin.y;
 		end.x = start.x + size.x;
@@ -281,13 +262,11 @@ void IMECandidateMainDraw( GameWindow *window, WinInstanceData *instData )
 	// draw the filled back
 	if( backColor != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x + 1;
 		start.y = origin.y + 1;
 		end.x = start.x + size.x - 2;
 		end.y = start.y + size.y - 2;
 		TheWindowManager->winFillRect( backColor, 0, start.x, start.y, end.x, end.y );
-
 	}
 }
 

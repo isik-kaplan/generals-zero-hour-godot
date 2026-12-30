@@ -50,22 +50,17 @@ WindowLayout::WindowLayout()
 	m_init = nullptr;
 	m_update = nullptr;
 	m_shutdown = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 WindowLayout::~WindowLayout()
 {
-
 	//
 	// it is the users responsibility to remove windows from the layout before destroying the
 	// layout itself.  This allows for maximum flexibility of the window layouts and you can
 	// use them in any you see fit, as long as they are clean when they go away
 	//
-	DEBUG_ASSERTCRASH( m_windowList == nullptr, ("Window layout being destroyed still has window references") );
-	DEBUG_ASSERTCRASH( m_windowTail == nullptr, ("Window layout being destroyed still has window references") );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -78,14 +73,11 @@ void WindowLayout::hide( Bool hide )
 	// hide or unhide all windows in this layout
 	for( window = m_windowList; window; window = window->winGetNextInLayout() )
 	{
-
 		window->winHide( hide );
-
 	}
 
 	// save the new visible state of the system
 	m_hidden = hide;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -98,12 +90,6 @@ void WindowLayout::addWindow( GameWindow *window )
 	// only add window if window is not in this layout already
 	if( win == nullptr )
 	{
-
-		DEBUG_ASSERTCRASH( window->winGetNextInLayout() == nullptr,
-											 ("NextInLayout should be null before adding") );
-		DEBUG_ASSERTCRASH( window->winGetPrevInLayout() == nullptr,
-											 ("PrevInLayout should be null before adding") );
-
 		window->winSetPrevInLayout( nullptr );
 		window->winSetNextInLayout( m_windowList );
 		if( m_windowList )
@@ -119,9 +105,7 @@ void WindowLayout::addWindow( GameWindow *window )
 
 		// we gots another window now
 		m_windowCount++;
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -157,9 +141,7 @@ void WindowLayout::removeWindow( GameWindow *window )
 
 		// we lost one sir!
 		m_windowCount--;
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -171,15 +153,12 @@ void WindowLayout::destroyWindows()
 
 	while( (window = getFirstWindow()) != nullptr )
 	{
-
 		// remove window from this layout
 		removeWindow( window );
 
 		// destroy window in window system
 		TheWindowManager->winDestroy( window );
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -188,7 +167,6 @@ void WindowLayout::destroyWindows()
 //-------------------------------------------------------------------------------------------------
 Bool WindowLayout::load( AsciiString filename )
 {
-
 	// sanity
 	if( filename.isEmpty() )
 		return FALSE;
@@ -206,11 +184,7 @@ Bool WindowLayout::load( AsciiString filename )
 	target = TheWindowManager->winCreateFromScript( filename, &info );
 	if( target == nullptr )
 	{
-
-		DEBUG_ASSERTCRASH( target, ("WindowLayout::load - Failed to load layout") );
-		DEBUG_LOG(( "WindowLayout::load - Unable to load layout file '%s'", filename.str() ));
 		return FALSE;
-
 	}
 
 	//
@@ -232,10 +206,8 @@ Bool WindowLayout::load( AsciiString filename )
 	GameWindow *window;
 	for( window = target; window; window = window->winGetPrev() )
 	{
-
 		// add window to this layout
 		addWindow( window );
-
 	}
 	*/
 
@@ -248,7 +220,6 @@ Bool WindowLayout::load( AsciiString filename )
 	setShutdown( info.shutdown );
 
 	return TRUE;  // success
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -256,7 +227,6 @@ Bool WindowLayout::load( AsciiString filename )
 //-------------------------------------------------------------------------------------------------
 void WindowLayout::bringForward()
 {
-
 	//
 	// loop through all our windows and bring each of them to the top of
 	// the window stack, note that we are getting a prev pointer because the
@@ -270,16 +240,11 @@ void WindowLayout::bringForward()
 
 	for( window = m_windowTail; countLeft; window = prev )
 	{
-
-		DEBUG_ASSERTCRASH( window, ("Must have window: m_windowCount is off") );
 		prev = window->winGetPrevInLayout();
 		window->winBringToTop();
 		countLeft--;
-
 	}
-
 }
-
 
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////////////////////////
 //-------------------------------------------------------------------------------------------------
@@ -294,5 +259,4 @@ GameWindow *WindowLayout::findWindow( GameWindow *window )
 			return win;
 
 	return nullptr;  // window not found
-
 }

@@ -76,7 +76,6 @@ inline void GadgetSliderGetMinMax( GameWindow *g, Int *min, Int *max )
 
 	*max = sData->maxVal;
 	*min = sData->minVal;
-
 }
 
 // GeneralsX @tweak felipebraz 20/06/2026 Add GadgetSliderSetMinMax to allow dynamically setting slider min/max bounds
@@ -272,7 +271,6 @@ inline Color GadgetSliderGetEnabledSelectedThumbBorderColor( GameWindow *g )
 																							else
 																								return WIN_COLOR_UNDEFINED;
 																						}
-
 
 // disabled
 inline void GadgetSliderSetDisabledThumbImage( GameWindow *g, const Image *image )

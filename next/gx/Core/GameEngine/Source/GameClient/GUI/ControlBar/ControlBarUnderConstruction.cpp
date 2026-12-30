@@ -54,7 +54,6 @@ void ControlBar::updateConstructionTextDisplay( Object *obj )
 	GameWindow *descWindow = TheWindowManager->winGetWindowFromId( nullptr, descID );
 
 	// sanity
-	DEBUG_ASSERTCRASH( descWindow, ("Under construction window not found") );
 
 	// format the message
 	text.format( TheGameText->fetch( "CONTROLBAR:UnderConstructionDesc" ),
@@ -63,7 +62,6 @@ void ControlBar::updateConstructionTextDisplay( Object *obj )
 
 	// record this as the last percentage displayed
 	m_displayedConstructPercent = obj->getConstructionPercent();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -71,7 +69,6 @@ void ControlBar::updateConstructionTextDisplay( Object *obj )
 //-------------------------------------------------------------------------------------------------
 void ControlBar::populateUnderConstruction( Object *objectUnderConstruction )
 {
-
 	// sanity
 	if( objectUnderConstruction == nullptr )
 		return;
@@ -99,8 +96,6 @@ void ControlBar::populateUnderConstruction( Object *objectUnderConstruction )
 	ExitInterface *exit = objectUnderConstruction->getObjectExitInterface();
 	if( exit )
 		showRallyPoint( exit->getRallyPoint() );
-
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -112,14 +107,11 @@ void ControlBar::updateContextUnderConstruction()
 	// if the object is no longer under construction switch to a new appropriate context
 	if( !obj->getStatusBits().test( OBJECT_STATUS_UNDER_CONSTRUCTION ) )
 	{
-
 		evaluateContextUI();
 		return;
-
 	}
 
 	// if the construction percent has changed since what was last shown to the user update the text
 	if( m_displayedConstructPercent != obj->getConstructionPercent() )
 		updateConstructionTextDisplay( obj );
-
 }

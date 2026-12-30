@@ -47,11 +47,7 @@
 #include "GameClient/Display.h"
 #include "GameClient/MessageBox.h"
 
-
-
 #include <Utility/algorithm_adapter.h>
-
-
 
 //	BATTLE_HONOR_LADDER_CHAMP		= 0x0000001,
 //	BATTLE_HONOR_STREAK					= 0x0000002,
@@ -100,7 +96,6 @@ void BattleHonorTooltip(GameWindow *window,
 	Int extraValue = (Int)(intptr_t)GadgetListBoxGetItemData( window, row - 1, col );
 	if (battleHonor == 0)
 	{
-		//DEBUG_CRASH(("No Battle Honor in listbox row %d, col %d!", row, col));
 		TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonors") );
 		return;
 	}
@@ -245,7 +240,6 @@ void BattleHonorTooltip(GameWindow *window,
 				TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorDominationOnlineDisabled"), -1, nullptr, tooltipWidth );
 		}
 	}
-
 }
 
 static Int rowsToSkip = 0;
@@ -273,16 +267,6 @@ void InsertBattleHonor(GameWindow *list, const Image *image, Bool enabled, Int i
 	// GeneralsX @build BenderAI 12/02/2026 64-bit safe pointer casts (int to pointer)
 	GadgetListBoxSetItemData(list, reinterpret_cast<void*>(static_cast<intptr_t>(itemData)), row, column );
 	GadgetListBoxSetItemData(list, reinterpret_cast<void*>(static_cast<intptr_t>(extra)), row - 1, column );
-
-	/*
-	** removing text, since every place that adds text has alternate displays of the same thing
-	if (!text.isEmpty())
-	{
-		GadgetListBoxAddEntryText(list, text, GameSpyColor[GSCOLOR_DEFAULT], row+1, column, TRUE );
-		GadgetListBoxSetItemData(list, (void *)itemData, row+1, column );
-		rowsToSkip++;
-	}
-	*/
 
 	if(++column >= GadgetListBoxGetNumColumns(list))
 	{

@@ -75,11 +75,9 @@ enum
 //-----------------------------------------------------------------------------
 struct WinDrawData
 {
-
 	const Image *image;
 	Color color;
 	Color borderColor;
-
 };
 
 // TextDrawData ---------------------------------------------------------------
@@ -97,14 +95,12 @@ struct TextDrawData
 //-----------------------------------------------------------------------------
 class WinInstanceData
 {
-
 public:
 
 	WinInstanceData();  ///< constructor automatically runs init()
 	virtual ~WinInstanceData();
 
 	void init();  ///< initialize default values if desired
-
 
 	// setting text
 	void setTooltipText( UnicodeString tip );  ///< set tooltip text
@@ -173,7 +169,6 @@ public:
 // NOTE if you add data to this make sure you update winSetInstanceData()
 
 protected:
-
 };
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -191,7 +186,6 @@ inline UnicodeString WinInstanceData::getTooltipText()
 	if( m_tooltip )
 		return m_tooltip->getText();
 	return UnicodeString::TheEmptyString;
-
 }
 inline UnicodeString WinInstanceData::getText()
 {

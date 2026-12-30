@@ -92,7 +92,6 @@
 // DEFINES ////////////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 
-
 //-----------------------------------------------------------------------------
 // PRIVATE TYPES //////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -138,8 +137,6 @@ FRAME_RIGHT_VOICE = 140,
 
 static const Int TELETYPE_UPDATE_FREQ = 2; // how many frames between teletype updates
 
-
-
 //-----------------------------------------------------------------------------
 // LoadScreen Class
 //-----------------------------------------------------------------------------
@@ -169,7 +166,6 @@ void LoadScreen::update( Int percent )
 	setFPMode();
 }
 
-
 // SinglePlayerLoadScreen Class ///////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 SinglePlayerLoadScreen::SinglePlayerLoadScreen()
@@ -185,7 +181,6 @@ SinglePlayerLoadScreen::SinglePlayerLoadScreen()
 	m_objectiveWin = nullptr;
 	for(Int i = 0; i < MAX_OBJECTIVE_LINES; ++i)
 		m_objectiveLines[i] = nullptr;
-
 }
 
 SinglePlayerLoadScreen::~SinglePlayerLoadScreen()
@@ -200,202 +195,24 @@ SinglePlayerLoadScreen::~SinglePlayerLoadScreen()
 	TheAudio->removeAudioEvent( m_ambientLoopHandle );
 }
 
-void SinglePlayerLoadScreen::moveWindows( Int frame )
-{
-	enum{
-		STATE_BEGIN = 250,
-		STATE_SHOW_LOCATION = 251,
-		STATE_BEGIN_BRIEFING = 255,
-//		STATE_BEGIN_ANIMATING_TEXT = 250,
-		STATE_SHOW_CAMEO_1 = 434,
-		STATE_BEGIN_ANIMATING_TEXT = 356,
-		STATE_HIDE_CAMEO_1 = 459,
-		STATE_SHOW_CAMEO_2 = 464,
-		STATE_HIDE_CAMEO_2 = 492,
-		STATE_SHOW_CAMEO_3 = 497,
-		STATE_HIDE_CAMEO_3 = 524,
-//		STATE_END_ANIM_HEAD = 450,
-		STATE_END_ANIMATING_TEXT = 730,
-		STATE_END = 730
-	};
-	if(frame < STATE_BEGIN || frame > STATE_END)
-		return;
-
-	if( frame == STATE_BEGIN_BRIEFING)
-	{
-		// add sound support here
-		TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
-	}
-
-	if( frame == STATE_BEGIN_ANIMATING_TEXT)
-	{
-		m_objectiveWin->winHide(FALSE);
-		// animate the text and stuff
-	}
-
-	if( frame > STATE_BEGIN_ANIMATING_TEXT && frame <= STATE_END_ANIMATING_TEXT && !m_finishedObjectiveText)
-	{
-		if(m_currentObjectiveLineCharacter >= m_unicodeObjectiveLines[m_currentObjectiveLine].getLength() )
-		{
-			m_currentObjectiveLine++;
-			m_currentObjectiveLineCharacter =0;
-		}
-		if(m_currentObjectiveLine >= MAX_OBJECTIVE_LINES || m_unicodeObjectiveLines[m_currentObjectiveLine].isEmpty())
-		{
-			m_finishedObjectiveText = TRUE;
-		}
-		else
-		{
-			WideChar wChar = m_unicodeObjectiveLines[m_currentObjectiveLine].getCharAt(m_currentObjectiveLineCharacter);
-			UnicodeString text = GadgetStaticTextGetText(m_objectiveLines[m_currentObjectiveLine]);
-			text.concat(wChar);
-			GadgetStaticTextSetText(m_objectiveLines[m_currentObjectiveLine], text);
-
-		}
-		m_currentObjectiveLineCharacter++;
-	}
-	switch (frame) {
-
-	case STATE_SHOW_LOCATION:
-		m_location->winHide(FALSE);
-		break;
-	case STATE_SHOW_CAMEO_1:
-		m_unitDesc[0]->winHide(FALSE);
-		break;
-	case STATE_HIDE_CAMEO_1:
-		m_unitDesc[0]->winHide(TRUE);
-		break;
-	case STATE_SHOW_CAMEO_2:
-		m_unitDesc[1]->winHide(FALSE);
-		break;
-	case STATE_HIDE_CAMEO_2:
-		m_unitDesc[1]->winHide(TRUE);
-		break;
-	case STATE_SHOW_CAMEO_3:
-		m_unitDesc[2]->winHide(FALSE);
-		break;
-	case STATE_HIDE_CAMEO_3:
-		m_unitDesc[2]->winHide(TRUE);
-		break;
-	}
-
-}
-/*
-	static Bool on = FALSE;
-	static ICoord2D startPos, endPos;
-	enum{
-		STATE_BEGIN = 275,
-		STATE_BEGIN_ANIM = 290,
-		STATE_ANIM_CAMEO1 = 300,
-		STATE_ANIM_CAMEO1_TRANSITION_CAMEO2 = 350,
-		STATE_ANIM_CAMEO2 = 400,
-		STATE_ANIM_CAMEO2_TRANSITION_CAMEO3 = 450,
-		STATE_ANIM_CAMEO3 = 500,
-		STATED_END_ANIM = 550,
-		STATE_END = 800
-	};
-	if(frame < STATE_BEGIN)
-		return;
-	else if(frame == STATE_BEGIN )
-	{
-		m_cameoWindow1->winHide(FALSE);
-		m_cameoWindow2->winHide(FALSE);
-		m_cameoWindow3->winHide(FALSE);
-		m_cameoFrame->winHide(FALSE);
-	}
-	else if( frame == STATE_ANIM_CAMEO1)
-	{
-		m_cameoWindow1->winEnable(TRUE);
-		GadgetStaticTextSetText(m_cameoText, TheGameText->fetch(TheCampaignManager->getCurrentMission()->m_cameoImageName[0]));
-		//save of positions
-	}
-	else if( frame == STATE_ANIM_CAMEO1_TRANSITION_CAMEO2)
-	{
-		m_cameoWindow1->winEnable(FALSE);
-		GadgetStaticTextSetText(m_cameoText, UnicodeString::TheEmptyString);
-		ICoord2D tempPos;
-		Int xOffset;
-		m_cameoFrame->winGetPosition(&startPos.x, &startPos.y);
-		m_cameoWindow1->winGetPosition(&tempPos.x, &tempPos.y);
-		xOffset = tempPos.x - startPos.x;
-		m_cameoWindow2->winGetPosition(&endPos.x, &endPos.y);
-		endPos.x = endPos.x - xOffset;
-		endPos.y = startPos.y;
-
-	}
-	else if( frame > STATE_ANIM_CAMEO1_TRANSITION_CAMEO2 && frame < STATE_ANIM_CAMEO2)
-	{
-
-		//extrapolate between start and end pos
-		Real percent = INT_TO_REAL((frame - STATE_ANIM_CAMEO1_TRANSITION_CAMEO2)) / (STATE_ANIM_CAMEO2 - STATE_ANIM_CAMEO1_TRANSITION_CAMEO2);
-		m_cameoFrame->winSetPosition(startPos.x + (endPos.x - startPos.x) * percent, endPos.y);
-	}
-	else if( frame == STATE_ANIM_CAMEO2 )
-	{
-		m_cameoWindow2->winEnable(TRUE);
-		m_cameoFrame->winSetPosition(endPos.x, endPos.y);
-		GadgetStaticTextSetText(m_cameoText, TheGameText->fetch(TheCampaignManager->getCurrentMission()->m_cameoImageName[1]));
-	}
-	else if( frame == STATE_ANIM_CAMEO2_TRANSITION_CAMEO3)
-	{
-		m_cameoWindow2->winEnable(FALSE);
-		GadgetStaticTextSetText(m_cameoText, UnicodeString::TheEmptyString);
-		ICoord2D tempPos;
-		Int xOffset;
-		m_cameoFrame->winGetPosition(&startPos.x, &startPos.y);
-		m_cameoWindow2->winGetPosition(&tempPos.x, &tempPos.y);
-		xOffset = tempPos.x - startPos.x;
-		m_cameoWindow3->winGetPosition(&endPos.x, &endPos.y);
-		endPos.x = endPos.x - xOffset;
-		endPos.y = startPos.y;
-
-	}
-	else if( frame > STATE_ANIM_CAMEO2_TRANSITION_CAMEO3 && frame < STATE_ANIM_CAMEO3)
-	{
-
-		//extrapolate between start and end pos
-		Real percent = INT_TO_REAL((frame - STATE_ANIM_CAMEO2_TRANSITION_CAMEO3)) / (STATE_ANIM_CAMEO3 - STATE_ANIM_CAMEO2_TRANSITION_CAMEO3);
-		m_cameoFrame->winSetPosition(startPos.x + (endPos.x - startPos.x) * percent, endPos.y);
-	}
-	else if( frame == STATE_ANIM_CAMEO3 )
-	{
-		m_cameoFrame->winSetPosition(endPos.x, endPos.y);
-		m_cameoWindow3->winEnable(TRUE);
-		GadgetStaticTextSetText(m_cameoText, TheGameText->fetch(TheCampaignManager->getCurrentMission()->m_cameoImageName[2]));
-	}
-	else if( frame ==STATED_END_ANIM)
-	{
-		m_cameoWindow3->winEnable(FALSE);
-		GadgetStaticTextSetText(m_cameoText, UnicodeString::TheEmptyString);
-		m_cameoFrame->winHide(TRUE);
-
-	}
-}*/
-
 void SinglePlayerLoadScreen::init( GameInfo *game )
 {
 	//No music in SinglePlayerLoadScreen
 
 	// create the layout of the load screen
 	m_loadScreen = TheWindowManager->winCreateFromScript( "Menus/SinglePlayerLoadScreen.wnd" );
-	DEBUG_ASSERTCRASH(m_loadScreen, ("Can't initialize the single player loadscreen"));
 	m_loadScreen->winHide(FALSE);
 	m_loadScreen->winBringToTop();
-//	Mission *mission = TheCampaignManager->getCurrentMission();
 	// Store the pointer to the progress bar on the loadscreen
 	m_progressBar = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:ProgressLoad" ));
-	DEBUG_ASSERTCRASH(m_progressBar, ("Can't initialize the progressbar for the single player loadscreen"));
 	GadgetProgressBarSetProgress(m_progressBar, 0 );
 
 	m_percent = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:Percent" ));
-	DEBUG_ASSERTCRASH(m_percent, ("Can't initialize the m_percent for the single player loadscreen"));
 	GadgetStaticTextSetText(m_percent,L"0%");
 	m_percent->winHide(TRUE);
 
 	m_objectiveWin = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:ObjectivesWin" ));
-	DEBUG_ASSERTCRASH(m_objectiveWin, ("Can't initialize the m_objectiveWin for the single player loadscreen"));
 	m_objectiveWin->winHide(TRUE);
-
 
 	Mission *mission = TheCampaignManager->getCurrentMission();
 	AsciiString lineName;
@@ -404,7 +221,6 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 	{
 		lineName.format("SinglePlayerLoadScreen.wnd:StaticTextLine%d",i);
 		m_objectiveLines[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( lineName ));
-		DEBUG_ASSERTCRASH(m_objectiveLines[i], ("Can't initialize the m_objectiveLines[%d] for the single player loadscreen", i));
 		GadgetStaticTextSetText(m_objectiveLines[i],UnicodeString::TheEmptyString);
 
 		// translate the objective lines
@@ -416,53 +232,17 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 	{
 		lineName.format("SinglePlayerLoadScreen.wnd:StaticTextCameoText%d",i);
 		m_unitDesc[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( lineName ));
-		DEBUG_ASSERTCRASH(m_unitDesc[i], ("Can't initialize the m_objectiveLines[%d] for the single player loadscreen", i));
 		GadgetStaticTextSetText(m_unitDesc[i],TheGameText->fetch(mission->m_unitNames[i]));
 		m_unitDesc[i]->winHide(TRUE);
 	}
 	m_location = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:StaticTextCameoText3" ));
-	DEBUG_ASSERTCRASH(m_location, ("Can't initialize the m_objectiveWin for the single player loadscreen"));
 	m_location->winHide(TRUE);
 	GadgetStaticTextSetText(m_location, TheGameText->fetch(mission->m_locationNameLabel));
-
-
 
 	m_currentObjectiveLine = 0;
 	m_currentObjectiveWidthOffset = 0;
 	m_currentObjectiveLineCharacter = 0;
 	m_finishedObjectiveText = FALSE;
-/*
-	m_cameoWindow1 = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:WindowCameo1" ));
-	DEBUG_ASSERTCRASH(m_cameoWindow1, ("Can't initialize the m_cameoWindow1 for the single player loadscreen"));
-	m_cameoWindow1->winHide(TRUE);
-	m_cameoWindow1->winEnable(FALSE);
-	m_cameoWindow1->winSetEnabledImage(0, mission->m_cameoImage[0]);
-	m_cameoWindow1->winSetDisabledImage(0, mission->m_cameoDisabledImage[0]);
-
-	m_cameoWindow2 = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:WindowCameo2" ));
-	DEBUG_ASSERTCRASH(m_cameoWindow2, ("Can't initialize the m_cameoWindow2 for the single player loadscreen"));
-	m_cameoWindow2->winHide(TRUE);
-	m_cameoWindow2->winEnable(FALSE);
-	m_cameoWindow2->winSetEnabledImage(0, mission->m_cameoImage[1]);
-	m_cameoWindow2->winSetDisabledImage(0, mission->m_cameoDisabledImage[1]);
-
-	m_cameoWindow3 = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:WindowCameo3" ));
-	DEBUG_ASSERTCRASH(m_cameoWindow3, ("Can't initialize the m_cameoWindow3 for the single player loadscreen"));
-	m_cameoWindow3->winHide(TRUE);
-	m_cameoWindow3->winEnable(FALSE);
-	m_cameoWindow3->winSetEnabledImage(0, mission->m_cameoImage[2]);
-	m_cameoWindow3->winSetDisabledImage(0, mission->m_cameoDisabledImage[2]);
-
-	m_headMovie = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:WindowHead" ));
-	DEBUG_ASSERTCRASH(m_headMovie, ("Can't initialize the m_headMovie for the single player loadscreen"));
-	m_headMovie->winHide(TRUE);
-	m_cameoFrame = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:WindowHiliteCameo" ));
-	DEBUG_ASSERTCRASH(m_cameoFrame, ("Can't initialize the m_cameoFrame for the single player loadscreen"));
-	m_cameoFrame->winHide(TRUE);
-	m_cameoText = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "SinglePlayerLoadScreen.wnd:StaticTextCameoText" ));
-	DEBUG_ASSERTCRASH(m_cameoText, ("Can't initialize the m_cameoText for the single player loadscreen"));
-
-*/
 	m_ambientLoop.setEventName("LoadScreenAmbient");
 	// create the new stream
 	m_videoStream = TheVideoPlayer->open( TheCampaignManager->getCurrentMission()->m_movieLabel );
@@ -530,7 +310,6 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 	}
 	// else leave the default background screen
 
-
 	if(TheGameLODManager && TheGameLODManager->didMemPass())
 	{
 		// TheSuperHackers @bugfix Originally this movie render loop stopped rendering when the game window was inactive.
@@ -553,10 +332,6 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 
 			m_videoStream->frameDecompress();
 			m_videoStream->frameRender(m_videoBuffer);
-
-#if RTS_GENERALS
-			moveWindows( m_videoStream->frameIndex());
-#endif
 
 			m_videoStream->frameNext();
 
@@ -581,7 +356,6 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 				TheMouse->setCursorTooltip(UnicodeString::TheEmptyString);
 				GadgetProgressBarSetProgress(m_progressBar, percent);
 				GadgetStaticTextSetText(m_percent, per);
-
 			}
 			TheWindowManager->update();
 
@@ -589,41 +363,15 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 			TheDisplay->draw();
 		}
 
-#if !RTS_GENERALS
 		// let the background image show through
 		m_videoStream->close();
 		m_videoStream = nullptr;
 		m_loadScreen->winGetInstanceData()->setVideoBuffer( nullptr );
 		TheDisplay->draw();
-#endif
 	}
 	else
 	{
-#if RTS_GENERALS
-		// if we're min speced
-		m_videoStream->frameGoto(m_videoStream->frameCount()); // zero based
-		while(!m_videoStream->isFrameReady())
-			Sleep(1);
-		m_videoStream->frameDecompress();
-		m_videoStream->frameRender(m_videoBuffer);
-		if(m_videoBuffer)
-				m_loadScreen->winGetInstanceData()->setVideoBuffer(m_videoBuffer);
-
-		m_objectiveWin->winHide(FALSE);
-		for(i = 0; i < MAX_DISPLAYED_UNITS; ++i)
-			m_unitDesc[i]->winHide(FALSE);
-		m_location->winHide(FALSE);
-
-		// Audio was choppy so, I chopped it out!
-		TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
-
-		for(Int i = 0; i < MAX_OBJECTIVE_LINES; ++i)
-		{
-			GadgetStaticTextSetText(m_objectiveLines[i], m_unicodeObjectiveLines[i]);
-		}
-#else
 		// if we're min spec'ed don't play a movie
-#endif
 
 		Int delay = mission->m_voiceLength * 1000;
 		Int begin = timeGetTime();
@@ -645,15 +393,12 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 			currTime = timeGetTime();
 		}
 
-
 		TheWindowManager->update();
 		TheDisplay->draw();
-
 	}
 	setFPMode();
 	m_percent->winHide(TRUE);
 	m_ambientLoopHandle = TheAudio->addAudioEvent(&m_ambientLoop);
-
 }
 
 void SinglePlayerLoadScreen::reset()
@@ -677,7 +422,6 @@ void SinglePlayerLoadScreen::update( Int percent )
 
 void SinglePlayerLoadScreen::setProgressRange( Int min, Int max )
 {
-
 }
 
 // ChallengeLoadScreen Class ///////////////////////////////////////////////
@@ -712,9 +456,6 @@ ChallengeLoadScreen::ChallengeLoadScreen()
 	m_portraitMovieLeft = nullptr;
 	m_portraitMovieRight = nullptr;
 
-//	m_overlayReticleCrosshairs = nullptr;
-//	m_overlayReticleCircleLineOuter = nullptr;
-//	m_overlayReticleCircleLineInner = nullptr;
 	m_overlayReticleCircleAlphaOuter = nullptr;
 	m_overlayReticleCircleAlphaInner = nullptr;
 	m_overlayVsBackdrop = nullptr;
@@ -740,7 +481,6 @@ ChallengeLoadScreen::~ChallengeLoadScreen()
 // returns the updated position of the readout
 Int updateTeletypeText( Int num_chars, GameWindow* window, UnicodeString full_text, Int current_text_pos )
 {
-	DEBUG_ASSERTCRASH(window, ("No window for teletype text update"));
 	UnicodeString currentText = GadgetStaticTextGetText(window);
 	WideChar wChar;
 	for (Int i = 0; i < num_chars; i++)
@@ -777,11 +517,9 @@ void ChallengeLoadScreen::activatePieces( Int frame, const GeneralPersona *gener
 	{
 		case FRAME_TITLES_START:
 			m_bioNameLeft->winHide(FALSE);
-//			m_bioAgeLeft->winHide(FALSE);
 			m_bioBirthplaceLeft->winHide(FALSE);
 			m_bioStrategyLeft->winHide(FALSE);
 			m_bioNameRight->winHide(FALSE);
-//			m_bioAgeRight->winHide(FALSE);
 			m_bioBirthplaceRight->winHide(FALSE);
 			m_bioStrategyRight->winHide(FALSE);
 
@@ -801,23 +539,19 @@ void ChallengeLoadScreen::activatePieces( Int frame, const GeneralPersona *gener
 
 			m_bioBigNameEntryLeft->winHide(FALSE);
 			m_bioNameEntryLeft->winHide(FALSE);
-//			m_bioAgeEntryLeft->winHide(FALSE);
 			m_bioBirthplaceEntryLeft->winHide(FALSE);
 			m_bioStrategyEntryLeft->winHide(FALSE);
 			GadgetStaticTextSetText( m_bioBigNameEntryLeft, UnicodeString::TheEmptyString );
 			GadgetStaticTextSetText( m_bioNameEntryLeft, UnicodeString::TheEmptyString );
-//			GadgetStaticTextSetText( m_bioAgeEntryLeft, UnicodeString::TheEmptyString );
 			GadgetStaticTextSetText( m_bioBirthplaceEntryLeft, UnicodeString::TheEmptyString );
 			GadgetStaticTextSetText( m_bioStrategyEntryLeft, UnicodeString::TheEmptyString );
 
 			m_bioBigNameEntryRight->winHide(FALSE);
 			m_bioNameEntryRight->winHide(FALSE);
-//			m_bioAgeEntryRight->winHide(FALSE);
 			m_bioBirthplaceEntryRight->winHide(FALSE);
 			m_bioStrategyEntryRight->winHide(FALSE);
 			GadgetStaticTextSetText( m_bioBigNameEntryRight, UnicodeString::TheEmptyString );
 			GadgetStaticTextSetText( m_bioNameEntryRight, UnicodeString::TheEmptyString );
-//			GadgetStaticTextSetText( m_bioAgeEntryRight, UnicodeString::TheEmptyString );
 			GadgetStaticTextSetText( m_bioBirthplaceEntryRight, UnicodeString::TheEmptyString );
 			GadgetStaticTextSetText( m_bioStrategyEntryRight, UnicodeString::TheEmptyString );
 			break;
@@ -832,10 +566,8 @@ void ChallengeLoadScreen::activatePieces( Int frame, const GeneralPersona *gener
 
 			break;
 		case FRAME_OUTER_CIRCLE_LINE_SHOW:
-//			m_overlayReticleCircleLineOuter->winHide(FALSE);
 			break;
 		case FRAME_INNER_CIRCLE_LINE_SHOW:
-//			m_overlayReticleCircleLineInner->winHide(FALSE);
 			break;
 		case FRAME_OUTER_CIRCLE_ALPHA_SHOW:
 			m_overlayReticleCircleAlphaOuter->winHide(FALSE);
@@ -844,13 +576,11 @@ void ChallengeLoadScreen::activatePieces( Int frame, const GeneralPersona *gener
 			m_overlayReticleCircleAlphaInner->winHide(FALSE);
 			break;
 		case FRAME_OUTER_CIRCLE_LINE_HIDE:
-//			m_overlayReticleCircleLineOuter->winHide(TRUE);
 			break;
 		case FRAME_INNER_BACKDROP_ALPHA_SHOW:
 			m_overlayVsBackdrop->winHide(FALSE);
 			break;
 		case FRAME_INNER_CIRCLE_LINE_HIDE:
-//			m_overlayReticleCircleLineInner->winHide(TRUE);
 			break;
 		case FRAME_VS_ANIM_START:
 			// it's time to start the overlay movie
@@ -874,13 +604,11 @@ void ChallengeLoadScreen::activatePieces( Int frame, const GeneralPersona *gener
 	{
 		textPosNameLeft = updateTeletypeText( 1, m_bioNameEntryLeft, TheGameText->fetch(generalPlayer->getBioName()), textPosNameLeft);
 		textPosBigNameLeft = updateTeletypeText( 1, m_bioBigNameEntryLeft, TheGameText->fetch(generalPlayer->getBioName()), textPosBigNameLeft);
-//		textPosAgeLeft = updateTeletypeText( 1, m_bioAgeEntryLeft, TheGameText->fetch(generalPlayer->getBioDOB()), textPosAgeLeft);
 		textPosBirthplaceLeft = updateTeletypeText( 1, m_bioBirthplaceEntryLeft, TheGameText->fetch(generalPlayer->getBioRank()), textPosBirthplaceLeft);
 		textPosStrategyLeft = updateTeletypeText( 1, m_bioStrategyEntryLeft, TheGameText->fetch(generalPlayer->getBioStrategy()), textPosStrategyLeft);
 
 		textPosNameRight = updateTeletypeText( 1, m_bioNameEntryRight, TheGameText->fetch(generalOpponent->getBioName()), textPosNameRight);
 		textPosBigNameRight = updateTeletypeText( 1, m_bioBigNameEntryRight, TheGameText->fetch(generalOpponent->getBioName()), textPosBigNameRight);
-//		textPosAgeRight = updateTeletypeText( 1, m_bioAgeEntryRight, TheGameText->fetch(generalOpponent->getBioDOB()), textPosAgeRight);
 		textPosBirthplaceRight = updateTeletypeText( 1, m_bioBirthplaceEntryRight, TheGameText->fetch(generalOpponent->getBioRank()), textPosBirthplaceRight);
 		textPosStrategyRight = updateTeletypeText( 1, m_bioStrategyEntryRight, TheGameText->fetch(generalOpponent->getBioStrategy()), textPosStrategyRight);
 	}
@@ -889,31 +617,25 @@ void ChallengeLoadScreen::activatePieces( Int frame, const GeneralPersona *gener
 void ChallengeLoadScreen::activatePiecesMinSpec(const GeneralPersona *generalPlayer, const GeneralPersona *generalOpponent)
 {
 	m_bioNameLeft->winHide(FALSE);
-//	m_bioAgeLeft->winHide(FALSE);
 	m_bioBirthplaceLeft->winHide(FALSE);
 	m_bioStrategyLeft->winHide(FALSE);
 	m_bioNameRight->winHide(FALSE);
-//	m_bioAgeRight->winHide(FALSE);
 	m_bioBirthplaceRight->winHide(FALSE);
 	m_bioStrategyRight->winHide(FALSE);
 	m_bioBigNameEntryLeft->winHide(FALSE);
 	m_bioNameEntryLeft->winHide(FALSE);
-//	m_bioAgeEntryLeft->winHide(FALSE);
 	m_bioBirthplaceEntryLeft->winHide(FALSE);
 	m_bioStrategyEntryLeft->winHide(FALSE);
 	GadgetStaticTextSetText( m_bioBigNameEntryLeft, TheGameText->fetch(generalPlayer->getBioName()) );
 	GadgetStaticTextSetText( m_bioNameEntryLeft, TheGameText->fetch(generalPlayer->getBioName()) );
-//	GadgetStaticTextSetText( m_bioAgeEntryLeft, TheGameText->fetch(generalPlayer->getBioDOB()) );
 	GadgetStaticTextSetText( m_bioBirthplaceEntryLeft, TheGameText->fetch(generalPlayer->getBioRank()) );
 	GadgetStaticTextSetText( m_bioStrategyEntryLeft, TheGameText->fetch(generalPlayer->getBioStrategy()) );
 	m_bioBigNameEntryRight->winHide(FALSE);
 	m_bioNameEntryRight->winHide(FALSE);
-//	m_bioAgeEntryRight->winHide(FALSE);
 	m_bioBirthplaceEntryRight->winHide(FALSE);
 	m_bioStrategyEntryRight->winHide(FALSE);
 	GadgetStaticTextSetText( m_bioBigNameEntryRight, TheGameText->fetch(generalOpponent->getBioName()) );
 	GadgetStaticTextSetText( m_bioNameEntryRight, TheGameText->fetch(generalOpponent->getBioName()) );
-//	GadgetStaticTextSetText( m_bioAgeEntryRight, TheGameText->fetch(generalOpponent->getBioDOB()) );
 	GadgetStaticTextSetText( m_bioBirthplaceEntryRight, TheGameText->fetch(generalOpponent->getBioRank()) );
 	GadgetStaticTextSetText( m_bioStrategyEntryRight, TheGameText->fetch(generalOpponent->getBioStrategy()) );
 	m_portraitLeft->winSetEnabledImage(0, generalPlayer->getBioPortraitLarge() );
@@ -928,7 +650,6 @@ void ChallengeLoadScreen::activatePiecesMinSpec(const GeneralPersona *generalPla
 	m_wndVideoManager->playMovie( m_overlayVs, "VSSmall", WINDOW_PLAY_MOVIE_SHOW_LAST_FRAME);
 }
 
-
 void ChallengeLoadScreen::init( GameInfo *game )
 {
 	const Campaign *campaign = TheCampaignManager->getCurrentCampaign();
@@ -938,18 +659,15 @@ void ChallengeLoadScreen::init( GameInfo *game )
 	const GeneralPersona* generalPlayer = TheChallengeGenerals->getPlayerGeneralByCampaignName( campaign->m_name );
 
 	// the opponent general is tied to the mission
-	DEBUG_ASSERTCRASH(mission->m_generalName.isNotEmpty(), ("No GeneralName associated with this mission, check Campaign.ini"));
 	const GeneralPersona* generalOpponent = TheChallengeGenerals->getGeneralByGeneralName( mission->m_generalName );
 
 	// create the layout of the load screen
 	m_loadScreen = TheWindowManager->winCreateFromScript( "Menus/ChallengeLoadScreen.wnd" );
-	DEBUG_ASSERTCRASH(m_loadScreen, ("Can't initialize the single player loadscreen"));
 	m_loadScreen->winHide(FALSE);
 	m_loadScreen->winBringToTop();
 
 	// Store the pointer to the progress bar on the loadscreen
 	m_progressBar = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:ProgressLoad" ));
-	DEBUG_ASSERTCRASH(m_progressBar, ("Can't initialize the progressbar for the single player loadscreen"));
 	GadgetProgressBarSetProgress(m_progressBar, 0 );
 
 	m_ambientLoop.setEventName("LoadScreenAmbient");
@@ -988,14 +706,6 @@ void ChallengeLoadScreen::init( GameInfo *game )
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:PortraitMovieRight");
 	m_portraitMovieRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 
-//	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:ReticleCrosshairs");
-//	m_overlayReticleCrosshairs = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
-/*
-	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:OuterCircleLine");
-	m_overlayReticleCircleLineOuter = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
-	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:InnerCircleLine");
-	m_overlayReticleCircleLineInner = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
-*/
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:CircleAlphaOuter");
 	m_overlayReticleCircleAlphaOuter = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:CircleAlphaInner");
@@ -1007,8 +717,6 @@ void ChallengeLoadScreen::init( GameInfo *game )
 
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioNameLeft");
 	m_bioNameLeft = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
-//	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioDOBLeft");
-//	m_bioAgeLeft = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioBirthplaceLeft");
 	m_bioBirthplaceLeft = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioStrategyLeft");
@@ -1017,16 +725,12 @@ void ChallengeLoadScreen::init( GameInfo *game )
 	m_bioBigNameEntryLeft = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioNameEntryLeft");
 	m_bioNameEntryLeft = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
-//	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioDOBEntryLeft");
-//	m_bioAgeEntryLeft = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioBirthplaceEntryLeft");
 	m_bioBirthplaceEntryLeft = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioStrategyEntryLeft");
 	m_bioStrategyEntryLeft = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioNameRight");
 	m_bioNameRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
-//	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioDOBRight");
-//	m_bioAgeRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioBirthplaceRight");
 	m_bioBirthplaceRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioStrategyRight");
@@ -1035,17 +739,12 @@ void ChallengeLoadScreen::init( GameInfo *game )
 	m_bioBigNameEntryRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioNameEntryRight");
 	m_bioNameEntryRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
-//	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioDOBEntryRight");
-//	m_bioAgeEntryRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioBirthplaceEntryRight");
 	m_bioBirthplaceEntryRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 	namekey = TheNameKeyGenerator->nameToKey( "ChallengeLoadScreen.wnd:BioStrategyEntryRight");
 	m_bioStrategyEntryRight = TheWindowManager->winGetWindowFromId( m_loadScreen, namekey );
 
-
 	// make sure reticle stuff starts out hidden
-//	m_overlayReticleCircleLineOuter->winHide(TRUE);
-//	m_overlayReticleCircleLineInner->winHide(TRUE);
 	m_overlayReticleCircleAlphaOuter->winHide(TRUE);
 	m_overlayReticleCircleAlphaInner->winHide(TRUE);
 	m_overlayVsBackdrop->winHide(TRUE);
@@ -1156,7 +855,6 @@ void ChallengeLoadScreen::init( GameInfo *game )
 	}
 	setFPMode();
 
-
 	AudioEventRTS event( generalOpponent->getRandomTauntSound() );
 	TheAudio->addAudioEvent( &event );
 
@@ -1184,7 +882,6 @@ void ChallengeLoadScreen::update( Int percent )
 
 void ChallengeLoadScreen::setProgressRange( Int min, Int max )
 {
-
 }
 
 // ShellGameLoadScreen Class //////////////////////////////////////////////////
@@ -1202,16 +899,13 @@ void ShellGameLoadScreen::init( GameInfo *game )
 {
 	static BOOL firstLoad = TRUE;
 
-
 	// create the layout of the load screen
 	m_loadScreen = TheWindowManager->winCreateFromScript( "Menus/ShellGameLoadScreen.wnd" );
-	DEBUG_ASSERTCRASH(m_loadScreen, ("Can't initialize the ShellGame loadscreen"));
 	m_loadScreen->winHide(FALSE);
 	m_loadScreen->winBringToTop();
 
 	// Store the pointer to the progress bar on the loadscreen
 	m_progressBar = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "ShellGameLoadScreen.wnd:ProgressLoad" ));
-	DEBUG_ASSERTCRASH(m_progressBar, ("Can't initialize the progressbar for the single player loadscreen"));
 	GadgetProgressBarSetProgress(m_progressBar, 0 );
 	m_progressBar->winHide(TRUE);
 
@@ -1270,14 +964,12 @@ MultiPlayerLoadScreen::~MultiPlayerLoadScreen()
 	}
 
 	TheAudio->removeAudioEvent( AHSV_StopTheMusicFade );
-//	TheAudio->stopAudio( AudioAffect_Music );
 }
 
 void MultiPlayerLoadScreen::init( GameInfo *game )
 {
 	// create the layout of the load screen
 	m_loadScreen = TheWindowManager->winCreateFromScript( "Menus/MultiplayerLoadScreen.wnd" );
-	DEBUG_ASSERTCRASH(m_loadScreen, ("Can't initialize the Multiplayer loadscreen"));
 	m_loadScreen->winHide(FALSE);
 	m_loadScreen->winBringToTop();
 	m_mapPreview = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "MultiplayerLoadScreen.wnd:WinMapPreview"));
@@ -1289,11 +981,6 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 	else
 		pt = ThePlayerTemplateStore->findPlayerTemplate( TheNameKeyGenerator->nameToKey("FactionObserver") );
 
-#if RTS_GENERALS
-	const Image *loadScreenImage = TheMappedImageCollection->findImageByName(pt->getLoadScreen());
-	if(loadScreenImage)
-		m_loadScreen->winSetEnabledImage(0, loadScreenImage);
-#else
 	// add portrait, features, and name for the local player's general
 	// GeneralsX @bugfix felipebraz 06/10/2026 Guard TheChallengeGenerals null-dereference
 	const GeneralPersona *localGeneral = TheChallengeGenerals ? TheChallengeGenerals->getGeneralByTemplateName( pt->getName() ) : nullptr;
@@ -1317,8 +1004,6 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 		// GeneralsX @bugfix felipebraz 06/10/2026 Allow FactionObserver without asserting
 		else if (pt->getName() == "FactionObserver")
 			portrait = nullptr;
-		else
-			DEBUG_CRASH(("Unexpected player template"));
 
 		localName = pt->getDisplayName();
 	}
@@ -1329,7 +1014,6 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 	GadgetStaticTextSetText( m_featuresLocalGeneral, TheGameText->fetch( features.isEmpty() ? "GUI:PlayerObserver" : pt->getGeneralFeatures() ) );
 	m_nameLocalGeneral = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "MultiplayerLoadScreen.wnd:LocalGeneralName"));
 	GadgetStaticTextSetText( m_nameLocalGeneral, localName );
-#endif
 
 	AsciiString musicName = pt->getLoadScreenMusic();
 	if ( ! musicName.isEmpty() )
@@ -1340,11 +1024,7 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 
 		TheAudio->addAudioEvent( &event );
 		TheAudio->update();//Since GameEngine::update() is suspended until after I am gone...
-
 	}
-
-	//DEBUG_ASSERTCRASH(TheNetwork, ("Where the Heck is the Network!!!!"));
-	//DEBUG_LOG(("NumPlayers %d", TheNetwork->getNumPlayers()));
 
 	GameWindow *teamWin[MAX_SLOTS];
 	Int i = 0;
@@ -1361,25 +1041,20 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 		AsciiString winName;
 		winName.format( "MultiplayerLoadScreen.wnd:ProgressLoad%d",i);
 		m_progressBars[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( winName ));
-		DEBUG_ASSERTCRASH(m_progressBars[i], ("Can't initialize the progressbars for the Multiplayer loadscreen"));
 		// set the progressbar to zero
 		GadgetProgressBarSetProgress(m_progressBars[i], 0 );
 
 		// Load MapStart Positions
 		winName.format( "MultiplayerLoadScreen.wnd:ButtonMapStartPosition%d",i);
 		m_buttonMapStartPosition[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( winName ));
-		DEBUG_ASSERTCRASH(m_buttonMapStartPosition[i], ("Can't initialize the MapStart Positions for the MultiplayerLoadScreen loadscreen"));
-
 
 		// Load the Player's name
 		winName.format( "MultiplayerLoadScreen.wnd:StaticTextPlayer%d",i);
 		m_playerNames[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( winName ));
-		DEBUG_ASSERTCRASH(m_playerNames[i], ("Can't initialize the Names for the Multiplayer loadscreen"));
 
 		// Load the Player's Side
 		winName.format( "MultiplayerLoadScreen.wnd:StaticTextSide%d",i);
 		m_playerSide[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( winName ));
-		DEBUG_ASSERTCRASH(m_playerSide[i], ("Can't initialize the Sides for the Multiplayer loadscreen"));
 
 		winName.format( "MultiplayerLoadScreen.wnd:StaticTextTeam%d",i);
 		teamWin[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( winName ));
@@ -1390,9 +1065,6 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 			continue;
 
 		Color houseColor = TheMultiplayerSettings->getColor(slot->getApparentColor())->getColor();
-#if RTS_GENERALS
-		GadgetProgressBarSetEnabledBarColor(m_progressBars[netSlot],houseColor );
-#else
 		// format the progress bar to house colors
 		AsciiString imageName;
 		imageName.format("LoadingBar_ProgressCenter%d", slot->getApparentColor());
@@ -1400,7 +1072,6 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 		if (! houseImage)
 			houseImage = TheMappedImageCollection->findImageByName("LoadingBar_Progress");
 		m_progressBars[netSlot]->winSetEnabledImage( 6, houseImage );
-#endif
 
 		UnicodeString name = slot->getName();
 		GadgetStaticTextSetText(m_playerNames[netSlot], name );
@@ -1441,7 +1112,6 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 
 		positionStartSpots( game, m_buttonMapStartPosition, m_mapPreview);
 		updateMapStartSpots( game, m_buttonMapStartPosition, TRUE );
-		//positionAdditionalImages((MapMetaData *)mmd, m_mapPreview, TRUE);
 		if(image)
 		{
 			m_mapPreview->winSetStatus(WIN_STATUS_IMAGE);
@@ -1452,7 +1122,6 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 			m_mapPreview->winClearStatus(WIN_STATUS_IMAGE);
 		}
 	}
-
 
 	TheGameLogic->initTimeOutValues();
 }
@@ -1482,8 +1151,6 @@ void MultiPlayerLoadScreen::update( Int percent )
 			TheGameLogic->processProgress( TheGameInfo->getLocalSlotNum(), percent );
 	}
 
-	//GadgetProgressBarSetProgress(m_progressBars[TheNetwork->getLocalPlayerID()], percent );
-
 	TheMouse->setCursorTooltip(UnicodeString::TheEmptyString);
 
 	// Do this last!
@@ -1492,17 +1159,13 @@ void MultiPlayerLoadScreen::update( Int percent )
 
 void MultiPlayerLoadScreen::processProgress(Int playerId, Int percentage)
 {
-
 	if( percentage < 0 || percentage > 100 || playerId >= MAX_SLOTS || playerId < 0 || m_playerLookup[playerId] == -1)
 	{
-		DEBUG_CRASH(("Percentage %d was passed in for Player %d", percentage, playerId));
 		return;
 	}
-	//DEBUG_LOG(("Percentage %d was passed in for Player %d (in loadscreen position %d)", percentage, playerId, m_playerLookup[playerId]));
 	if(m_progressBars[m_playerLookup[playerId]])
 		GadgetProgressBarSetProgress(m_progressBars[m_playerLookup[playerId]], percentage );
 }
-
 
 // MapTransferLoadScreen Class //////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -1529,26 +1192,20 @@ void MapTransferLoadScreen::init( GameInfo *game )
 {
 	// create the layout of the load screen
 	m_loadScreen = TheWindowManager->winCreateFromScript( "Menus/MapTransferScreen.wnd" );
-	DEBUG_ASSERTCRASH(m_loadScreen, ("Can't initialize the map transfer loadscreen"));
 	if (!m_loadScreen)
 		return;
 
 	m_loadScreen->winHide(FALSE);
 	m_loadScreen->winBringToTop();
 
-	DEBUG_ASSERTCRASH(TheNetwork, ("Where the Heck is the Network?!!!!"));
-	DEBUG_LOG(("NumPlayers %d", TheNetwork->getNumPlayers()));
-
 	AsciiString winName;
 	Int i;
 
 	// Load the Filename Text
 	m_fileNameText = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "MapTransferScreen.wnd:StaticTextCurrentFile" ));
-	DEBUG_ASSERTCRASH(m_fileNameText, ("Can't initialize the filename for the map transfer loadscreen"));
 
 	// Load the Timeout Text
 	m_timeoutText = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( "MapTransferScreen.wnd:StaticTextTimeout" ));
-	DEBUG_ASSERTCRASH(m_timeoutText, ("Can't initialize the timeout for the map transfer loadscreen"));
 
 	Int netSlot = 0;
 	// Loop through and make the loadscreen look all good.
@@ -1557,19 +1214,16 @@ void MapTransferLoadScreen::init( GameInfo *game )
 		// Load the Progress Bar
 		winName.format( "MapTransferScreen.wnd:ProgressLoad%d",i);
 		m_progressBars[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( winName ));
-		DEBUG_ASSERTCRASH(m_progressBars[i], ("Can't initialize the progressbars for the map transfer loadscreen"));
 		// set the progressbar to zero
 		GadgetProgressBarSetProgress(m_progressBars[i], 0 );
 
 		// Load the Player's name
 		winName.format( "MapTransferScreen.wnd:StaticTextPlayer%d",i);
 		m_playerNames[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( winName ));
-		DEBUG_ASSERTCRASH(m_playerNames[i], ("Can't initialize the Names for the map transfer loadscreen"));
 
 		// Load the Progress Text
 		winName.format( "MapTransferScreen.wnd:StaticTextProgress%d",i);
 		m_progressText[i] = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( winName ));
-		DEBUG_ASSERTCRASH(m_progressText[i], ("Can't initialize the progress text for the map transfer loadscreen"));
 
 		// get the slot man!
 		GameSlot *slot = game->getSlot(i);
@@ -1631,10 +1285,8 @@ void MapTransferLoadScreen::update( Int percent )
 
 void MapTransferLoadScreen::processProgress(Int playerId, Int percentage, AsciiString stateStr)
 {
-
 	if( percentage < 0 || percentage > 100 || playerId >= MAX_SLOTS || playerId < 0 || m_playerLookup[playerId] == -1)
 	{
-		DEBUG_CRASH(("Percentage %d was passed in for Player %d", percentage, playerId));
 		return;
 	}
 

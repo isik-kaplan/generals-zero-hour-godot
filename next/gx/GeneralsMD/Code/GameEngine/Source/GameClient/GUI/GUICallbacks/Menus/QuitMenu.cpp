@@ -56,8 +56,6 @@
 #include "GameClient/GameWindowTransitions.h"
 #include "GameLogic/ScriptEngine.h"
 
-
-
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
 static WindowLayout *quitMenuLayout = nullptr;
 static WindowLayout *fullQuitMenuLayout = nullptr;
@@ -109,7 +107,6 @@ static void initGadgetsNoSaveQuit()
 	buttonOptionsWin = TheWindowManager->winGetWindowFromId( nullptr, buttonOptions );
 	buttonSaveLoadWin = nullptr;
 	buttonExitWin = TheWindowManager->winGetWindowFromId( nullptr, buttonExit );
-
 }
 
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////////////////////////
@@ -150,13 +147,6 @@ static void noExitQuitMenu()
 	quitConfirmationWindow = nullptr;
 }
 
-static void quitToDesktopQuitMenu()
-{
-	TheGameLogic->quit(TRUE);
-  // destroy the quit menu
-	destroyQuitMenu();
-}
-
 static void surrenderQuitMenu()
 {
   // destroy the quit menu
@@ -188,7 +178,6 @@ static void restartMissionMenu()
 	if (gameMode == GAME_SKIRMISH)
 	{
 		restartInfo = TheSkirmishGameInfo;
-		DEBUG_ASSERTCRASH(restartInfo != nullptr, ("Missing game info on skirmish restart"));
 		seed = restartInfo ? restartInfo->getSeed() : 0;
 	}
 	else if (gameMode == GAME_SINGLE_PLAYER && TheGameInfo == TheChallengeGameInfo)
@@ -261,10 +250,6 @@ static void restartMissionMenu()
 		msg->appendIntegerArgument(diff);
 		msg->appendIntegerArgument(rankPointsStartedWith);
 		msg->appendIntegerArgument(fps);
-		DEBUG_LOG(("Restarting game mode %d, Diff=%d, RankPoints=%d", (Int)gameMode,
-																																		TheScriptEngine->getGlobalDifficulty(),
-																																		rankPointsStartedWith)
-							);
 
 		InitRandom(seed);
 	}
@@ -295,7 +280,6 @@ void HideQuitMenu()
 	quitConfirmationWindow = nullptr;
 	if ( !TheGameLogic->isInMultiplayerGame() )
 			TheGameLogic->setGamePaused(FALSE);
-
 }
 
 Bool canOpenQuitMenu()
@@ -323,18 +307,14 @@ void ToggleQuitMenu()
 	if (TheShell->getOptionsLayout(FALSE) != nullptr) {
 		WindowLayout *optLayout = TheShell->getOptionsLayout(FALSE);
 		GameWindow *optionsParent = optLayout->getFirstWindow();
-		DEBUG_ASSERTCRASH(optionsParent != nullptr, ("Not able to get the options layout parent window"));
 		GameWindow *optionsBack = TheWindowManager->winGetWindowFromId(optionsParent, TheNameKeyGenerator->nameToKey( "OptionsMenu.wnd:ButtonBack" ));
-		DEBUG_ASSERTCRASH(optionsBack != nullptr, ("Not able to get the back button window from the options menu"));
 		TheWindowManager->winSendSystemMsg(optLayout->getFirstWindow(), GBM_SELECTED, (WindowMsgData)optionsBack, 0);
 		return;
 	}
 	if ((saveLoadMenuLayout != nullptr) && (saveLoadMenuLayout->isHidden() == FALSE))
 	{
 		GameWindow *saveLoadParent = saveLoadMenuLayout->getFirstWindow();
-		DEBUG_ASSERTCRASH(saveLoadParent != nullptr, ("Not able to get the save/load layout parent window"));
 		GameWindow *saveLoadBack = TheWindowManager->winGetWindowFromId(saveLoadParent, TheNameKeyGenerator->nameToKey( "PopupSaveLoad.wnd:ButtonBack" ));
-		DEBUG_ASSERTCRASH(saveLoadBack != nullptr, ("Not able to get the back button window from the save/load menu"));
 		TheWindowManager->winSendSystemMsg(saveLoadMenuLayout->getFirstWindow(), GBM_SELECTED, (WindowMsgData)saveLoadBack, 0);
 		saveLoadMenuLayout = nullptr;
 		return;
@@ -343,7 +323,6 @@ void ToggleQuitMenu()
 	// if we're visible hide our quit menu
 	if(isVisible && quitMenuLayout)
 	{
-
 		isVisible = FALSE;
 
 		if (quitConfirmationWindow)
@@ -357,22 +336,10 @@ void ToggleQuitMenu()
 		else if( quitMenuLayout && quitMenuLayout == fullQuitMenuLayout )
 		{
 			TheTransitionHandler->reverse("QuitFullBack");
-			//begin KRISMORNESS
-			//TheTransitionHandler->reverse("QuitFull");
-			//if( TheTransitionHandler->areTransitionsEnabled() )
-			//else
-			//{
-			//	TheTransitionHandler->remove("QuitFull");
-			//	quitMenuLayout = nullptr;
-			//	isVisible = TRUE;
-			//	HideQuitMenu();
-			//}
-			//end KRISMORNESS
 		}
 	}
 	else
 	{
-
 		TheMouse->setCursor( Mouse::ARROW );
 
 		TheControlBar->hidePurchaseScience();
@@ -399,13 +366,10 @@ void ToggleQuitMenu()
 		// load the quit menu from the layout file if needed
 		if( quitMenuLayout == nullptr )
 		{
-			DEBUG_CRASH(("Could not load a quit menu layout"));
 			isVisible = FALSE;
 			TheInGameUI->setQuitMenuVisible(FALSE);
 			return;
 		}
-
-		//quitMenuLayout->hide(FALSE);
 
 		// if we are watching a cinematic, we need to disable the save/load button
 		// because the save load window doesn't fit in the screen in letterbox mode.
@@ -426,7 +390,6 @@ void ToggleQuitMenu()
 			buttonRestartWin->winEnable(TRUE);
 			if (TheGameLogic->isInSkirmishGame() == FALSE) {
 				GadgetButtonSetText(buttonRestartWin, TheGameText->fetch("GUI:Surrender"));
-
 			}
 
 			if (TheGameLogic->isInSkirmishGame() == TRUE) {
@@ -446,12 +409,10 @@ void ToggleQuitMenu()
 			{
 				GadgetButtonSetText(buttonRestartWin, TheGameText->fetch("GUI:RestartMission"));
 				GadgetButtonSetText(buttonExitWin, TheGameText->fetch("GUI:ExitMission"));
-
 			}
 			//if we're not in a multiplayer game, pause the game
 			TheGameLogic->setGamePaused(TRUE);
 		}
-
 
 		if (quitConfirmationWindow)
 			TheWindowManager->winDestroy(quitConfirmationWindow);
@@ -463,7 +424,6 @@ void ToggleQuitMenu()
 	}
 
 	TheInGameUI->setQuitMenuVisible(isVisible);
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -474,21 +434,16 @@ WindowMsgHandledType QuitMenuSystem( GameWindow *window, UnsignedInt msg,
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -499,15 +454,12 @@ WindowMsgHandledType QuitMenuSystem( GameWindow *window, UnsignedInt msg,
 
       if( controlID == buttonSaveLoad )
       {
-
 				//
         // these commented lines (12-11-2002) will allow access to load only when were
         // viewing an in-game cinema ... but it's brittle, so I'm disableing it for
         // now and just using the grey button for the whole save/load button for now
         // during a cinema
         //
-
-//				SaveLoadLayoutType layoutType = SLLT_SAVE_AND_LOAD;
 
 				//
 				// if input is disabled we are in an in-game cinematic and can load only, since we
@@ -517,10 +469,8 @@ WindowMsgHandledType QuitMenuSystem( GameWindow *window, UnsignedInt msg,
 				// input enabled status of the game if we were not currently paused
 				//
 //				if( TheGameLogic->getInputEnabledMemory() == FALSE )
-//					layoutType = SLLT_LOAD_ONLY;
 
         saveLoadMenuLayout = TheShell->getSaveLoadMenuLayout();
-//				saveLoadMenuLayout->runInit( &layoutType );
 				saveLoadMenuLayout->runInit();
 				saveLoadMenuLayout->hide( FALSE );
 				saveLoadMenuLayout->bringForward();
@@ -531,24 +481,16 @@ WindowMsgHandledType QuitMenuSystem( GameWindow *window, UnsignedInt msg,
 			}
 			else if( controlID == buttonReturn )
 			{
-
 				// hide this menu
 				ToggleQuitMenu();
-
 			}
 			else if( buttonOptions == controlID )
 			{
 				WindowLayout *optLayout = TheShell->getOptionsLayout(TRUE);
-				DEBUG_ASSERTCRASH(optLayout != nullptr, ("options menu layout is null"));
 				optLayout->runInit();
 				optLayout->hide(FALSE);
 				optLayout->bringForward();
 			}
-//			else if( controlID == buttonQuitToDesktop )
-//			{
-//				quitConfirmationWindow = MessageBoxYesNo(TheGameText->fetch("GUI:QuitPopupTitle"), TheGameText->fetch("GUI:QuitToDesktopConf"),/*quitCallback*/quitToDesktopQuitMenu,noExitQuitMenu);
-//
-//			}  // end else if
 			else if( controlID == buttonRestart )
 			{
 				if ( TheGameLogic->isInMultiplayerGame() )
@@ -568,14 +510,11 @@ WindowMsgHandledType QuitMenuSystem( GameWindow *window, UnsignedInt msg,
 			}
 
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }

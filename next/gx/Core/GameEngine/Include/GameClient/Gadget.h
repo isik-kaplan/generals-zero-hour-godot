@@ -57,25 +57,21 @@
 
 enum
 {
-
 	GADGET_SIZE			= 16,
 	HORIZONTAL_SLIDER_THUMB_WIDTH = 13,
 	HORIZONTAL_SLIDER_THUMB_HEIGHT = 16,
 	ENTRY_TEXT_LEN	= 256,
 	STATIC_TEXT_LEN = 256,
-
 };
 
 // for listboxes
 enum
 {
-
 	TEXT_X_OFFSET			= 5,
 	TEXT_Y_OFFSET			= 2,
 	TEXT_WIDTH_OFFSET	= 7,
 
 	TOTAL_OUTLINE_HEIGHT	= 2 // Sum of heights of tom and bottom outline
-
 };
 
 enum
@@ -87,7 +83,6 @@ enum
 // Gadget window styles, keep in same order as WindowStyleNames[]
 enum
 {
-
 	GWS_PUSH_BUTTON				= 0x00000001,
 	GWS_RADIO_BUTTON			= 0x00000002,
 	GWS_CHECK_BOX					= 0x00000004,
@@ -125,15 +120,12 @@ enum
 // Gadget parameters
 enum
 {
-
 	GP_DONT_UPDATE				= 0x00000001,
-
 };
 
 // Gadget game messages (sent to their owners)
 enum GadgetGameMessage CPP_11(: Int)
 {
-
 	// Generic messages supported by all gadgets
 	GGM_LEFT_DRAG = 16384,
 	GGM_SET_LABEL,
@@ -198,13 +190,11 @@ enum GadgetGameMessage CPP_11(: Int)
 
 	// Slider messages
 	GPM_SET_PROGRESS,
-
 };
 
 // border types
 enum
 {
-
 	BORDER_CORNER_UL = 0,
 	BORDER_CORNER_UR,
 	BORDER_CORNER_LL,
@@ -219,47 +209,39 @@ enum
 	BORDER_HORIZONTAL_BOTTOM_SHORT,
 
 	NUM_BORDER_PIECES
-
 };
 
 // GadgetMsg ------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 typedef struct _GadgetMsg
 {
-
 	GameWindow *window;           // Originator of message
 	Int         data;             // Data field
 	Int         data2;            // Data field
-
 } GadgetMsgStruct, *GadgetMsg;
 
 // SliderMsg ------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 typedef struct _SliderMsg
 {
-
 	GameWindow *window;						// Originator of message
 	Int					minVal;						// Minimum slider value
 	Int					maxVal;						// Maximum slider value
 	Int					position;					// Current position of the slider
-
 } SliderMsgStruct, *SliderMsg;
 
 // ListboxMsg -----------------------------------------------------------------
 //-----------------------------------------------------------------------------
 typedef struct _ListboxMsg
 {
-
 	GameWindow *window;						// Originator of message
 	Int					position;					// Position of the entry
-
 } ListboxMsgStruct, *ListboxMsg;
 
 // SliderData -----------------------------------------------------------------
 //-----------------------------------------------------------------------------
 typedef struct _SliderData
 {
-
 	Int					minVal;						// Minimum slider value
 	Int					maxVal;						// Maximum slider value
 
@@ -267,14 +249,12 @@ typedef struct _SliderData
 	// should not be initialized by the user
 	Real				numTicks;					// Number of ticks between min and max
 	Int					position;					// Current position of the slider
-
 } SliderData;
 
 // EntryData ------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 typedef struct _EntryData
 {
-
 	DisplayString *text;						///< the entry text
 	DisplayString *sText;						///< for displaying 'secret' text
 	DisplayString *constructText;		///< for foreign text construction
@@ -298,20 +278,17 @@ typedef struct _EntryData
 	GameWindow *constructList;	// Listbox for construct list.
 	UnsignedShort charPos;			// Position of current character
 	UnsignedShort conCharPos;		// Position of current construct character
-
 } EntryData;
 
 // TextData -------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 typedef struct _TextData
 {
-
 	DisplayString *text;  ///< the text data
 	Bool centered;				///< horizontal
 	Bool centeredVertically;	///< vertical
 	Int leftMargin;					///< left justification margin width
 	Int topMargin;					///< top justification margin width
-
 } TextData;
 
 // ListEntryCell --------------------------------------------------------------
@@ -330,20 +307,17 @@ typedef struct _ListEntryCell
 //-----------------------------------------------------------------------------
 typedef struct _ListEntryRow
 {
-
 	// The following fields are for internal use and
 	// should not be initialized by the user
 	Int							listHeight;		// calculated total Height at the bottom of this entry
 	Int							height;				// Maintain the height of the row
 	ListEntryCell		*cell;				// Holds the array of ListEntry Cells
-
 } ListEntryRow;
 
 // ListboxData ----------------------------------------------------------------
 //-----------------------------------------------------------------------------
 typedef struct _ListboxData
 {
-
 	Short				listLength;				// Max Number of entries in the list
 	Short				columns;					// Number of Columns each line has
 	Int					*columnWidthPercentage;	 // Holds the percentage value of each column in an Int array;
@@ -380,7 +354,6 @@ typedef struct _ListboxData
 																// of a title or not.
 	UnsignedInt doubleClickTime;	//
 	Int					displayPos;				// Position of current display entry in pixels
-
 } ListboxData;
 
 // ComboBoxData ---------------------------------------------------------------
@@ -409,10 +382,8 @@ typedef struct _ComboBoxData
 //-----------------------------------------------------------------------------
 typedef struct _RadioButtonData
 {
-
 	Int screen;  ///< screen identifier
 	Int group;  ///< group identifier
-
 } RadioButtonData;
 
 // PushButtonData -------------------------------------------------------------
@@ -474,7 +445,6 @@ typedef struct _TabControlData
 	Int tabsRightLimit;
 	Int tabsTopLimit;
 	Int tabsBottomLimit;
-
 } TabControlData;
 
 // INLINING ///////////////////////////////////////////////////////////////////
@@ -524,7 +494,6 @@ extern WindowMsgHandledType GadgetComboBoxInput( GameWindow *window, UnsignedInt
 																								WindowMsgData mData1, WindowMsgData mData2 );
 extern WindowMsgHandledType GadgetComboBoxSystem( GameWindow *window, UnsignedInt msg,
 																								 WindowMsgData mData1, WindowMsgData mData2 );
-
 
 extern Bool InitializeEntryGadget();
 

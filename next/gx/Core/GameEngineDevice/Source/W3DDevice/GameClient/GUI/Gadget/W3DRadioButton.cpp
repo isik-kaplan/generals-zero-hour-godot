@@ -47,7 +47,6 @@
 #include <stdlib.h>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetRadioButton.h"
 #include "W3DDevice/GameClient/W3DGadget.h"
@@ -111,7 +110,6 @@ static void drawRadioButtonText( GameWindow *window, WinInstanceData *instData )
 
 	// draw it
 	text->draw( textPos.x, textPos.y, textColor, dropColor );
-
 }
 
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////
@@ -145,7 +143,6 @@ void W3DGadgetRadioButtonDraw( GameWindow *window, WinInstanceData *instData )
 	//
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		// disabled background
 		backColor			= GadgetRadioGetDisabledColor( window );
 		backBorder		= GadgetRadioGetDisabledBorderColor( window );
@@ -161,11 +158,9 @@ void W3DGadgetRadioButtonDraw( GameWindow *window, WinInstanceData *instData )
 				boxColor		= GadgetRadioGetDisabledUncheckedBoxColor( window );
 				boxBorder		= GadgetRadioGetDisabledUncheckedBoxBorderColor( window );
 		}
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		// hilited background
 		backColor			= GadgetRadioGetHiliteColor( window );
 		backBorder		= GadgetRadioGetHiliteBorderColor( window );
@@ -181,11 +176,9 @@ void W3DGadgetRadioButtonDraw( GameWindow *window, WinInstanceData *instData )
 			boxColor		= GadgetRadioGetHiliteUncheckedBoxColor( window );
 			boxBorder		= GadgetRadioGetHiliteUncheckedBoxBorderColor( window );
 		}
-
 	}
 	else
 	{
-
 		// enabled background
 		backColor			= GadgetRadioGetEnabledColor( window );
 		backBorder		= GadgetRadioGetEnabledBorderColor( window );
@@ -201,7 +194,6 @@ void W3DGadgetRadioButtonDraw( GameWindow *window, WinInstanceData *instData )
 			boxColor		= GadgetRadioGetEnabledUncheckedBoxColor( window );
 			boxBorder		= GadgetRadioGetEnabledUncheckedBoxBorderColor( window );
 		}
-
 	}
 
 	// draw background border
@@ -219,8 +211,6 @@ void W3DGadgetRadioButtonDraw( GameWindow *window, WinInstanceData *instData )
 	end.y--;
 	TheWindowManager->winFillRect( backColor, WIN_DRAW_LINE_WIDTH,
 																 start.x, start.y, end.x, end.y );
-
-
 
 	// draw box border
 	start.x = origin.x + size.y;
@@ -256,11 +246,7 @@ void W3DGadgetRadioButtonDraw( GameWindow *window, WinInstanceData *instData )
 	// draw the button text
 	if( instData->getTextLength() )
 		drawRadioButtonText( window, instData );
-
-
-
 }
-
 
 void W3DGadgetRadioButtonImageDraw( GameWindow *window,
 																	WinInstanceData *instData )
@@ -282,11 +268,9 @@ void W3DGadgetRadioButtonImageDraw( GameWindow *window,
 
 	if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 	{
-		//backgroundImage	= GadgetRadioGetEnabledCheckedBoxImage( window );
 		leftImage					= GadgetRadioGetSelectedImage( window );
 		centerImage				= GadgetRadioGetSelectedUncheckedBoxImage( window );
 		rightImage				= GadgetRadioGetSelectedCheckedBoxImage( window );
-
 	}
 	else if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
@@ -294,7 +278,6 @@ void W3DGadgetRadioButtonImageDraw( GameWindow *window,
 		leftImage					= GadgetRadioGetDisabledImage( window );
 		centerImage				= GadgetRadioGetDisabledUncheckedBoxImage( window );
 		rightImage				= GadgetRadioGetDisabledCheckedBoxImage( window );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
@@ -302,7 +285,6 @@ void W3DGadgetRadioButtonImageDraw( GameWindow *window,
 		leftImage					= GadgetRadioGetHiliteImage( window );
 		centerImage				= GadgetRadioGetHiliteUncheckedBoxImage( window );
 		rightImage				= GadgetRadioGetHiliteCheckedBoxImage( window );
-
 	}
 	else
 	{
@@ -310,7 +292,6 @@ void W3DGadgetRadioButtonImageDraw( GameWindow *window,
 		leftImage					= GadgetRadioGetEnabledImage( window );
 		centerImage				= GadgetRadioGetEnabledUncheckedBoxImage( window );
 		rightImage				= GadgetRadioGetEnabledCheckedBoxImage( window );
-
 	}
 
 	// sanity, we need to have these images to make it look right
@@ -332,8 +313,6 @@ void W3DGadgetRadioButtonImageDraw( GameWindow *window,
 	rightStart.x = origin.x + size.x - rightSize.x + xOffset;
 	rightStart.y = origin.y  + size.y + yOffset;
 
-
-
 	// draw the center repeating bar
 	Int centerWidth, pieces;
 
@@ -352,7 +331,6 @@ void W3DGadgetRadioButtonImageDraw( GameWindow *window,
 	clipLeft.lo.y = origin.y;
 	clipLeft.hi.y = leftEnd.y;
 	clipLeft.hi.x = rightStart.x	;
-
 
 	TheDisplay->setClipRegion(&clipLeft);
 
@@ -381,7 +359,5 @@ void W3DGadgetRadioButtonImageDraw( GameWindow *window,
 	// draw the text
 	if( instData->getTextLength() )
 		drawRadioButtonText( window, instData );
-
-
 }
 

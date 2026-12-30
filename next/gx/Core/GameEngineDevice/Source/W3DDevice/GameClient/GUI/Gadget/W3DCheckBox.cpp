@@ -48,7 +48,6 @@
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "GameClient/GadgetCheckBox.h"
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "W3DDevice/GameClient/W3DGadget.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
@@ -111,7 +110,6 @@ static void drawCheckBoxText( GameWindow *window, WinInstanceData *instData )
 
 	// draw it
 	text->draw( textPos.x, textPos.y, textColor, dropColor );
-
 }
 
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////
@@ -145,7 +143,6 @@ void W3DGadgetCheckBoxDraw( GameWindow *window, WinInstanceData *instData )
 	//
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		// disabled background
 		backColor			= GadgetCheckBoxGetDisabledColor( window );
 		backBorder		= GadgetCheckBoxGetDisabledBorderColor( window );
@@ -161,11 +158,9 @@ void W3DGadgetCheckBoxDraw( GameWindow *window, WinInstanceData *instData )
 				boxColor		= GadgetCheckBoxGetDisabledUncheckedBoxColor( window );
 				boxBorder		= GadgetCheckBoxGetDisabledUncheckedBoxBorderColor( window );
 		}
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		// hilited background
 		backColor			= GadgetCheckBoxGetHiliteColor( window );
 		backBorder		= GadgetCheckBoxGetHiliteBorderColor( window );
@@ -181,11 +176,9 @@ void W3DGadgetCheckBoxDraw( GameWindow *window, WinInstanceData *instData )
 			boxColor		= GadgetCheckBoxGetHiliteUncheckedBoxColor( window );
 			boxBorder		= GadgetCheckBoxGetHiliteUncheckedBoxBorderColor( window );
 		}
-
 	}
 	else
 	{
-
 		// enabled background
 		backColor			= GadgetCheckBoxGetEnabledColor( window );
 		backBorder		= GadgetCheckBoxGetEnabledBorderColor( window );
@@ -201,7 +194,6 @@ void W3DGadgetCheckBoxDraw( GameWindow *window, WinInstanceData *instData )
 			boxColor		= GadgetCheckBoxGetEnabledUncheckedBoxColor( window );
 			boxBorder		= GadgetCheckBoxGetEnabledUncheckedBoxBorderColor( window );
 		}
-
 	}
 
 	// draw background border
@@ -231,18 +223,15 @@ void W3DGadgetCheckBoxDraw( GameWindow *window, WinInstanceData *instData )
 	// draw "x" for button
 	if( boxColor != WIN_COLOR_UNDEFINED )
 	{
-
 		TheWindowManager->winDrawLine( boxColor, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
 		TheWindowManager->winDrawLine( boxColor, WIN_DRAW_LINE_WIDTH,
 																	 start.x, end.y, end.x, start.y );
-
 	}
 
 	// draw the button text
 	if( instData->getTextLength() )
 		drawCheckBoxText( window, instData );
-
 }
 
 // W3DGadgetCheckBoxImageDraw =================================================
@@ -273,64 +262,47 @@ void W3DGadgetCheckBoxImageDraw( GameWindow *window, WinInstanceData *instData )
 	//
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		// disabled background
-//		backgroundImage	= GadgetCheckBoxGetDisabledImage( window );
 
 		// check box
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 				boxImage		= GadgetCheckBoxGetDisabledCheckedBoxImage( window );
 		else
 				boxImage		= GadgetCheckBoxGetDisabledUncheckedBoxImage( window );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		// hilited background
-//		backgroundImage	= GadgetCheckBoxGetHiliteImage( window );
 
 		// check box
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 			boxImage		= GadgetCheckBoxGetHiliteCheckedBoxImage( window );
 		else
 			boxImage		= GadgetCheckBoxGetHiliteUncheckedBoxImage( window );
-
 	}
 	else
 	{
-
 		// enabled background
-//		backgroundImage	= GadgetCheckBoxGetEnabledImage( window );
 
 		// check box
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 			boxImage		= GadgetCheckBoxGetEnabledCheckedBoxImage( window );
 		else
 			boxImage		= GadgetCheckBoxGetEnabledUncheckedBoxImage( window );
-
 	}
-
-	// draw background image
-//	if( backgroundImage )
-//		TheWindowManager->winDrawImage( backgroundImage, start.x, start.y,
-//																		end.x, end.y );
 
 	// draw the box image
 	if( boxImage )
 	{
-
 		start.x = origin.x + instData->m_imageOffset.x + checkOffsetFromLeft;
 		start.y = origin.y +  3;
 		end.x = start.x + (size.y - 6);
 		end.y = start.y + (size.y - 6);
 		TheWindowManager->winDrawImage( boxImage, start.x, start.y,
 																	  end.x, end.y );
-
 	}
 
 	// draw the text
 	if( instData->getTextLength() )
 		drawCheckBoxText( window, instData );
-
 }

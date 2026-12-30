@@ -49,14 +49,12 @@ typedef void (*WindowLayoutShutdownFunc)( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 class WindowLayout : public MemoryPoolObject
 {
-
 	// memory pool for screen layouts
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( WindowLayout, "WindowLayoutPool" );
 
 public:
 
 	WindowLayout();
-	// ~WindowLayout();												///< defined by memory pool glue
 
 	// manipulating screen properties ---------------------------------------------------------------
 	AsciiString getFilename() const;					///< return source window filename
@@ -103,7 +101,6 @@ protected:
 	WindowLayoutInitFunc		 m_init;								///< init callback
 	WindowLayoutUpdateFunc	 m_update;							///< update callback
 	WindowLayoutShutdownFunc m_shutdown;						///< shutdown callback
-
 };
 
 // INLINING ///////////////////////////////////////////////////////////////////////////////////////

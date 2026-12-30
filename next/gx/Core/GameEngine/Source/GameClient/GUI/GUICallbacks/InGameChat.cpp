@@ -166,7 +166,6 @@ Bool handleInGameSlashCommands(UnicodeString uText)
 	remainder.nextToken(&token);
 	token.toLower();
 
-
 	return FALSE; // not a slash command
 }
 
@@ -242,43 +241,33 @@ void ToggleInGameChat( Bool immediate )
 	}
 }
 
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 WindowMsgHandledType InGameChatInput( GameWindow *window, UnsignedInt msg,
 																			WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
 			UnsignedByte key = mData1;
-//			UnsignedByte state = mData2;
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
 					HideInGameChat();
 					return MSG_HANDLED;
-					//return MSG_IGNORED;
 				}
-
 			}
 
 			return MSG_HANDLED;
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -291,9 +280,6 @@ WindowMsgHandledType InGameChatSystem( GameWindow *window, UnsignedInt msg,
 		//---------------------------------------------------------------------------------------------
 		case GGM_FOCUS_CHANGE:
 		{
-//			Bool focus = (Bool) mData1;
-			//if (focus)
-				//TheWindowManager->winSetGrabWindow( chatTextEntry );
 			break;
 		}
 
@@ -311,10 +297,8 @@ WindowMsgHandledType InGameChatSystem( GameWindow *window, UnsignedInt msg,
 		case GEM_EDIT_DONE:
 		{
 			ToggleInGameChat();
-			//HideInGameChat();
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -329,16 +313,13 @@ WindowMsgHandledType InGameChatSystem( GameWindow *window, UnsignedInt msg,
 				s_savedChat.clear();
 			}
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 

@@ -43,7 +43,6 @@ FontLibrary *TheFontLibrary = nullptr;
 //-------------------------------------------------------------------------------------------------
 void FontLibrary::linkFont( GameFont *font )
 {
-
 	// sanity
 	if( font == nullptr )
 		return;
@@ -54,7 +53,6 @@ void FontLibrary::linkFont( GameFont *font )
 
 	// increment linked count
 	m_count++;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -74,10 +72,7 @@ void FontLibrary::unlinkFont( GameFont *font )
 			break;
 	if( other == nullptr )
 	{
-
-		DEBUG_CRASH(( "Font '%s' not found in library", font->nameString.str() ));
 		return;
-
 	}
 
 	// scan for the font pointing to the one we're going to unlink
@@ -99,7 +94,6 @@ void FontLibrary::unlinkFont( GameFont *font )
 
 	// we now have one less font on the list
 	m_count--;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -112,7 +106,6 @@ void FontLibrary::deleteAllFonts()
 	// release all the fonts
 	while( m_fontList )
 	{
-
 		// get temp pointer to this font
 		font = m_fontList;
 
@@ -124,9 +117,7 @@ void FontLibrary::deleteAllFonts()
 
 		// delete the font list element
 		deleteInstance(font);
-
 	}
-
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -137,20 +128,16 @@ void FontLibrary::deleteAllFonts()
 //-------------------------------------------------------------------------------------------------
 FontLibrary::FontLibrary()
 {
-
 	m_fontList = nullptr;
 	m_count = 0;
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 FontLibrary::~FontLibrary()
 {
-
 	// delete all font data
 	deleteAllFonts();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -158,7 +145,6 @@ FontLibrary::~FontLibrary()
 //-------------------------------------------------------------------------------------------------
 void FontLibrary::init()
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -166,10 +152,8 @@ void FontLibrary::init()
 //-------------------------------------------------------------------------------------------------
 void FontLibrary::reset()
 {
-
 	// delete all font data
 	deleteAllFonts();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -195,23 +179,18 @@ GameFont *FontLibrary::getFont( AsciiString name, Int pointSize, Bool bold )
 	// search for font in list
 	for( font = m_fontList; font; font = font->next )
 	{
-
 		if( font->pointSize == pointSize &&
 				font->bold == bold &&
 				font->nameString == name
 			)
 			return font;  // found
-
 	}
 
 	// font not found, allocate a new font element
 	font = newInstance(GameFont);
 	if( font == nullptr )
 	{
-
-		DEBUG_CRASH(( "getFont: Unable to allocate new font list element" ));
 		return nullptr;
-
 	}
 
 	// copy font data over to new element
@@ -220,15 +199,11 @@ GameFont *FontLibrary::getFont( AsciiString name, Int pointSize, Bool bold )
 	font->bold = bold;
 	font->fontData = nullptr;
 
-	//DEBUG_LOG(("Font: Loading font '%s' %d point", font->nameString.str(), font->pointSize));
 	// load the device specific data pointer
 	if( loadFontData( font ) == FALSE )
 	{
-
-		DEBUG_CRASH(( "getFont: Unable to load font data pointer '%s'", name.str() ));
 		deleteInstance(font);
 		return nullptr;
-
 	}
 
 	// tie font into list
@@ -236,5 +211,4 @@ GameFont *FontLibrary::getFont( AsciiString name, Int pointSize, Bool bold )
 
 	// all is done and loaded
 	return font;
-
 }

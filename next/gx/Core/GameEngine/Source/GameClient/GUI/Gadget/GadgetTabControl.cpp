@@ -76,7 +76,6 @@
 WindowMsgHandledType GadgetTabControlInput( GameWindow *tabControl, UnsignedInt msg,
 														 WindowMsgData mData1, WindowMsgData mData2 )
 {
-//	WinInstanceData *instData = tabControl->winGetInstanceData();
 	TabControlData *tabData = (TabControlData *)tabControl->winGetUserData();
 
 	Int tabX, tabY;
@@ -128,7 +127,6 @@ WindowMsgHandledType GadgetTabControlInput( GameWindow *tabControl, UnsignedInt 
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GadgetTabControlSystem ====================================================
@@ -151,7 +149,6 @@ WindowMsgHandledType GadgetTabControlSystem( GameWindow *tabControl, UnsignedInt
 			tabControl->winSetUserData( nullptr );
 
 			break;
-
 		}
 
 		case GGM_RESIZED:
@@ -176,11 +173,9 @@ WindowMsgHandledType GadgetTabControlSystem( GameWindow *tabControl, UnsignedInt
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 void GadgetTabControlComputeTabRegion( GameWindow *tabControl )///< Recalc the tab positions based on userData
@@ -252,7 +247,6 @@ void GadgetTabControlComputeTabRegion( GameWindow *tabControl )///< Recalc the t
 		tabData->tabsTopLimit = tabData->paneBorder + vertOffset;
 		tabData->tabsBottomLimit = tabData->paneBorder + vertOffset + ( tabData->tabHeight * tabData->tabCount );
 	}
-
 }
 
 void GadgetTabControlComputeSubPaneSize( GameWindow *tabControl, Int *width, Int *height, Int *x, Int *y )

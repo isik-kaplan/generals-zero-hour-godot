@@ -59,7 +59,6 @@
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetPushButton.h"
 
-
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
 static GameWindow *commandWindows[ MAX_COMMANDS_PER_SET ];
 Bool commandWindowsInitialized = FALSE;
@@ -92,16 +91,11 @@ void ControlBar::populateInvDataCallback( Object *obj, void *userData )
 	//
 	if( data->currIndex > data->maxIndex )
 	{
-
-		DEBUG_CRASH( ("There is not enough GUI slots to hold the # of items inside a '%s'",
-													data->transport->getTemplate()->getName().str()) );
 		return;
-
 	}
 
 	// get the window control that we're going to put our smiling faces in
 	GameWindow *control = data->controls[ data->currIndex ];
-	DEBUG_ASSERTCRASH( control, ("populateInvDataCallback: Control not found") );
 
 	// assign our control and object id to the transport data
 	m_containData[ data->currIndex ].control = control;
@@ -113,19 +107,12 @@ void ControlBar::populateInvDataCallback( Object *obj, void *userData )
 	image = obj->getTemplate()->getButtonImage();
 	GadgetButtonSetEnabledImage( control, image );
 
-	//No longer used
-	//image = TheMappedImageCollection->findImageByName( obj->getTemplate()->getInventoryImageName( INV_IMAGE_HILITE ) );
-	//GadgetButtonSetHiliteImage( control, image );
-	//image = TheMappedImageCollection->findImageByName( obj->getTemplate()->getInventoryImageName( INV_IMAGE_PUSHED ) );
-	//GadgetButtonSetHiliteSelectedImage( control, image );
-
 	//Show the contained object's veterancy symbol!
 	image = calculateVeterancyOverlayForObject( obj );
 	GadgetButtonDrawOverlayImage( control, image );
 
 	// enable the control
 	control->winEnable( TRUE );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -142,7 +129,6 @@ void ControlBar::populateInvDataCallback( Object *obj, void *userData )
 void ControlBar::doTransportInventoryUI( Object *transport, const CommandSet *commandSet )
 {
 /// @todo srj -- remove hard-coding here, please
-	//static const CommandButton *exitCommand = findCommandButton( "Command_TransportExit" );
 
 	// sanity
 	if( transport == nullptr || commandSet == nullptr )
@@ -183,7 +169,6 @@ void ControlBar::doTransportInventoryUI( Object *transport, const CommandSet *co
 		// is this an inventory exit command
 		if( commandButton && commandButton->getCommandType() == GUI_COMMAND_EXIT_CONTAINER )
 		{
-
 			// record the index of the control for the first inventory exit command we found
 			if( firstInventoryIndex == -1 )
 				firstInventoryIndex = i;
@@ -210,7 +195,6 @@ void ControlBar::doTransportInventoryUI( Object *transport, const CommandSet *co
  				m_commandWindows[ i ]->winHide( TRUE );
  			}
 
-
      //  is this where we set the cameos disabled when container is subdued?
 
 			// if we've counted more UI spots than the transport can hold, hide this command window
@@ -222,14 +206,11 @@ void ControlBar::doTransportInventoryUI( Object *transport, const CommandSet *co
 			// it's OK cause we'll never see it to click it
 			//
 			setControlCommand( m_commandWindows[ i ], commandButton );
-
 		}
-
 	}
 
 	// After Every change to the m_commandWIndows, we need to show fill in the missing blanks with the images
 	// removed from multiplayer branch
-	//showCommandMarkers();
 
 	//
 	// now, iterate the contained items of the transport and for each one we find we will
@@ -245,7 +226,6 @@ void ControlBar::doTransportInventoryUI( Object *transport, const CommandSet *co
 		data.maxIndex = lastInventoryIndex;
 		data.transport = transport;
 		contain->iterateContained( populateInvDataCallback, &data, FALSE );
-
 	}
 
 	//
@@ -253,7 +233,6 @@ void ControlBar::doTransportInventoryUI( Object *transport, const CommandSet *co
 	// something exits or enters
 	//
 	m_lastRecordedInventoryCount = contain->getContainCount();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -276,7 +255,6 @@ void ControlBar::populateCommand( Object *obj )
 	// if no command set match is found hide all the buttons
 	if( commandSet == nullptr )
 	{
-
 		// hide all the buttons
 		for( i = 0; i < MAX_COMMANDS_PER_SET; i++ )
 			if (m_commandWindows[ i ])
@@ -286,7 +264,6 @@ void ControlBar::populateCommand( Object *obj )
 
 		// nothing left to do
 		return;
-
 	}
 
 	// transports do extra special things with the user interface buttons
@@ -306,14 +283,11 @@ void ControlBar::populateCommand( Object *obj )
 		// if button is not present, just hide the window
 		if( commandButton == nullptr )
 		{
-
 			// hide window on interface
 			m_commandWindows[ i ]->winHide( TRUE );
-
 		}
 		else
 		{
-
 			//Script only command -- don't show it in the UI.
 			if( BitIsSet( commandButton->getOptions(), SCRIPT_ONLY ) )
 			{
@@ -327,7 +301,6 @@ void ControlBar::populateCommand( Object *obj )
 			//
 			if( commandButton->getCommandType() != GUI_COMMAND_EXIT_CONTAINER )
 			{
-
 				// make sure the window is not hidden
 				m_commandWindows[ i ]->winHide( FALSE );
 
@@ -414,7 +387,6 @@ void ControlBar::populateCommand( Object *obj )
 											//All purchase sciences specify a single science.
 											if( command->getScienceVec().empty() )
 											{
-												DEBUG_CRASH( ("Commandbutton %s is a purchase science button without any science! Please add it.", command->getName().str() ) );
 											}
 											else if( command->getScienceVec()[0] == science )
 											{
@@ -433,7 +405,6 @@ void ControlBar::populateCommand( Object *obj )
 											//All purchase sciences specify a single science.
 											if( command->getScienceVec().empty() )
 											{
-												DEBUG_CRASH( ("Commandbutton %s is a purchase science button without any science! Please add it.", command->getName().str() ) );
 											}
 											else if( command->getScienceVec()[0] == science )
 											{
@@ -452,7 +423,6 @@ void ControlBar::populateCommand( Object *obj )
 											//All purchase sciences specify a single science.
 											if( command->getScienceVec().empty() )
 											{
-												DEBUG_CRASH( ("Commandbutton %s is a purchase science button without any science! Please add it.", command->getName().str() ) );
 											}
 											else if( command->getScienceVec()[0] == science )
 											{
@@ -467,19 +437,13 @@ void ControlBar::populateCommand( Object *obj )
 							}
 						}
 					}
-
 				}
-
 			}
-
 		}
-
 	}
 
 	// After Every change to the m_commandWIndows, we need to show fill in the missing blanks with the images
 	// removed from multiplayer branch
-	//showCommandMarkers();
-
 
 	//
 	// for objects that have a production exit interface, we may have a rally point set.
@@ -488,13 +452,11 @@ void ControlBar::populateCommand( Object *obj )
 	ExitInterface *exit = obj->getObjectExitInterface();
 	if( exit )
 	{
-
 		//
 		// if a rally point is set, show the rally point, if we don't have it set hide any rally
 		// point we might have visible
 		//
 		showRallyPoint( exit->getRallyPoint() );
-
 	}
 
 	//
@@ -502,7 +464,6 @@ void ControlBar::populateCommand( Object *obj )
 	// at once to get it all in the correct state immediately
 	//
 	updateContextCommand();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -514,12 +475,9 @@ void ControlBar::resetContainData()
 
 	for( i = 0; i < MAX_COMMANDS_PER_SET; i++ )
 	{
-
 		m_containData[ i ].control = nullptr;
 		m_containData[ i ].objectID = INVALID_ID;
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -531,14 +489,11 @@ void ControlBar::resetBuildQueueData()
 
 	for( i = 0; i < MAX_BUILD_QUEUE_BUTTONS; i++ )
 	{
-
 		m_queueData[ i ].control = nullptr;
 		m_queueData[ i ].type = PRODUCTION_INVALID;
 		m_queueData[ i ].productionID = PRODUCTIONID_INVALID;
 		m_queueData[ i ].upgradeToResearch = nullptr;
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -563,20 +518,16 @@ void ControlBar::populateBuildQueue( Object *producer )
 
 		for( i = 0; i < MAX_BUILD_QUEUE_BUTTONS; i++ )
 		{
-
 			buttonName.format( "ControlBar.wnd:ButtonQueue%02d", i + 1 );
 			buildQueueIDs[ i ] = TheNameKeyGenerator->nameToKey( buttonName );
-
 		}
 
 		idsInitialized = TRUE;
-
 	}
 
 	// get window pointers to all the buttons for the build queue
 	for( i = 0; i < MAX_BUILD_QUEUE_BUTTONS; i++ )
 	{
-
 		// get window commented out cause I believe we already set this.  We'll see in a few minutes
 		m_queueData[ i ].control = TheWindowManager->winGetWindowFromId( m_contextParent[ CP_BUILD_QUEUE ],
 																																		 buildQueueIDs[ i ] );
@@ -593,7 +544,6 @@ void ControlBar::populateBuildQueue( Object *producer )
 
 		//Clear any potential veterancy rank, or else we'll see it when it's empty!
 		GadgetButtonDrawOverlayImage( m_queueData[ i ].control, nullptr );
-
 	}
 
 	// step through each object being built and set the image data for the buttons
@@ -607,7 +557,6 @@ void ControlBar::populateBuildQueue( Object *producer )
 			 production;
 			 production = pu->nextProduction( production ) )
 	{
-
 		// don't go above how many queue windows we have
 		if( windowIndex >= MAX_BUILD_QUEUE_BUTTONS )
 			break;  // exit for
@@ -615,7 +564,6 @@ void ControlBar::populateBuildQueue( Object *producer )
 		// set the command into the queue button
 		if( production->getProductionType() == PRODUCTION_UNIT )
 		{
-
 			// set the control command
 			setControlCommand( m_queueData[ windowIndex ].control, cancelUnitCommand );
 			m_queueData[ windowIndex ].type = PRODUCTION_UNIT;
@@ -627,12 +575,6 @@ void ControlBar::populateBuildQueue( Object *producer )
 			image = production->getProductionObject()->getButtonImage();
 			GadgetButtonSetEnabledImage( m_queueData[ windowIndex ].control, image );
 
-			//No longer used.
-			//image = TheMappedImageCollection->findImageByName( production->getProductionObject()->getInventoryImageName( INV_IMAGE_HILITE ) );
-			//GadgetButtonSetHiliteSelectedImage( m_queueData[ windowIndex ].control, image );
-			//image = TheMappedImageCollection->findImageByName( production->getProductionObject()->getInventoryImageName( INV_IMAGE_PUSHED ) );
-			//GadgetButtonSetHiliteImage( m_queueData[ windowIndex ].control, image );
-
 			//Show the veterancy rank of the object being constructed in the queue
 			const Image *image = calculateVeterancyOverlayForThing( production->getProductionObject() );
 			GadgetButtonDrawOverlayImage( m_queueData[ windowIndex ].control, image );
@@ -641,9 +583,6 @@ void ControlBar::populateBuildQueue( Object *producer )
 			// nothing in the queue we set the button to disabled, we want to leave the disabled
 			// queue button graphic we already have in place
 			//
-	//		image = TheMappedImageCollection->findImageByName( production->getProductionObject()->getInventoryImageName( INV_IMAGE_DISABLED ) );
-	//		GadgetButtonSetDisabledImage( m_queueData[ windowIndex ].control, image );
-
 		}
 		else
 		{
@@ -661,23 +600,15 @@ void ControlBar::populateBuildQueue( Object *producer )
 			GadgetButtonSetEnabledImage( m_queueData[ windowIndex ].control, image );
 
 			//No longer used
-			//image = TheMappedImageCollection->findImageByName( ut->getQueueImageName( UpgradeTemplate::UPGRADE_HILITE ) );
-			//GadgetButtonSetHiliteSelectedImage( m_queueData[ windowIndex ].control, image );
-			//image = TheMappedImageCollection->findImageByName( ut->getQueueImageName( UpgradeTemplate::UPGRADE_PUSHED ) );
-			//GadgetButtonSetHiliteImage( m_queueData[ windowIndex ].control, image );
 			//
 			// note we're not setting a disabled image into the queue button ... when there is
 			// nothing in the queue we set the button to disabled, we want to leave the disabled
 			// queue button graphic we already have in place
 			//
-	//		image = TheMappedImageCollection->findImageByName( ut->getQueueImageName( UpgradeTemplate::UPGRADE_DISABLED ) );
-	//		GadgetButtonSetDisabledImage( m_queueData[ windowIndex ].control, image );
-
 		}
 
 		// we have filled up this window now
 		windowIndex++;
-
 	}
 
 	//
@@ -685,7 +616,6 @@ void ControlBar::populateBuildQueue( Object *producer )
 	// repopulate the queue to visually show the change
 	//
 	m_displayedQueueCount = pu->getProductionCount();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -707,13 +637,11 @@ void ControlBar::updateContextCommand()
 	if( contain && contain->getContainMax() > 0 &&
 			m_lastRecordedInventoryCount != contain->getContainCount() )
 	{
-
 		// record this ast the last known number
 		m_lastRecordedInventoryCount = contain->getContainCount();
 
 		// re-evaluate the UI because something has changed
 		evaluateContextUI();
-
 	}
 
 	// get production update for those objects that have one
@@ -727,40 +655,31 @@ void ControlBar::updateContextCommand()
 	//
 	if( m_contextParent[ CP_BUILD_QUEUE ]->winIsHidden() == TRUE )
 	{
-
 		if( pu && pu->firstProduction() != nullptr )
 		{
-
 			// don't show the portrait image
 			setPortraitByObject( nullptr );
 
 			// show the build queue
 			m_contextParent[ CP_BUILD_QUEUE ]->winHide( FALSE );
 			populateBuildQueue( obj );
-
 		}
-
 	}
 	else
 	{
-
 		if( pu && pu->firstProduction() == nullptr )
 		{
-
 			// hide the build queue
 			m_contextParent[ CP_BUILD_QUEUE ]->winHide( TRUE );
 
 			// show the portrait image
 			setPortraitByObject( obj );
-
 		}
-
 	}
 
 	// update a visible production queue
 	if( m_contextParent[ CP_BUILD_QUEUE ]->winIsHidden() == FALSE )
 	{
-
 		// when the build queue is enabled, the selected portrait cannot be shown
 		setPortraitByObject( nullptr );
 
@@ -771,7 +690,6 @@ void ControlBar::updateContextCommand()
 		//
 		if( pu )
 		{
-
 			// update the whole queue as necessary
 			if( pu->getProductionCount() != m_displayedQueueCount )
 				populateBuildQueue( obj );
@@ -786,18 +704,9 @@ void ControlBar::updateContextCommand()
 				static NameKeyType winID = TheNameKeyGenerator->nameToKey( "ControlBar.wnd:ButtonQueue01" );
 				GameWindow *win = TheWindowManager->winGetWindowFromId( m_contextParent[ CP_BUILD_QUEUE ], winID );
 
-				DEBUG_ASSERTCRASH( win, ("updateContextCommand: Unable to find first build queue button") );
-				//				UnicodeString text;
-				//
-				//				text.format( L"%.0f%%", produce->getPercentComplete() );
-				//				GadgetButtonSetText( win, text );
-
 				GadgetButtonDrawInverseClock(win,produce->getPercentComplete(), m_buildUpClockColor);
-
 			}
-
 		}
-
 	}
 
 	// evaluate each command on whether or not it should be enabled
@@ -820,21 +729,12 @@ void ControlBar::updateContextCommand()
 
 		// get the command from the control
 		command = (const CommandButton *)GadgetButtonGetData(win);
-		//command = (const CommandButton *)win->winGetUserData();
 		if( command == nullptr )
 			continue;
-
 
 // LORENZEN COMMENTED THIS OUT 8/11
     // Reason: ExitCameos can be greyed out when the container object gets subdued
 
-//		// ignore transport/structure inventory commands, they are handled elsewhere
-//		if( command->getCommandType() == GUI_COMMAND_EXIT_CONTAINER )
-//		{
-//			win->winSetStatus( WIN_STATUS_ALWAYS_COLOR ); //Don't let these buttons render in grayscale ever!
-//			continue;
-//		}
-//		else
 		{
 			win->winClearStatus( WIN_STATUS_NOT_READY );
 			win->winClearStatus( WIN_STATUS_ALWAYS_COLOR );
@@ -880,28 +780,19 @@ void ControlBar::updateContextCommand()
 		//
 		if( BitIsSet( command->getOptions(), CHECK_LIKE ))
 		{
-
 			// sanity, check like commands should have windows that are check like as well
-			DEBUG_ASSERTCRASH( BitIsSet( win->winGetStatus(), WIN_STATUS_CHECK_LIKE ),
-												 ("updateContextCommand: Error, gadget window for command '%s' is not check-like!",
-												 command->getName().str()) );
 
 			if( availability == COMMAND_ACTIVE )
 				GadgetCheckLikeButtonSetVisualCheck( win, TRUE );
 			else
 				GadgetCheckLikeButtonSetVisualCheck( win, FALSE );
-
 		}
-
 	}
 
 	// After Every change to the m_commandWIndows, we need to show fill in the missing blanks with the images
 	// removed from multiplayer branch
-	//showCommandMarkers();
 
 //	// if we have a build tooltip layout, update it with the new data.
-//	repopulateBuildTooltipLayout();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1074,7 +965,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 
  	if (disabled && !forceDisabledEvaluation)
  	{
-
 		GUICommandType commandType = command->getCommandType();
 		if( commandType != GUI_COMMAND_SELL &&
 				commandType != GUI_COMMAND_EVACUATE &&
@@ -1147,7 +1037,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 
 			dozerAI = obj->getAIUpdateInterface()->getDozerAIInterface();
 
-			DEBUG_ASSERTCRASH( dozerAI != nullptr, ("Something KINDOF_DOZER must have a Dozer-like AIUpdate") );
 			if( dozerAI == nullptr )
 				return COMMAND_RESTRICTED;
 
@@ -1250,7 +1139,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 			// no production update, can't possibly do this command
 			if( pu == nullptr )
 			{
-				DEBUG_CRASH(("Objects that have Object-Level Upgrades must also have ProductionUpdate. Just cuz."));
 				return COMMAND_RESTRICTED;
 			}
 
@@ -1291,7 +1179,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 			// changed this to Log rather than Crash, because this can legitimately happen now for
 			// dozers and workers with mine-clearing stuff... (srj)
 			//DEBUG_ASSERTLOG( w, ("Unit %s's CommandButton %s is trying to access weaponslot %d, but doesn't have a weapon there in its FactionUnit ini entry.",
-			//	obj->getTemplate()->getName().str(), command->getName().str(), (Int)command->getWeaponSlot() ) );
 
 			UnsignedInt now = TheGameLogic->getFrame();
 
@@ -1357,7 +1244,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 
 		case GUI_COMMAND_EXIT_CONTAINER:
 		{
-
 			//
 			// this method is really used as a per frame update to see if we should enable
 			// disable a control ... inventory of objects shows as buttons have that enable
@@ -1374,7 +1260,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 
 		case GUI_COMMAND_EVACUATE:
 		{
-
 			// if we have no contained objects we can't evacuate anything
 			if( !obj->getContain() || obj->getContain()->getContainCount() <= 0 )
 				return COMMAND_RESTRICTED;
@@ -1401,8 +1286,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 		case GUI_COMMAND_SPECIAL_POWER_CONSTRUCT_FROM_SHORTCUT:
 		{
 			// sanity
-			DEBUG_ASSERTCRASH( command->getSpecialPowerTemplate() != nullptr,
-												 ("The special power in the command '%s' is null", command->getName().str()) );
 			// get special power module from the object to execute it
 			SpecialPowerModuleInterface *mod = obj->getSpecialPowerModule( command->getSpecialPowerTemplate() );
 
@@ -1410,8 +1293,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 			{
 				// sanity ... we must have a module for the special power, if we don't somebody probably
 				// forgot to put it in the object
-				DEBUG_CRASH(( "Object %s does not contain special power module (%s) to execute.  Did you forget to add it to the object INI?",
-											obj->getTemplate()->getName().str(), command->getSpecialPowerTemplate()->getName().str() ));
 			}
 			else if( mod->isReady() == FALSE )
 			{
@@ -1462,9 +1343,6 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 		{
 			// ask the ai which weapon is in the current slot
 			const Weapon* w = obj->getWeaponInWeaponSlot( command->getWeaponSlot() );
-
-			DEBUG_ASSERTCRASH( w, ("Unit %s's CommandButton %s is trying to access weaponslot %d, but doesn't have a weapon there in its FactionUnit ini entry.",
-				obj->getTemplate()->getName().str(), command->getName().str(), (Int)command->getWeaponSlot() ) );
 
 			if( w == nullptr)
 				return COMMAND_RESTRICTED;
@@ -1525,6 +1403,5 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 
 	// all is well with the command
 	return COMMAND_AVAILABLE;
-
 }
 

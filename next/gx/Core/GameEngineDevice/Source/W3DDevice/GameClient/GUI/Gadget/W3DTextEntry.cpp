@@ -47,12 +47,10 @@
 #include <stdlib.h>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GadgetTextEntry.h"
 #include "GameClient/IMEManager.h"
 #include "W3DDevice/GameClient/W3DGadget.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
-
 
 // DEFINES ////////////////////////////////////////////////////////////////////
 
@@ -77,12 +75,8 @@ static void drawTextEntryText( GameWindow *window, WinInstanceData *instData,
 {
 	static Byte drawCnt = 0;
 	EntryData *e = (EntryData *)window->winGetUserData();
-//	Int charPos = e->charPos;
 	Int cursorPos;
 
-//	WideChar buffer[ ENTRY_TEXT_LEN + 1 ];
-//	WideChar *bufptr = buffer;
-//	Color constructColor = TheWindowManager->winMakeColor( 192, 0, 192, 255 );
 	DisplayString *text = e->text;
 	IRegion2D clipRegion;
 	ICoord2D origin, size;
@@ -112,9 +106,7 @@ static void drawTextEntryText( GameWindow *window, WinInstanceData *instData,
 			e->constructText->setText( composition );
 			compositeCursorPos = TheIMEManager->getCompositionCursorPosition();
 		}
-
 	}
-
 
 	// get out of here if no text color to show up
 	if( textColor == WIN_COLOR_UNDEFINED )
@@ -147,7 +139,6 @@ static void drawTextEntryText( GameWindow *window, WinInstanceData *instData,
 
 		// set construct window position if needed
 		//if( e->constructList && e->constructText->getTextLength() )
-		//	e->constructList->winSetPosition( (x + textWidth1), (y + fontHeight) );
 
 		x+= 2;
 		// draw the text
@@ -162,8 +153,6 @@ static void drawTextEntryText( GameWindow *window, WinInstanceData *instData,
 			text->draw(x - (div * (width/2)), y, textColor, textDropColor);
 			cursorPos = textWidth - (div * (width/2)) + x;
 		}
-
-		//cursorPos = x + textWidth;
 	}
 	else
 	{
@@ -178,7 +167,6 @@ static void drawTextEntryText( GameWindow *window, WinInstanceData *instData,
 
 		// set construct window position if needed
 		//if( e->constructList && e->constructText->getTextLength() )
-		//	e->constructList->winSetPosition( (x + textWidth1), (y + fontHeight) );
 
 		x+= 5;
 		// draw the text
@@ -203,7 +191,6 @@ static void drawTextEntryText( GameWindow *window, WinInstanceData *instData,
 																	 cursorPos, origin.y + 3,
 																	 cursorPos + 2, origin.y + size.y - 3 );
 	window->winSetCursorPosition( cursorPos + 2 - origin.x, 0 );
-
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -230,62 +217,52 @@ void W3DGadgetTextEntryDraw( GameWindow *window, WinInstanceData *instData )
 	// get the right colors
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		compositeColor	= window->winGetDisabledTextColor();
 		compositeBorder	= window->winGetDisabledTextBorderColor();
 		textColor		= window->winGetDisabledTextColor();
 		textBorder	= window->winGetDisabledTextBorderColor();
 		backColor		= GadgetTextEntryGetDisabledColor( window );
 		backBorder	= GadgetTextEntryGetDisabledBorderColor( window );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		compositeColor	= window->winGetIMECompositeTextColor();
 		compositeBorder	= window->winGetIMECompositeBorderColor();
 		textColor		= window->winGetHiliteTextColor();
 		textBorder	= window->winGetHiliteTextBorderColor();
 		backColor		= GadgetTextEntryGetHiliteColor( window );
 		backBorder	= GadgetTextEntryGetHiliteBorderColor( window );
-
 	}
 	else
 	{
-
 		compositeColor	= window->winGetIMECompositeTextColor();
 		compositeBorder	= window->winGetIMECompositeBorderColor();
 		textColor		= window->winGetEnabledTextColor();
 		textBorder	= window->winGetEnabledTextBorderColor();
 		backColor		= GadgetTextEntryGetEnabledColor( window );
 		backBorder	= GadgetTextEntryGetEnabledBorderColor( window );
-
 	}
 
 	// draw the back border
 	if( backBorder != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x;
 		start.y = origin.y;
 		end.x = start.x + size.x;
 		end.y = start.y + size.y;
 		TheWindowManager->winOpenRect( backBorder, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 
 	// draw the filled back
 	if( backColor != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x + 1;
 		start.y = origin.y + 1;
 		end.x = start.x + size.x - 2;
 		end.y = start.y + size.y - 2;
 		TheWindowManager->winFillRect( backColor, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 
 	// draw the text
@@ -303,9 +280,6 @@ void W3DGadgetTextEntryDraw( GameWindow *window, WinInstanceData *instData )
 	// draw the edit text
 	drawTextEntryText( window, instData, textColor, textBorder, compositeColor, compositeBorder,
 										 start.x, start.y, width, fontHeight );
-
-
-
 }
 
 // W3DGadgetTextEntryImageDraw ================================================
@@ -335,7 +309,6 @@ void W3DGadgetTextEntryImageDraw( GameWindow *window, WinInstanceData *instData 
 	// get the right colors
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		textColor					= window->winGetDisabledTextColor();
 		textBorder				= window->winGetDisabledTextBorderColor();
 		compositeColor		= window->winGetDisabledTextColor();
@@ -344,11 +317,9 @@ void W3DGadgetTextEntryImageDraw( GameWindow *window, WinInstanceData *instData 
 		rightImage				= GadgetTextEntryGetDisabledImageRight( window );
 		centerImage				= GadgetTextEntryGetDisabledImageCenter( window );
 		smallCenterImage	= GadgetTextEntryGetDisabledImageSmallCenter( window );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		textColor					= window->winGetHiliteTextColor();
 		textBorder				= window->winGetHiliteTextBorderColor();
 		compositeColor		= window->winGetIMECompositeTextColor();
@@ -357,11 +328,9 @@ void W3DGadgetTextEntryImageDraw( GameWindow *window, WinInstanceData *instData 
 		rightImage				= GadgetTextEntryGetHiliteImageRight( window );
 		centerImage				= GadgetTextEntryGetHiliteImageCenter( window );
 		smallCenterImage	= GadgetTextEntryGetHiliteImageSmallCenter( window );
-
 	}
 	else
 	{
-
 		textColor					= window->winGetEnabledTextColor();
 		textBorder				= window->winGetEnabledTextBorderColor();
 		compositeColor		= window->winGetIMECompositeTextColor();
@@ -370,7 +339,6 @@ void W3DGadgetTextEntryImageDraw( GameWindow *window, WinInstanceData *instData 
 		rightImage				= GadgetTextEntryGetEnabledImageRight( window );
 		centerImage				= GadgetTextEntryGetEnabledImageCenter( window );
 		smallCenterImage	= GadgetTextEntryGetEnabledImageSmallCenter( window );
-
 	}
 
 	// get image sizes for the ends
@@ -402,13 +370,11 @@ void W3DGadgetTextEntryImageDraw( GameWindow *window, WinInstanceData *instData 
 	end.y = start.y + size.y;
 	for( i = 0; i < pieces; i++ )
 	{
-
 		end.x = start.x + centerImage->getImageWidth();
 		TheWindowManager->winDrawImage( centerImage,
 																		start.x, start.y,
 																		end.x, end.y );
 		start.x += centerImage->getImageWidth();
-
 	}
 
 	//
@@ -421,13 +387,11 @@ void W3DGadgetTextEntryImageDraw( GameWindow *window, WinInstanceData *instData 
 	end.y = start.y + size.y;
 	for( i = 0; i < pieces; i++ )
 	{
-
 		end.x = start.x + smallCenterImage->getImageWidth();
 		TheWindowManager->winDrawImage( smallCenterImage,
 																		start.x, start.y,
 																		end.x, end.y );
 		start.x += smallCenterImage->getImageWidth();
-
 	}
 
 	// draw left end
@@ -457,7 +421,4 @@ void W3DGadgetTextEntryImageDraw( GameWindow *window, WinInstanceData *instData 
 	// draw the edit text
 	drawTextEntryText( window, instData, textColor, textBorder, compositeColor, compositeBorder,
 										 start.x, start.y, width, fontHeight );
-
-
-
 }

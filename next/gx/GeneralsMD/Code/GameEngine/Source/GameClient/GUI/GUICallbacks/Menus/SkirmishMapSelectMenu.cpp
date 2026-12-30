@@ -140,9 +140,6 @@ void showSkirmishGameOptionsUnderlyingGUIElements( Bool show )
 	win	= TheWindowManager->winGetWindowFromId( parent, TheNameKeyGenerator->nameToKey("SkirmishGameOptionsMenu.wnd:MapWindow") );
 	win->winHide( !show );
 
-	//win	= TheWindowManager->winGetWindowFromId( parent, TheNameKeyGenerator->nameToKey("SkirmishGameOptionsMenu.wnd:StaticTextTitle") );
-	//win->winHide( !show );
-
 	win	= TheWindowManager->winGetWindowFromId( parent, TheNameKeyGenerator->nameToKey("SkirmishGameOptionsMenu.wnd:StaticTextTeam") );
 	win->winHide( !show );
 
@@ -248,7 +245,6 @@ void showSkirmishGameOptionsUnderlyingGUIElements( Bool show )
 //-------------------------------------------------------------------------------------------------
 void SkirmishMapSelectMenuInit( WindowLayout *layout, void *userData )
 {
-
 	// set keyboard focus to main parent
 	NameKeyType parentID = TheNameKeyGenerator->nameToKey( "SkirmishMapSelectMenu.wnd:SkrimishMapSelectMenuParent" );
 	parent = TheWindowManager->winGetWindowFromId( nullptr, parentID );
@@ -266,7 +262,6 @@ void SkirmishMapSelectMenuInit( WindowLayout *layout, void *userData )
 
 	winMapPreviewID = TheNameKeyGenerator->nameToKey( "SkirmishMapSelectMenu.wnd:WinMapPreview" );
 	winMapPreview = TheWindowManager->winGetWindowFromId(parent, winMapPreviewID);
-
 
 	buttonBack = TheNameKeyGenerator->nameToKey( "SkirmishMapSelectMenu.wnd:ButtonBack" );
 	buttonOK = TheNameKeyGenerator->nameToKey( "SkirmishMapSelectMenu.wnd:ButtonOK" );
@@ -287,7 +282,6 @@ void SkirmishMapSelectMenuInit( WindowLayout *layout, void *userData )
 		tmpString.format("SkirmishMapSelectMenu.wnd:ButtonMapStartPosition%d", i);
 		buttonMapStartPositionID[i] = TheNameKeyGenerator->nameToKey( tmpString );
 		buttonMapStartPosition[i] = TheWindowManager->winGetWindowFromId( winMapPreview, buttonMapStartPositionID[i] );
-		DEBUG_ASSERTCRASH(buttonMapStartPosition[i], ("Could not find the ButtonMapStartPosition[%d]",i ));
 		buttonMapStartPosition[i]->winHide(TRUE);
 		buttonMapStartPosition[i]->winEnable(FALSE);
 	}
@@ -312,7 +306,6 @@ void SkirmishMapSelectMenuInit( WindowLayout *layout, void *userData )
 		}
 		mapList->winSetTooltipFunc(mapListTooltipFunc);
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -320,7 +313,6 @@ void SkirmishMapSelectMenuInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void SkirmishMapSelectMenuShutdown( WindowLayout *layout, void *userData )
 {
-
 	// hide menu
 	layout->hide( TRUE );
 
@@ -328,7 +320,6 @@ void SkirmishMapSelectMenuShutdown( WindowLayout *layout, void *userData )
 
 	// our shutdown is complete
 	TheShell->shutdownComplete( layout );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -336,7 +327,6 @@ void SkirmishMapSelectMenuShutdown( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void SkirmishMapSelectMenuUpdate( WindowLayout *layout, void *userData )
 {
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -345,10 +335,8 @@ void SkirmishMapSelectMenuUpdate( WindowLayout *layout, void *userData )
 WindowMsgHandledType SkirmishMapSelectMenuInput( GameWindow *window, UnsignedInt msg,
 																				 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -357,11 +345,9 @@ WindowMsgHandledType SkirmishMapSelectMenuInput( GameWindow *window, UnsignedInt
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -373,22 +359,16 @@ WindowMsgHandledType SkirmishMapSelectMenuInput( GameWindow *window, UnsignedInt
 
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)button, buttonID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -397,15 +377,12 @@ WindowMsgHandledType SkirmishMapSelectMenuInput( GameWindow *window, UnsignedInt
 WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedInt msg,
 																				  WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -413,19 +390,16 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
 		{
 			NullifyControls();
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -461,7 +435,6 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
 					if( rowSelected < 0 )
 					{
 						positionStartSpots( AsciiString::TheEmptyString, buttonMapStartPosition, winMapPreview);
-						//winMapPreview->winClearStatus(WIN_STATUS_IMAGE);
 						break;
 					}
 					winMapPreview->winSetStatus(WIN_STATUS_IMAGE);
@@ -472,7 +445,6 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
 					// set the map name in the global data map name
 					AsciiString asciiMap;
 					const char *mapFname = (const char *)GadgetListBoxGetItemData( mapWindow, rowSelected );
-					DEBUG_ASSERTCRASH(mapFname, ("No map item data"));
 					if (mapFname)
 						asciiMap = mapFname;
 					else
@@ -505,9 +477,6 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
 				if (TheMapCache)
 					TheMapCache->updateCache();
 				populateMapListbox( mapList, TRUE, TRUE, TheSkirmishGameInfo->getMap() );
-				//LANPreferences pref;
-				//pref["UseSystemMapDir"] = "yes";
-				//pref.write();
 			}
 			else if ( controlID == radioButtonUserMapsID )
 			{
@@ -515,9 +484,6 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
 					TheMapCache->updateCache();
 				populateMapListbox( mapList, FALSE, FALSE, TheSkirmishGameInfo->getMap() );
 				populateMapListboxNoReset( mapList, FALSE, TRUE, TheSkirmishGameInfo->getMap() );
-				//LANPreferences pref;
-				//pref["UseSystemMapDir"] = "no";
-				//pref.write();
 			}
 			else if ( controlID == buttonBack )
 			{
@@ -531,13 +497,10 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
 				}
 
 				skirmishPositionStartSpots();
-				//TheShell->pop();
 				//do you need this ??
-				//PostToLanGameOptions( MAP_BACK );
 			}
 			else if ( controlID == buttonOK )
 			{
-
 				Int selected;
 				UnicodeString map;
 				GameWindow *mapWindow = TheWindowManager->winGetWindowFromId( parent, listboxMap );
@@ -547,11 +510,9 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
 
 				if( selected != -1 )
 				{
-					//buttonPushed = true;
 					// set the map name in the global data map name
 					AsciiString asciiMap;
 					const char *mapFname = (const char *)GadgetListBoxGetItemData( mapWindow, selected );
-					DEBUG_ASSERTCRASH(mapFname, ("No map item data"));
 					if (mapFname)
 						asciiMap = mapFname;
 					else
@@ -582,8 +543,6 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
   						GadgetStaticTextSetText(win, md->m_displayName);
                     }
 		         }
-					//if (mapFname)
-						//setupGameStart(mapFname);
 
 				showSkirmishGameOptionsUnderlyingGUIElements(TRUE);
 				skirmishPositionStartSpots();
@@ -595,20 +554,15 @@ WindowMsgHandledType SkirmishMapSelectMenuSystem( GameWindow *window, UnsignedIn
 					deleteInstance(skirmishMapSelectLayout);
 					skirmishMapSelectLayout = nullptr;
 				}
-					//TheShell->pop();
-
 				}
 			}
 
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }

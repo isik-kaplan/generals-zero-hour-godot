@@ -83,7 +83,6 @@ static GameWindow *ObserverPlayerListWindow = nullptr;
 static GameWindow *buttonPlayer[MAX_BUTTONS] = {0};
 static GameWindow *staticTextPlayer[MAX_BUTTONS] = {0};
 
-
 static NameKeyType buttonCancelID = NAMEKEY_INVALID;
 
 static GameWindow *winFlag = nullptr;
@@ -101,7 +100,6 @@ static NameKeyType s_replayObserverNameKey = NAMEKEY_INVALID;
 //-----------------------------------------------------------------------------
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
-
 
 void ControlBar::initObserverControls()
 {
@@ -175,7 +173,6 @@ WindowMsgHandledType ControlBarObserverSystem( GameWindow *window, UnsignedInt m
 		case GWM_CREATE:
 		{
 				break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -220,27 +217,16 @@ WindowMsgHandledType ControlBarObserverSystem( GameWindow *window, UnsignedInt m
 			}
 
 		//	if( controlID == buttonCommunicator && TheGameLogic->getGameMode() == GAME_INTERNET )
-	/*
-		{
-				popupCommunicatorLayout = TheWindowManager->winCreateLayout( "Menus/PopupCommunicator.wnd" );
-				popupCommunicatorLayout->runInit();
-				popupCommunicatorLayout->hide( FALSE );
-				popupCommunicatorLayout->bringForward();
-			}
-*/
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 //-----------------------------------------------------------------------------
@@ -252,7 +238,6 @@ void ControlBar::populateObserverList()
 	Int currentButton = 0, i;
 	if(TheRecorder->isMultiplayer())
 	{
-
 		for (i = 0; i < MAX_SLOTS; ++i)
 		{
 			Player *p = ThePlayerList->getPlayerFromSlotIndex(i);
@@ -260,12 +245,8 @@ void ControlBar::populateObserverList()
 			{
 				if(p->isPlayerObserver())
 					continue;
-				DEBUG_ASSERTCRASH(currentButton < MAX_BUTTONS, ("ControlBar::populateObserverList trying to populate more buttons then we have"));
 				GadgetButtonSetData(buttonPlayer[currentButton], (void *)p);
 				GadgetButtonSetEnabledImage( buttonPlayer[currentButton], p->getPlayerTemplate()->getEnabledImage() );
-				//GadgetButtonSetHiliteImage( buttonPlayer[currentButton], p->getPlayerTemplate()->getHiliteImage() );
-				//GadgetButtonSetHiliteSelectedImage( buttonPlayer[currentButton], p->getPlayerTemplate()->getPushedImage() );
-				//GadgetButtonSetDisabledImage( buttonPlayer[currentButton], p->getPlayerTemplate()->getDisabledImage() );
 				buttonPlayer[currentButton]->winSetTooltip(p->getPlayerDisplayName());
 				buttonPlayer[currentButton]->winHide(FALSE);
 				buttonPlayer[currentButton]->winSetStatus( WIN_STATUS_USE_OVERLAY_STATES );
@@ -302,12 +283,8 @@ void ControlBar::populateObserverList()
 			Player *p = ThePlayerList->getNthPlayer(i);
 			if(p && !p->isPlayerObserver() && p->getPlayerType() == PLAYER_HUMAN)
 			{
-				DEBUG_ASSERTCRASH(currentButton < MAX_BUTTONS, ("ControlBar::populateObserverList trying to populate more buttons then we have"));
 				GadgetButtonSetData(buttonPlayer[currentButton], (void *)p);
 				GadgetButtonSetEnabledImage( buttonPlayer[currentButton], p->getPlayerTemplate()->getEnabledImage() );
-				//GadgetButtonSetHiliteImage( buttonPlayer[currentButton], p->getPlayerTemplate()->getHiliteImage() );
-				//GadgetButtonSetHiliteSelectedImage( buttonPlayer[currentButton], p->getPlayerTemplate()->getPushedImage() );
-				//GadgetButtonSetDisabledImage( buttonPlayer[currentButton], p->getPlayerTemplate()->getDisabledImage() );
 				buttonPlayer[currentButton]->winSetTooltip(p->getPlayerDisplayName());
 				buttonPlayer[currentButton]->winHide(FALSE);
 				buttonPlayer[currentButton]->winSetStatus( WIN_STATUS_USE_OVERLAY_STATES );

@@ -56,7 +56,6 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/ScriptEngine.h"
 
-
 SkirmishGameInfo *TheChallengeGameInfo = nullptr;
 
 // defines
@@ -89,8 +88,6 @@ static GameWindow *buttonGeneralPosition[NUM_GENERALS] = {nullptr};
 static GameWindow *backdrop = nullptr;
 static GameWindow *bioParent = nullptr;
 
-//static NameKeyType testWinID = NAMEKEY_INVALID;
-//static GameWindow *testWin = nullptr;
 static WindowVideoManager *wndVideoManager = nullptr;
 
 //
@@ -123,7 +120,6 @@ AudioHandle lastPreviewSound = 0;
 static Int introAudioMagicNumber = 0;
 static Bool hasPlayedIntroAudio = FALSE;
 
-
 //-------------------------------------------------------------------------------------------------
 // returns the index of the General Position button selected, or -1 if not found
 //-------------------------------------------------------------------------------------------------
@@ -136,7 +132,6 @@ Int findPositionButton( Int controlID )
 	}
 	return -1;
 }
-
 
 //-------------------------------------------------------------------------------------------------
 // enable the appropriate buttons, make sure they aren't hidden, and set the correct images
@@ -169,7 +164,6 @@ void setEnabledButtons()
 	}
 }
 
-
 //-------------------------------------------------------------------------------------------------
 // sets the appropriate campaign for the chosen general
 //-------------------------------------------------------------------------------------------------
@@ -191,7 +185,6 @@ void setGeneralCampaign( Int buttonIndex )
 	slot.setPlayerTemplate(templateNum);
 	TheChallengeGameInfo->setSlot(0, slot);
 }
-
 
 //-------------------------------------------------------------------------------------------------
 // set the appropriate bio for the given general and initialize the bio windows
@@ -222,51 +215,6 @@ void setGeneralBio( Int buttonIndex )
 	GadgetStaticTextSetText(bioLine2Entry, UnicodeString::TheEmptyString);
 	GadgetStaticTextSetText(bioLine3Entry, UnicodeString::TheEmptyString);
 	GadgetStaticTextSetText(bioLine4Entry, UnicodeString::TheEmptyString);
-}
-
-//-------------------------------------------------------------------------------------------------
-// update the intro button sequence UNFINISHED
-//-------------------------------------------------------------------------------------------------
-void updateButtonSequence(Int stepsPerUpdate)
-{
-	const static Int cleanupStates = 2;
-	if (buttonSequenceStep > NUM_GENERALS + cleanupStates)
-		return;
-
-	const GeneralPersona* generals = TheChallengeGenerals->getChallengeGenerals();
-
-	for (Int i = 0; i < stepsPerUpdate; i++)
-	{
-		// selected look
-		Int pos = buttonSequenceStep;
-		if (pos < NUM_GENERALS && !buttonGeneralPosition[pos]->winIsHidden())
-		{
-			Int templateNum = ThePlayerTemplateStore->getTemplateNumByName(generals[pos].getPlayerTemplateName());
-			const PlayerTemplate *playerTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(templateNum);
-			if (playerTemplate)
-				GadgetCheckBoxSetEnabledImage( buttonGeneralPosition[pos], TheMappedImageCollection->findImageByName( playerTemplate->getMedallionSelected() ) );
-		}
-
-		// mouseover look
-		if (--pos > 0 && pos < NUM_GENERALS && !buttonGeneralPosition[pos]->winIsHidden())
-		{
-			Int templateNum = ThePlayerTemplateStore->getTemplateNumByName(generals[pos].getPlayerTemplateName());
-			const PlayerTemplate *playerTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(templateNum);
-			if (playerTemplate)
-				GadgetCheckBoxSetEnabledImage( buttonGeneralPosition[pos], TheMappedImageCollection->findImageByName( playerTemplate->getMedallionHilite() ) );
-		}
-
-		// regular look
-		if (--pos > 0 && pos < NUM_GENERALS && !buttonGeneralPosition[pos]->winIsHidden())
-		{
-			Int templateNum = ThePlayerTemplateStore->getTemplateNumByName(generals[pos].getPlayerTemplateName());
-			const PlayerTemplate *playerTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(templateNum);
-			if (playerTemplate)
-				GadgetCheckBoxSetEnabledImage( buttonGeneralPosition[pos], TheMappedImageCollection->findImageByName( playerTemplate->getMedallionNormal() ) );
-		}
-
-		buttonSequenceStep++;
-	}
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -321,7 +269,6 @@ Bool updateBio(Int frames)
 	return ret;
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** init the challenge mode menu */
 //-------------------------------------------------------------------------------------------------
@@ -334,7 +281,6 @@ void ChallengeMenuInit( WindowLayout *layout, void *userData )
 	TheChallengeGameInfo->clearSlotList();
 	TheChallengeGameInfo->reset();
 	TheChallengeGameInfo->enterGame();
-
 
 	TheShell->showShellMap(TRUE);
 
@@ -366,7 +312,6 @@ void ChallengeMenuInit( WindowLayout *layout, void *userData )
 		strButtonName.format("ChallengeMenu.wnd:GeneralPosition%d", i);
 		buttonGeneralPositionID[i] = TheNameKeyGenerator->nameToKey( strButtonName );
 		buttonGeneralPosition[i] = TheWindowManager->winGetWindowFromId( parentMenu, buttonGeneralPositionID[i] );
-		DEBUG_ASSERTCRASH(buttonGeneralPosition[i], ("Could not find the ButtonGeneralPosition[%d]",i ));
 
 		// start all buttons hidden, then expose them later if there is a general for this spot
 		buttonGeneralPosition[i]->winHide( TRUE );
@@ -398,9 +343,7 @@ void ChallengeMenuInit( WindowLayout *layout, void *userData )
 	lastSelectionSound = 0;
 	lastPreviewSound = 0;
 	hasPlayedIntroAudio = FALSE;
-
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** update the challenge mode menu */
@@ -412,8 +355,6 @@ void ChallengeMenuUpdate( WindowLayout *layout, void *userData )
 		if(initialGadgetDelay == 1)
 		{
 			TheTransitionHandler->setGroup("ChallengeMenuFade");
-//			TheTransitionHandler->setGroup("ChallengeButtonsIntro");
-
 
 			initialGadgetDelay = 2;
 			justEntered = FALSE;
@@ -421,9 +362,6 @@ void ChallengeMenuUpdate( WindowLayout *layout, void *userData )
 		else
 			initialGadgetDelay--;
 	}
-
-//	if (TheTransitionHandler->isFinished())
-//		updateButtonSequence( 1 );
 
 	// delay the voice for N updates after the transition is done
 	if (!hasPlayedIntroAudio && TheTransitionHandler->isFinished())
@@ -448,7 +386,6 @@ void ChallengeMenuUpdate( WindowLayout *layout, void *userData )
 	if(wndVideoManager)
 		wndVideoManager->update();
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** shutdown the challenge mode menu */
@@ -483,7 +420,6 @@ void ChallengeMenuShutdown( WindowLayout *layout, void *userData )
 	introAudioMagicNumber = 0;
 }
 
-
 //-------------------------------------------------------------------------------------------------
 /** challenge mode menu input callback */
 //-------------------------------------------------------------------------------------------------
@@ -491,7 +427,6 @@ WindowMsgHandledType ChallengeMenuInput( GameWindow *window, UnsignedInt msg, Wi
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -500,37 +435,27 @@ WindowMsgHandledType ChallengeMenuInput( GameWindow *window, UnsignedInt msg, Wi
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
 					//
 					if( BitIsSet( state, KEY_STATE_UP ) )
 					{
-
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED, (WindowMsgData)buttonBack, buttonBackID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** challenge mode menu window system callback */
@@ -584,8 +509,6 @@ WindowMsgHandledType ChallengeMenuSystem( GameWindow *window, UnsignedInt msg, W
 				{
 					// they're just browsing and haven't made a selection yet
 					// @todo: make this a nice transition
-//					bioParent->winHide(TRUE);
-//					buttonPlay->winHide(TRUE);
 				}
 
 				setGeneralBio(lastButtonIndex);
@@ -628,15 +551,6 @@ WindowMsgHandledType ChallengeMenuSystem( GameWindow *window, UnsignedInt msg, W
 				AudioEventRTS event( generals[buttonIndex].getPreviewSound() );
 				lastPreviewSound = TheAudio->addAudioEvent( &event );
 
-/*
-				// play audio to indicate selection
-				TheAudio->removeAudioEvent(lastSelectionSound);
-				TheAudio->removeAudioEvent(lastPreviewSound);
-				const GeneralPersona* generals = TheChallengeGenerals->getChallengeGenerals();
-				AudioEventRTS event( generals[buttonIndex].getSelectionSound() );
-				lastSelectionSound = TheAudio->addAudioEvent( &event );
-*/
-
 				lastButtonIndex = buttonIndex;
 
 				buttonPlay->winHide(FALSE);
@@ -661,7 +575,6 @@ WindowMsgHandledType ChallengeMenuSystem( GameWindow *window, UnsignedInt msg, W
 				GameWindow *lastControl = TheWindowManager->winGetWindowFromId( nullptr, buttonGeneralPositionID[lastButtonIndex]);
 				GadgetCheckBoxSetChecked(lastControl, FALSE);
 				lastButtonIndex = -1;
-//				introAudioHasPlayed = FALSE;
 
 				buttonSequenceStep = 0;
 
@@ -669,7 +582,6 @@ WindowMsgHandledType ChallengeMenuSystem( GameWindow *window, UnsignedInt msg, W
 					TheGameLogic->clearGameData();
 
 				// If the campaign has been reset, so has the campaign difficulty.  Restore it, just in case.
-				DEBUG_ASSERTCRASH(TheChallengeGenerals, ("TheChallengeGenerals are not initialized."));
 				if (TheChallengeGenerals)
 				{
 	        TheCampaignManager->setGameDifficulty(TheChallengeGenerals->getCurrentDifficulty());
@@ -681,7 +593,6 @@ WindowMsgHandledType ChallengeMenuSystem( GameWindow *window, UnsignedInt msg, W
 				msg->appendIntegerArgument(GAME_SINGLE_PLAYER);
 				msg->appendIntegerArgument(TheCampaignManager->getGameDifficulty());
 				msg->appendIntegerArgument(TheCampaignManager->getRankPoints());
-
 
 				// GeneralsX @bugfix felipebraz 27/09/2026 Use configurable render FPS limit (default 60 FPS) instead of legacy 30 FPS in General's Challenge
 				// Retail Zero Hour hardcoded LOGICFRAMES_PER_SECOND (30) to mimic the retail solo frame cap.

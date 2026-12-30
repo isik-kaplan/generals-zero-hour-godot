@@ -116,14 +116,12 @@ GameWindow::GameWindow()
 	m_layout = nullptr;
 
 	m_editData = nullptr;
-
 }
 
 // GameWindow::~GameWindow ====================================================
 //=============================================================================
 GameWindow::~GameWindow()
 {
-
 	delete m_inputData;
 	m_inputData = nullptr;
 
@@ -131,23 +129,19 @@ GameWindow::~GameWindow()
 	m_editData = nullptr;
 
 	unlinkFromTransitionWindows();
-
 }
 
 // GameWindow::linkTransitionWindow ============================================
 //=============================================================================
 void GameWindow::linkTransitionWindow( TransitionWindow* transitionWindow )
 {
-
 	m_transitionWindows.push_back(transitionWindow);
-
 }
 
 // GameWindow::unlinkTransitionWindow =========================================
 //=============================================================================
 void GameWindow::unlinkTransitionWindow( TransitionWindow* transitionWindow )
 {
-
 	std::vector<TransitionWindow*>::iterator it = m_transitionWindows.begin();
 	while ( it != m_transitionWindows.end() )
 	{
@@ -159,20 +153,17 @@ void GameWindow::unlinkTransitionWindow( TransitionWindow* transitionWindow )
 		}
 		++it;
 	}
-
 }
 
 // GameWindow::unlinkFromTransitionWindows =========================================
 //=============================================================================
 void GameWindow::unlinkFromTransitionWindows()
 {
-
 	while ( !m_transitionWindows.empty() )
 	{
 		m_transitionWindows.back()->unlinkGameWindow(this);
 		m_transitionWindows.pop_back();
 	}
-
 }
 
 // GameWindow::normalizeWindowRegion ==========================================
@@ -187,201 +178,12 @@ void GameWindow::normalizeWindowRegion()
 		std::swap( m_region.lo.y, m_region.hi.y );
 }
 
-// GameWindow::findFirstLeaf ==================================================
-/** Returns the first leaf of the branch */
-//=============================================================================
-GameWindow *GameWindow::findFirstLeaf()
-{
-	GameWindow *leaf = this;
-
-	// Find the root of this branch
-	while( leaf->m_parent )
-		leaf = leaf->m_parent;
-
-	// Find the first leaf
-	while( leaf->m_child )
-		leaf = leaf->m_child;
-
-	return leaf;
-
-}
-
-// GameWindow::findLastLeaf ===================================================
-/** Returns the last leaf of the branch */
-//=============================================================================
-GameWindow *GameWindow::findLastLeaf()
-{
-	GameWindow *leaf = this;
-
-	// Find the root of this branch
-	while( leaf->m_parent )
-		leaf = leaf->m_parent;
-
-	// Find the last leaf
-	while( leaf->m_child )
-	{
-
-		leaf = leaf->m_child;
-
-		while( leaf->m_next )
-			leaf = leaf->m_next;
-
-	}
-
-	return leaf;
-
-}
-
-// GameWindow::findPrevLeaf ===================================================
-/** Returns the prev leaf of the tree */
-//=============================================================================
-GameWindow *GameWindow::findPrevLeaf()
-{
-	GameWindow *leaf = this;
-
-	if( leaf->m_prev )
-	{
-
-		leaf = leaf->m_prev;
-
-		while( leaf->m_child &&
-					 BitIsSet( leaf->m_status, WIN_STATUS_TAB_STOP ) == FALSE )
-		{
-
-			leaf = leaf->m_child;
-
-			while( leaf->m_next )
-				leaf = leaf->m_next;
-
-		}
-
-		return leaf;
-
-	}
-	else
-	{
-
-		while( leaf->m_parent )
-		{
-
-			leaf = leaf->m_parent;
-
-			if( leaf->m_parent && leaf->m_prev )
-			{
-
-				leaf = leaf->m_prev;
-
-				while( leaf->m_child &&
-							 BitIsSet( leaf->m_status, WIN_STATUS_TAB_STOP ) == FALSE )
-				{
-
-					leaf = leaf->m_child;
-
-					while( leaf->m_next )
-						leaf = leaf->m_next;
-
-				}
-
-				return leaf;
-
-			}
-
-		}
-
-		if( leaf )
-			return leaf->findLastLeaf();
-		else
-			return nullptr;
-
-	}
-
-	return nullptr;
-
-}
-
-// GameWindow::findNextLeaf ===================================================
-/** Returns the next leaf of the tree */
-//=============================================================================
-GameWindow *GameWindow::findNextLeaf()
-{
-	GameWindow *leaf = this;
-
-	if( leaf->m_next )
-	{
-
-		if( leaf->m_next->m_status & WIN_STATUS_TAB_STOP )
-			return leaf->m_next;
-
-		for( leaf = leaf->m_next; leaf; leaf = leaf->m_child )
-			if( leaf->m_child == nullptr || BitIsSet( leaf->m_status,
-																						WIN_STATUS_TAB_STOP ) )
-				return leaf;
-
-	}
-	else
-	{
-
-		while( leaf->m_parent )
-		{
-
-			leaf = leaf->m_parent;
-
-			if( leaf->m_parent && leaf->m_next )
-			{
-
-				for( leaf = leaf->m_next; leaf; leaf = leaf->m_child )
-					if( leaf->m_child == nullptr ||
-							BitIsSet( leaf->m_status, WIN_STATUS_TAB_STOP ) )
-						return leaf;
-
-			}
-
-		}
-
-		if( leaf )
-			return leaf->findFirstLeaf();
-		else
-			return nullptr;
-
-	}
-
-	return nullptr;
-
-}
-
 // GameWindow::winNextTab =====================================================
 /** Go to next window in tab chain */
 //=============================================================================
 Int GameWindow::winNextTab()
 {
-/*
-	GameWindow *newTab = this;
-	Bool firstTry = TRUE;
-
-	// Un-hilite the current window
-	m_instData.m_state &= ~WIN_STATE_HILITED;
-
-	do
-	{
-
-		if( m_parent == nullptr && firstTry )
-		{
-
-			newTab = findLastLeaf( newTab );
-			firstTry = FALSE;
-
-		}
-		else
-			newTab = findPrevLeaf( newTab );
-	} while( ( isEnabled( newTab ) == FALSE ) ||
-					 ( isHidden( newTab ) ) );
-
-	newTab->instData.state |= WIN_STATE_HILITED;
-	WinSetFocus( newTab );
-
-*/
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winPrevTab =====================================================
@@ -389,36 +191,7 @@ Int GameWindow::winNextTab()
 //=============================================================================
 Int GameWindow::winPrevTab()
 {
-/*
-	GameWindow *newTab = this;
-	Bool firstTry = TRUE;
-
-	// Un-hilite the current window
-	m_instData.m_state &= ~WIN_STATE_HILITED;
-
-	do
-	{
-
-		if( m_parent == nullptr && firstTry )
-		{
-
-			newTab = findFirstLeaf( newTab );
-			firstTry = FALSE;
-
-		}
-		else
-			newTab = findNextLeaf( newTab );
-
-	} while( ( isEnabled( newTab ) == FALSE ) ||
-					 ( isHidden( newTab ) ) );
-
-	newTab->instData.state |= WIN_STATE_HILITED;
-	WinSetFocus( newTab );
-
-*/
-
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winBringToTop ==================================================
@@ -432,15 +205,11 @@ Int GameWindow::winBringToTop()
 
 	if( parent )
 	{
-
 		TheWindowManager->unlinkChildWindow( this );
 		TheWindowManager->addWindowToParent( this, parent );
-//		TheWindowManager->addWindowToParentAtEnd( this, parent );
-
 	}
 	else
 	{
-
 		// sanity, make sure this window is in the window list
 		for( current = TheWindowManager->winGetWindowList();
 				 current != this;
@@ -451,7 +220,6 @@ Int GameWindow::winBringToTop()
 		// move to head of windowList
 		TheWindowManager->unlinkWindow( this );
 		TheWindowManager->linkWindow( this );
-
 	}
 
 	//
@@ -470,31 +238,9 @@ Int GameWindow::winBringToTop()
 		//
 		saveLayout->removeWindow( this );
 		saveLayout->addWindow( this );
-
 	}
 
 	return WIN_ERR_OK;
-
-}
-
-// GameWindow::winActivate ====================================================
-/** Pop window to top of window list AND activate it */
-//=============================================================================
-Int GameWindow::winActivate()
-{
-	Int returnCode;
-
-	// bring window to top
-	returnCode = winBringToTop();
-	if( returnCode != WIN_ERR_OK )
-		return returnCode;
-
-	// activate it and unhide
-	BitSet( m_status, WIN_STATUS_ACTIVE );
-	winHide( FALSE );
-
-	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetPosition =================================================
@@ -502,7 +248,6 @@ Int GameWindow::winActivate()
 //=============================================================================
 Int GameWindow::winSetPosition( Int x, Int y )
 {
-
 	m_region.lo.x = x;
 	m_region.lo.y = y;
 
@@ -512,7 +257,6 @@ Int GameWindow::winSetPosition( Int x, Int y )
 	normalizeWindowRegion();
 
 	return WIN_ERR_OK;
-
 }
 
 // WinGetPosition =============================================================
@@ -520,7 +264,6 @@ Int GameWindow::winSetPosition( Int x, Int y )
 //=============================================================================
 Int GameWindow::winGetPosition( Int *x, Int *y )
 {
-
 	// sanity
 	if( x == nullptr || y == nullptr )
 		return WIN_ERR_INVALID_PARAMETER;
@@ -529,7 +272,6 @@ Int GameWindow::winGetPosition( Int *x, Int *y )
 	*y = m_region.lo.y;
 
 	return WIN_ERR_OK;
-
 }
 
 // WinSetCursorPosition =============================================================
@@ -541,26 +283,6 @@ Int GameWindow::winSetCursorPosition( Int x, Int y )
 	m_cursorY = y;
 
 	return WIN_ERR_OK;
-
-}
-
-// WinGetCursorPosition =============================================================
-/** Get the window's cursor position */
-//=============================================================================
-Int GameWindow::winGetCursorPosition( Int *x, Int *y )
-{
-	if ( x )
-	{
-		*x = m_cursorX;
-	}
-
-	if ( y )
-	{
-		*y = m_cursorY;
-	}
-
-	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetScreenPosition ===========================================
@@ -575,28 +297,12 @@ Int GameWindow::winGetScreenPosition( Int *x, Int *y )
 
 	while( parent )
 	{
-
 		*x += parent->m_region.lo.x;
 		*y += parent->m_region.lo.y;
 		parent = parent->m_parent;
-
 	}
 
 	return WIN_ERR_OK;
-
-}
-
-// GameWindow::winGetRegion ===================================================
-/** Get the window region */
-//=============================================================================
-Int GameWindow::winGetRegion( IRegion2D *region )
-{
-
-	if( region )
-		*region = m_region;
-
-	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winPointInWindow ===============================================
@@ -615,7 +321,6 @@ Bool GameWindow::winPointInWindow( Int x, Int y )
 		return TRUE;
 
 	return FALSE;
-
 }
 
 // GameWindow::winSetSize =====================================================
@@ -623,7 +328,6 @@ Bool GameWindow::winPointInWindow( Int x, Int y )
 //=============================================================================
 Int GameWindow::winSetSize( Int width, Int height )
 {
-
 	m_size.x = width;
 	m_size.y = height;
 	m_region.hi.x = m_region.lo.x + width;
@@ -635,7 +339,6 @@ Int GameWindow::winSetSize( Int width, Int height )
 																			(WindowMsgData)height );
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetSize =====================================================
@@ -643,7 +346,6 @@ Int GameWindow::winSetSize( Int width, Int height )
 //=============================================================================
 Int GameWindow::winGetSize( Int *width, Int *height )
 {
-
 	// sanity
 	if( width == nullptr || height == nullptr )
 		return WIN_ERR_INVALID_PARAMETER;
@@ -652,7 +354,6 @@ Int GameWindow::winGetSize( Int *width, Int *height )
 	*height = m_size.y;
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winEnable ======================================================
@@ -670,14 +371,11 @@ Int GameWindow::winEnable( Bool enable )
 
 	if( m_child )
 	{
-
 		for( child = m_child; child; child = child->m_next)
 			child->winEnable( enable );
-
 	}
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetEnabled ======================================================
@@ -687,7 +385,6 @@ Int GameWindow::winEnable( Bool enable )
 Bool GameWindow::winGetEnabled()
 {
   return BitIsSet( m_status, WIN_STATUS_ENABLED );
-
 }
 
 // GameWindow::winHide ========================================================
@@ -696,10 +393,8 @@ Bool GameWindow::winGetEnabled()
 //=============================================================================
 Int GameWindow::winHide( Bool hide )
 {
-
 	if( hide )
 	{
-
 		//
 		// if we're running in small game window mode and this window becomes
 		// invisible then there's a good chance that the black border around
@@ -712,17 +407,13 @@ Int GameWindow::winHide( Bool hide )
 
 		// notify the window manger we are hiding
 		TheWindowManager->windowHiding( this );
-
 	}
 	else
 	{
-
 		BitClear( m_status, WIN_STATUS_HIDDEN );
-
 	}
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winIsHidden ====================================================
@@ -730,9 +421,7 @@ Int GameWindow::winHide( Bool hide )
 //=============================================================================
 Bool GameWindow::winIsHidden()
 {
-
 	return BitIsSet( m_status, WIN_STATUS_HIDDEN );
-
 }
 
 // GameWindow::winSetStatus ===================================================
@@ -744,10 +433,8 @@ UnsignedInt GameWindow::winSetStatus( UnsignedInt status )
 
 	oldStatus = m_status;
 	BitSet( m_status, status );
-//	m_status = status;
 
 	return oldStatus;
-
 }
 
 // GameWindow::winClearStatus =================================================
@@ -761,7 +448,6 @@ UnsignedInt GameWindow::winClearStatus( UnsignedInt status )
 	BitClear( m_status, status );
 
 	return oldStatus;
-
 }
 
 // GameWindow::winGetStatus ===================================================
@@ -769,9 +455,7 @@ UnsignedInt GameWindow::winClearStatus( UnsignedInt status )
 //=============================================================================
 UnsignedInt GameWindow::winGetStatus()
 {
-
 	return m_status;
-
 }
 
 // GameWindow::winGetStyle ====================================================
@@ -779,48 +463,7 @@ UnsignedInt GameWindow::winGetStatus()
 //=============================================================================
 UnsignedInt GameWindow::winGetStyle()
 {
-
 	return m_instData.m_style;
-
-}
-
-// GameWindow::winSetHiliteState ==============================================
-/** Set whether window is highlighted or not */
-//=============================================================================
-void GameWindow::winSetHiliteState( Bool state )
-{
-
-	if( state )
-		BitSet( m_instData.m_state, WIN_STATE_HILITED );
-	else
-		BitClear( m_instData.m_state, WIN_STATE_HILITED );
-
-}
-
-// GameWindow::winSetDrawOffset ===============================================
-/** Set offset for drawing images */
-//=============================================================================
-void GameWindow::winSetDrawOffset( Int x, Int y )
-{
-
-	m_instData.m_imageOffset.x = x;
-	m_instData.m_imageOffset.y = y;
-
-}
-
-// GameWindow::winGetDrawOffset ===============================================
-/** Get offset for drawing images */
-//=============================================================================
-void GameWindow::winGetDrawOffset( Int *x, Int *y )
-{
-
-	// sanity
-	if( x == nullptr || y == nullptr )
-		return;
-
-	*x = m_instData.m_imageOffset.x;
-	*y = m_instData.m_imageOffset.y;
-
 }
 
 // GameWindow::winSetText =====================================================
@@ -832,7 +475,6 @@ Int GameWindow::winSetText( UnicodeString newText )
 	m_instData.setText( newText );
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetText =====================================================
@@ -843,7 +485,6 @@ UnicodeString GameWindow::winGetText()
 {
 	// return the contents of our text field
 	return m_instData.getText();
-
 }
 
 // GameWindow::winGetTextLength =====================================================
@@ -852,7 +493,6 @@ Int GameWindow::winGetTextLength()
 {
 	// return the contents of our text field
 	return m_instData.getTextLength();
-
 }
 
 // GameWindow::winGetFont =====================================================
@@ -860,9 +500,7 @@ Int GameWindow::winGetTextLength()
 //=============================================================================
 GameFont *GameWindow::winGetFont()
 {
-
 	return m_instData.getFont();
-
 }
 
 // GameWindow::winSetFont =====================================================
@@ -870,7 +508,6 @@ GameFont *GameWindow::winGetFont()
 //=============================================================================
 void GameWindow::winSetFont( GameFont *font )
 {
-
 	// set font in window member
 	m_instData.m_font = font;
 
@@ -894,9 +531,7 @@ void GameWindow::winSetFont( GameFont *font )
 		dString = m_instData.getTooltipDisplayString();
 		if( dString )
 			dString->setFont( font );
-
 	}
-
 }
 
 // GameWindow::winSetEnabledTextColors ========================================
@@ -909,8 +544,6 @@ void GameWindow::winSetEnabledTextColors( Color color, Color borderColor )
 
 	if( BitIsSet( m_instData.getStyle(), GWS_COMBO_BOX ) )
 		GadgetComboBoxSetEnabledTextColors(this,  color, borderColor );
-
-
 }
 
 // GameWindow::winSetDisabledTextColors =======================================
@@ -918,13 +551,11 @@ void GameWindow::winSetEnabledTextColors( Color color, Color borderColor )
 //=============================================================================
 void GameWindow::winSetDisabledTextColors( Color color, Color borderColor )
 {
-
 	m_instData.m_disabledText.color = color;
 	m_instData.m_disabledText.borderColor = borderColor;
 
 	if( BitIsSet( m_instData.getStyle(), GWS_COMBO_BOX ) )
 		GadgetComboBoxSetDisabledTextColors( this, color, borderColor );
-
 }
 
 // GameWindow::winSetHiliteTextColors =========================================
@@ -932,13 +563,11 @@ void GameWindow::winSetDisabledTextColors( Color color, Color borderColor )
 //=============================================================================
 void GameWindow::winSetHiliteTextColors( Color color, Color borderColor )
 {
-
 	m_instData.m_hiliteText.color = color;
 	m_instData.m_hiliteText.borderColor = borderColor;
 
 	if( BitIsSet( m_instData.getStyle(), GWS_COMBO_BOX ) )
 		GadgetComboBoxSetHiliteTextColors( this, color, borderColor );
-
 }
 
 // GameWindow::winSetIMECompositeTextColors =========================================
@@ -946,7 +575,6 @@ void GameWindow::winSetHiliteTextColors( Color color, Color borderColor )
 //=============================================================================
 void GameWindow::winSetIMECompositeTextColors( Color color, Color borderColor )
 {
-
 	m_instData.m_imeCompositeText.color = color;
 	m_instData.m_imeCompositeText.borderColor = borderColor;
 
@@ -959,9 +587,7 @@ void GameWindow::winSetIMECompositeTextColors( Color color, Color borderColor )
 //=============================================================================
 Color GameWindow::winGetEnabledTextColor()
 {
-
 	return m_instData.m_enabledText.color;
-
 }
 
 // GameWindow::winGetEnabledTextBorderColor ===================================
@@ -969,9 +595,7 @@ Color GameWindow::winGetEnabledTextColor()
 //=============================================================================
 Color GameWindow::winGetEnabledTextBorderColor()
 {
-
 	return m_instData.m_enabledText.borderColor;
-
 }
 
 // GameWindow::winGetDisabledTextColor ========================================
@@ -979,9 +603,7 @@ Color GameWindow::winGetEnabledTextBorderColor()
 //=============================================================================
 Color GameWindow::winGetDisabledTextColor()
 {
-
 	return m_instData.m_disabledText.color;
-
 }
 
 // GameWindow::winGetDisabledTextBorderColor ==================================
@@ -989,9 +611,7 @@ Color GameWindow::winGetDisabledTextColor()
 //=============================================================================
 Color GameWindow::winGetDisabledTextBorderColor()
 {
-
 	return m_instData.m_disabledText.borderColor;
-
 }
 
 // GameWindow::winGetIMECompositeTextColor ==========================================
@@ -999,9 +619,7 @@ Color GameWindow::winGetDisabledTextBorderColor()
 //=============================================================================
 Color GameWindow::winGetIMECompositeTextColor()
 {
-
 	return m_instData.m_imeCompositeText.color;
-
 }
 
 // GameWindow::winGetIMECompositeBorderColor ==========================================
@@ -1009,9 +627,7 @@ Color GameWindow::winGetIMECompositeTextColor()
 //=============================================================================
 Color GameWindow::winGetIMECompositeBorderColor()
 {
-
 	return m_instData.m_imeCompositeText.borderColor;
-
 }
 
 // GameWindow::winGetHiliteTextColor ==========================================
@@ -1019,9 +635,7 @@ Color GameWindow::winGetIMECompositeBorderColor()
 //=============================================================================
 Color GameWindow::winGetHiliteTextColor()
 {
-
 	return m_instData.m_hiliteText.color;
-
 }
 
 // GameWindow::winGetHiliteTextBorderColor ====================================
@@ -1029,9 +643,7 @@ Color GameWindow::winGetHiliteTextColor()
 //=============================================================================
 Color GameWindow::winGetHiliteTextBorderColor()
 {
-
 	return m_instData.m_hiliteText.borderColor;
-
 }
 
 // GameWindow::winSetInstanceData =============================================
@@ -1065,7 +677,6 @@ Int GameWindow::winSetInstanceData( WinInstanceData *data )
 		m_instData.setTooltipText( data->getTooltipText() );
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetInstanceData =============================================
@@ -1073,9 +684,7 @@ Int GameWindow::winSetInstanceData( WinInstanceData *data )
 //=============================================================================
 WinInstanceData *GameWindow::winGetInstanceData()
 {
-
 	return &m_instData;
-
 }
 
 // GameWindow::winGetUserData =================================================
@@ -1083,9 +692,7 @@ WinInstanceData *GameWindow::winGetInstanceData()
 //=============================================================================
 void *GameWindow::winGetUserData()
 {
-
 	return m_userData;
-
 }
 
 // GameWindow::winSetUserData =================================================
@@ -1093,9 +700,7 @@ void *GameWindow::winGetUserData()
 //=============================================================================
 void GameWindow::winSetUserData( void *data )
 {
-
 	m_userData = data;
-
 }
 
 // GameWindow::winSetTooltip ==================================================
@@ -1103,9 +708,7 @@ void GameWindow::winSetUserData( void *data )
 //=============================================================================
 void GameWindow::winSetTooltip( UnicodeString tip )
 {
-
 	m_instData.setTooltipText( tip );
-
 }
 
 // GameWindow::winSetWindowId =================================================
@@ -1113,11 +716,9 @@ void GameWindow::winSetTooltip( UnicodeString tip )
 //=============================================================================
 Int GameWindow::winSetWindowId( Int id )
 {
-
 	m_instData.m_id = id;
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetWindowId =================================================
@@ -1125,46 +726,7 @@ Int GameWindow::winSetWindowId( Int id )
 //=============================================================================
 Int GameWindow::winGetWindowId()
 {
-
 	return m_instData.m_id;
-
-}
-
-// GameWindow::winSetParent ===================================================
-/** Sets this window's parent */
-//=============================================================================
-Int GameWindow::winSetParent( GameWindow *parent )
-{
-
-	if( m_parent == nullptr)
-	{
-		// Top level window so unlink it
-		TheWindowManager->unlinkWindow( this );
-	}
-	else
-	{
-		// A child window
-		TheWindowManager->unlinkChildWindow( this );
-	}
-
-	if( parent == nullptr )
-	{
-
-		// Want to make it a top level window so add to window list
-		TheWindowManager->linkWindow( this );
-		m_parent = nullptr;
-
-	}
-	else
-	{
-
-		// Set it's new parent
-		TheWindowManager->addWindowToParent( this, parent );
-
-	}
-
-	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetParent ===================================================
@@ -1172,9 +734,7 @@ Int GameWindow::winSetParent( GameWindow *parent )
 //=============================================================================
 GameWindow *GameWindow::winGetParent()
 {
-
 	return m_parent;
-
 }
 
 // GameWindow::winIsChild =====================================================
@@ -1182,20 +742,16 @@ GameWindow *GameWindow::winGetParent()
 //=============================================================================
 Bool GameWindow::winIsChild( GameWindow *child )
 {
-
 	while( child )
 	{
-
 		if( this == child->m_parent )
 			return TRUE;
 
 		// set up tree
 		child = child->m_parent;
-
 	}
 
 	return FALSE;
-
 }
 
 // GameWindow::winGetChild ====================================================
@@ -1203,9 +759,7 @@ Bool GameWindow::winIsChild( GameWindow *child )
 //=============================================================================
 GameWindow *GameWindow::winGetChild()
 {
-
 	return m_child;
-
 }
 
 // GameWindow::winSetOwner ====================================================
@@ -1213,14 +767,12 @@ GameWindow *GameWindow::winGetChild()
 //=============================================================================
 Int GameWindow::winSetOwner( GameWindow *owner )
 {
-
 	if( owner == nullptr )
 		m_instData.m_owner = this;
 	else
 		m_instData.m_owner = owner;
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetOwner ====================================================
@@ -1228,19 +780,7 @@ Int GameWindow::winSetOwner( GameWindow *owner )
 //=============================================================================
 GameWindow *GameWindow::winGetOwner()
 {
-
 	return m_instData.getOwner();
-
-}
-
-// GameWindow::winSetNext =====================================================
-/** Set next pointer */
-//=============================================================================
-void GameWindow::winSetNext( GameWindow *next )
-{
-
-	m_next = next;
-
 }
 
 // GameWindow::winGetNext =====================================================
@@ -1248,19 +788,7 @@ void GameWindow::winSetNext( GameWindow *next )
 //=============================================================================
 GameWindow *GameWindow::winGetNext()
 {
-
 	return m_next;
-
-}
-
-// GameWindow::winSetPrev =====================================================
-/** Set prev pointer */
-//=============================================================================
-void GameWindow::winSetPrev( GameWindow *prev )
-{
-
-	m_prev = prev;
-
 }
 
 // GameWindow::winGetPrev =====================================================
@@ -1268,9 +796,7 @@ void GameWindow::winSetPrev( GameWindow *prev )
 //=============================================================================
 GameWindow *GameWindow::winGetPrev()
 {
-
 	return m_prev;
-
 }
 
 // GameWindow::winSetNextInLayout =============================================
@@ -1332,7 +858,6 @@ Int GameWindow::winSetSystemFunc( GameWinSystemFunc system )
 		m_system = TheWindowManager->getDefaultSystem();
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetInputFunc ================================================
@@ -1340,14 +865,12 @@ Int GameWindow::winSetSystemFunc( GameWinSystemFunc system )
 //=============================================================================
 Int GameWindow::winSetInputFunc( GameWinInputFunc input )
 {
-
 	if( input )
 		m_input = input;
 	else
 		m_input = TheWindowManager->getDefaultInput();
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetDrawFunc =================================================
@@ -1355,14 +878,12 @@ Int GameWindow::winSetInputFunc( GameWinInputFunc input )
 //=============================================================================
 Int GameWindow::winSetDrawFunc( GameWinDrawFunc draw )
 {
-
 	if( draw )
 		m_draw = draw;
 	else
 		m_draw = TheWindowManager->getDefaultDraw();
 
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetTooltipFunc ==============================================
@@ -1370,40 +891,9 @@ Int GameWindow::winSetDrawFunc( GameWinDrawFunc draw )
 //=============================================================================
 Int GameWindow::winSetTooltipFunc( GameWinTooltipFunc tooltip )
 {
-
 	m_tooltip = tooltip;
 
 	return WIN_ERR_OK;
-
-}
-
-// GameWindow::winSetCallbacks ================================================
-/** Sets the window's input, tooltip, and redraw callback functions. */
-//=============================================================================
-Int GameWindow::winSetCallbacks( GameWinInputFunc input,
-																 GameWinDrawFunc draw,
-																 GameWinTooltipFunc tooltip )
-{
-
-	winSetInputFunc( input );
-	winSetDrawFunc( draw );
-	winSetTooltipFunc( tooltip );
-
-	return WIN_ERR_OK;
-
-}
-
-// GameWindow::winDrawWindow ==================================================
-/** Draws the default background for the specified window. */
-//=============================================================================
-Int GameWindow::winDrawWindow()
-{
-
-	if( BitIsSet( m_status, WIN_STATUS_HIDDEN ) == FALSE && m_draw )
-		m_draw( this, &m_instData );
-
-	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winPointInChild ================================================
@@ -1419,17 +909,14 @@ GameWindow *GameWindow::winPointInChild( Int x, Int y, Bool ignoreEnableCheck, B
 
 	for( child = m_child; child; child = child->m_next )
 	{
-
 		origin = child->m_region.lo;
 		parent = child->winGetParent();
 
 		while( parent )
 		{
-
 			origin.x += parent->m_region.lo.x;
 			origin.y += parent->m_region.lo.y;
 			parent = parent->m_parent;
-
 		}
 
 		if( x >= origin.x && x <= origin.x + child->m_size.x &&
@@ -1453,12 +940,10 @@ GameWindow *GameWindow::winPointInChild( Int x, Int y, Bool ignoreEnableCheck, B
 				}
 			}
 		}
-
 	}
 
 	// not in any children, must be in parent
 	return this;
-
 }
 
 // GameWindow::winPointInAnyChild =============================================
@@ -1473,33 +958,26 @@ GameWindow *GameWindow::winPointInAnyChild( Int x, Int y, Bool ignoreHidden, Boo
 
 	for( child = m_child; child; child = child->m_next )
 	{
-
 		origin = child->m_region.lo;
 		parent = child->m_parent;
 
 		while( parent )
 		{
-
 			origin.x += parent->m_region.lo.x;
 			origin.y += parent->m_region.lo.y;
 			parent = parent->m_parent;
-
 		}
 
 		if( x >= origin.x && x <= origin.x + child->m_size.x &&
 				y >= origin.y && y <= origin.y + child->m_size.y )
 		{
-
 			if( !(ignoreHidden == TRUE &&	BitIsSet( child->m_status, WIN_STATUS_HIDDEN )) )
 				return child->winPointInChild( x, y, ignoreEnableCheck );
-
 		}
-
 	}
 
 	// not in any children, must be in parent
 	return this;
-
 }
 
 //
@@ -1517,9 +995,7 @@ GameWindow *GameWindow::winPointInAnyChild( Int x, Int y, Bool ignoreHidden, Boo
 WindowMsgHandledType GameWinDefaultInput( GameWindow *window, UnsignedInt msg,
 													WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	return MSG_IGNORED;
-
 }
 
 ///< Input that blocks all (mouse) input like a wall, instead of passing like it wasn't there
@@ -1539,11 +1015,9 @@ WindowMsgHandledType GameWinBlockInput( GameWindow *window, UnsignedInt msg,
 		TheTacticalView->setMouseLock( FALSE );
 		TheInGameUI->setSelecting( FALSE );
 		TheInGameUI->endAreaSelectHint(nullptr);
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GameWinDefaultSystem =======================================================
@@ -1552,9 +1026,7 @@ WindowMsgHandledType GameWinBlockInput( GameWindow *window, UnsignedInt msg,
 WindowMsgHandledType GameWinDefaultSystem( GameWindow *window, UnsignedInt msg,
 													 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	return MSG_IGNORED;
-
 }
 
 // GameWinDefaultTooltip ======================================================
@@ -1564,7 +1036,6 @@ void GameWinDefaultTooltip( GameWindow *window,
 														WinInstanceData *instData,
 														UnsignedInt mouse )
 {
-
 }
 
 // GameWinDefaultDraw =========================================================
@@ -1572,7 +1043,6 @@ void GameWinDefaultTooltip( GameWindow *window,
 //=============================================================================
 void GameWinDefaultDraw( GameWindow *window, WinInstanceData *instData )
 {
-
 }
 
 // GameWindow::winSetEnabledImage =============================================
@@ -1580,20 +1050,15 @@ void GameWinDefaultDraw( GameWindow *window, WinInstanceData *instData )
 //=============================================================================
 Int GameWindow::winSetEnabledImage( Int index, const Image *image )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set enabled image, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_enabledDrawData[ index ].image = image;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetEnabledColor =============================================
@@ -1601,20 +1066,15 @@ Int GameWindow::winSetEnabledImage( Int index, const Image *image )
 //=============================================================================
 Int GameWindow::winSetEnabledColor( Int index, Color color )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set enabled color, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_enabledDrawData[ index ].color = color;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetEnabledBorderColor =======================================
@@ -1622,20 +1082,15 @@ Int GameWindow::winSetEnabledColor( Int index, Color color )
 //=============================================================================
 Int GameWindow::winSetEnabledBorderColor( Int index, Color color )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set enabled border color, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_enabledDrawData[ index ].borderColor = color;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetDisabledImage ============================================
@@ -1643,20 +1098,15 @@ Int GameWindow::winSetEnabledBorderColor( Int index, Color color )
 //=============================================================================
 Int GameWindow::winSetDisabledImage( Int index, const Image *image )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set disabled image, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_disabledDrawData[ index ].image = image;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetDisabledColor ============================================
@@ -1664,20 +1114,15 @@ Int GameWindow::winSetDisabledImage( Int index, const Image *image )
 //=============================================================================
 Int GameWindow::winSetDisabledColor( Int index, Color color )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set disabled color, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_disabledDrawData[ index ].color = color;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetDisabledBorderColor ======================================
@@ -1685,20 +1130,15 @@ Int GameWindow::winSetDisabledColor( Int index, Color color )
 //=============================================================================
 Int GameWindow::winSetDisabledBorderColor( Int index, Color color )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set disabled border color, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_disabledDrawData[ index ].borderColor = color;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetHiliteImage ==============================================
@@ -1706,20 +1146,15 @@ Int GameWindow::winSetDisabledBorderColor( Int index, Color color )
 //=============================================================================
 Int GameWindow::winSetHiliteImage( Int index, const Image *image )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set hilite image, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_hiliteDrawData[ index ].image = image;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetHiliteColor ==============================================
@@ -1727,20 +1162,15 @@ Int GameWindow::winSetHiliteImage( Int index, const Image *image )
 //=============================================================================
 Int GameWindow::winSetHiliteColor( Int index, Color color )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set hilite color, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_hiliteDrawData[ index ].color = color;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winSetHiliteBorderColor ========================================
@@ -1748,72 +1178,34 @@ Int GameWindow::winSetHiliteColor( Int index, Color color )
 //=============================================================================
 Int GameWindow::winSetHiliteBorderColor( Int index, Color color )
 {
-
 	// sanity
 	if( index < 0 || index >= MAX_DRAW_DATA )
 	{
-
-		DEBUG_LOG(( "set hilite border color, index out of range '%d'", index ));
 		assert( 0 );
 		return WIN_ERR_INVALID_PARAMETER;
-
 	}
 
 	m_instData.m_hiliteDrawData[ index ].borderColor = color;
 	return WIN_ERR_OK;
-
 }
 
 // GameWindow::winGetInputFunc ================================================
 //=============================================================================
 GameWinInputFunc GameWindow::winGetInputFunc()
 {
-
 	return m_input;
-
-}
-
-// GameWindow::winGetSystemFunc ===============================================
-//=============================================================================
-GameWinSystemFunc GameWindow::winGetSystemFunc()
-{
-
-	return m_system;
-
 }
 
 // GameWindow::winGetTooltipFunc ==============================================
 //=============================================================================
 GameWinTooltipFunc GameWindow::winGetTooltipFunc()
 {
-
 	return m_tooltip;
-
-}
-
-// GameWindow::winGetDrawFunc =================================================
-//=============================================================================
-GameWinDrawFunc GameWindow::winGetDrawFunc()
-{
-
-	return m_draw;
-
-}
-
-// GameWindow::winSetEditData =================================================
-//=============================================================================
-void GameWindow::winSetEditData( GameWindowEditData *editData )
-{
-
-	m_editData = editData;
-
 }
 
 // GameWindow::winGetEditData =================================================
 //=============================================================================
 GameWindowEditData *GameWindow::winGetEditData()
 {
-
 	return m_editData;
-
 }

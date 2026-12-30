@@ -72,7 +72,6 @@
 WindowMsgHandledType GadgetProgressBarSystem( GameWindow *window, UnsignedInt msg,
 									            WindowMsgData mData1, WindowMsgData mData2 )
 {
-
   switch( msg )
 	{
 		// ------------------------------------------------------------------------
@@ -93,17 +92,14 @@ WindowMsgHandledType GadgetProgressBarSystem( GameWindow *window, UnsignedInt ms
       window->winSetUserData( (void *)newPos );
 
 			break;
-
     }
 
 		// ------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GadgetProgressBarSetProgress ===============================================

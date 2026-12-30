@@ -88,18 +88,11 @@ void INI::parseHeaderTemplateDefinition( INI *ini )
 	hTemplate = TheHeaderTemplateManager->findHeaderTemplate( name );
 	if( hTemplate == nullptr )
 	{
-
 		// allocate a new item
 		hTemplate = TheHeaderTemplateManager->newHeaderTemplate( name );
-
-	}
-	else
-	{
-		DEBUG_CRASH(( "[LINE: %d in '%s'] Duplicate header Template %s found!", ini->getLineNum(), ini->getFilename().str(), name.str() ));
 	}
 	// parse the ini definition
 	ini->initFromINI( hTemplate, TheHeaderTemplateManager->getFieldParse() );
-
 }
 
 HeaderTemplate::HeaderTemplate() :
@@ -124,7 +117,6 @@ HeaderTemplateManager::~HeaderTemplateManager()
 		HeaderTemplate *hTemplate = *it;
 		delete hTemplate;
 		it = m_headerTemplateList.erase(it);
-
 	}
 }
 
@@ -157,14 +149,12 @@ HeaderTemplate *HeaderTemplateManager::findHeaderTemplate( AsciiString name )
 HeaderTemplate *HeaderTemplateManager::newHeaderTemplate( AsciiString name )
 {
 	HeaderTemplate *newHTemplate = NEW HeaderTemplate;
-	DEBUG_ASSERTCRASH(newHTemplate, ("Unable to create a new Header Template in HeaderTemplateManager::newHeaderTemplate"));
 	if(!newHTemplate)
 		return nullptr;
 
 	newHTemplate->m_name = name;
 	m_headerTemplateList.push_front(newHTemplate);
 	return newHTemplate;
-
 }
 
 GameFont *HeaderTemplateManager::getFontFromTemplate( AsciiString name )
@@ -172,38 +162,10 @@ GameFont *HeaderTemplateManager::getFontFromTemplate( AsciiString name )
 	HeaderTemplate *ht = findHeaderTemplate( name );
 	if(!ht)
 	{
-		//DEBUG_LOG(("HeaderTemplateManager::getFontFromTemplate - Could not find header %s", name.str()));
 		return nullptr;
 	}
 
 	return ht->m_font;
-}
-
-HeaderTemplate *HeaderTemplateManager::getFirstHeader()
-{
-	HeaderTemplateListIt it = m_headerTemplateList.begin();
-	if( it == m_headerTemplateList.end())
-		return nullptr;
-
-	return *it;
-}
-
-HeaderTemplate *HeaderTemplateManager::getNextHeader( HeaderTemplate *ht )
-{
-	HeaderTemplateListIt it = m_headerTemplateList.begin();
-	while(it != m_headerTemplateList.end())
-	{
-		if(*it == ht)
-		{
-			++it;
-			if( it == m_headerTemplateList.end())
-				return nullptr;
-			return *it;
-		}
-		++it;
-	}
-	return nullptr;
-
 }
 
 void HeaderTemplateManager::onResolutionChanged()
@@ -222,7 +184,6 @@ void HeaderTemplateManager::populateGameFonts()
 		HeaderTemplate *hTemplate = *it;
 		Real pointSize = TheGlobalLanguageData->adjustFontSize(hTemplate->m_point);
 		GameFont *font = TheFontLibrary->getFont(hTemplate->m_fontName, pointSize,hTemplate->m_bold);
-		DEBUG_ASSERTCRASH(font,("HeaderTemplateManager::populateGameFonts - Could not find font %s %d",hTemplate->m_fontName.str(), hTemplate->m_point));
 
 		hTemplate->m_font = font;
 

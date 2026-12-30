@@ -109,7 +109,6 @@ void ProcessAnimateWindowSlideFromRight::initReverseAnimateWindow( wnd::AnimateW
 {
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	if(animWin->getDelay() > 0)
@@ -119,7 +118,6 @@ void ProcessAnimateWindowSlideFromRight::initReverseAnimateWindow( wnd::AnimateW
 	vel.y *= -1;
 	animWin->setVel( vel );
 	animWin->setFinished( FALSE );
-
 }
 
 //-----------------------------------------------------------------------------
@@ -133,7 +131,6 @@ void ProcessAnimateWindowSlideFromRight::initAnimateWindow( wnd::AnimateWindow *
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	animWin->setFinished( FALSE );
@@ -143,7 +140,6 @@ void ProcessAnimateWindowSlideFromRight::initAnimateWindow( wnd::AnimateWindow *
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	win->winGetPosition(&restPos.x, &restPos.y);
@@ -170,18 +166,14 @@ void ProcessAnimateWindowSlideFromRight::initAnimateWindow( wnd::AnimateWindow *
 	vel.x = m_maxVel.x;
 	vel.y = 0.0f;
 
-
 	animWin->setAnimData(startPos, endPos, curPos, restPos, vel, timeGetTime() + animWin->getDelay(), 0);
 }
-
 
 //-----------------------------------------------------------------------------
 Bool ProcessAnimateWindowSlideFromRight::updateAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -197,7 +189,6 @@ Bool ProcessAnimateWindowSlideFromRight::updateAnimateWindow( wnd::AnimateWindow
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -228,10 +219,8 @@ Bool ProcessAnimateWindowSlideFromRight::updateAnimateWindow( wnd::AnimateWindow
 
 Bool ProcessAnimateWindowSlideFromRight::reverseAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -248,7 +237,6 @@ Bool ProcessAnimateWindowSlideFromRight::reverseAnimateWindow( wnd::AnimateWindo
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -302,7 +290,6 @@ void ProcessAnimateWindowSlideFromLeft::initReverseAnimateWindow( wnd::AnimateWi
 {
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	if(animWin->getDelay() > 0)
@@ -311,7 +298,6 @@ void ProcessAnimateWindowSlideFromLeft::initReverseAnimateWindow( wnd::AnimateWi
 	vel.x *= -1;
 	vel.y *= -1;
 	animWin->setVel( vel );
-
 }
 
 void ProcessAnimateWindowSlideFromLeft::initAnimateWindow( wnd::AnimateWindow *animWin )
@@ -324,7 +310,6 @@ void ProcessAnimateWindowSlideFromLeft::initAnimateWindow( wnd::AnimateWindow *a
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 
@@ -333,7 +318,6 @@ void ProcessAnimateWindowSlideFromLeft::initAnimateWindow( wnd::AnimateWindow *a
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	win->winGetPosition(&restPos.x, &restPos.y);
@@ -364,10 +348,8 @@ void ProcessAnimateWindowSlideFromLeft::initAnimateWindow( wnd::AnimateWindow *a
 
 Bool ProcessAnimateWindowSlideFromLeft::updateAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -384,7 +366,6 @@ Bool ProcessAnimateWindowSlideFromLeft::updateAnimateWindow( wnd::AnimateWindow 
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -415,10 +396,8 @@ Bool ProcessAnimateWindowSlideFromLeft::updateAnimateWindow( wnd::AnimateWindow 
 
 Bool ProcessAnimateWindowSlideFromLeft::reverseAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -435,7 +414,6 @@ Bool ProcessAnimateWindowSlideFromLeft::reverseAnimateWindow( wnd::AnimateWindow
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -489,7 +467,6 @@ void ProcessAnimateWindowSlideFromTop::initReverseAnimateWindow( wnd::AnimateWin
 {
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	if(animWin->getDelay() > 0)
@@ -498,7 +475,6 @@ void ProcessAnimateWindowSlideFromTop::initReverseAnimateWindow( wnd::AnimateWin
 	vel.x *= -1;
 	vel.y *= -1;
 	animWin->setVel( vel );
-
 }
 
 void ProcessAnimateWindowSlideFromTop::initAnimateWindow( wnd::AnimateWindow *animWin )
@@ -511,7 +487,6 @@ void ProcessAnimateWindowSlideFromTop::initAnimateWindow( wnd::AnimateWindow *an
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 
@@ -520,7 +495,6 @@ void ProcessAnimateWindowSlideFromTop::initAnimateWindow( wnd::AnimateWindow *an
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	win->winGetPosition(&restPos.x, &restPos.y);
@@ -551,10 +525,8 @@ void ProcessAnimateWindowSlideFromTop::initAnimateWindow( wnd::AnimateWindow *an
 
 Bool ProcessAnimateWindowSlideFromTop::updateAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -571,7 +543,6 @@ Bool ProcessAnimateWindowSlideFromTop::updateAnimateWindow( wnd::AnimateWindow *
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -601,10 +572,8 @@ Bool ProcessAnimateWindowSlideFromTop::updateAnimateWindow( wnd::AnimateWindow *
 
 Bool ProcessAnimateWindowSlideFromTop::reverseAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -621,7 +590,6 @@ Bool ProcessAnimateWindowSlideFromTop::reverseAnimateWindow( wnd::AnimateWindow 
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -675,7 +643,6 @@ void ProcessAnimateWindowSlideFromBottom::initReverseAnimateWindow( wnd::Animate
 {
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	if(animWin->getDelay() > 0)
@@ -684,9 +651,7 @@ void ProcessAnimateWindowSlideFromBottom::initReverseAnimateWindow( wnd::Animate
 	vel.x *= -1;
 	vel.y *= -1;
 	animWin->setVel( vel );
-
 }
-
 
 void ProcessAnimateWindowSlideFromBottom::initAnimateWindow( wnd::AnimateWindow *animWin )
 {
@@ -698,7 +663,6 @@ void ProcessAnimateWindowSlideFromBottom::initAnimateWindow( wnd::AnimateWindow 
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 
@@ -707,7 +671,6 @@ void ProcessAnimateWindowSlideFromBottom::initAnimateWindow( wnd::AnimateWindow 
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	win->winGetPosition(&restPos.x, &restPos.y);
@@ -738,10 +701,8 @@ void ProcessAnimateWindowSlideFromBottom::initAnimateWindow( wnd::AnimateWindow 
 
 Bool ProcessAnimateWindowSlideFromBottom::updateAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -758,7 +719,6 @@ Bool ProcessAnimateWindowSlideFromBottom::updateAnimateWindow( wnd::AnimateWindo
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -788,10 +748,8 @@ Bool ProcessAnimateWindowSlideFromBottom::updateAnimateWindow( wnd::AnimateWindo
 
 Bool ProcessAnimateWindowSlideFromBottom::reverseAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -808,7 +766,6 @@ Bool ProcessAnimateWindowSlideFromBottom::reverseAnimateWindow( wnd::AnimateWind
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -842,7 +799,6 @@ Bool ProcessAnimateWindowSlideFromBottom::reverseAnimateWindow( wnd::AnimateWind
 	return FALSE;
 }
 
-
 //-----------------------------------------------------------------------------
 // ProcessAnimateWindowSlideFromBottomTimed PUBLIC FUNCTIONS ////////////////////////
 //-----------------------------------------------------------------------------
@@ -864,7 +820,6 @@ void ProcessAnimateWindowSlideFromBottomTimed::initReverseAnimateWindow( wnd::An
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 
@@ -873,7 +828,6 @@ void ProcessAnimateWindowSlideFromBottomTimed::initReverseAnimateWindow( wnd::An
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	restPos = animWin->getRestPos();
@@ -892,10 +846,8 @@ void ProcessAnimateWindowSlideFromBottomTimed::initReverseAnimateWindow( wnd::An
 
 	UnsignedInt now = timeGetTime();
 
-	DEBUG_LOG(("initReverseAnimateWindow at %d (%d->%d)", now, now, now + m_maxDuration));
 	animWin->setAnimData(startPos, endPos, curPos, restPos, vel, now, now + m_maxDuration);
 }
-
 
 void ProcessAnimateWindowSlideFromBottomTimed::initAnimateWindow( wnd::AnimateWindow *animWin )
 {
@@ -907,7 +859,6 @@ void ProcessAnimateWindowSlideFromBottomTimed::initAnimateWindow( wnd::AnimateWi
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 
@@ -916,7 +867,6 @@ void ProcessAnimateWindowSlideFromBottomTimed::initAnimateWindow( wnd::AnimateWi
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	win->winGetPosition(&restPos.x, &restPos.y);
@@ -936,16 +886,13 @@ void ProcessAnimateWindowSlideFromBottomTimed::initAnimateWindow( wnd::AnimateWi
 	UnsignedInt now = timeGetTime();
 	UnsignedInt delay = animWin->getDelay();
 
-	DEBUG_LOG(("initAnimateWindow at %d (%d->%d)", now, now + delay, now + m_maxDuration + delay));
 	animWin->setAnimData(startPos, endPos, curPos, restPos, vel, now + delay, now + m_maxDuration + delay);
 }
 
 Bool ProcessAnimateWindowSlideFromBottomTimed::updateAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -962,7 +909,6 @@ Bool ProcessAnimateWindowSlideFromBottomTimed::updateAnimateWindow( wnd::Animate
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -983,13 +929,10 @@ Bool ProcessAnimateWindowSlideFromBottomTimed::updateAnimateWindow( wnd::Animate
 		curPos.y = (Real)endPos.y;
 		animWin->setFinished( TRUE );
 		setWindowPosition(win, curPos);
-		DEBUG_LOG(("window finished animating at %d (%d->%d)", now, startTime, endTime));
 		return TRUE;
 	}
 
 	curPos.y = startPos.y + percentDone*(endPos.y - startPos.y);
-	DEBUG_LOG(("(%d,%d) -> (%g,%g) -> (%d,%d) at %g",
-		startPos.x, startPos.y, curPos.x, curPos.y, endPos.x, endPos.y, percentDone));
 
 	setWindowPosition(win, curPos);
 	animWin->setCurPos(curPos);
@@ -1000,7 +943,6 @@ Bool ProcessAnimateWindowSlideFromBottomTimed::reverseAnimateWindow( wnd::Animat
 {
 	return updateAnimateWindow(animWin, deltaFrames);
 }
-
 
 //-----------------------------------------------------------------------------
 // ProcessAnimateWindowSpiral PUBLIC FUNCTIONS ////////////////////////
@@ -1020,7 +962,6 @@ void ProcessAnimateWindowSpiral::initReverseAnimateWindow( wnd::AnimateWindow *a
 {
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	if(animWin->getDelay() > 0)
@@ -1029,7 +970,6 @@ void ProcessAnimateWindowSpiral::initReverseAnimateWindow( wnd::AnimateWindow *a
 	vel.x = 0;
 	vel.y = 0;
 	animWin->setVel( vel );
-
 }
 
 //-----------------------------------------------------------------------------
@@ -1044,7 +984,6 @@ void ProcessAnimateWindowSpiral::initAnimateWindow( wnd::AnimateWindow *animWin 
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 
@@ -1053,7 +992,6 @@ void ProcessAnimateWindowSpiral::initAnimateWindow( wnd::AnimateWindow *animWin 
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	win->winGetPosition(&restPos.x, &restPos.y);
@@ -1068,7 +1006,6 @@ void ProcessAnimateWindowSpiral::initAnimateWindow( wnd::AnimateWindow *animWin 
 	startPos.x = (Int)curPos.x;
 	startPos.y = (Int)curPos.y;
 
-
 	//set the window's position to the new start positions.
 	win->winSetPosition(startPos.x, startPos.y);
 
@@ -1078,10 +1015,8 @@ void ProcessAnimateWindowSpiral::initAnimateWindow( wnd::AnimateWindow *animWin 
 //-----------------------------------------------------------------------------
 Bool ProcessAnimateWindowSpiral::updateAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -1098,7 +1033,6 @@ Bool ProcessAnimateWindowSpiral::updateAnimateWindow( wnd::AnimateWindow *animWi
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -1132,10 +1066,8 @@ Bool ProcessAnimateWindowSpiral::updateAnimateWindow( wnd::AnimateWindow *animWi
 //-----------------------------------------------------------------------------
 Bool ProcessAnimateWindowSpiral::reverseAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -1143,14 +1075,11 @@ Bool ProcessAnimateWindowSpiral::reverseAnimateWindow( wnd::AnimateWindow *animW
 	if(animWin->isFinished())
 		return TRUE;
 
-
-
 	// it's set that the window is passed in as it's current position being it's rest position
 	// so save off the rest position
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -1166,13 +1095,10 @@ Bool ProcessAnimateWindowSpiral::reverseAnimateWindow( wnd::AnimateWindow *animW
 
 	ICoord2D size;
 	win->winGetSize(&size.x, &size.y);
-//	Int m_max = std::min(size.y/2, size.x/2);
 
 	if(vel.y > m_maxR)
 	{
-		//ICoord2D restPos = animWin->getRestPos();
 		animWin->setFinished( TRUE );
-		//win->winSetPosition(restPos.x, restPos.y);
 		return TRUE;
 	}
 	setWindowPosition(win, curPos);
@@ -1180,7 +1106,6 @@ Bool ProcessAnimateWindowSpiral::reverseAnimateWindow( wnd::AnimateWindow *animW
 	animWin->setVel(vel);
 	return FALSE;
 }
-
 
 //-----------------------------------------------------------------------------
 // ProcessAnimateWindowSlideFromTopFast PUBLIC FUNCTIONS ////////////////////////
@@ -1194,7 +1119,6 @@ ProcessAnimateWindowSlideFromTopFast::ProcessAnimateWindowSlideFromTopFast()
 																			// positions they start to slow down
 	m_slowDownRatio = 0.67f;  // how fast the windows slow down (smaller slows quicker)
 	m_speedUpRatio = 4.0f - m_slowDownRatio;  // how fast the windows speed up
-
 }
 
 ProcessAnimateWindowSlideFromTopFast::~ProcessAnimateWindowSlideFromTopFast() { }
@@ -1203,7 +1127,6 @@ void ProcessAnimateWindowSlideFromTopFast::initReverseAnimateWindow( wnd::Animat
 {
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	if(animWin->getDelay() > 0)
@@ -1212,7 +1135,6 @@ void ProcessAnimateWindowSlideFromTopFast::initReverseAnimateWindow( wnd::Animat
 	vel.x *= -1;
 	vel.y *= -1;
 	animWin->setVel( vel );
-
 }
 
 void ProcessAnimateWindowSlideFromTopFast::initAnimateWindow( wnd::AnimateWindow *animWin )
@@ -1226,7 +1148,6 @@ void ProcessAnimateWindowSlideFromTopFast::initAnimateWindow( wnd::AnimateWindow
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 
@@ -1235,7 +1156,6 @@ void ProcessAnimateWindowSlideFromTopFast::initAnimateWindow( wnd::AnimateWindow
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	win->winGetPosition(&restPos.x, &restPos.y);
@@ -1245,7 +1165,6 @@ void ProcessAnimateWindowSlideFromTopFast::initAnimateWindow( wnd::AnimateWindow
 	win->winGetSize(&size.x, &size.y);
 
 	//set the initial positions for the window. In this case, off the Top of the screen
-	//Int travelDistance = TheDisplay->getWidth();// / 4 * 3;
 	startPos.x = restPos.x ;
 	startPos.y = -size.y;//restPos.y - travelDistance;
 	curPos.x = (Real)startPos.x;
@@ -1262,10 +1181,8 @@ void ProcessAnimateWindowSlideFromTopFast::initAnimateWindow( wnd::AnimateWindow
 
 Bool ProcessAnimateWindowSlideFromTopFast::updateAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -1282,7 +1199,6 @@ Bool ProcessAnimateWindowSlideFromTopFast::updateAnimateWindow( wnd::AnimateWind
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -1312,10 +1228,8 @@ Bool ProcessAnimateWindowSlideFromTopFast::updateAnimateWindow( wnd::AnimateWind
 
 Bool ProcessAnimateWindowSlideFromTopFast::reverseAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -1332,7 +1246,6 @@ Bool ProcessAnimateWindowSlideFromTopFast::reverseAnimateWindow( wnd::AnimateWin
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -1366,7 +1279,6 @@ Bool ProcessAnimateWindowSlideFromTopFast::reverseAnimateWindow( wnd::AnimateWin
 	return FALSE;
 }
 
-
 //-----------------------------------------------------------------------------
 // ProcessAnimateWindowSlideFromRightFast PUBLIC FUNCTIONS ////////////////////////
 //-----------------------------------------------------------------------------
@@ -1379,7 +1291,6 @@ ProcessAnimateWindowSlideFromRightFast::ProcessAnimateWindowSlideFromRightFast()
 																			// positions they start to slow down
 	m_slowDownRatio = 0.77f;  // how fast the windows slow down (smaller slows quicker)
 	m_speedUpRatio = 3.0f - m_slowDownRatio;  // how fast the windows speed up
-
 }
 
 //-----------------------------------------------------------------------------
@@ -1390,7 +1301,6 @@ void ProcessAnimateWindowSlideFromRightFast::initReverseAnimateWindow( wnd::Anim
 {
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	if(animWin->getDelay() > 0)
@@ -1414,10 +1324,6 @@ void ProcessAnimateWindowSlideFromRightFast::initReverseAnimateWindow( wnd::Anim
 	tempPos = animWin->getStartPos();
 	tempPos.y = pos.y;
 	animWin->setStartPos(tempPos);
-
-
-
-
 }
 
 //-----------------------------------------------------------------------------
@@ -1432,7 +1338,6 @@ void ProcessAnimateWindowSlideFromRightFast::initAnimateWindow( wnd::AnimateWind
 
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into initAnimateWindow as a null... bad bad bad!"));
 		return;
 	}
 	animWin->setFinished( FALSE );
@@ -1442,7 +1347,6 @@ void ProcessAnimateWindowSlideFromRightFast::initAnimateWindow( wnd::AnimateWind
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return;
 	}
 	win->winGetPosition(&restPos.x, &restPos.y);
@@ -1464,18 +1368,14 @@ void ProcessAnimateWindowSlideFromRightFast::initAnimateWindow( wnd::AnimateWind
 	vel.x = m_maxVel.x;
 	vel.y = 0.0f;
 
-
 	animWin->setAnimData(startPos, endPos, curPos, restPos, vel, timeGetTime() + animWin->getDelay(), 0);
 }
-
 
 //-----------------------------------------------------------------------------
 Bool ProcessAnimateWindowSlideFromRightFast::updateAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -1491,7 +1391,6 @@ Bool ProcessAnimateWindowSlideFromRightFast::updateAnimateWindow( wnd::AnimateWi
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 
@@ -1522,10 +1421,8 @@ Bool ProcessAnimateWindowSlideFromRightFast::updateAnimateWindow( wnd::AnimateWi
 
 Bool ProcessAnimateWindowSlideFromRightFast::reverseAnimateWindow( wnd::AnimateWindow *animWin, Real deltaFrames )
 {
-
 	if(!animWin)
 	{
-		DEBUG_ASSERTCRASH( animWin, ("animWin was passed into updateAnimateWindow as a null... bad bad bad!"));
 		return TRUE;
 	}
 
@@ -1542,7 +1439,6 @@ Bool ProcessAnimateWindowSlideFromRightFast::reverseAnimateWindow( wnd::AnimateW
 	GameWindow *win = animWin->getGameWindow();
 	if(!win)
 	{
-		DEBUG_ASSERTCRASH( win, ("animWin contains a null for it's GameWindow... Whatup wit dat?"));
 		return TRUE;
 	}
 

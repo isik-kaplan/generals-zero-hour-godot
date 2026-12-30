@@ -65,7 +65,6 @@ class VideoBuffer;
 // TYPE DEFINES ///////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 
-
 enum WindowVideoPlayType CPP_11(: Int)
 {
 	WINDOW_PLAY_MOVIE_ONCE = 0,
@@ -112,9 +111,7 @@ private:
 	VideoStreamInterface *m_videoStream;
 	AsciiString m_movieName;
 	WindowVideoStates m_state;
-
 };
-
 
 class WindowVideoManager : public SubsystemInterface
 {
@@ -128,17 +125,12 @@ public:
 	virtual void update() override;
 	//===============================================================================================
 
-
 	void playMovie( GameWindow *win, AsciiString movieName, WindowVideoPlayType playType );
 	void hideMovie( GameWindow *win );							///< If the window becomes hidden while we're playing, stop the movie but test to see if we should resume
 	void pauseMovie( GameWindow *win );							///< Pause a movie and display it's current frame
 	void resumeMovie( GameWindow *win );						///< If a movie has been stopped, resume it.
 	void stopMovie( GameWindow *win );							///< Stop a movie
 	void stopAndRemoveMovie( GameWindow *win );			///< Stop a movie, and remove it from the manager
-	void stopAllMovies();											///< Stop all playing movies
-	void pauseAllMovies();										///< Pauses all movies on their current frame
-	void resumeAllMovies();										///< Resume Playing all movies
-	Int getWinState( GameWindow *win );			///< return the current state of the window.
 
 private:
 
@@ -159,11 +151,8 @@ private:
 	typedef std::hash_map< ConstGameWindowPtr, WindowVideo *, hashConstGameWindowPtr, std::equal_to<ConstGameWindowPtr>/**/> WindowVideoMap;
 
 	WindowVideoMap m_playingVideos;								///< List of currently playin Videos
-	//WindowVideoMap m_pausedVideos;									///< List of currently paused Videos
 	Bool m_stopAllMovies;														///< Maintains is we're in a stop all Movies State
 	Bool m_pauseAllMovies;													///< Maintains if we're in a pause all movies state
-
-
 };
 
 //-----------------------------------------------------------------------------
@@ -177,8 +166,6 @@ inline WindowVideoPlayType WindowVideo::getPlayType (){ return m_playType; };
 inline WindowVideoStates WindowVideo::getState(){ return m_state; };
 
 inline void WindowVideo::setPlayType(WindowVideoPlayType playType){ m_playType = playType; };
-
-
 
 //-----------------------------------------------------------------------------
 // EXTERNALS //////////////////////////////////////////////////////////////////

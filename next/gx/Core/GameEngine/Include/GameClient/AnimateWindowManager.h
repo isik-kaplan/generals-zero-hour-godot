@@ -100,7 +100,6 @@ class AnimateWindow : public MemoryPoolObject
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(AnimateWindow, "AnimateWindow")
 public:
 	AnimateWindow();
-	//~AnimateWindow();
 
 	static AnimateWindow* createNewInstance()
 	{
@@ -153,8 +152,6 @@ private:
 };
 } // namespace wnd
 
-
-
 //-----------------------------------------------------------------------------
 typedef	std::list<wnd::AnimateWindow *>	AnimateWindowList;
 
@@ -191,7 +188,6 @@ private:
 	ProcessAnimateWindowSlideFromBottomTimed *m_slideFromBottomTimed;		///< Holds the process in which the windows slide from the Bottom in a time-based fashion
 	ProcessAnimateWindowSlideFromTopFast *m_slideFromTopFast;			///< holds the process in which the windows slide from the top,fast
 	ProcessAnimateWindow *getProcessAnimate( AnimTypes animType);		///< returns the process for the kind of animation we need.
-
 };
 
 //-----------------------------------------------------------------------------

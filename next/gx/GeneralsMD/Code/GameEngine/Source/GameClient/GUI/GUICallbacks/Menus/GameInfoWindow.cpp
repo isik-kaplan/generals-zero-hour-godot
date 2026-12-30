@@ -45,7 +45,6 @@
 #include "GameNetwork/LANAPI.h"
 #include "GeneralsX/AI/AIStrategyRegistry.h"
 
-
 static GameWindow *parent = nullptr;
 static GameWindow *staticTextGameName = nullptr;
 static GameWindow *staticTextMapName = nullptr;
@@ -82,7 +81,6 @@ void CreateLANGameInfoWindow( GameWindow *sizeAndPosWin )
 
 	sizeAndPosWin->winGetSize( &width, &height );
 	parent->winSetSize(width, height);
-
 }
 
 void DestroyGameInfoWindow()
@@ -129,7 +127,6 @@ void RefreshGameInfoWindow(GameInfo *gameInfo, UnicodeString gameName)
 
 	Int numColors = TheMultiplayerSettings->getNumColors();
 	Color white = GameMakeColor(255,255,255,255);
-//	Color grey =  GameMakeColor(188,188,188,255);
 	for (Int i = 0; i < MAX_SLOTS; i ++)
 	{
 		Color playerColor = white;
@@ -186,15 +183,12 @@ void RefreshGameInfoWindow(GameInfo *gameInfo, UnicodeString gameName)
 		{
 			///< @todo: When we get art that shows player's side, then we'll actually draw the art instead of putting in text
 			GadgetListBoxAddEntryImage(listBoxPlayers, randomIcon,addedRow, 0, 22,25);
-			//GadgetListBoxAddEntryText(listBoxPlayers,TheGameText->fetch("GUI:???"),playerColor,addedRow, 0);
 		}
 		else
 		{
 			const PlayerTemplate *fact = ThePlayerTemplateStore->getNthPlayerTemplate(playerTemplate);
 			GadgetListBoxAddEntryImage(listBoxPlayers, fact->getSideIconImage(),addedRow, 0, 22,25);
-			//GadgetListBoxAddEntryText(listBoxPlayers,fact->getDisplayName(),playerColor,addedRow, 0);
 		}
-
 	}
 }
 
@@ -203,7 +197,6 @@ void HideGameInfoWindow(Bool hide)
 	if(!parent)
 		return;
 	parent->winHide(hide);
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -211,7 +204,6 @@ void HideGameInfoWindow(Bool hide)
 //-------------------------------------------------------------------------------------------------
 void GameInfoWindowInit( WindowLayout *layout, void *userData )
 {
-
 	parentID = TheNameKeyGenerator->nameToKey( "GameInfoWindow.wnd:ParentGameInfo" );
 	staticTextGameNameID = TheNameKeyGenerator->nameToKey( "GameInfoWindow.wnd:StaticTextGameName" );
 	staticTextMapNameID = TheNameKeyGenerator->nameToKey( "GameInfoWindow.wnd:StaticTextMapName" );
@@ -231,9 +223,7 @@ void GameInfoWindowInit( WindowLayout *layout, void *userData )
 	GadgetStaticTextSetText(staticTextGameName,UnicodeString::TheEmptyString);
 	GadgetStaticTextSetText(staticTextMapName,UnicodeString::TheEmptyString);
 	GadgetListBoxReset(listBoxPlayers);
-
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** GameInfo window system callback */
@@ -244,45 +234,34 @@ WindowMsgHandledType GameInfoWindowSystem( GameWindow *window, UnsignedInt msg,
 	switch( msg )
 	{
 // might use these later
-//			GameWindow *control = (GameWindow *)mData1;
-//			Int controlID = control->winGetWindowId();
-
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 

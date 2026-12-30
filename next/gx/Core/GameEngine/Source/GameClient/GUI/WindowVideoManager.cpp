@@ -80,14 +80,12 @@
 //-----------------------------------------------------------------------------
 WindowVideo::WindowVideo()
 {
-
 	m_playType = WINDOW_PLAY_MOVIE_ONCE;
 	m_win = nullptr;
 	m_videoBuffer = nullptr;
 	m_videoStream = nullptr;
 	m_movieName.clear();
 	m_state = WINDOW_VIDEO_STATE_STOP;
-
 }
 
 WindowVideo::~WindowVideo()
@@ -148,7 +146,6 @@ WindowVideoManager::WindowVideoManager()
 
 	m_stopAllMovies = FALSE;
 	m_pauseAllMovies = FALSE;
-
 }
 
 WindowVideoManager::~WindowVideoManager()
@@ -161,9 +158,7 @@ WindowVideoManager::~WindowVideoManager()
 		it++;
 	}
 	m_playingVideos.clear();
-
 }
-
 
 void WindowVideoManager::init()
 {
@@ -202,7 +197,6 @@ void WindowVideoManager::update()
 
 		if(!winVid)
 		{
-			DEBUG_CRASH(("There's No WindowVideo in the m_playignVideos list"));
 			return;
 		}
 		GameWindow *win = winVid->getWin();
@@ -296,7 +290,6 @@ void WindowVideoManager::playMovie( GameWindow *win, AsciiString movieName, Wind
 	m_stopAllMovies = FALSE;
 }
 
-
 void WindowVideoManager::pauseMovie( GameWindow *win )
 {
 	WindowVideoMap::iterator it = m_playingVideos.find(win);
@@ -306,7 +299,6 @@ void WindowVideoManager::pauseMovie( GameWindow *win )
 		if(winVid)
 		winVid->setWindowState(WINDOW_VIDEO_STATE_PAUSE);
 	}
-
 }
 void WindowVideoManager::hideMovie( GameWindow *win )
 {
@@ -352,65 +344,6 @@ void WindowVideoManager::stopAndRemoveMovie( GameWindow *win )
 		delete winVid;
 		m_playingVideos.erase(it);
 	}
-}
-
-void WindowVideoManager::stopAllMovies()
-{
-	WindowVideoMap::iterator it = m_playingVideos.begin();
-	//Iterate through the maps
-	while(it != m_playingVideos.end())
-	{
-		WindowVideo *winVid = it->second;
-		if(winVid)
-			winVid->setWindowState(WINDOW_VIDEO_STATE_STOP);
-		it++;
-	}
-
-	m_stopAllMovies = TRUE;
-	m_pauseAllMovies = FALSE;
-}
-
-void WindowVideoManager::pauseAllMovies()
-{
-	WindowVideoMap::iterator it = m_playingVideos.begin();
-	//Iterate through the maps
-	while(it != m_playingVideos.end())
-	{
-		WindowVideo *winVid = it->second;
-		if(winVid)
-			winVid->setWindowState(WINDOW_VIDEO_STATE_PAUSE);
-		it++;
-	}
-
-	m_pauseAllMovies = TRUE;
-	m_stopAllMovies = FALSE;
-}
-
-void WindowVideoManager::resumeAllMovies()
-{
-	WindowVideoMap::iterator it = m_playingVideos.begin();
-	//Iterate through the maps
-	while(it != m_playingVideos.end())
-	{
-		WindowVideo *winVid = it->second;
-		if(winVid)
-			winVid->setWindowState(WINDOW_VIDEO_STATE_PLAY);
-		it++;
-	}
-	m_stopAllMovies = FALSE;
-	m_pauseAllMovies = FALSE;
-}
-
-Int WindowVideoManager::getWinState( GameWindow *win )
-{
-	WindowVideoMap::iterator it = m_playingVideos.find(win);
-	if(it != m_playingVideos.end())
-	{
-		WindowVideo *winVid = it->second;
-		if(winVid)
-			return winVid->getState();
-	}
-	return WINDOW_VIDEO_STATE_STOP;
 }
 
 //-----------------------------------------------------------------------------

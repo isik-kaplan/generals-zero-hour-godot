@@ -42,7 +42,6 @@
 #include "GameClient/DisplayStringManager.h"
 #include "GameClient/WindowLayout.h"
 #include "GameClient/Gadget.h"
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GadgetListBox.h"
 #include "GameClient/GadgetComboBox.h"
 #include "GameClient/GadgetTabControl.h"
@@ -95,23 +94,14 @@ void GameWindowManager::processDestroyList()
 	// do the destroys
 	for( ; doDestroy; doDestroy = next )
 	{
-
 		next = doDestroy->m_next;
 
 		// send the destroy message to the window we're about to kill
 		winSendSystemMsg( doDestroy, GWM_DESTROY, 0, 0 );
 
-		DEBUG_ASSERTCRASH( m_mouseCaptor != doDestroy && m_keyboardFocus != doDestroy &&
-			m_currMouseRgn != doDestroy && m_grabWindow != doDestroy,
-			("processDestroyList: manager still points at a window being destroyed") );
-
-		DEBUG_ASSERTCRASH(doDestroy->winGetUserData() == nullptr, ("Win user data is expected to be deleted now"));
-
 		// free the memory
 		deleteInstance(doDestroy);
-
 	}
-
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -124,7 +114,6 @@ void GameWindowManager::processDestroyList()
 WindowMsgHandledType PassSelectedButtonsToParentSystem( GameWindow *window, UnsignedInt msg,
 																												WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	// sanity
 	if( window == nullptr )
 		return MSG_IGNORED;
@@ -135,11 +124,9 @@ WindowMsgHandledType PassSelectedButtonsToParentSystem( GameWindow *window, Unsi
 
 		if( parent )
 			return TheWindowManager->winSendSystemMsg( parent, msg, mData1, mData2 );
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -148,11 +135,9 @@ WindowMsgHandledType PassSelectedButtonsToParentSystem( GameWindow *window, Unsi
 WindowMsgHandledType PassMessagesToParentSystem( GameWindow *window, UnsignedInt msg,
 																												WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	// sanity
 	if( window == nullptr )
 		return MSG_IGNORED;
-
 
 	GameWindow *parent = window->winGetParent();
 
@@ -160,15 +145,12 @@ WindowMsgHandledType PassMessagesToParentSystem( GameWindow *window, UnsignedInt
 		return TheWindowManager->winSendSystemMsg( parent, msg, mData1, mData2 );
 
 	return MSG_IGNORED;
-
 }
-
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 GameWindowManager::GameWindowManager()
 {
-
 	m_windowList = nullptr;			// list of all top level windows
 	m_windowTail = nullptr;			// last in windowList
 
@@ -183,14 +165,12 @@ GameWindowManager::GameWindowManager()
 
 	m_cursorBitmap = nullptr;
 	m_captureFlags = 0;
-
 }
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 GameWindowManager::~GameWindowManager()
 {
-
 	// destroy all windows
 	winDestroyAll();
 	freeStaticStrings();
@@ -215,12 +195,10 @@ void GameWindowManager::init()
 //-------------------------------------------------------------------------------------------------
 void GameWindowManager::reset()
 {
-
 	// destroy all windows left
 	winDestroyAll();
 	if(TheTransitionHandler)
 		TheTransitionHandler->reset();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -228,7 +206,6 @@ void GameWindowManager::reset()
 //-------------------------------------------------------------------------------------------------
 void GameWindowManager::update()
 {
-
 	// Process windows waiting to be destroyed
 	processDestroyList();
 	if(TheTransitionHandler)
@@ -258,7 +235,6 @@ void GameWindowManager::linkWindow( GameWindow *window )
 
 	if (!lastModalWindow)
 	{
-
 		// Add to head of the top level window list
 		window->m_prev = nullptr;
 		window->m_next = m_windowList;
@@ -284,69 +260,6 @@ void GameWindowManager::linkWindow( GameWindow *window )
 			window->m_next->m_prev = window;
 		}
 	}
-
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Insert the window ahead of the the 'aheadOf' window.  'aheadOf' can
-	* be a window in the master list or a child of any window in that master
-	* list */
-//-------------------------------------------------------------------------------------------------
-void GameWindowManager::insertWindowAheadOf( GameWindow *window,
-																						 GameWindow *aheadOf )
-{
-
-	// sanity
-	if( window == nullptr )
-		return;
-
-	// we'll say that an aheadOf window means at the head of the list
-	if( aheadOf == nullptr )
-	{
-
-		linkWindow( window );
-		return;
-
-	}
-
-	// get parent of aheadOf
-	GameWindow *aheadOfParent = aheadOf->winGetParent();
-
-	//
-	// if ahead of has no parent insert it in the master list just before
-	// ahead of
-	//
-	if( aheadOfParent == nullptr )
-	{
-
-		window->m_prev = aheadOf->m_prev;
-
-		if( aheadOf->m_prev )
-			aheadOf->m_prev->m_next = window;
-		else
-			m_windowList = window;
-
-		aheadOf->m_prev = window;
-		window->m_next = aheadOf;
-
-	}
-	else
-	{
-
-		window->m_prev = aheadOf->m_prev;
-
-		if( aheadOf->m_prev )
-			aheadOf->m_prev->m_next = window;
-		else
-			aheadOfParent->m_child = window;
-
-		aheadOf->m_prev = window;
-		window->m_next = aheadOf;
-
-		window->m_parent = aheadOfParent;
-
-	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -354,7 +267,6 @@ void GameWindowManager::insertWindowAheadOf( GameWindow *window,
 //-------------------------------------------------------------------------------------------------
 void GameWindowManager::unlinkWindow( GameWindow *window )
 {
-
 	if( window->m_next )
 		window->m_next->m_prev = window->m_prev;
 	else
@@ -367,7 +279,6 @@ void GameWindowManager::unlinkWindow( GameWindow *window )
 		window->m_prev->m_next = window->m_next;
 	else
 		m_windowList = window->m_next;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -375,41 +286,31 @@ void GameWindowManager::unlinkWindow( GameWindow *window )
 //-------------------------------------------------------------------------------------------------
 void GameWindowManager::unlinkChildWindow( GameWindow *window )
 {
-
 	if( window->m_prev )
 	{
-
 		window->m_prev->m_next = window->m_next;
 
 		if( window->m_next )
 			window->m_next->m_prev = window->m_prev;
-
 	}
 	else
 	{
-
 		if( window->m_next )
 		{
-
 			window->m_parent->m_child = window->m_next;
 
 			window->m_next->m_prev = window->m_prev;
 
 			window->m_next = nullptr;
-
 		}
 		else
 		{
-
 			window->m_parent->m_child = nullptr;
-
 		}
-
 	}
 
 	// remove the parent reference from this window
 	window->m_parent = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -417,7 +318,6 @@ void GameWindowManager::unlinkChildWindow( GameWindow *window )
 //-------------------------------------------------------------------------------------------------
 Bool GameWindowManager::isEnabled( GameWindow *win )
 {
-
 	// sanity
 	if( win == nullptr )
 		return FALSE;
@@ -437,7 +337,6 @@ Bool GameWindowManager::isEnabled( GameWindow *win )
 	}
 
 	return TRUE;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -445,7 +344,6 @@ Bool GameWindowManager::isEnabled( GameWindow *win )
 //-------------------------------------------------------------------------------------------------
 Bool GameWindowManager::isHidden( GameWindow *win )
 {
-
 	// we'll allow for the idea that if a window doesn't exist it is hidden
 	if( win == nullptr )
 		return TRUE;
@@ -465,7 +363,6 @@ Bool GameWindowManager::isHidden( GameWindow *win )
 	}
 
 	return FALSE;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -476,7 +373,6 @@ void GameWindowManager::addWindowToParent( GameWindow *window,
 {
 	if( parent )
 	{
-
 		// add to parent's list of children
 		window->m_prev = nullptr;
 		window->m_next = parent->m_child;
@@ -487,9 +383,7 @@ void GameWindowManager::addWindowToParent( GameWindow *window,
 		parent->m_child = window;
 
 		window->m_parent = parent;
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -499,10 +393,8 @@ void GameWindowManager::addWindowToParent( GameWindow *window,
 void GameWindowManager::addWindowToParentAtEnd( GameWindow *window,
 																								GameWindow *parent )
 {
-
 	if( parent )
 	{
-
 		window->m_prev = nullptr;
 		window->m_next = nullptr;
 		if( parent->m_child )
@@ -517,16 +409,13 @@ void GameWindowManager::addWindowToParentAtEnd( GameWindow *window,
 			// tie to list
 			last->m_next = window;
 			window->m_prev = last;
-
 		}
 		else
 			parent->m_child = window;
 
 		// assign the parent to the window
 		window->m_parent = parent;
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -534,7 +423,6 @@ void GameWindowManager::addWindowToParentAtEnd( GameWindow *window,
 //-------------------------------------------------------------------------------------------------
 void GameWindowManager::windowHiding( GameWindow *window )
 {
-
 	// if this window has keyboard focus remove it
 	if( m_keyboardFocus == window )
 		m_keyboardFocus = nullptr;
@@ -554,7 +442,6 @@ void GameWindowManager::windowHiding( GameWindow *window )
 	GameWindow *child;
 	for( child = window->winGetChild(); child; child = child->winGetNext() )
 		windowHiding( child );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -569,13 +456,10 @@ void GameWindowManager::hideWindowsInRange( GameWindow *baseWindow,
 
 	for( i = first; i <= last; i++ )
 	{
-
 		window = winGetWindowFromId( baseWindow, i );
 		if( window )
 			window->winHide( hideFlag );
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -590,13 +474,10 @@ void GameWindowManager::enableWindowsInRange( GameWindow *baseWindow,
 
 	for( i =first; i <= last; i++ )
 	{
-
 		window = winGetWindowFromId( baseWindow, i );
 		if( window )
 			window->winEnable( enableFlag );
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -604,14 +485,12 @@ void GameWindowManager::enableWindowsInRange( GameWindow *baseWindow,
 //-------------------------------------------------------------------------------------------------
 Int GameWindowManager::winCapture( GameWindow *window )
 {
-
 	if( m_mouseCaptor != nullptr)
 		return WIN_ERR_MOUSE_CAPTURED;
 
 	m_mouseCaptor = window;
 
 	return WIN_ERR_OK;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -619,12 +498,10 @@ Int GameWindowManager::winCapture( GameWindow *window )
 //-------------------------------------------------------------------------------------------------
 Int GameWindowManager::winRelease( GameWindow *window )
 {
-
 	if( window == m_mouseCaptor )
 		m_mouseCaptor = nullptr;
 
 	return WIN_ERR_OK;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -632,9 +509,7 @@ Int GameWindowManager::winRelease( GameWindow *window )
 //-------------------------------------------------------------------------------------------------
 GameWindow *GameWindowManager::winGetCapture()
 {
-
 	return m_mouseCaptor;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -642,13 +517,11 @@ GameWindow *GameWindowManager::winGetCapture()
 //-------------------------------------------------------------------------------------------------
 GameWindow *GameWindowManager::winGetWindowFromId( GameWindow *window, Int id )
 {
-
 	if( window == nullptr )
 		window = m_windowList;
 
 	for( ; window; window = window->m_next )
 	{
-
 		if( window->winGetWindowId() == id)
 			return window;
 		else if( window->m_child )
@@ -657,13 +530,10 @@ GameWindow *GameWindowManager::winGetWindowFromId( GameWindow *window, Int id )
 
 			if( child )
 				return child;
-
 		}
-
 	}
 
 	return nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -671,9 +541,7 @@ GameWindow *GameWindowManager::winGetWindowFromId( GameWindow *window, Int id )
 //-------------------------------------------------------------------------------------------------
 GameWindow *GameWindowManager::winGetWindowList()
 {
-
 	return m_windowList;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -684,7 +552,6 @@ WindowMsgHandledType GameWindowManager::winSendSystemMsg( GameWindow *window,
 																					WindowMsgData mData1,
 																					WindowMsgData mData2 )
 {
-
 	if( window == nullptr)
 		return MSG_IGNORED;
 
@@ -692,7 +559,6 @@ WindowMsgHandledType GameWindowManager::winSendSystemMsg( GameWindow *window,
 		return MSG_IGNORED;
 
 	return window->m_system( window, msg, mData1, mData2 );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -703,7 +569,6 @@ WindowMsgHandledType GameWindowManager::winSendInputMsg( GameWindow *window,
 																				 WindowMsgData mData1,
 																				 WindowMsgData mData2 )
 {
-
 	if( window == nullptr )
 		return MSG_IGNORED;
 
@@ -711,7 +576,6 @@ WindowMsgHandledType GameWindowManager::winSendInputMsg( GameWindow *window,
 		return MSG_IGNORED;
 
 	return window->m_input( window, msg, mData1, mData2 );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -719,9 +583,7 @@ WindowMsgHandledType GameWindowManager::winSendInputMsg( GameWindow *window,
 //-------------------------------------------------------------------------------------------------
 GameWindow *GameWindowManager::winGetFocus()
 {
-
 	return m_keyboardFocus;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -752,7 +614,6 @@ Int GameWindowManager::winSetFocus( GameWindow *window )
 	// Tell new focus window that it has focus
 	if( m_keyboardFocus )
 	{
-
 		for (;;)
 		{
 			winSendSystemMsg( window, GWM_INPUT_FOCUS, TRUE, (WindowMsgData)&wantsFocus );
@@ -763,7 +624,6 @@ Int GameWindowManager::winSetFocus( GameWindow *window )
 			if( window == nullptr )
 				break;
 		}
-
 	}
 
 	// If new window doesn't want focus, set focus to nullptr
@@ -771,7 +631,6 @@ Int GameWindowManager::winSetFocus( GameWindow *window )
 		m_keyboardFocus = nullptr;
 
 	return WIN_ERR_OK;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -795,22 +654,16 @@ WinInputReturnCode GameWindowManager::winProcessKey( UnsignedByte key,
 		//
 		while( winSendInputMsg( win, GWM_CHAR, key, state ) == MSG_IGNORED )
 		{
-
 			win = win->winGetParent();
 			if( win == nullptr )
 			{
-
 				returnCode = WIN_INPUT_NOT_USED;  // oops, it wasn't used after all
 				break;
-
 			}
-
 		}
-
 	}
 
 	return returnCode;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -837,7 +690,6 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 	// Check for mouse capture
 	if( m_mouseCaptor )
 	{
-
 		// no window grabbed as of yet
 		m_grabWindow = nullptr;
 
@@ -856,14 +708,11 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 			{
 				while( win != nullptr )
 				{
-
 					if( winSendInputMsg( win, msg, packedMouseCoords, 0 ) == MSG_HANDLED )
 					{
-
 						// if used clear the event
 						returnCode = WIN_INPUT_USED;
 						break;
-
 					}
 
 					// if we just tested mouseCaptor don't go any higher in the chain
@@ -871,32 +720,24 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 						break;
 
 					win = win->winGetParent();
-
 				}
-
 			}
 			else
 			{
-
 				// if used clear the event
 				if(	winSendInputMsg( m_mouseCaptor, msg, packedMouseCoords, 0 ) == MSG_HANDLED )
 					returnCode = WIN_INPUT_USED;
-
 			}
-
 		}
-
 	}
 	else
 	{
-
 		if( m_grabWindow )
 		{
 			GameWindow *parent;
 
 			switch( msg )
 			{
-
 				// --------------------------------------------------------------------
 				case GWM_LEFT_UP:
 				{
@@ -913,14 +754,12 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 
 					clearGrabWindow = TRUE;
 					break;
-
 				}
 
 				// --------------------------------------------------------------------
 				case MOUSE_EVENT_NONE:
 				case GWM_LEFT_DRAG:
 				{
-
 					if( BitIsSet( m_grabWindow->m_status, WIN_STATUS_DRAGGABLE ) )
 					{
 						ICoord2D *mouseDelta = (ICoord2D *)data;
@@ -930,7 +769,6 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 						// Clip window to parent
 						if( m_grabWindow->winGetParent() )
 						{
-
 							parent = m_grabWindow->winGetParent();
 
 							if( m_grabWindow->m_region.lo.x + dx < 0 )
@@ -969,24 +807,19 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 						newRegion.lo.y = newRegion.hi.y - grabSize.y;
 
 						m_grabWindow->winSetPosition( newRegion.lo.x, newRegion.lo.y );
-
 					}
 
 					// Send mouse drag message
 					winSendInputMsg( m_grabWindow, msg, packedMouseCoords, 0 );
 					break;
-
 				}
-
 			}
 
 			// mark event handled
 			returnCode = WIN_INPUT_USED;
-
 		}
 		else
 		{
-
 			if( m_modalHead && m_modalHead->window )
 			{
 				window = m_modalHead->window->winPointInChild( mousePos->x, mousePos->y );
@@ -1024,20 +857,16 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 				//
 				if( sendMousePosMessages == TRUE || msg != GWM_MOUSE_POS )
 				{
-
 					tempWin = window;
 
 					// Give everyone a chance to do something with the clicks
 					GameWindow *oldLoneWindow = m_loneWindow;
 					while( winSendInputMsg( tempWin, msg, packedMouseCoords, 0 ) == MSG_IGNORED )
 					{
-
 						tempWin = tempWin->m_parent;
 						if( tempWin == nullptr )
 							break;
-
 					}
-
 
 					// First check to see if m_loneWindow is set if so, close the window
 					if( m_loneWindow && m_loneWindow == oldLoneWindow &&
@@ -1056,11 +885,9 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 																cData->listboxData->slider != tempWin &&
 																cData->listboxData->slider != tempWin->winGetParent())
 																	winSetOpenComboBoxWindow( nullptr );*/
-
 					}
 					if( tempWin )
 					{
-
 						//
 						// Someone cares, if this is a left button down event
 						// it should get "grabbed"
@@ -1068,38 +895,28 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 						//
 						if( msg == GWM_LEFT_DOWN )
 						{
-
 //						if( tempWin != windowList )
-//							WinActivate( tempWin );
 							// Coldwake: a window that closed itself in its own callback is about to be freed and must not be held.
 							if( !BitIsSet( tempWin->m_status, WIN_STATUS_DESTROYED ) )
 								m_grabWindow = tempWin;
-
 						}
 
 						// event is used
 						returnCode = WIN_INPUT_USED;
-
 					}
-
 				}
-
 			}
 
 			if( toolTipWindow == nullptr )
 			{
-
 				if( window && !BitIsSet( window->m_status, WIN_STATUS_DESTROYED ) && isHidden( window ) == FALSE )
 					toolTipWindow = window;
-
 			}
 
 			// if tooltips are on set them into the window
 			Bool tooltipsOn = TRUE;
 			if( tooltipsOn )
 			{
-//				if( toolTipWindow && toolTipWindow->winGetParent() && BitIsSet( toolTipWindow->winGetParent()->winGetInstanceData()->getStyle(), GWS_COMBO_BOX ))
-//					toolTipWindow = toolTipWindow->winGetParent();
 				if( toolTipWindow )
 				{
 					// do we have a callback to call for the tooltip
@@ -1111,11 +928,9 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 					// else, do we have a normal tooltip to set
 					else if( toolTipWindow->m_instData.getTooltipTextLength() )
 						TheMouse->setCursorTooltip( toolTipWindow->m_instData.getTooltipText(), toolTipWindow->m_instData.m_tooltipDelay );
-
 				}
 				else
 				{
-
 					//
 					// not pointing at a window... perhaps we are pointing at a valid
 					// tooltip-able object in the game world ... let's set a flag so
@@ -1124,13 +939,9 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 					// a window
 					//
 					objectTooltip = TRUE;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	//
@@ -1151,20 +962,16 @@ WinInputReturnCode GameWindowManager::winProcessMouseEvent( GameWindowMessage ms
 			winSendInputMsg( window, GWM_MOUSE_ENTERING, packedMouseCoords, 0 );
 
 		m_currMouseRgn = window && BitIsSet( window->m_status, WIN_STATUS_DESTROYED ) ? nullptr : window;
-
 	}
 
 	// clear grabWindow if necessary
 	if( clearGrabWindow == TRUE )
 	{
-
 		m_grabWindow = nullptr;
 		clearGrabWindow = FALSE;
-
 	}
 
 	return returnCode;
-
 }
 
 bool GameWindowManager::isMouseWithinWindow(GameWindow* window, const ICoord2D* mousePos, unsigned int requiredStatusMask, unsigned int forbiddenStatusMask)
@@ -1219,7 +1026,6 @@ Int GameWindowManager::drawWindow( GameWindow *window )
 
 	if( BitIsSet( window->m_status, WIN_STATUS_HIDDEN ) == FALSE )
 	{
-
 		if( !BitIsSet( window->m_status, WIN_STATUS_SEE_THRU ) && window->m_draw )
 			window->m_draw( window, &window->m_instData );
 
@@ -1246,11 +1052,9 @@ Int GameWindowManager::drawWindow( GameWindow *window )
 			if( BitIsSet( window->m_status, WIN_STATUS_BORDER ) == TRUE &&
 					!BitIsSet( window->m_status, WIN_STATUS_SEE_THRU ) )
 				window->winDrawBorder();
-
 	}
 
 	return WIN_ERR_OK;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1303,9 +1107,6 @@ void GameWindowManager::dumpWindow( GameWindow *window )
 	if( window == nullptr )
 		return;
 
-	DEBUG_LOG(( "ID: %d\tRedraw: 0x%08X\tUser Data: %d",
-				 	 window->winGetWindowId(), window->m_draw, window->m_userData ));
-
 	for( child = window->m_child; child; child = child->m_next )
 		dumpWindow( child );
 
@@ -1329,8 +1130,6 @@ GameWindow *GameWindowManager::winCreate( GameWindow *parent,
 	window = allocateNewWindow();
 	if( window == nullptr )
 	{
-
-		DEBUG_LOG(( "WinCreate error: Could not allocate new window" ));
 #ifndef FINAL
 		{
 			GameWindow *win;
@@ -1341,7 +1140,6 @@ GameWindow *GameWindowManager::winCreate( GameWindow *parent,
 #endif
 
 		return nullptr;
-
 	}
 
 	// If this is a child window add it to the parent's window list
@@ -1383,7 +1181,6 @@ GameWindow *GameWindowManager::winCreate( GameWindow *parent,
 	}
 
 	return window;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1401,8 +1198,6 @@ Int GameWindowManager::winDestroy( GameWindow *window )
 	// we should never have edit data allocated in the window code, it's
 	// completely handled by the editor ONLY
 	//
-	DEBUG_ASSERTCRASH( window->winGetEditData() == nullptr,
-										 ("winDestroy(): edit data should NOT be present!") );
 
 	if( BitIsSet( window->m_status, WIN_STATUS_DESTROYED ) )
 		return WIN_ERR_OK;
@@ -1450,7 +1245,6 @@ Int GameWindowManager::winDestroy( GameWindow *window )
 		window->m_layout->removeWindow( window );
 
 	return WIN_ERR_OK;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1473,14 +1267,12 @@ Int GameWindowManager::winDestroyAll()
 		next = win->m_next;
 
 		winDestroy( win );
-
 	}
 
 	// Destroy All Windows just added to destroy list
 	processDestroyList();
 
 	return WIN_ERR_OK;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1497,7 +1289,6 @@ Int GameWindowManager::winSetModal( GameWindow *window )
 	// verify requesting window is a root window
 	if( window->m_parent != nullptr )
 	{
-		DEBUG_LOG(( "WinSetModal: Non Root window attempted to go modal." ));
 		return WIN_ERR_INVALID_PARAMETER;			// return error if not
 	}
 
@@ -1522,7 +1313,6 @@ Int GameWindowManager::winSetModal( GameWindow *window )
 	modal = newInstance(ModalWindow);
 	if( modal == nullptr )
 	{
-		DEBUG_LOG(( "WinSetModal: Unable to allocate space for Modal Entry." ));
 		return WIN_ERR_GENERAL_FAILURE;
 	}
 
@@ -1532,7 +1322,6 @@ Int GameWindowManager::winSetModal( GameWindow *window )
 	m_modalHead = modal;
 
 	return WIN_ERR_OK;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1566,7 +1355,6 @@ Int GameWindowManager::winUnsetModal( GameWindow *window )
 	}
 
 	return WIN_ERR_GENERAL_FAILURE;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1574,9 +1362,7 @@ Int GameWindowManager::winUnsetModal( GameWindow *window )
 //-------------------------------------------------------------------------------------------------
 GameWindow *GameWindowManager::winGetGrabWindow()
 {
-
 	return m_grabWindow;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1584,9 +1370,7 @@ GameWindow *GameWindowManager::winGetGrabWindow()
 //-------------------------------------------------------------------------------------------------
 void GameWindowManager::winSetGrabWindow( GameWindow *window )
 {
-
 	m_grabWindow = window;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1600,7 +1384,6 @@ void GameWindowManager::winSetLoneWindow( GameWindow *window )
 	if( m_loneWindow )
 		winSendSystemMsg( m_loneWindow, GGM_CLOSE, 0, 0 );
 	m_loneWindow = window;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1716,10 +1499,6 @@ GameWindow *GameWindowManager::gogoMessageBox(Int x, Int y, Int width, Int heigh
 	buttonCancel->winGetPosition(&buttonX[2], &buttonY[2]);
 
 	//we shouldn't have button OK and Yes on the same dialog
-	if((buttonFlags & (MSG_BOX_OK | MSG_BOX_YES)) == (MSG_BOX_OK | MSG_BOX_YES) )
-	{
-		DEBUG_CRASH(("Passed in MSG_BOX_OK and MSG_BOX_YES.  Big No No."));
-	}
 
 	//Position the OK button if we have one
 	if( (buttonFlags & MSG_BOX_OK) == MSG_BOX_OK)
@@ -1800,11 +1579,8 @@ GameWindow *GameWindowManager::gogoGadgetPushButton( GameWindow *parent,
 	// we MUST have a push button style window to do this
 	if( BitIsSet( instData->getStyle(), GWS_PUSH_BUTTON ) == FALSE )
 	{
-
-		DEBUG_LOG(( "Can't create button gadget, instance data not button type" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// create the button window
@@ -1814,11 +1590,8 @@ GameWindow *GameWindowManager::gogoGadgetPushButton( GameWindow *parent,
 																				instData );
 	if( button == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create button for push button gadget" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// assign input function
@@ -1848,7 +1621,6 @@ GameWindow *GameWindowManager::gogoGadgetPushButton( GameWindow *parent,
 		GadgetButtonSetText( button, text );
 
 	return button;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1868,11 +1640,8 @@ GameWindow *GameWindowManager::gogoGadgetCheckbox( GameWindow *parent,
 	// we MUST have a push button style window to do this
 	if( BitIsSet( instData->getStyle(), GWS_CHECK_BOX ) == FALSE )
 	{
-
-		DEBUG_LOG(( "Can't create checkbox gadget, instance data not checkbox type" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// create the button window
@@ -1882,11 +1651,8 @@ GameWindow *GameWindowManager::gogoGadgetCheckbox( GameWindow *parent,
 																					instData );
 	if( checkbox == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create checkbox window" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// assign input function
@@ -1913,7 +1679,6 @@ GameWindow *GameWindowManager::gogoGadgetCheckbox( GameWindow *parent,
 		GadgetCheckBoxSetText( checkbox, text );
 
 	return checkbox;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1935,11 +1700,8 @@ GameWindow *GameWindowManager::gogoGadgetRadioButton( GameWindow *parent,
 	// we MUST have a push button style window to do this
 	if( BitIsSet( instData->getStyle(), GWS_RADIO_BUTTON ) == FALSE )
 	{
-
-		DEBUG_LOG(( "Can't create radioButton gadget, instance data not radioButton type" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// create the button window
@@ -1949,11 +1711,8 @@ GameWindow *GameWindowManager::gogoGadgetRadioButton( GameWindow *parent,
 																						 instData );
 	if( radioButton == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create radio button window" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// allocate and store the radio button user data
@@ -1985,7 +1744,6 @@ GameWindow *GameWindowManager::gogoGadgetRadioButton( GameWindow *parent,
 		GadgetRadioSetText( radioButton, text );
 
 	return radioButton;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2007,11 +1765,8 @@ GameWindow *GameWindowManager::gogoGadgetTabControl( GameWindow *parent,
 	// we MUST have a tab control style window to do this
 	if( BitIsSet( instData->getStyle(), GWS_TAB_CONTROL ) == FALSE )
 	{
-
-		DEBUG_LOG(( "Can't create tabControl gadget, instance data not tabControl type" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// create the tab control window
@@ -2021,11 +1776,8 @@ GameWindow *GameWindowManager::gogoGadgetTabControl( GameWindow *parent,
 																						 instData );
 	if( tabControl == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create tab control window" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// allocate and store the tab control user data
@@ -2056,7 +1808,6 @@ GameWindow *GameWindowManager::gogoGadgetTabControl( GameWindow *parent,
 	assignDefaultGadgetLook( tabControl, defaultFont, defaultVisual );
 
 	return tabControl;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2079,11 +1830,8 @@ GameWindow *GameWindowManager::gogoGadgetListBox( GameWindow *parent,
 	// we MUST have a push button style window to do this
 	if( BitIsSet( instData->getStyle(), GWS_SCROLL_LISTBOX ) == FALSE )
 	{
-
-		DEBUG_LOG(( "Can't create listbox gadget, instance data not listbox type" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// create the listbox
@@ -2092,16 +1840,12 @@ GameWindow *GameWindowManager::gogoGadgetListBox( GameWindow *parent,
 
 	if( listbox == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create listbox window" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// allocate the listbox data, copy template data over and set it into box
 	listboxData = NEW ListboxData;
-	DEBUG_ASSERTCRASH(listboxDataTemplate, ("listboxDataTemplate not initialized"));
 	memcpy( listboxData, listboxDataTemplate, sizeof( ListboxData ) );
 
   // Add the list box data struct to the window's class data
@@ -2125,8 +1869,6 @@ GameWindow *GameWindowManager::gogoGadgetListBox( GameWindow *parent,
 		listbox->winSetInputFunc( GadgetListBoxMultiInput );
 	else
 		listbox->winSetInputFunc( GadgetListBoxInput );
-
-
 
 	//
 	// allocate and set the list length, note that setting the list length will
@@ -2153,7 +1895,6 @@ GameWindow *GameWindowManager::gogoGadgetListBox( GameWindow *parent,
 
 	// if this listbox has multiple selections prep it
 	//if( listboxData->multiSelect )
-	//	GadgetListBoxAddMultiSelect( listbox );
 
 	// If ScrollBar was requested ... create it.
 	if( listboxData->scrollBar )
@@ -2171,7 +1912,6 @@ GameWindow *GameWindowManager::gogoGadgetListBox( GameWindow *parent,
 
 			listboxData->slider->winGetSize( &sliderSize.x, &sliderSize.y );
 			listboxData->columnWidth[0] -= (sliderSize.x + 2);
-
 		}
 	}
 	else
@@ -2189,7 +1929,6 @@ GameWindow *GameWindowManager::gogoGadgetListBox( GameWindow *parent,
 
 			listboxData->slider->winGetSize( &sliderSize.x, &sliderSize.y );
 			totalWidth -= (sliderSize.x + 2);
-
 		}
 		for(Int i = 0; i < listboxData->columns; i++ )
 		{
@@ -2200,7 +1939,6 @@ GameWindow *GameWindowManager::gogoGadgetListBox( GameWindow *parent,
 	assignDefaultGadgetLook( listbox, defaultFont, defaultVisual );
 
   return listbox;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2229,7 +1967,6 @@ GameWindow *GameWindowManager::gogoGadgetSlider( GameWindow *parent,
 
 	if( BitIsSet( instData->getStyle(), GWS_HORZ_SLIDER ) )
 	{
-
 		slider = winCreate( parent, status, x, y, width, height,
 												GadgetHorizontalSliderSystem, instData );
 
@@ -2239,11 +1976,9 @@ GameWindow *GameWindowManager::gogoGadgetSlider( GameWindow *parent,
 			slider->winSetDrawFunc( getHorizontalSliderImageDrawFunc() );
 		else
 			slider->winSetDrawFunc( getHorizontalSliderDrawFunc() );
-
 	}
 	else if ( BitIsSet( instData->getStyle(), GWS_VERT_SLIDER ) )
 	{
-
 		slider = winCreate( parent, status, x, y, width, height,
 												GadgetVerticalSliderSystem, instData );
 
@@ -2254,25 +1989,18 @@ GameWindow *GameWindowManager::gogoGadgetSlider( GameWindow *parent,
 			slider->winSetDrawFunc( getVerticalSliderImageDrawFunc() );
 		else
 			slider->winSetDrawFunc( getVerticalSliderDrawFunc() );
-
 	}
 	else
 	{
-
-		DEBUG_LOG(( "gogoGadgetSlider warning: unrecognized slider style." ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// sanity
 	if( slider == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create slider control window" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// set the owner to the parent, or if no parent it will be itself
@@ -2325,7 +2053,6 @@ GameWindow *GameWindowManager::gogoGadgetSlider( GameWindow *parent,
 	assignDefaultGadgetLook( slider, defaultFont, defaultVisual );
 
 	return slider;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2347,11 +2074,8 @@ GameWindow *GameWindowManager::gogoGadgetComboBox( GameWindow *parent,
 	// we MUST have a push button style window to do this
 	if( BitIsSet( instData->getStyle(), GWS_COMBO_BOX) == FALSE )
 	{
-
-		DEBUG_LOG(( "Can't create ComboBox gadget, instance data not ComboBox type" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// create the listbox
@@ -2360,13 +2084,9 @@ GameWindow *GameWindowManager::gogoGadgetComboBox( GameWindow *parent,
 
 	if( comboBox == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create ComboBox window" ));
 		assert( 0 );
 		return nullptr;
-
 	}
-
 
 // begin here
 	// allocate the listbox data, copy template data over and set it into box
@@ -2394,13 +2114,11 @@ GameWindow *GameWindowManager::gogoGadgetComboBox( GameWindow *parent,
 
 	//Create the windows that make up
 
-
 	WinInstanceData winInstData;
 	Int buttonWidth, buttonHeight;
 	Int fontHeight;
 	Int top;
 	Int bottom;
-
 
 	// do we have a title
 	if( comboBox->winGetTextLength() )
@@ -2517,7 +2235,6 @@ GameWindow *GameWindowManager::gogoGadgetComboBox( GameWindow *parent,
 	if(comboBoxData->editBox)
 		comboBoxData->editBox->winSetDisabledTextColors(color,border);
 
-
 	color = comboBox->winGetHiliteTextColor();
 	border = comboBox->winGetHiliteTextBorderColor();
 	if(comboBoxData->listBox)
@@ -2531,7 +2248,6 @@ GameWindow *GameWindowManager::gogoGadgetComboBox( GameWindow *parent,
 	assignDefaultGadgetLook( comboBox, defaultFont, defaultVisual );
 
   return comboBox;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2551,11 +2267,8 @@ GameWindow *GameWindowManager::gogoGadgetProgressBar( GameWindow *parent,
 	// we MUST have a push button style window to do this
 	if( BitIsSet( instData->getStyle(), GWS_PROGRESS_BAR ) == FALSE )
 	{
-
-		DEBUG_LOG(( "Can't create progressBar gadget, instance data not progressBar type" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// create the button window
@@ -2565,11 +2278,8 @@ GameWindow *GameWindowManager::gogoGadgetProgressBar( GameWindow *parent,
 																						 instData );
 	if( progressBar == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create progress bar control" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	//
@@ -2588,7 +2298,6 @@ GameWindow *GameWindowManager::gogoGadgetProgressBar( GameWindow *parent,
 	assignDefaultGadgetLook( progressBar, defaultFont, defaultVisual );
 
 	return progressBar;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2618,13 +2327,11 @@ GameWindow *GameWindowManager::gogoGadgetStaticText( GameWindow *parent,
   }
 	else
 	{
-    DEBUG_LOG(( "gogoGadgetText warning: unrecognized text style." ));
     return nullptr;
   }
 
   if( textWin != nullptr )
 	{
-
 		// set the owner to the parent, or if no parent it will be itself
 		textWin->winSetOwner( parent );
 
@@ -2653,11 +2360,9 @@ GameWindow *GameWindowManager::gogoGadgetStaticText( GameWindow *parent,
 		UnicodeString text = winTextLabelToText( instData->m_textLabelString );
 		if( text.getLength() )
 			GadgetStaticTextSetText( textWin, text );
-
   }
 
   return textWin;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2679,11 +2384,8 @@ GameWindow *GameWindowManager::gogoGadgetTextEntry( GameWindow *parent,
 
 	if( BitIsSet( instData->getStyle(), GWS_ENTRY_FIELD ) == FALSE )
 	{
-
-		DEBUG_LOG(( "Unable to create text entry, style not entry type" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// create the window
@@ -2691,11 +2393,8 @@ GameWindow *GameWindowManager::gogoGadgetTextEntry( GameWindow *parent,
 										 GadgetTextEntrySystem, instData );
 	if( entry == nullptr )
 	{
-
-		DEBUG_LOG(( "Unable to create text entry window" ));
 		assert( 0 );
 		return nullptr;
-
 	}
 
 	// set owner of this control
@@ -2709,8 +2408,6 @@ GameWindow *GameWindowManager::gogoGadgetTextEntry( GameWindow *parent,
 		entry->winSetDrawFunc( getTextEntryDrawFunc() );
 
 	// zero entry data
-//	memset( entryData->text, 0, ENTRY_TEXT_LEN );
-//	memset( entryData->constructText, 0, ENTRY_TEXT_LEN );
 
 	// initialize character positions, lengths etc
 	if( entryData->text )
@@ -2734,8 +2431,6 @@ GameWindow *GameWindowManager::gogoGadgetTextEntry( GameWindow *parent,
 	data->constructText = TheDisplayStringManager->newDisplayString();
 
 	// set the max for the text lengths
-//	data->text->allocateFixed( ENTRY_TEXT_LEN );
-//	data->sText->allocateFixed( ENTRY_TEXT_LEN );
 
 	// do any real display string copies
 	if( entryData->text )
@@ -2785,14 +2480,10 @@ GameWindow *GameWindowManager::gogoGadgetTextEntry( GameWindow *parent,
 
 		if( data->constructList == nullptr )
 		{
-
-			DEBUG_LOG(( "gogoGadgetEntry warning: Failed to create listbox." ));
 			assert( 0 );
 			winDestroy( entry );
 			return nullptr;
-
 		}
-
 	}
 
 	// assign the default images/colors
@@ -2804,7 +2495,6 @@ GameWindow *GameWindowManager::gogoGadgetTextEntry( GameWindow *parent,
 		GadgetTextEntrySetText( entry, text );
 
 	return entry;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2881,7 +2571,6 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 	// create images for the correct gadget type
 	if( BitIsSet( instData->getStyle(), GWS_PUSH_BUTTON ) )
 	{
-
 		// enabled background
 		GadgetButtonSetEnabledImage( gadget, winFindImage( "PushButtonEnabled" ) );
 		GadgetButtonSetEnabledColor( gadget, red );
@@ -2914,11 +2603,9 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
 		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
 		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
-
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_CHECK_BOX ) )
 	{
-
 		// enabled background
 		GadgetCheckBoxSetEnabledImage( gadget, winFindImage( "CheckBoxEnabled" ) );
 		GadgetCheckBoxSetEnabledColor( gadget, red );
@@ -2963,11 +2650,9 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
 		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
 		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
-
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_RADIO_BUTTON ) )
 	{
-
 		// enabled background
 		GadgetRadioSetEnabledImage( gadget, winFindImage( "RadioButtonEnabled" ) );
 		GadgetRadioSetEnabledColor( gadget, red );
@@ -3012,11 +2697,9 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
 		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
 		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
-
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_HORZ_SLIDER ) )
 	{
-
 		// enabled
 		GadgetSliderSetEnabledImageLeft( gadget, winFindImage( "HSliderEnabledLeftEnd" ) );
 		GadgetSliderSetEnabledImageRight( gadget, winFindImage( "HSliderEnabledRightEnd" ) );
@@ -3073,8 +2756,6 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		GadgetSliderSetHiliteSelectedThumbImage( gadget, winFindImage( "HSliderThumbHiliteSelected" ) );
 		GadgetSliderSetHiliteSelectedThumbColor( gadget, GadgetSliderGetHiliteBorderColor( gadget ) );
 		GadgetSliderSetHiliteSelectedThumbBorderColor( gadget, GadgetSliderGetHiliteColor( gadget ) );
-
-
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_VERT_SLIDER ) )
 	{
@@ -3134,7 +2815,6 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		GadgetSliderSetHiliteSelectedThumbImage( gadget, winFindImage( "VSliderThumbHiliteSelected" ) );
 		GadgetSliderSetHiliteSelectedThumbColor( gadget, GadgetSliderGetHiliteBorderColor( gadget ) );
 		GadgetSliderSetHiliteSelectedThumbBorderColor( gadget, GadgetSliderGetHiliteColor( gadget ) );
-
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_SCROLL_LISTBOX ) )
 	{
@@ -3170,7 +2850,6 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		GadgetListBoxSetDisabledSelectedItemImageRight( gadget, winFindImage( "ListBoxDisabledSelectedItemRightEnd" ) );
 		GadgetListBoxSetDisabledSelectedItemImageCenter( gadget, winFindImage( "ListBoxDisabledSelectedItemRepeatingCenter" ) );
 		GadgetListBoxSetDisabledSelectedItemImageSmallCenter( gadget, winFindImage( "ListBoxDisabledSelectedItemSmallRepeatingCenter" ) );
-
 
 		// hilited
 		GadgetListBoxSetHiliteImage( gadget, winFindImage( "ListBoxHilite" ) );
@@ -3239,14 +2918,10 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 			// hilite
 			GadgetButtonSetHiliteImage( downButton, winFindImage( "VSliderLargeDownButtonHilite" ) );
 			GadgetButtonSetHiliteSelectedImage( downButton, winFindImage( "VSliderLargeDownButtonHiliteSelected" ) );
-
 		}
-
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_COMBO_BOX ) )
 	{
-//		ComboBoxData *comboBoxData = (ComboBoxData *)gadget->winGetUserData();
-
 		GadgetComboBoxSetColors( gadget,
 														red,							// enabled
 														lightRed,					// enabled border
@@ -3274,7 +2949,6 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		GadgetComboBoxSetDisabledSelectedItemImageRight( gadget, winFindImage( "ListBoxDisabledSelectedItemRightEnd" ) );
 		GadgetComboBoxSetDisabledSelectedItemImageCenter( gadget, winFindImage( "ListBoxDisabledSelectedItemRepeatingCenter" ) );
 		GadgetComboBoxSetDisabledSelectedItemImageSmallCenter( gadget, winFindImage( "ListBoxDisabledSelectedItemSmallRepeatingCenter" ) );
-
 
 		// hilited
 		GadgetComboBoxSetHiliteImage( gadget, winFindImage( "ListBoxHilite" ) );
@@ -3305,7 +2979,6 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 			GadgetButtonSetHiliteImage( dropDownButton, winFindImage( "PushButtonHilite" ) );
 			// Hilite selected button
 			GadgetButtonSetHiliteSelectedImage( dropDownButton, winFindImage( "PushButtonHiliteSelected" ) );
-
 		}
 
 		GameWindow *editBox = GadgetComboBoxGetEditBox( gadget );
@@ -3328,13 +3001,11 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 			GadgetTextEntrySetHiliteImageRight( editBox, winFindImage( "TextEntryHiliteRightEnd" ) );
 			GadgetTextEntrySetHiliteImageCenter( editBox, winFindImage( "TextEntryHiliteRepeatingCenter" ) );
 			GadgetTextEntrySetHiliteImageSmallCenter( editBox, winFindImage( "TextEntryHiliteSmallRepeatingCenter" ) );
-
 		}
 
 		GameWindow * listBox = GadgetComboBoxGetListBox( gadget );
 		if ( listBox )
 		{
-
 			// now set the images
 
 			// enabled
@@ -3350,7 +3021,6 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 			GadgetListBoxSetDisabledSelectedItemImageRight( listBox, winFindImage( "ListBoxDisabledSelectedItemRightEnd" ) );
 			GadgetListBoxSetDisabledSelectedItemImageCenter( listBox, winFindImage( "ListBoxDisabledSelectedItemRepeatingCenter" ) );
 			GadgetListBoxSetDisabledSelectedItemImageSmallCenter( listBox, winFindImage( "ListBoxDisabledSelectedItemSmallRepeatingCenter" ) );
-
 
 			// hilited
 			GadgetListBoxSetHiliteImage( listBox, winFindImage( "ListBoxHilite" ) );
@@ -3419,13 +3089,11 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 				// hilite
 				GadgetButtonSetHiliteImage( downButton, winFindImage( "VSliderLargeDownButtonHilite" ) );
 				GadgetButtonSetHiliteSelectedImage( downButton, winFindImage( "VSliderLargeDownButtonHiliteSelected" ) );
-
 			}
 		}
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_PROGRESS_BAR ) )
 	{
-
 		// enabled
 		GadgetProgressBarSetEnabledColor( gadget, red );
 		GadgetProgressBarSetEnabledBorderColor( gadget, lightRed );
@@ -3467,11 +3135,9 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		GadgetProgressBarSetHiliteBarImageRight( gadget, winFindImage( "ProgressBarHiliteBarRightEnd" ) );
 		GadgetProgressBarSetHiliteBarImageCenter( gadget, winFindImage( "ProgressBarHiliteBarRepeatingCenter" ) );
 		GadgetProgressBarSetHiliteBarImageSmallCenter( gadget, winFindImage( "ProgressBarHiliteBarSmallRepeatingCenter" ) );
-
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_STATIC_TEXT ) )
 	{
-
 		// enabled
 		GadgetStaticTextSetEnabledImage( gadget, winFindImage( "StaticTextEnabled" ) );
 		GadgetStaticTextSetEnabledColor( gadget, red );
@@ -3492,11 +3158,9 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
 		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
 		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
-
 	}
 	else if( BitIsSet( instData->getStyle(), GWS_ENTRY_FIELD ) )
 	{
-
 		// enabled
 		GadgetTextEntrySetEnabledImageLeft( gadget, winFindImage( "TextEntryEnabledLeftEnd" ) );
 		GadgetTextEntrySetEnabledImageRight( gadget, winFindImage( "TextEntryEnabledRightEnd" ) );
@@ -3526,9 +3190,7 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 		gadget->winSetDisabledTextColors( disabledText, disabledTextBorder );
 		gadget->winSetHiliteTextColors( hiliteText, hiliteTextBorder );
 		gadget->winSetIMECompositeTextColors( imeCompositeText, imeCompositeTextBorder );
-
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -3537,7 +3199,6 @@ void GameWindowManager::assignDefaultGadgetLook( GameWindow *gadget,
 //-------------------------------------------------------------------------------------------------
 UnicodeString GameWindowManager::winTextLabelToText( AsciiString label )
 {
-
 	// sanity
 	if( label.isEmpty() )
 		return UnicodeString::TheEmptyString;
@@ -3546,7 +3207,6 @@ UnicodeString GameWindowManager::winTextLabelToText( AsciiString label )
 	UnicodeString tmp;
 	tmp.translate(label);
 	return tmp;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -3576,7 +3236,6 @@ GameWindow *GameWindowManager::getWindowUnderCursor( Int x, Int y, Bool ignoreEn
 		// search for top-level window which contains pointer
 		for( window = m_windowList; window; window = window->m_next )
 		{
-
 			if( BitIsSet( window->m_status, WIN_STATUS_ABOVE ) &&
 					!BitIsSet( window->m_status, WIN_STATUS_HIDDEN ) &&
 					x >= window->m_region.lo.x &&
@@ -3661,336 +3320,6 @@ GameWindow *GameWindowManager::getWindowUnderCursor( Int x, Int y, Bool ignoreEn
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-static WindowMsgHandledType testGrab( GameWindow *window, UnsignedInt msg,
-											WindowMsgData mData1, WindowMsgData mData2 )
-{
-
-	switch( msg )
-	{
-
-		case GWM_LEFT_DOWN:  return MSG_HANDLED;  // use it
-
-	}
-
-	return MSG_IGNORED;
-
-}
-
-//-------------------------------------------------------------------------------------------------
-/** Just for testing */
-//-------------------------------------------------------------------------------------------------
-Bool GameWindowManager::initTestGUI()
-{
-
-//	winCreateFromScript( "_ATest.wnd" );
-	return TRUE;
-
-//	UnsignedByte alpha = 200;
-	GameWindow *window;
-	UnsignedInt statusFlags = WIN_STATUS_ENABLED | WIN_STATUS_DRAGGABLE | WIN_STATUS_IMAGE;
-	WinInstanceData instData;
-
-	// make some windows inside each other in the upper left
-	window = winCreate( nullptr, statusFlags, 0, 0, 100, 100, nullptr, nullptr );
-	window->winSetInputFunc( testGrab );
-	window->winSetEnabledColor( 0, winMakeColor( 255, 254, 255, 255 ) );
-	window->winSetEnabledBorderColor( 0 , winMakeColor( 0, 0, 0, 255 ) );
-	window = winCreate( window, statusFlags, 10, 10, 50, 50, nullptr, nullptr );
-	window->winSetInputFunc( testGrab );
-	window->winSetEnabledColor( 0, winMakeColor( 128, 128, 128, 255 ) );
-	window->winSetEnabledBorderColor( 0 , winMakeColor( 0, 0, 0, 255 ) );
-
-	// make a push button
-	instData.init();
-	BitSet( instData.m_style, GWS_PUSH_BUTTON | GWS_MOUSE_TRACK );
-	instData.m_textLabelString = "What Up?";
-	window = gogoGadgetPushButton( nullptr,
-																									 WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																									 200, 100,
-																									 100, 30,
-																									 &instData, nullptr, TRUE );
-
-	// make a push button
-	instData.init();
-	BitSet( instData.m_style, GWS_PUSH_BUTTON | GWS_MOUSE_TRACK );
-	instData.m_textLabelString = "Enabled";
-	window = gogoGadgetPushButton( nullptr,
-																									 WIN_STATUS_ENABLED,
-																									 330, 100,
-																									 100, 30,
-																									 &instData, nullptr, TRUE );
-
-	// make a push button
-	instData.init();
-	BitSet( instData.m_style, GWS_PUSH_BUTTON | GWS_MOUSE_TRACK );
-	instData.m_textLabelString = "Disabled";
-	window = gogoGadgetPushButton( nullptr,
-																									 0,
-																									 450, 100,
-																									 100, 30,
-																									 &instData, nullptr, TRUE );
-
-	// make a check box
-	instData.init();
-	instData.m_style = GWS_CHECK_BOX | GWS_MOUSE_TRACK;
-	instData.m_textLabelString = "Check";
-	window = gogoGadgetCheckbox( nullptr,
-																								 WIN_STATUS_ENABLED |
-																								 WIN_STATUS_IMAGE,
-																								 200, 150,
-																								 100, 30,
-																								 &instData, nullptr, TRUE );
-
-	// make a check box
-	instData.init();
-	instData.m_style = GWS_CHECK_BOX | GWS_MOUSE_TRACK;
-	instData.m_textLabelString = "Check";
-	window = gogoGadgetCheckbox( nullptr,
-																								 WIN_STATUS_ENABLED,
-																								 330, 150,
-																								 100, 30,
-																								 &instData, nullptr, TRUE );
-
-	// make window to hold radio buttons
-	window = winCreate( nullptr, WIN_STATUS_ENABLED | WIN_STATUS_DRAGGABLE,
-																				200, 200, 250, 45, nullptr );
-	window->winSetInputFunc( testGrab );
-	window->winSetEnabledColor( 0, winMakeColor( 50, 50, 50, 200 ) );
-	window->winSetEnabledBorderColor( 0, winMakeColor( 254, 254, 254, 255 ) );
-
-	// make a radio button
-	GameWindow *radio;
-	RadioButtonData rData;
-	instData.init();
-	instData.m_style = GWS_RADIO_BUTTON | GWS_MOUSE_TRACK;
-	instData.m_textLabelString = "Mama Said!";
-	rData.group = 1;
-	radio = gogoGadgetRadioButton( window,
-																									 WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																									 10, 10,
-																									 100, 30,
-																									 &instData,
-																									 &rData, nullptr, TRUE );
-
-	// make a radio button
-	instData.init();
-	instData.m_style = GWS_RADIO_BUTTON | GWS_MOUSE_TRACK;
-	instData.m_textLabelString = "On the Run";
-	radio = gogoGadgetRadioButton( window,
-																									 WIN_STATUS_ENABLED,
-																									 130, 10,
-																									 100, 30,
-																									 &instData,
-																									 &rData, nullptr, TRUE );
-	GadgetRadioSetEnabledColor( radio, GameMakeColor( 0, 0, 255, 255 ) );
-	GadgetRadioSetEnabledBorderColor( radio, GameMakeColor( 0, 0, 255, 255 ) );
-
-	// make a listbox
-	ListboxData listData;
-	memset( &listData, 0, sizeof( ListboxData ) );
-	listData.listLength = 8;
-	listData.autoScroll = 1;
-	listData.scrollIfAtEnd = FALSE;
-	listData.autoPurge = 1;
-	listData.scrollBar = 1;
-	listData.multiSelect = 1;
-	listData.forceSelect = 0;
-	listData.columns = 1;
-	listData.columnWidth = nullptr;
-	instData.init();
-	instData.m_style = GWS_SCROLL_LISTBOX | GWS_MOUSE_TRACK;
-	window = gogoGadgetListBox( nullptr,
-																								WIN_STATUS_ENABLED,
-																								200, 250,
-																								100, 100,
-																								&instData,
-																								&listData, nullptr, TRUE );
-	GadgetListBoxAddEntryText( window, L"Listbox text",
-												 winMakeColor( 255, 255, 255, 255 ), -1, 0 );
-	GadgetListBoxAddEntryText( window, L"More text",
-												 winMakeColor( 105, 105, 255, 255 ), -1, 0 );
-	GadgetListBoxAddEntryText( window, L"Nothing",
-												 winMakeColor( 105, 105, 255, 255 ), -1, 0 );
-	GadgetListBoxAddEntryText( window, L"Seasons",
-												 winMakeColor( 105, 205, 255, 255 ), -1, 0 );
-	GadgetListBoxAddEntryText( window, L"Misery",
-												 winMakeColor( 235, 105, 255, 255 ), -1, 0 );
-	GadgetListBoxAddEntryText( window, L"Natural",
-												 winMakeColor( 105, 205, 45, 255 ), -1, 0 );
-	window->winSetFont( TheFontLibrary->getFont( "Times New Roman", 12, FALSE ) );
-
-	// make a listbox
-	memset( &listData, 0, sizeof( ListboxData ) );
-	listData.listLength = 8;
-	listData.autoScroll = 1;
-	listData.scrollIfAtEnd = FALSE;
-	listData.autoPurge = 1;
-	listData.scrollBar = 1;
-	listData.multiSelect = 0;
-	listData.forceSelect = 0;
-	listData.columns = 1;
-	listData.columnWidth = nullptr;
-	instData.init();
-	instData.m_style = GWS_SCROLL_LISTBOX | GWS_MOUSE_TRACK;
-	window = gogoGadgetListBox( nullptr,
-																								WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																								75, 250,
-																								100, 100,
-																								&instData,
-																								&listData, nullptr, TRUE );
-	GadgetListBoxAddEntryText( window, L"Listbox text",
-												 winMakeColor( 255, 255, 255, 255 ), -1, -1 );
-	GadgetListBoxAddEntryText( window, L"More text",
-												 winMakeColor( 105, 105, 255, 255 ), -1, -1 );
-	GadgetListBoxAddEntryText( window, L"Nothing",
-												 winMakeColor( 105, 105, 255, 255 ), -1, -1 );
-	GadgetListBoxAddEntryText( window, L"Seasons",
-												 winMakeColor( 105, 205, 255, 255 ), -1, -1 );
-	GadgetListBoxAddEntryText( window, L"Misery",
-												 winMakeColor( 235, 105, 255, 255 ), -1, -1 );
-	GadgetListBoxAddEntryText( window, L"Natural",
-												 winMakeColor( 105, 205, 45, 255 ), -1, -1 );
-
-	// make a vert slider
-	SliderData sliderData;
-	memset( &sliderData, 0, sizeof( sliderData ) );
-	sliderData.maxVal = 100;
-	sliderData.minVal = 0;
-	sliderData.numTicks = 100;
-	sliderData.position = 0;
-	instData.init();
-	instData.m_style = GWS_VERT_SLIDER | GWS_MOUSE_TRACK;
-	window = gogoGadgetSlider( nullptr,
-																							 WIN_STATUS_ENABLED,
-																							 360, 250,
-																							 11, 100,
-																							 &instData,
-																							 &sliderData, nullptr, TRUE );
-
-	// make a vert slider
-	memset( &sliderData, 0, sizeof( sliderData ) );
-	sliderData.maxVal = 100;
-	sliderData.minVal = 0;
-	sliderData.numTicks = 100;
-	sliderData.position = 0;
-	instData.init();
-	instData.m_style = GWS_VERT_SLIDER | GWS_MOUSE_TRACK;
-	window = gogoGadgetSlider( nullptr,
-																							 WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																							 400, 250,
-																							 11, 100,
-																							 &instData,
-																							 &sliderData, nullptr, TRUE );
-
-	// make a horizontal slider
-	memset( &sliderData, 0, sizeof( sliderData ) );
-	sliderData.maxVal = 100;
-	sliderData.minVal = 0;
-	sliderData.numTicks = 100;
-	sliderData.position = 0;
-	instData.init();
-	instData.m_style = GWS_HORZ_SLIDER | GWS_MOUSE_TRACK;
-	window = gogoGadgetSlider( nullptr,
-																							 WIN_STATUS_ENABLED,
-																							 200, 400,
-																							 200, 11,
-																							 &instData,
-																							 &sliderData, nullptr, TRUE );
-
-	// make a horizontal slider
-	memset( &sliderData, 0, sizeof( sliderData ) );
-	sliderData.maxVal = 100;
-	sliderData.minVal = 0;
-	sliderData.numTicks = 100;
-	sliderData.position = 0;
-	instData.init();
-	instData.m_style = GWS_HORZ_SLIDER | GWS_MOUSE_TRACK;
-	window = gogoGadgetSlider( nullptr,
-																							 WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																							 200, 420,
-																							 200, 11,
-																							 &instData,
-																							 &sliderData, nullptr, TRUE );
-
-	// make a progress bar
-	instData.init();
-	instData.m_style = GWS_PROGRESS_BAR | GWS_MOUSE_TRACK;
-	window = gogoGadgetProgressBar( nullptr,
-																									 WIN_STATUS_ENABLED,
-																									 200, 450,
-																									 250, 15,
-																									 &instData, nullptr, TRUE );
-
-	// make a progress bar
-	instData.init();
-	instData.m_style = GWS_PROGRESS_BAR | GWS_MOUSE_TRACK;
-	window = gogoGadgetProgressBar( nullptr,
-																									 WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																									 200, 470,
-																									 250, 15,
-																									 &instData, nullptr, TRUE );
-
-	// make some static text
-	TextData textData;
-	textData.centered = 1;
-	instData.init();
-	instData.m_style = GWS_STATIC_TEXT | GWS_MOUSE_TRACK;
-	instData.m_textLabelString = "Centered Static Text";
-	window = gogoGadgetStaticText( nullptr,
-																									 WIN_STATUS_ENABLED,
-																									 200, 490,
-																									 300, 25,
-																									 &instData,
-																									 &textData, nullptr, TRUE );
-
-	// make some static text
-	textData.centered = 0;
-	instData.init();
-	instData.m_style = GWS_STATIC_TEXT | GWS_MOUSE_TRACK;
-	instData.m_textLabelString = "Not Centered Static Text";
-	window = gogoGadgetStaticText( nullptr,
-																									 WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																									 200, 520,
-																									 300, 25,
-																									 &instData,
-																									 &textData, nullptr, TRUE );
-	window->winSetEnabledTextColors( winMakeColor( 128, 128, 255, 255 ),
-																	 winMakeColor( 255, 255, 255, 255 ) );
-
-	// make some entry text
-	EntryData entryData;
-	memset( &entryData, 0, sizeof( entryData ) );
-	entryData.maxTextLen = 30;
-	instData.init();
-	instData.m_style = GWS_ENTRY_FIELD | GWS_MOUSE_TRACK;
-	instData.m_textLabelString = "Entry";
-	window = gogoGadgetTextEntry( nullptr,
-																									 WIN_STATUS_ENABLED,
-																									 450, 270,
-																									 400, 30,
-																									 &instData,
-																									 &entryData, nullptr, TRUE );
-
-	// make some entry text
-	memset( &entryData, 0, sizeof( entryData ) );
-	entryData.maxTextLen = 30;
-	instData.init();
-	instData.m_style = GWS_ENTRY_FIELD | GWS_MOUSE_TRACK;
-	instData.m_textLabelString = "Entry";
-	window = gogoGadgetTextEntry( nullptr,
-																									 WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-																									 450, 310,
-																									 400, 30,
-																									 &instData,
-																									 &entryData, nullptr, TRUE );
-
-	return TRUE;
-
-}
-
-
 void GameWindowManager::winNextTab( GameWindow *window )
 {
 	if(m_tabList.empty()|| m_modalHead)
@@ -4050,7 +3379,6 @@ void GameWindowManager::clearTabList()
 	m_tabList.clear();
 }
 
-
 GameWindow *GameWindowManagerDummy::winGetWindowFromId(GameWindow *window, Int id)
 {
 	window = GameWindowManager::winGetWindowFromId(window, id);
@@ -4079,6 +3407,4 @@ GameWindow *GameWindowManagerDummy::winCreateFromScript(AsciiString filenameStri
 GameWindowDummy::~GameWindowDummy()
 {
 }
-
-
 

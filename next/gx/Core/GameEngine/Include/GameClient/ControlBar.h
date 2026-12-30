@@ -55,7 +55,6 @@ class PlayerTemplate;
 class AudioEventRTS;
 class ControlBarSchemeManager;
 class UpgradeTemplate;
-class ControlBarResizer;
 class GameWindowTransitionsHandler;
 class DisplayString;
 
@@ -77,9 +76,6 @@ enum CommandOption CPP_11(: Int)
 	NEED_TARGET_ENEMY_OBJECT		= 0x00000001, // command now needs user to select enemy target
 	NEED_TARGET_NEUTRAL_OBJECT	= 0x00000002, // command now needs user to select neutral target
 	NEED_TARGET_ALLY_OBJECT			= 0x00000004, // command now needs user to select ally target
-#ifdef ALLOW_SURRENDER
-	NEED_TARGET_PRISONER				= 0x00000008, // needs user to now select prisoner object
-#endif
 	ALLOW_SHRUBBERY_TARGET			= 0x00000010, // allow neutral shrubbery as a target
 	NEED_TARGET_POS							= 0x00000020, // command now needs user to select target position
 	NEED_UPGRADE								= 0x00000040, // command requires upgrade to be enabled
@@ -110,11 +106,7 @@ static const char *const TheCommandOptionNames[] =
 	"NEED_TARGET_ENEMY_OBJECT",
 	"NEED_TARGET_NEUTRAL_OBJECT",
 	"NEED_TARGET_ALLY_OBJECT",
-#ifdef ALLOW_SURRENDER
-	"NEED_TARGET_PRISONER",
-#else
 	"unused-reserved",
-#endif
 	"ALLOW_SHRUBBERY_TARGET",
 	"NEED_TARGET_POS",
 	"NEED_UPGRADE",
@@ -192,9 +184,6 @@ enum GUICommandType CPP_11(: Int)
 	GUI_COMMAND_PURCHASE_SCIENCE,					///< purchase science
 	GUI_COMMAND_HACK_INTERNET,						///< gain income from the ether (by hacking the internet)
 	GUI_COMMAND_TOGGLE_OVERCHARGE,				///< Overcharge command for power plants
-#ifdef ALLOW_SURRENDER
-	GUI_COMMAND_POW_RETURN_TO_PRISON,			///< POW Truck, return to prison
-#endif
 	GUI_COMMAND_COMBATDROP,								///< rappel contents to ground or bldg
 	GUI_COMMAND_SWITCH_WEAPON,						///< switch weapon use
 
@@ -202,17 +191,11 @@ enum GUICommandType CPP_11(: Int)
 	GUICOMMANDMODE_HIJACK_VEHICLE,
 	GUICOMMANDMODE_CONVERT_TO_CARBOMB,
 	GUICOMMANDMODE_SABOTAGE_BUILDING,
-#ifdef ALLOW_SURRENDER
-	GUICOMMANDMODE_PICK_UP_PRISONER,			///< POW Truck assigned to pick up a specific prisoner
-#endif
 
 	// context-insensitive command mode(s)
 	GUICOMMANDMODE_PLACE_BEACON,
 
 	GUI_COMMAND_SPECIAL_POWER_FROM_SHORTCUT,			///< do a special power from localPlayer's command center, regardless of selection
-#if RTS_GENERALS
-	GUI_COMMAND_SPECIAL_POWER_FROM_COMMAND_CENTER = GUI_COMMAND_SPECIAL_POWER_FROM_SHORTCUT, ///< Legacy name
-#endif
 	GUI_COMMAND_SPECIAL_POWER_CONSTRUCT,					///< do a special power using the construct building interface
 	GUI_COMMAND_SPECIAL_POWER_CONSTRUCT_FROM_SHORTCUT, ///< do a shortcut special power using the construct building interface
 
@@ -251,23 +234,13 @@ static const char *const TheGuiCommandNames[] =
 	"PURCHASE_SCIENCE",
 	"HACK_INTERNET",
 	"TOGGLE_OVERCHARGE",
-#ifdef ALLOW_SURRENDER
-	"POW_RETURN_TO_PRISON",
-#endif
 	"COMBATDROP",
 	"SWITCH_WEAPON",
 	"HIJACK_VEHICLE",
 	"CONVERT_TO_CARBOMB",
 	"SABOTAGE_BUILDING",
-#ifdef ALLOW_SURRENDER
-	"PICK_UP_PRISONER",
-#endif
 	"PLACE_BEACON",
-#if RTS_GENERALS
-	"SPECIAL_POWER_FROM_COMMAND_CENTER", ///< Legacy name
-#else
 	"SPECIAL_POWER_FROM_SHORTCUT",
-#endif
 	"SPECIAL_POWER_CONSTRUCT",
 	"SPECIAL_POWER_CONSTRUCT_FROM_SHORTCUT",
 	"SELECT_ALL_UNITS_OF_TYPE",
@@ -306,7 +279,6 @@ static_assert(ARRAY_SIZE(CommandButtonMappedBorderTypeNames) == COMMAND_BUTTON_B
 //-------------------------------------------------------------------------------------------------
 class CommandButton : public Overridable
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( CommandButton, "CommandButton" );
 
 public:
@@ -404,7 +376,6 @@ private:
 	mutable const Image*					m_buttonImage;								///< button image
 	// bleah. shouldn't be mutable, but is. sue me. (srj)
 	mutable Int										m_flashCount;                 ///< the number of times a cameo is supposed to flash
-
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -423,7 +394,6 @@ enum { MAX_BUILD_QUEUE_BUTTONS = 9 };// physical button count for the build queu
 enum { MAX_SPECIAL_POWER_SHORTCUTS = 11};
 class CommandSet : public Overridable
 {
-
 	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE( CommandSet, "CommandSet" )
 
 public:
@@ -448,7 +418,6 @@ private:
 	const CommandButton *m_command[ MAX_COMMANDS_PER_SET ]; ///< the set of command buttons that make this set
 
 	CommandSet *m_next;
-
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -510,7 +479,6 @@ private:
 	GameWindow *m_gereralsNameWin;
 	GameWindow *m_sideNameWin;
 
-
 	GameWindow *m_upgradeLabel1Win;
 	GameWindow *m_upgradeLabel2Win;
 	GameWindow *m_upgradeLabel3Win;
@@ -552,7 +520,6 @@ private:
 	Color m_currColor;
 	ICoord2D m_line1End;
 	ICoord2D m_line2End;
-
 
 	ICoord2D m_upgradeLine1Mid;
 	ICoord2D m_upgradeLine2Mid;
@@ -653,7 +620,6 @@ enum ControlBarStages CPP_11(: Int)
 //-------------------------------------------------------------------------------------------------
 class ControlBar : public SubsystemInterface
 {
-
 public:
 
 	ControlBar();
@@ -685,7 +651,6 @@ public:
 	CBCommandStatus processContextSensitiveButtonTransition( GameWindow *button,
 																											GadgetGameMessage gadgetMessage );
 
-
 	/// is the drawable the currently selected drawable for the context sensitive UI?
 	Bool isDrivingContextUI( Drawable *draw ) const { return draw == m_currentSelectedDrawable; }
 
@@ -716,7 +681,6 @@ public:
 	/// set the control bar to the proper scheme based off a player template that's passed in
 	ControlBarSchemeManager *getControlBarSchemeManager() { return m_controlBarSchemeManager; }
 	void setControlBarSchemeByPlayer(Player *p);
-	void setControlBarSchemeByName(const AsciiString& name);
 	void setControlBarSchemeByPlayerTemplate(const PlayerTemplate *pt);
 
 	/// We need to sometime change what the images look like depending on what scheme we're using
@@ -726,7 +690,6 @@ public:
 	void updateRightHUDImage( const Image *image );
 
 	/// We need to be able to update the command marker image based on which scheme we're using.
-	void updateCommandMarkerImage( const Image *image );
 	void updateSlotExitImage( const Image *image);
 
 	void updateUpDownImages( const Image *toggleButtonUpIn, const Image *toggleButtonUpOn, const Image *toggleButtonUpPushed, const Image *toggleButtonDownIn, const Image *toggleButtonDownOn, const Image *toggleButtonDownPushed,const Image *generalButtonEnable, const Image *generalButtonHighlight  );
@@ -739,7 +702,6 @@ public:
 	WindowVideoManager *m_videoManager;						///< Video manager to take care of all animations on screen.
 	AnimateWindowManager *m_animateWindowManager; ///< The animate window manager
 	AnimateWindowManager *m_animateWindowManagerForGenShortcuts; ///< The animate window manager
-	void updatePurchaseScience();
 	AnimateWindowManager *m_generalsScreenAnimate; ///< The animate window manager
 
 	// Initialize the Observer controls Must be called after we've already loaded the window
@@ -760,8 +722,6 @@ public:
 	/// Returns the relationship with the currently viewed player. May return NEUTRAL if no player is selected while observing.
 	Relationship getCurrentlyViewedPlayerRelationship(const Team* team);
 
-//	ControlBarResizer *getControlBarResizer() {return m_controlBarResizer;}
-
 	// Functions for repositioning/resizing the control bar
 	void switchControlBarStage( ControlBarStages stage );
 	void showBarInMenu( const PlayerTemplate *pt ); ///< our bar as this general sees it, while the main menu runs
@@ -778,11 +738,9 @@ public:
 	void getForegroundMarkerPos(Int *x, Int *y);
 	void getBackgroundMarkerPos(Int *x, Int *y);
 
-
 	static void parseCommandSetDefinition( INI *ini );
 	static void parseCommandButtonDefinition( INI *ini );
 
-	void drawTransitionHandler();
 	const Image *getArrowImage(){ return m_genArrow;	}
 	void setArrowImage( const Image *arrowImage ){ m_genArrow = arrowImage;	}
 
@@ -796,7 +754,6 @@ protected:
 	void updateRadarAttackGlow ();
 
 	void setDefaultControlBarConfig();
-	void setSquishedControlBarConfig();
 	void setLowControlBarConfig();
 	void setHiddenControlBar();
 
@@ -810,7 +767,6 @@ protected:
 	/// allocate a new command set, link to list, initialize to default, and return it
 	CommandSet *newCommandSet( const AsciiString& name );
 	CommandSet *newCommandSetOverride( CommandSet *setToOverride );
-
 
 	/// evaluate what the user should see based on what selected drawables we have in our UI
 	void evaluateContextUI();
@@ -826,7 +782,6 @@ protected:
 											 const CommandButton *commandButton );
 
 	/// show/hide the portrait window image using the image pointer to set
-	void setPortraitByImage( const Image *image );
 
 	/// show/hide the portrait window image using the image from the object
 	void setPortraitByObject( Object *obj );
@@ -925,7 +880,6 @@ protected:
 	DisplayString *m_shortcutDisplayStrings[ MAX_SPECIAL_POWER_SHORTCUTS ];
 	Int m_currentlyUsedSpecialPowersButtons; ///< Value will be <= MAX_SPECIAL_POWER_SHORTCUTS;
 
-
 	WindowLayout *m_specialPowerLayout;
 	GameWindow *m_specialPowerShortcutParent;
 
@@ -935,8 +889,6 @@ protected:
 		// removed from multiplayer branch
 	//GameWindow *m_commandMarkers[ MAX_COMMANDS_PER_SET ];			///< When we don't have a command, they want to show an image
 // removed from multiplayer branch
-	//void showCommandMarkers();													///< function that compare's what's being shown in m_commandWindows and shows the ones that are hidden.
-
 
 public:
 	// method for hiding communicator window CCB
@@ -960,7 +912,6 @@ protected:
 			ProductionID productionID;										///< production id for unit productions
 			const UpgradeTemplate *upgradeToResearch;			///< upgrade template for upgrade productions
 		};
-
 	};
 	QueueEntry m_queueData[ MAX_BUILD_QUEUE_BUTTONS ];	///< what the build queue represents
 
@@ -992,7 +943,6 @@ public:
 	void repopulateBuildTooltipLayout();
 	GameFont *overrideTooltipGadgetFont( GameWindow *win );
 private:
-
 
 	// Command Bar button border bars stuff
 	Color m_commandButtonBorderBuildColor;
@@ -1031,7 +981,6 @@ private:
 	const Image *m_generalButtonEnable;
 	const Image *m_generalButtonHighlight;
 
-
 	Bool m_genStarFlash;
 	Real m_genStarFlashTimeAccumulator; ///< Frame time accumulated within the current star blink cycle, in seconds
 	Int m_lastFlashedAtPointValue;
@@ -1042,13 +991,6 @@ private:
 	Bool m_radarAttackGlowOn;
 	Int m_remainingRadarAttackGlowFrames;
 	GameWindow *m_radarAttackGlowWindow;
-
-#if defined(RTS_DEBUG)
-	UnsignedInt m_lastFrameMarkedDirty;
-	UnsignedInt m_consecutiveDirtyFrames;
-#endif
-//	ControlBarResizer *m_controlBarResizer;
-
 };
 
 // EXTERNALS //////////////////////////////////////////////////////////////////////////////////////

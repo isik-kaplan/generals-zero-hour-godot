@@ -80,7 +80,6 @@ extern void CreditsMenuShutdown( WindowLayout *layout, void *userData );
 extern WindowMsgHandledType CreditsMenuSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 extern WindowMsgHandledType CreditsMenuInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 
-
 // Score Screen --------------------------------------------------------------------------------
 extern void ScoreScreenInit( WindowLayout *layout, void *userData );
 extern void ScoreScreenUpdate( WindowLayout *layout, void *userData );
@@ -95,7 +94,6 @@ extern void SaveLoadMenuUpdate( WindowLayout *layout, void *userData );
 extern void SaveLoadMenuShutdown( WindowLayout *layout, void *userData );
 extern WindowMsgHandledType SaveLoadMenuSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 extern WindowMsgHandledType SaveLoadMenuInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
-
 
 // SkirmishGameOptionsMenu
 extern void SkirmishGameOptionsMenuInit( WindowLayout *layout, void *userData );
@@ -120,7 +118,6 @@ extern WindowMsgHandledType ChallengeMenuInput( GameWindow *window, UnsignedInt 
 
 // Keyboard Options Menu ---------------------------------------------------------------------------
 extern void KeyboardOptionsMenuInit( WindowLayout *layout, void *userData );
-extern void KeyboardOptionsMenuUpdate( WindowLayout *layout, void *userData );
 extern void KeyboardOptionsMenuShutdown( WindowLayout *layout, void *userData );
 extern WindowMsgHandledType KeyboardOptionsMenuSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 extern WindowMsgHandledType KeyboardOptionsMenuInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
@@ -150,7 +147,6 @@ extern WindowMsgHandledType LanMapSelectMenuInput( GameWindow *window, UnsignedI
 extern void GameInfoWindowInit( WindowLayout *layout, void *userData );
 extern WindowMsgHandledType GameInfoWindowSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 
-
 // GeneralsX @feature fbraz3 14/10/2026 GeneralsX options menu window callbacks
 // GeneralsX Menu (GeneralsX Options) ----------------------------------------------------------------------------------
 
@@ -158,10 +154,8 @@ extern void DifficultySelectInit( WindowLayout *layout, void *userData );
 extern WindowMsgHandledType DifficultySelectSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 extern WindowMsgHandledType DifficultySelectInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 
-
 //=================================================================================================
 //=================================================================================================
-
 
 // Popup host Game Internet -----------------------------------------------------------------------------------
 
@@ -187,7 +181,6 @@ extern WindowMsgHandledType IMECandidateWindowInput( GameWindow *window, Unsigne
 extern void IMECandidateMainDraw( GameWindow *window, WinInstanceData *instData );
 extern void IMECandidateTextAreaDraw( GameWindow *window, WinInstanceData *instData );
 
-
 //=================================================================================================
 //																				In Game UI																						 //
 //=================================================================================================
@@ -201,11 +194,9 @@ extern void ToggleControlBar( Bool immediate = TRUE );
 extern void HideControlBar( Bool immediate = TRUE );
 extern void ShowControlBar( Bool immediate = TRUE );
 
-
 // Replay Controls --------------------------------------------------------------------------------
 extern WindowMsgHandledType ReplayControlSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 extern WindowMsgHandledType ReplayControlInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
-
 
 // InGame Chat Controls --------------------------------------------------------------------------------
 extern WindowMsgHandledType InGameChatSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
@@ -223,7 +214,6 @@ void ResetInGameChat();
 void SetInGameChatType( InGameChatType chatType );
 Bool IsInGameChatActive();
 
-
 // Diplomacy Controls --------------------------------------------------------------------------------
 WindowMsgHandledType DiplomacySystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 WindowMsgHandledType DiplomacyInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
@@ -234,7 +224,6 @@ void ResetDiplomacy();
 // Generals Exp Points  --------------------------------------------------------------------------------
 WindowMsgHandledType GeneralsExpPointsSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 WindowMsgHandledType GeneralsExpPointsInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
-
 
 // IdleWorker Controls --------------------------------------------------------------------------------
 WindowMsgHandledType IdleWorkerSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );

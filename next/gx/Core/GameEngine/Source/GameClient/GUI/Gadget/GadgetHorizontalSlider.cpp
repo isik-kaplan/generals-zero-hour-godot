@@ -83,17 +83,13 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 		// ------------------------------------------------------------------------
 		case GWM_MOUSE_ENTERING:
 		{
-
 			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
-
 				BitSet( instData->m_state, WIN_STATE_HILITED );
 				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
 																						GBM_MOUSE_ENTERING,
 																						(WindowMsgData)window,
 																						0 );
-				//TheWindowManager->winSetFocus( window );
-
 			}
 
 			if(window->winGetChild() && BitIsSet(window->winGetChild()->winGetStyle(),GWS_PUSH_BUTTON) )
@@ -103,16 +99,13 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_MOUSE_LEAVING:
 		{
-
 			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ))
 			{
-
 				BitClear( instData->m_state, WIN_STATE_HILITED );
 				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
 																						GBM_MOUSE_LEAVING,
@@ -126,7 +119,6 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -148,7 +140,6 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 		{
 			Int x, y;
 			Int mousex = mData1 & 0xFFFF;
-//			Int mousey = mData1 >> 16;
 
 			GameWindow *child = window->winGetChild();
 			Int pageClickSize, clickPos;
@@ -169,19 +160,15 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 			clickPos = mousex - x;
 			if( clickPos >= childCenter.x )
 			{
-
 				clickPos = childCenter.x + pageClickSize;
 				if( clickPos > mousex - x )
 					clickPos = mousex - x;
-
 			}
 			else
 			{
-
 				clickPos = childCenter.x - pageClickSize;
 				if( clickPos < mousex - x )
 					clickPos = mousex - x;
-
 			}
 
 			// keep it all valid to the window
@@ -193,21 +180,17 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 			child->winSetPosition( clickPos - childSize.x / 2, HORIZONTAL_SLIDER_THUMB_POSITION);
 			TheWindowManager->winSendSystemMsg( window, GGM_LEFT_DRAG, 0, mData1 );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
-
 			switch( mData1 )
 			{
-
 				// --------------------------------------------------------------------
 				case KEY_RIGHT:
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 					{
-
 						if( s->position > s->minVal + 1 )
 						{
 							GameWindow *child = window->winGetChild();
@@ -220,9 +203,7 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 
 							// Translate to window coords
 							child->winSetPosition( (Int)((s->position - s->minVal) * s->numTicks), HORIZONTAL_SLIDER_THUMB_POSITION );
-
 						}
-
 					}
 
 					break;
@@ -232,7 +213,6 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 					{
-
 						if( s->position < s->maxVal - 1 )
 						{
 							GameWindow *child = window->winGetChild();
@@ -245,9 +225,7 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 
 							// Translate to window coords
 							child->winSetPosition( (Int)((s->position - s->minVal) * s->numTicks),HORIZONTAL_SLIDER_THUMB_POSITION );
-
 						}
-
 					}
 
 					break;
@@ -270,21 +248,17 @@ WindowMsgHandledType GadgetHorizontalSliderInput( GameWindow *window, UnsignedIn
 				// --------------------------------------------------------------------
 				default:
 					return MSG_IGNORED;
-
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GadgetHorizontalSliderSystem ===============================================
@@ -303,10 +277,8 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 		case GGM_LEFT_DRAG:
 		{
 			Int mousex = mData2 & 0xFFFF;
-//			Int mousey = mData2 >> 16;
 			Int x, y, delta;
 			GameWindow *child = window->winGetChild();
-
 
 			window->winGetScreenPosition( &x, &y );
 
@@ -322,7 +294,6 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 			//
 			if( mousex > x + size.x -HORIZONTAL_SLIDER_THUMB_WIDTH/2 )
 			{
-
 				TheWindowManager->winSendSystemMsg( window, GSM_SET_SLIDER,
 																						s->maxVal, 0 );
 				// tell owner i moved
@@ -331,11 +302,9 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 																						(WindowMsgData)window,
 																						s->position );
 				break;
-
 			}
 			else if( mousex < x + HORIZONTAL_SLIDER_THUMB_WIDTH/2)
 			{
-
 				TheWindowManager->winSendSystemMsg( window, GSM_SET_SLIDER,
 																						s->minVal, 0 );
 				// tell owner i moved
@@ -344,20 +313,17 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 																						(WindowMsgData)window,
 																						s->position );
 				break;
-
 			}
 
 			if( childCenter.x < x + childSize.x / 2 )
 			{
 				child->winSetPosition( 0,HORIZONTAL_SLIDER_THUMB_POSITION );
 				s->position = s->minVal;
-
 			}
 			else if( childCenter.x >= x + size.x - childSize.x / 2 )
 			{
 				child->winSetPosition( (Int)((s->maxVal - s->minVal) * s->numTicks) -HORIZONTAL_SLIDER_THUMB_WIDTH/2 , HORIZONTAL_SLIDER_THUMB_POSITION );
 				s->position = s->maxVal;
-
 			}
 			else
 			{
@@ -385,7 +351,6 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 																					s->position );
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -405,7 +370,6 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 
 			child->winSetPosition( newPos , HORIZONTAL_SLIDER_THUMB_POSITION );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -423,7 +387,6 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 
 			child->winSetPosition( 0, HORIZONTAL_SLIDER_THUMB_POSITION );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -440,7 +403,6 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 		// ------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// If we're losing focus
 			if( mData1 == FALSE )
 				BitClear( instData->m_state, WIN_STATE_HILITED );
@@ -454,13 +416,11 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 
 			*(Bool*)mData2 = TRUE;
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GGM_RESIZED:
 		{
-//			Int width = (Int)mData1;
 			Int height = (Int)mData2;
 			GameWindow *thumb = window->winGetChild();
 
@@ -468,14 +428,11 @@ WindowMsgHandledType GadgetHorizontalSliderSystem( GameWindow *window, UnsignedI
 				thumb->winSetSize( GADGET_SIZE, height );
 
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }

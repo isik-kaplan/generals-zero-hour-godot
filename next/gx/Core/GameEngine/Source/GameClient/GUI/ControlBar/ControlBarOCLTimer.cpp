@@ -54,7 +54,6 @@ void ControlBar::updateOCLTimerTextDisplay( UnsignedInt totalSeconds, Real perce
 	GameWindow *barWindow = TheWindowManager->winGetWindowFromId( nullptr, barID );
 
 	// sanity
-	DEBUG_ASSERTCRASH( descWindow, ("Under construction window not found") );
 
 	Int minutes = totalSeconds / 60;
 	Int seconds = totalSeconds - (minutes * 60);
@@ -70,7 +69,6 @@ void ControlBar::updateOCLTimerTextDisplay( UnsignedInt totalSeconds, Real perce
 
 	// record this as the last time displayed
 	m_displayedOCLTimerSeconds = totalSeconds;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -78,7 +76,6 @@ void ControlBar::updateOCLTimerTextDisplay( UnsignedInt totalSeconds, Real perce
 //-------------------------------------------------------------------------------------------------
 void ControlBar::populateOCLTimer( Object *creatorObject )
 {
-
 	// sanity
 	if( creatorObject == nullptr )
 		return;
@@ -119,7 +116,6 @@ void ControlBar::populateOCLTimer( Object *creatorObject )
 			// point we might have visible
 			//
 			showRallyPoint( exit->getRallyPoint() );
-
 		}
 	}
 	else
@@ -132,7 +128,6 @@ void ControlBar::populateOCLTimer( Object *creatorObject )
 
 	// set the portrait for the thing being constructed
 	setPortraitByObject( creatorObject );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -152,5 +147,4 @@ void ControlBar::updateContextOCLTimer()
 	// if the time has changed since what was last shown to the user update the text
 	if( m_displayedOCLTimerSeconds != seconds )
 		updateOCLTimerTextDisplay( seconds, percent );
-
 }

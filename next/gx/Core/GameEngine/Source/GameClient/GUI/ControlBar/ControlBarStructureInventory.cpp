@@ -44,7 +44,6 @@
 #include "GameClient/GadgetPushButton.h"
 #include "GameClient/HotKey.h"
 
-
 #define STOP_ID			10
 #define EVACUATE_ID	11
 
@@ -65,9 +64,6 @@ void ControlBar::populateButtonProc( Object *obj, void *userData )
 	PopulateButtonInfo* info = (PopulateButtonInfo*)userData;
 
 	// sanity
-	DEBUG_ASSERTCRASH( info->buttonIndex < MAX_STRUCTURE_INVENTORY_BUTTONS,
-										 ("Too many objects inside '%s' for the inventory buttons to hold",
-											info->source->getTemplate()->getName().str()) );
 
 	// put object in inventory data
 	info->self->m_containData[ info->buttonIndex ].control = info->inventoryButtons[ info->buttonIndex ];
@@ -87,7 +83,6 @@ void ControlBar::populateButtonProc( Object *obj, void *userData )
 
 	// move to the next button index
 	info->buttonIndex++;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -117,7 +112,6 @@ void ControlBar::populateStructureInventory( Object *building )
 
 	// get the contain module of the object
 	ContainModuleInterface *contain = building->getContain();
-	DEBUG_ASSERTCRASH( contain, ("Object in structure inventory does not contain a Contain Module") );
 	if (!contain)
 		return;
 
@@ -161,8 +155,6 @@ void ControlBar::populateStructureInventory( Object *building )
 		//
 		if( i + 1 > contain->getContainMax() )
 			m_commandWindows[ i ]->winHide( TRUE );
-
-
 	}
 
 	// show the window
@@ -192,7 +184,6 @@ void ControlBar::populateStructureInventory( Object *building )
 	// it if they change in the future while selected
 	//
 	m_lastRecordedInventoryCount = contain->getContainCount();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -215,7 +206,6 @@ void ControlBar::updateContextStructureInventory()
 		if( draw )
 			TheInGameUI->deselectDrawable( draw );
 		return;
-
 	}
 
 	//
@@ -223,12 +213,10 @@ void ControlBar::updateContextStructureInventory()
 	// about we need to repopulate the buttons of the interface
 	//
 	ContainModuleInterface *contain = source->getContain();
-	DEBUG_ASSERTCRASH( contain, ("No contain module defined for object in the inventory bar") );
 	if (!contain)
 		return;
 
 	if( m_lastRecordedInventoryCount != contain->getContainCount() )
 		populateStructureInventory( source );
-
 }
 

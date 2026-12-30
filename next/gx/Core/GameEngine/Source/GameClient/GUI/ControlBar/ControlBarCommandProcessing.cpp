@@ -56,8 +56,6 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/ProductionUpdate.h"
 
-
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 struct SelectObjectsInfo
@@ -88,7 +86,6 @@ static void selectObjectOfType( Object* obj, void* selectObjectsInfo )
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 
-
 //-------------------------------------------------------------------------------------------------
 /** Process a button transition message from the window system that should be for one of
 	* our GUI commands */
@@ -100,17 +97,14 @@ CBCommandStatus ControlBar::processCommandTransitionUI( GameWindow *control, Gad
 			(m_currentSelectedDrawable == nullptr ||
 			 m_currentSelectedDrawable->getObject() == nullptr) )
 	{
-
 		if( m_currContext != CB_CONTEXT_NONE &&
 				m_currContext != CB_CONTEXT_OBSERVER_INFO &&
 				m_currContext != CB_CONTEXT_OBSERVER_LIST)
 			switchToContext( CB_CONTEXT_NONE, nullptr );
 		return CBC_COMMAND_NOT_USED;
-
 	}
 
 	return CBC_COMMAND_USED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -124,7 +118,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 	const CommandButton *commandButton = (const CommandButton *)GadgetButtonGetData(control);
 	if( !commandButton )
 	{
-		DEBUG_CRASH( ("ControlBar::processCommandUI() -- Button activated has no data. Ignoring...") );
 		return CBC_COMMAND_NOT_USED;
 	}
 
@@ -137,11 +130,9 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			commandButton->getCommandType() != GUI_COMMAND_SELECT_ALL_UNITS_OF_TYPE &&
 			(m_currentSelectedDrawable == nullptr || m_currentSelectedDrawable->getObject() == nullptr) )
 	{
-
 		if( m_currContext != CB_CONTEXT_NONE )
 			switchToContext( CB_CONTEXT_NONE, nullptr );
 		return CBC_COMMAND_NOT_USED;
-
 	}
 
 	// sanity
@@ -151,7 +142,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 	// the context sensitive gui only is only made of buttons ... sanity
 	if( control->winGetInputFunc() != GadgetPushButtonInput )
 		return CBC_COMMAND_NOT_USED;
-
 
 	if( commandButton == nullptr )
 		return CBC_COMMAND_NOT_USED;
@@ -224,11 +214,9 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 	}
 	else switch( commandButton->getCommandType() )
 	{
-
 		//---------------------------------------------------------------------------------------------
 		case GUI_COMMAND_DOZER_CONSTRUCT:
 		{
-
 			// sanity
 			if( m_currentSelectedDrawable == nullptr )
 				break;
@@ -264,15 +252,12 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			TheInGameUI->placeBuildAvailable( commandButton->getThingTemplate(), m_currentSelectedDrawable );
 
 			break;
-
 		}
-
 
 		case GUI_COMMAND_SPECIAL_POWER_CONSTRUCT_FROM_SHORTCUT:
 		{
 			//Determine the object that would construct it.
 			const SpecialPowerTemplate *spTemplate = commandButton->getSpecialPowerTemplate();
-			DEBUG_ASSERTCRASH(spTemplate != nullptr, ("Special Power Button is missing Special Power template"));
 
 			SpecialPowerType spType = spTemplate->getSpecialPowerType();
 			Object* obj = ThePlayerList->getLocalPlayer()->findMostReadyShortcutSpecialPowerOfType( spType );
@@ -357,13 +342,11 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			}
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GUI_COMMAND_DOZER_CONSTRUCT_CANCEL:
 		{
-
 			// get the object we have selected
 			Object *building = obj;
 			if( building == nullptr )
@@ -377,7 +360,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			TheMessageStream->appendMessage( GameMessage::MSG_DOZER_CANCEL_CONSTRUCT );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -391,8 +373,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 				break;
 
 			// sanity, we must have something to build
-			DEBUG_ASSERTCRASH( whatToBuild, ("Undefined BUILD command for object '%s'",
-												 commandButton->getThingTemplate()->getName().str()) );
 
 			CanMakeType cmt = TheBuildAssistant->canMakeUnit(factory, whatToBuild);
 
@@ -419,9 +399,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			}
 			else if (cmt != CANMAKE_OK)
 			{
-				DEBUG_CRASH( ("Cannot create '%s' because the factory object '%s' returns false for canMakeUnit",
-																whatToBuild->getName().str(),
-																factory->getTemplate()->getName().str()) );
 				break;
 			}
 
@@ -431,12 +408,7 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			// sanity, we can't build things if we can't produce units
 			if( pu == nullptr )
 			{
-
-				DEBUG_CRASH( ("Cannot create '%s' because the factory object '%s' is not capable of producing units",
-																whatToBuild->getName().str(),
-																factory->getTemplate()->getName().str()) );
 				break;
-
 			}
 
 			// get a new production id to assign to this
@@ -449,7 +421,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			msg->appendIntegerArgument( productionID );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -465,10 +436,7 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			// sanity, control not found
 			if( i == MAX_BUILD_QUEUE_BUTTONS )
 			{
-
-				DEBUG_CRASH( ("Control not found in build queue data") );
 				break;
-
 			}
 
 			// sanity
@@ -492,14 +460,12 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			msg->appendIntegerArgument( productionIDToCancel );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GUI_COMMAND_PLAYER_UPGRADE:
 		{
 			const UpgradeTemplate *upgradeT = commandButton->getUpgradeTemplate();
-			DEBUG_ASSERTCRASH( upgradeT, ("Undefined upgrade '%s' in player upgrade command", "UNKNOWN") );
 
 			// sanity
 			if( obj == nullptr || upgradeT == nullptr )
@@ -528,14 +494,12 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			msg->appendIntegerArgument( upgradeT->getUpgradeNameKey() );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GUI_COMMAND_OBJECT_UPGRADE:
 		{
 			const UpgradeTemplate *upgradeT = commandButton->getUpgradeTemplate();
-			DEBUG_ASSERTCRASH( upgradeT, ("Undefined upgrade '%s' in object upgrade command", "UNKNOWN") );
 			// sanity
 			if( upgradeT == nullptr )
 				break;
@@ -544,7 +508,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			if( TheUpgradeCenter->canAffordUpgrade( ThePlayerList->getLocalPlayer(), upgradeT, TRUE ) == FALSE )
 			{
 				//Kris: Disabled because we can get a valid reason for not being able to afford the upgrade!
-				//TheInGameUI->message( "upgrade unsupported in commandprocessing." );
 				break;
 			}
 
@@ -573,7 +536,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			msg->appendIntegerArgument( upgradeT->getUpgradeNameKey() );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -589,10 +551,7 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			// sanity, control not found
 			if( i == MAX_BUILD_QUEUE_BUTTONS )
 			{
-
-				DEBUG_CRASH( ("Control not found in build queue data") );
 				break;
-
 			}
 
 			// sanity
@@ -614,7 +573,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			msg->appendIntegerArgument( upgradeT->getUpgradeNameKey() );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -695,7 +653,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			// if the control container returns an object ID but the object is not found, remove the control entry and exit
 			if( objWantingExit == nullptr )
 			{
-
 				//
 				// remove from inventory data to avoid future matches ... the inventory update
 				// cycle of the UI will repopulate any buttons as the contents of objects
@@ -704,7 +661,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 				m_containData[ i ].control = nullptr;
 				m_containData[ i ].objectID = INVALID_ID;
 				break;  // exit case
-
 			}
 
       //what if container is subdued... assert a logic failure, perhaps?
@@ -714,7 +670,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			exitMsg->appendObjectIDArgument( objWantingExit->getID() ); // 0 is the thing inside coming out
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -750,45 +705,27 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 		case GUI_COMMAND_SET_RALLY_POINT:
 		{
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GUI_COMMAND_SELL:
 		{
-
 			// command needs no additional data, send the message
 			TheMessageStream->appendMessage( GameMessage::MSG_SELL );
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GUI_COMMAND_TOGGLE_OVERCHARGE:
 		{
-
 			TheMessageStream->appendMessage( GameMessage::MSG_TOGGLE_OVERCHARGE );
 			break;
-
 		}
-
-#ifdef ALLOW_SURRENDER
-		// ------------------------------------------------------------------------------------------------
-		case GUI_COMMAND_POW_RETURN_TO_PRISON:
-		{
-
-			TheMessageStream->appendMessage( GameMessage::MSG_RETURN_TO_PRISON );
-			break;
-
-		}
-#endif
 
 		//---------------------------------------------------------------------------------------------
 		case GUI_COMMAND_BEACON_DELETE:
 		{
-
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -797,7 +734,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 		case GUI_COMMAND_GUARD_FLYING_UNITS_ONLY:
 		case GUI_COMMAND_COMBATDROP:
 		{
-			DEBUG_CRASH(("hmm, should never occur"));
 		}
 		break;
 
@@ -826,7 +762,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			msg->appendIntegerArgument( commandButton->getMaxShotsToFire() );
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -845,7 +780,6 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			msg->appendIntegerArgument( commandButton->getOptions() );
 			msg->appendObjectIDArgument( obj->getID() );
 			break;
-
 		}
 
 		case GUI_COMMAND_SPECIAL_POWER:
@@ -856,13 +790,11 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			msg->appendIntegerArgument( commandButton->getOptions() );
 			msg->appendObjectIDArgument( INVALID_ID );	// no specific source
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GUI_COMMAND_PURCHASE_SCIENCE:
 		{
-
 			// loop through all the sciences on the button and select the one we don't have
 
 			ScienceType	st = SCIENCE_INVALID;
@@ -882,25 +814,20 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 				break;
 			}
 
-
 			GameMessage *msg = TheMessageStream->appendMessage( GameMessage::MSG_PURCHASE_SCIENCE );
 			msg->appendIntegerArgument( st );
 
 			markUIDirty();
 
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		default:
 
-			DEBUG_CRASH( ("Unknown command '%d'", commandButton->getCommandType()) );
 			return CBC_COMMAND_NOT_USED;
-
 	}
 
 	return CBC_COMMAND_USED;
-
 }
 

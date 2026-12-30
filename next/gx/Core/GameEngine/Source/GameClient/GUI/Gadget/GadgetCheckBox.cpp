@@ -78,33 +78,25 @@ WindowMsgHandledType GadgetCheckBoxInput( GameWindow *window, UnsignedInt msg,
 
 	switch( msg )
 	{
-
 		// ------------------------------------------------------------------------
 		case GWM_MOUSE_ENTERING:
 		{
-
 			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
-
 				BitSet( instData->m_state, WIN_STATE_HILITED );
 				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
 																						GBM_MOUSE_ENTERING,
 																						(WindowMsgData)window,
 																						mData1 );
-				//TheWindowManager->winSetFocus( window );
-
 			}
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_MOUSE_LEAVING:
 		{
-
 			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
-
 				BitClear( instData->m_state, WIN_STATE_HILITED );
 				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
 																						GBM_MOUSE_LEAVING,
@@ -112,31 +104,25 @@ WindowMsgHandledType GadgetCheckBoxInput( GameWindow *window, UnsignedInt msg,
 																						mData1 );
 			}
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_LEFT_DRAG:
 		{
-
 			TheWindowManager->winSendSystemMsg( window->winGetOwner(), GGM_LEFT_DRAG,
 																					(WindowMsgData)window, mData1 );
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_LEFT_DOWN:
 		{
-
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_LEFT_UP:
 		{
-
 			if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) == FALSE )
 			{
 				// this up click was not meant for this button
@@ -149,15 +135,12 @@ WindowMsgHandledType GadgetCheckBoxInput( GameWindow *window, UnsignedInt msg,
 			TheWindowManager->winSendSystemMsg( window->winGetOwner(), GBM_SELECTED,
 																					(WindowMsgData)window, mData1 );
 
-
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_RIGHT_DOWN:
 		{
-
 			break;
 		}
 
@@ -183,15 +166,12 @@ WindowMsgHandledType GadgetCheckBoxInput( GameWindow *window, UnsignedInt msg,
 		// ------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
-
 			switch( mData1 )
 			{
-
 				// --------------------------------------------------------------------
 				case KEY_ENTER:
 				case KEY_SPACE:
 				{
-
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 					{
 						// Toggle the check state
@@ -203,7 +183,6 @@ WindowMsgHandledType GadgetCheckBoxInput( GameWindow *window, UnsignedInt msg,
 																								0 );
 					}
 					break;
-
 				}
 
 				// --------------------------------------------------------------------
@@ -211,50 +190,38 @@ WindowMsgHandledType GadgetCheckBoxInput( GameWindow *window, UnsignedInt msg,
 				case KEY_RIGHT:
 				case KEY_TAB:
 				{
-
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 						TheWindowManager->winNextTab(window);
 					break;
-
 				}
 
 				// --------------------------------------------------------------------
 				case KEY_UP:
 				case KEY_LEFT:
 				{
-
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 						TheWindowManager->winPrevTab(window);
 					break;
-
 				}
 
 				// --------------------------------------------------------------------
 				default:
 				{
-
 					return MSG_IGNORED;
-
 				}
-
 			}
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		default:
 		{
-
 			return MSG_IGNORED;
-
 		}
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GadgetCheckBoxSystem =======================================================
@@ -302,11 +269,9 @@ WindowMsgHandledType GadgetCheckBoxSystem( GameWindow *window, UnsignedInt msg,
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // GadgetCheckBoxSetText ======================================================
@@ -314,13 +279,11 @@ WindowMsgHandledType GadgetCheckBoxSystem( GameWindow *window, UnsignedInt msg,
 //=============================================================================
 void GadgetCheckBoxSetText( GameWindow *g, UnicodeString text )
 {
-
 	// sanity
 	if( g == nullptr )
 		return;
 
 	TheWindowManager->winSendSystemMsg( g, GGM_SET_LABEL, (WindowMsgData)&text, 0 );
-
 }
 
 // GadgetCheckBoxSetChecked ============================================
@@ -341,7 +304,6 @@ void GadgetCheckBoxSetChecked( GameWindow *g, Bool isChecked)
 
 	TheWindowManager->winSendSystemMsg( g->winGetOwner(), GBM_SELECTED,
 																					(WindowMsgData)g, 0 );
-
 }
 
 // GadgetCheckBoxToggle ============================================
@@ -363,7 +325,6 @@ void GadgetCheckBoxToggle( GameWindow *g)
 
 	TheWindowManager->winSendSystemMsg( g->winGetOwner(), GBM_SELECTED,
 																					(WindowMsgData)g, 0 );
-
 }
 
 // GadgetCheckBoxIsChecked ======================================================

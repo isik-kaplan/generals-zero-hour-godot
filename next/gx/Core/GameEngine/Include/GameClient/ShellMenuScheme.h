@@ -72,7 +72,6 @@ public:
 	ICoord2D m_endPos;
 	Int m_width;
 	Color m_color;
-
 };
 
 class ShellMenuSchemeImage
@@ -97,7 +96,6 @@ public:
 	void addImage( ShellMenuSchemeImage* schemeImage );
 	void addLine( ShellMenuSchemeLine* schemeLine );
 
-
 	AsciiString m_name;
 
 	typedef std::list< ShellMenuSchemeImage* > ShellMenuSchemeImageList;
@@ -107,10 +105,6 @@ public:
 	typedef std::list< ShellMenuSchemeLine* > ShellMenuSchemeLineList;
 	typedef ShellMenuSchemeLineList::iterator ShellMenuSchemeLineListIt;
 	ShellMenuSchemeLineList m_lineList;
-
-
-
-
 };
 
 class ShellMenuSchemeManager
@@ -139,9 +133,7 @@ private:
 	typedef ShellMenuSchemeList::iterator ShellMenuSchemeListIt;
 	ShellMenuSchemeList m_schemeList;
 	ShellMenuScheme *m_currentScheme;
-
 };
-
 
 //-----------------------------------------------------------------------------
 // INLINING ///////////////////////////////////////////////////////////////////

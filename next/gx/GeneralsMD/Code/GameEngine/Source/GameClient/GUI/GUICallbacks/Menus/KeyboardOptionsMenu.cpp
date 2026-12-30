@@ -113,8 +113,6 @@ UnicodeString alt;
 UnicodeString ctrl;
 UnicodeString shift;
 
-
-
 void populateCategoryBox()
 {
 	Int i;
@@ -157,7 +155,6 @@ void fillCommandListBox( MappableKeyCategories cat )
 	{
 		if(rec->m_category == cat)
 			GadgetListBoxAddEntryText(listBoxCommandList, rec->m_displayName, color, -1, -1 );
-
 	}
 }
 
@@ -288,7 +285,6 @@ void doKeyDown(EntryData *e, UnicodeString mod )
 
 				setKeyDown( mod, true );
 				absolute = false;
-
 		}
 		//else only allow modifiers are present
 		else
@@ -376,20 +372,16 @@ void doKeyDown(EntryData *e, UnicodeString mod )
 					e->charPos = e->text->getTextLength();
 					setKeyDown( mod, true );
 				}
-
 			}
-
 		}
 	}
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** Initialize the options menu */
 //-------------------------------------------------------------------------------------------------
 void KeyboardOptionsMenuInit( WindowLayout *layout, void *userData )
 {
-
 	//set keyboard focus to main parent
 	parentKeyboardOptionsMenuID = TheNameKeyGenerator->nameToKey("KeyboardOptionsMenu.wnd:ParentKeyboardOptionsMenu");
 	parentKeyboardOptionsMenu = TheWindowManager->winGetWindowFromId( nullptr, parentKeyboardOptionsMenuID );
@@ -418,8 +410,6 @@ void KeyboardOptionsMenuInit( WindowLayout *layout, void *userData )
 
 	buttonAssignID          = TheNameKeyGenerator->nameToKey( "KeyboardOptionsMenu.wnd:ButtonAssign" );
 	buttonAssign            = TheWindowManager->winGetWindowFromId( nullptr, buttonAssignID );
-
-
 
 	//special text entry box that needs its own function
 	textEntryAssignHotkey->winSetInputFunc( KeyboardTextEntryInput );
@@ -463,23 +453,13 @@ void KeyboardOptionsMenuShutdown( WindowLayout *layout, void *userData )
 }
 
 //-------------------------------------------------------------------------------------------------
-/** options menu update method */
-//-------------------------------------------------------------------------------------------------
-void KeyboardOptionsMenuUpdate( WindowLayout *layout, void *userData )
-{
-
-}
-
-//-------------------------------------------------------------------------------------------------
 /** Options menu input callback */
 //-------------------------------------------------------------------------------------------------
 WindowMsgHandledType KeyboardOptionsMenuInput( GameWindow *window, UnsignedInt msg,
 																			 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -488,11 +468,9 @@ WindowMsgHandledType KeyboardOptionsMenuInput( GameWindow *window, UnsignedInt m
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -504,22 +482,16 @@ WindowMsgHandledType KeyboardOptionsMenuInput( GameWindow *window, UnsignedInt m
 
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)button, buttonID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -530,33 +502,26 @@ WindowMsgHandledType KeyboardOptionsMenuSystem( GameWindow *window, UnsignedInt 
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -588,10 +553,8 @@ WindowMsgHandledType KeyboardOptionsMenuSystem( GameWindow *window, UnsignedInt 
 
 				//disable textEntry until specific command is chosen
 				textEntryAssignHotkey->winEnable( false );
-
       }
 			break;
-
 		}
 
 		// ---------------------------------------------------------------------------------------------
@@ -635,11 +598,9 @@ WindowMsgHandledType KeyboardOptionsMenuSystem( GameWindow *window, UnsignedInt 
 						break;
 					}
 				}
-
 			}
 
 			break;
-
 		}
 
 		// ---------------------------------------------------------------------------------------------
@@ -650,14 +611,8 @@ WindowMsgHandledType KeyboardOptionsMenuSystem( GameWindow *window, UnsignedInt 
 
 			if( controlID == buttonBackID )
 			{
-
 				// go back one screen
 				TheShell->pop();
-
-			}
-			else if( controlID == buttonAssignID )
-			{
-				// check grammar in text field
 			}
 			else if( controlID == buttonResetAllID )
 			{
@@ -682,20 +637,16 @@ WindowMsgHandledType KeyboardOptionsMenuSystem( GameWindow *window, UnsignedInt 
 
 				//disable text entry
 				textEntryAssignHotkey->winEnable( false );
-
 			}
 
 			break;
-
 		}
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 // KeyboardTextEntryInput =======================================================
@@ -810,8 +761,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 						return MSG_HANDLED;
 					}
 				}
-
-
 			}
 			break;
 		}
@@ -882,7 +831,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 																0 );
 
 						return MSG_HANDLED;
-
 					}
 					if( BitIsSet( mData2, KEY_STATE_UP ) )
 					{
@@ -893,7 +841,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 																						GEM_UPDATE_TEXT,
 																						(WindowMsgData)window,
 																						0 );
-
 
 						return MSG_HANDLED;
 					}
@@ -913,7 +860,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 																0 );
 
 						return MSG_HANDLED;
-
 					}
 					if( BitIsSet(mData2, KEY_STATE_UP ) )
 					{
@@ -930,7 +876,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 				}
 
 				// -------------------------------------------------------------------------------------------
-
 
 				// --------------------------------------------------------------------
 				// Don't process these keys
@@ -989,7 +934,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 				}
 				case KEY_DEL:
 				{
-
 					if( BitIsSet( mData2, KEY_STATE_DOWN ) )
 					{
 						// if conCharPos != 0 this will fall through to next case.
@@ -998,7 +942,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 						{
 							if( e->charPos > 0 )
 							{
-
 								e->text->removeLastChar();
 								e->sText->removeLastChar();
 								e->charPos--;
@@ -1014,93 +957,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 
 				// ----------------------------------------------------------------------------------------
 				// doing research to see if this will fix the keyboard stuff
-				/*default:
-				{
-					char ch = mData1;
-					if( ch && ( BitIsSet( mData2, KEY_STATE_DOWN ) ) )
-					{
-						// Constrain keys based on rules for entry box.
-						if( e->numericalOnly )
-						{
-							if( TheWindowManager->winIsDigit( ch ) == 0 )
-								return MSG_HANDLED;
-						}
-						else if( e->alphaNumericalOnly )
-						{
-							if( TheWindowManager->winIsAlNum( ch ) == 0 )
-								return MSG_HANDLED;
-						}
-						else if ( e->aSCIIOnly )
-						{
-							if ( TheWindowManager->winIsAscii( ch ) == 0 )
-							{
-								return MSG_HANDLED;
-							}
-						}
-
-						if( e->text->getTextLength() <= 1 )
-						{
-							e->text->setText( UnicodeString::TheEmptyString );
-							e->text->appendChar( ch );
-							e->charPos = e->text->getTextLength();
-							TheWindowManager->winSendSystemMsg( window->winGetOwner(),
-																							GEM_UPDATE_TEXT,
-																							(WindowMsgData)window,
-																							0 );
-							return MSG_HANDLED;
-						}
-						//else check if modifiers are present
-						else
-						{
-							char c = e->text->getText().getCharAt(e->text->getTextLength() - 1 );
-							if(c == '+' )
-							{
-								e->text->appendChar( ch );
-								e->charPos++;
-								TheWindowManager->winSendSystemMsg( window->winGetOwner(),
-																								GEM_UPDATE_TEXT,
-																								(WindowMsgData)window,
-																								0 );
-								return MSG_HANDLED;
-							}
-							// if not, reset textEntry
-							else
-							{
-								//if any of the modifiers are down, just replace letter
-								if( ( shiftDown | ctrlDown | altDown ) && ( !absolute ) )
-								{
-									char test = e->text->getText().getCharAt(e->text->getTextLength() - 1);
-									// only replace letter if not the same as last char of string (removes flickering)
-									if( test != ch )
-									{
-										e->text->removeLastChar();
-										e->text->appendChar( ch );
-										TheWindowManager->winSendSystemMsg( window->winGetOwner(),
-																										GEM_UPDATE_TEXT,
-																										(WindowMsgData)window,
-																										0 );
-									}
-								}
-								//else reset textEntry
-								else
-								{
-									e->text->setText( UnicodeString::TheEmptyString );
-									e->text->appendChar( ch );
-									e->charPos = 1;
-									TheWindowManager->winSendSystemMsg( window->winGetOwner(),
-																									GEM_UPDATE_TEXT,
-																									(WindowMsgData)window,
-																									0 );
-								}
-								return MSG_HANDLED;
-							}
-						}
-
-
-					}
-				}*/
-
-
 			}
 
 			break;
@@ -1116,7 +972,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 
 			if (BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
-
 				BitSet( instData->m_state, WIN_STATE_HILITED );
 				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
 																						GBM_MOUSE_ENTERING,
@@ -1131,7 +986,6 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 
 			if( BitIsSet( instData->getStyle(), GWS_MOUSE_TRACK ) )
 			{
-
 				BitClear( instData->m_state, WIN_STATE_HILITED );
 				TheWindowManager->winSendSystemMsg( window->winGetOwner(),
 																						GBM_MOUSE_LEAVING,
@@ -1151,11 +1005,8 @@ WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg
 		// ------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
-
 

@@ -119,7 +119,6 @@ private:
 	UnsignedInt m_currentFrame;							///< This is the last frame (a value between 0 and m_animDuration)
 };
 
-
 // Class that each scheme will have.  Contains all information about that scheme
 //-----------------------------------------------------------------------------
 class ControlBarScheme
@@ -138,7 +137,6 @@ public:
 	void addAnimation( ControlBarSchemeAnimation *schemeAnim );
 	void addImage( ControlBarSchemeImage *schemeImage);
 	void updateAnim (ControlBarSchemeAnimation * anim);
-
 
 	AsciiString m_name;												///< it's name
 	ICoord2D m_ScreenCreationRes;							///< Used to determine what screen res this will look the best on
@@ -199,7 +197,6 @@ public:
 
 	Image *m_genArrow;
 
-
 	ICoord2D m_moneyUL;
 	ICoord2D m_moneyLR;
 
@@ -227,10 +224,6 @@ public:
 	ICoord2D m_powerBarUL;
 	ICoord2D m_powerBarLR;
 
-
-
-
-
 	Image *m_expBarForeground;
 
 	Image *m_commandMarkerImage;
@@ -242,9 +235,7 @@ public:
 
 	typedef std::list< ControlBarSchemeAnimation* > ControlBarSchemeAnimationList;
 	ControlBarSchemeAnimationList m_animations;
-
 };
-
 
 class ControlBarSchemeManager
 {
@@ -259,7 +250,6 @@ public:
 
 	void setControlBarSchemeByPlayer(Player *p);																				///< Based off the playerTemplate, pick the right scheme for the control bar
 	void setControlBarSchemeByPlayerTemplate( const PlayerTemplate *pt, Bool useSmall = FALSE);
-	void setControlBarScheme(AsciiString schemeName);																										///< SchemeName must be a valid INI entry
 
 	// parse Functions for the INI file
 	const FieldParse *getFieldParse() const { return m_controlBarSchemeFieldParseTable; }								///< returns the parsing fields
@@ -279,7 +269,6 @@ private:
 
 	typedef std::list< ControlBarScheme* > ControlBarSchemeList;			///< list of control bar schemes
 	ControlBarSchemeList m_schemeList;
-
 };
 
 //-----------------------------------------------------------------------------

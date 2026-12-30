@@ -31,7 +31,6 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
-
 #include "Common/QuotedPrintable.h"
 #include "Common/OptionPreferences.h"
 #include "GameClient/AnimateWindowManager.h"
@@ -49,7 +48,6 @@
 #include "GameNetwork/LANAPI.h"
 #include "GameNetwork/LANAPICallbacks.h"
 #include "lobby/Lobby.h"
-
 
 // window ids ------------------------------------------------------------------------------
 
@@ -110,7 +108,6 @@ void UpdateRemoteIPList()
 	AsciiString sel;
 	sel.translate(unisel);
 
-//	UnicodeString newEntry = prefs.getRemoteIPEntry(0);
 	UnicodeString newEntry = unisel;
 	UnicodeString newIP;
 	newEntry.nextToken(&newIP, L":");
@@ -180,7 +177,6 @@ void UpdateRemoteIPList()
 void HostDirectConnectGame()
 {
 	// Init LAN API Singleton
-	DEBUG_ASSERTCRASH(TheLAN != nullptr, ("TheLAN is null!"));
 	if (!TheLAN)
 	{
 		TheLAN = newLobby();
@@ -221,12 +217,9 @@ void JoinDirectConnectGame()
 
 	Int ip1, ip2, ip3, ip4;
 	Int numFields = sscanf(ipstring.str(), "%d.%d.%d.%d", &ip1, &ip2, &ip3, &ip4);
-	(void)numFields; DEBUG_ASSERTCRASH(numFields == 4, ("JoinDirectConnectGame - invalid IP address format: %s", ipstring.str()));
-
-	DEBUG_LOG(("JoinDirectConnectGame - joining at %d.%d.%d.%d", ip1, ip2, ip3, ip4));
+	(void)numFields; 
 
 	ipaddress = (ip1 << 24) + (ip2 << 16) + (ip3 << 8) + ip4;
-//	ipaddress = htonl(ipaddress);
 
 	UnicodeString name;
 	name = GadgetTextEntryGetText(editPlayerName);
@@ -276,11 +269,6 @@ void NetworkDirectConnectInit( WindowLayout *layout, void *userData )
 	comboboxRemoteIP = TheWindowManager->winGetWindowFromId( nullptr,	comboboxRemoteIPID);
 	staticLocalIP = TheWindowManager->winGetWindowFromId( nullptr, staticLocalIPID);
 
-//	// animate controls
-//	TheShell->registerWithAnimateManager(buttonBack, WIN_ANIMATION_SLIDE_LEFT, TRUE, 800);
-//	TheShell->registerWithAnimateManager(buttonHost, WIN_ANIMATION_SLIDE_LEFT, TRUE, 600);
-//	TheShell->registerWithAnimateManager(buttonJoin, WIN_ANIMATION_SLIDE_LEFT, TRUE, 200);
-//
 	LANPreferences userprefs;
 	UnicodeString name;
 	name = userprefs.getUserName();
@@ -300,7 +288,6 @@ void NetworkDirectConnectInit( WindowLayout *layout, void *userData )
 	TheLAN = nullptr;
 
 	if (TheLAN == nullptr) {
-//		DEBUG_ASSERTCRASH(TheLAN != nullptr, ("TheLAN is null initializing the direct connect screen."));
 		TheLAN = newLobby();
 
 		OptionPreferences prefs;
@@ -308,14 +295,7 @@ void NetworkDirectConnectInit( WindowLayout *layout, void *userData )
 
 		IPEnumeration IPs;
 
-//		if (!IP)
-//		{
 			EnumeratedIP *IPlist = IPs.getAddresses();
-			DEBUG_ASSERTCRASH(IPlist, ("No IP addresses found!"));
-			if (!IPlist)
-			{
-				/// @todo: display error and exit lan lobby if no IPs are found
-			}
 
 			Bool foundIP = FALSE;
 			EnumeratedIP *tempIP = IPlist;
@@ -331,8 +311,6 @@ void NetworkDirectConnectInit( WindowLayout *layout, void *userData )
 				IP = IPlist->getIP();
 			}
 
-//			IP = IPlist->getIP();
-//		}
 		TheLAN->init();
 		TheLAN->SetLocalIP(IP);
 	}
@@ -345,8 +323,6 @@ void NetworkDirectConnectInit( WindowLayout *layout, void *userData )
 	layout->hide(FALSE);
 	layout->bringForward();
 	TheTransitionHandler->setGroup("NetworkDirectConnectFade");
-
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -354,7 +330,6 @@ void NetworkDirectConnectInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 static void shutdownComplete( WindowLayout *layout )
 {
-
 	isShuttingDown = false;
 
 	// hide the layout
@@ -362,7 +337,6 @@ static void shutdownComplete( WindowLayout *layout )
 
 	// our shutdown is complete
 	TheShell->shutdownComplete( layout );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -376,17 +350,14 @@ void NetworkDirectConnectShutdown( WindowLayout *layout, void *userData )
 	Bool popImmediate = *(Bool *)userData;
 	if( popImmediate )
 	{
-
 		shutdownComplete( layout );
 		return;
-
 	}
 
 	TheShell->reverseAnimatewindow();
 
 	TheTransitionHandler->reverse("NetworkDirectConnectFade");
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** WOL Welcome Menu update method */
@@ -406,7 +377,6 @@ WindowMsgHandledType NetworkDirectConnectInput( GameWindow *window, UnsignedInt 
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -417,11 +387,9 @@ WindowMsgHandledType NetworkDirectConnectInput( GameWindow *window, UnsignedInt 
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -430,18 +398,13 @@ WindowMsgHandledType NetworkDirectConnectInput( GameWindow *window, UnsignedInt 
 					{
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																							(WindowMsgData)buttonBack, buttonBackID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
@@ -457,11 +420,8 @@ WindowMsgHandledType NetworkDirectConnectSystem( GameWindow *window, UnsignedInt
 
 	switch( msg )
 	{
-
-
 		case GWM_CREATE:
 			{
-
 				break;
 			}
 
@@ -520,7 +480,6 @@ WindowMsgHandledType NetworkDirectConnectSystem( GameWindow *window, UnsignedInt
 			}
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;

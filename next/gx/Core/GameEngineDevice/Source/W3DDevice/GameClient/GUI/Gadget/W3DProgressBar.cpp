@@ -47,7 +47,6 @@
 #include <stdlib.h>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetProgressBar.h"
 #include "W3DDevice/GameClient/W3DGadget.h"
@@ -108,37 +107,31 @@ void W3DGadgetProgressBarDraw( GameWindow *window, WinInstanceData *instData )
 	// draw background border
 	if( backBorder != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x;
 		start.y = origin.y;
 		end.x = start.x + size.x;
 		end.y = start.y + size.y;
 		TheWindowManager->winOpenRect( backBorder, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 
 	// draw background fill
 	if( backColor != WIN_COLOR_UNDEFINED )
 	{
-
 		start.x = origin.x + 1;
 		start.y = origin.y + 1;
 		end.x = start.x + size.x - 2;
 		end.y = start.y + size.y - 2;
 		TheWindowManager->winFillRect( backColor, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 
 	// draw the progress so far
 	if( progress )
 	{
-
 		// draw bar border
 		if( barBorder != WIN_COLOR_UNDEFINED )
 		{
-
 			start.x = origin.x;
 			start.y = origin.y;
 			end.x = start.x + (size.x * progress) / 100;
@@ -148,19 +141,15 @@ void W3DGadgetProgressBarDraw( GameWindow *window, WinInstanceData *instData )
 				TheWindowManager->winOpenRect( barBorder, WIN_DRAW_LINE_WIDTH,
 																		 start.x, start.y, end.x, end.y );
 			}
-
 		}
 
 		// draw bar fill
 		if( barColor != WIN_COLOR_UNDEFINED )
 		{
-
 			start.x = origin.x + 1;
 			start.y = origin.y + 1;
 			end.x = start.x + (size.x * progress) / 100 - 2;
 			end.y = start.y + size.y - 2;
-//			TheWindowManager->winOpenRect( barColor, WIN_DRAW_LINE_WIDTH,
-//																		 start.x, start.y, end.x, end.y );
 
 			if(end.x- start.x > 1  )
 			{
@@ -170,13 +159,8 @@ void W3DGadgetProgressBarDraw( GameWindow *window, WinInstanceData *instData )
 				TheWindowManager->winDrawLine(GameMakeColor(255,255,255,255),WIN_DRAW_LINE_WIDTH, start.x, start.y, end.x, start.y);
 				TheWindowManager->winDrawLine(GameMakeColor(200,200,200,255),WIN_DRAW_LINE_WIDTH, start.x, start.y, start.x, end.y);
 			}
-
 		}
-
 	}
-
-
-
 }
 
 void W3DGadgetProgressBarImageDraw( GameWindow *window, WinInstanceData *instData )
@@ -199,42 +183,27 @@ void W3DGadgetProgressBarImageDraw( GameWindow *window, WinInstanceData *instDat
 	// get the right images to use
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		backLeft				= GadgetProgressBarGetDisabledImageLeft( window );
-		//barLeft					= GadgetProgressBarGetDisabledBarImageLeft( window );
 		backRight				= GadgetProgressBarGetDisabledImageRight( window );
 		barRight				= GadgetProgressBarGetDisabledBarImageRight( window );
 		backCenter			= GadgetProgressBarGetDisabledImageCenter( window );
 		barCenter				= GadgetProgressBarGetDisabledBarImageCenter( window );
-		//backSmallCenter	= GadgetProgressBarGetDisabledImageSmallCenter( window );
-		//barSmallCenter	= GadgetProgressBarGetDisabledBarImageSmallCenter( window );
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		backLeft				= GadgetProgressBarGetHiliteImageLeft( window );
-		//barLeft					= GadgetProgressBarGetHiliteBarImageLeft( window );
 		backRight				= GadgetProgressBarGetHiliteImageRight( window );
 		barRight				= GadgetProgressBarGetHiliteBarImageRight( window );
 		backCenter			= GadgetProgressBarGetHiliteImageCenter( window );
 		barCenter				= GadgetProgressBarGetHiliteBarImageCenter( window );
-		//backSmallCenter	= GadgetProgressBarGetHiliteImageSmallCenter( window );
-		//barSmallCenter	= GadgetProgressBarGetHiliteBarImageSmallCenter( window );
-
 	}
 	else
 	{
-
 		backLeft				= GadgetProgressBarGetEnabledImageLeft( window );
-		//barLeft					= GadgetProgressBarGetEnabledBarImageLeft( window );
 		backRight				= GadgetProgressBarGetEnabledImageRight( window );
 		barRight				= GadgetProgressBarGetEnabledBarImageRight( window );
 		backCenter			= GadgetProgressBarGetEnabledImageCenter( window );
 		barCenter				= GadgetProgressBarGetEnabledBarImageCenter( window );
-		//backSmallCenter	= GadgetProgressBarGetEnabledImageSmallCenter( window );
-		//barSmallCenter	= GadgetProgressBarGetEnabledBarImageSmallCenter( window );
-
 	}
 
 	// sanity
@@ -273,37 +242,13 @@ void W3DGadgetProgressBarImageDraw( GameWindow *window, WinInstanceData *instDat
 	end.y = start.y + size.y;
 	for( i = 0; i < pieces; i++ )
 	{
-
 		end.x = start.x + backCenter->getImageWidth();
 		TheWindowManager->winDrawImage( backCenter,
 																		start.x, start.y,
 																		end.x, end.y );
 		start.x += backCenter->getImageWidth();
-
 	}
 
-	//
-	// how many small repeating pieces will fit in the gap from where the
-	// center repeating bar stopped and the right image, draw them
-	// and overlapping underneath where the right end will go
-	//
-//	centerWidth = rightStart.x - start.x;
-//	pieces = centerWidth / backCenter->getImageWidth() + 1;
-//	end.y = start.y + size.y;
-//	IRegion2D clipRegion;
-//
-//	TheDisplay->setClipRegion()
-//	for( i = 0; i < pieces; i++ )
-//	{
-//
-//		end.x = start.x + backCenter->getImageWidth();
-//		TheWindowManager->winDrawImage( backCenter,
-//																		start.x, start.y,
-//																		end.x, end.y );
-//		start.x += backCenter->getImageWidth();
-//
-//	}  // end for i
-//
 	IRegion2D reg;
 	reg.lo.x = start.x;
 	reg.lo.y = start.y;
@@ -320,7 +265,6 @@ void W3DGadgetProgressBarImageDraw( GameWindow *window, WinInstanceData *instDat
 		TheDisplay->enableClipping(FALSE);
 	}
 
-
 	// draw left end
 	start.x = origin.x + xOffset;
 	start.y = origin.y + yOffset;
@@ -332,7 +276,6 @@ void W3DGadgetProgressBarImageDraw( GameWindow *window, WinInstanceData *instDat
 	end.x = start.x + rightSize.x;
 	end.y = start.y + size.y;
 	TheWindowManager->winDrawImage(backRight, start.x, start.y, end.x, end.y);
-
 
 	ICoord2D barWindowSize;  // end point of bar from window origin
 
@@ -346,26 +289,20 @@ void W3DGadgetProgressBarImageDraw( GameWindow *window, WinInstanceData *instDat
 	end.y = start.y + size.y - 10;
 	for( i = 0; i < pieces; i++ )
 	{
-
 		end.x = start.x + barCenter->getImageWidth();
 		TheWindowManager->winDrawImage( barCenter,
 																		start.x, start.y,
 																		end.x, end.y );
 		start.x += barCenter->getImageWidth();
-
 	}
 	start.x = origin.x + 10 + barCenter->getImageWidth() * pieces;
-	//pieces = (size.x - barWindowSize.x -20) / barRight->getImageWidth();
 	pieces = ((size.x - 20) / barCenter->getImageWidth()) - pieces;
 	for( i = 0; i < pieces; i++ )
 	{
-
 		end.x = start.x + barRight->getImageWidth();
 		TheWindowManager->winDrawImage( barRight,
 																		start.x, start.y,
 																		end.x, end.y );
 		start.x += barRight->getImageWidth();
-
 	}
-
 }

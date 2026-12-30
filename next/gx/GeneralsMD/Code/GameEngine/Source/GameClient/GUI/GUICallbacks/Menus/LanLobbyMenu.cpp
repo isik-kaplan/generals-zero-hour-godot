@@ -31,6 +31,7 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
+#include <random>
 #include "Common/HostApp.h"
 #include "Common/crc.h"
 #include "Common/GameEngine.h"
@@ -73,8 +74,6 @@ char *LANnextScreen = nullptr;
 static Int	initialGadgetDelay = 2;
 static Bool justEntered = FALSE;
 
-
-
 LANPreferences::LANPreferences()
 {
 	loadFromIniFile();
@@ -106,7 +105,11 @@ UnicodeString LANPreferences::getUserName()
 		// Found an user name. Use it if valid.
 		ret = QuotedPrintableToUnicodeString(it->second);
 		ret.trim();
-		if (!ret.isEmpty())
+		// Up to 0.4.0 the lobby saved the computer's name when nobody had typed one.
+		UnicodeString computer;
+		computer.translate(IPEnumeration().getMachineName());
+		computer.truncateTo(g_lanPlayerNameLength);
+		if (!ret.isEmpty() && ret.compare(computer) != 0)
 		{
 			return ret;
 		}
@@ -120,9 +123,9 @@ UnicodeString LANPreferences::getUserName()
 		return ret;
 	}
 
-	// Use machine name as default user name.
-	IPEnumeration IPs;
-	ret.translate(IPs.getMachineName());
+	// Not the computer's name: strangers see this name online. The number keeps two new players apart.
+	static const UnsignedInt number = 1000 + std::random_device{}() % 9000;
+	ret.format(L"Player%u", number);
 	return ret;
 }
 
@@ -290,7 +293,6 @@ void LANPreferences::setStartingCash( const Money & startingCash )
 
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
 
-
 // window ids ------------------------------------------------------------------------------
 static NameKeyType parentLanLobbyID = NAMEKEY_INVALID;
 static NameKeyType buttonBackID = NAMEKEY_INVALID;
@@ -304,7 +306,6 @@ static NameKeyType textEntryPlayerNameID = NAMEKEY_INVALID;
 static NameKeyType textEntryChatID = NAMEKEY_INVALID;
 static NameKeyType listboxPlayersID = NAMEKEY_INVALID;
 static NameKeyType staticTextGameInfoID = NAMEKEY_INVALID;
-
 
 // Window Pointers ------------------------------------------------------------------------
 static GameWindow *parentLanLobby = nullptr;
@@ -343,7 +344,6 @@ static void playerTooltip(GameWindow *window,
 
 	if (row == -1 || col == -1)
 	{
-		//TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:LobbyPlayers") );
 		return;
 	}
 
@@ -351,14 +351,11 @@ static void playerTooltip(GameWindow *window,
 	LANPlayer *player = TheLAN->LookupPlayer(playerIP);
 	if (!player)
 	{
-		DEBUG_CRASH(("No player info in listbox!"));
-		//TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:LobbyPlayers") );
 		return;
 	}
 
 	setLANPlayerTooltip(player);
 }
-
 
 // THE ONLINE LOBBY ///////////////////////////////////////////////////////////////////////////////
 // The layout is the game's own for its old online service, arranged and coloured as players know it from there.
@@ -673,7 +670,6 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	listboxGamesID = LanLobbyKey( "ListboxGames", "ListboxGamesLarge" );
 	staticTextGameInfoID = LanLobbyKey( "StaticTextGameInfo" );
 
-
 	// Get pointers to the window buttons
 	parentLanLobby = TheWindowManager->winGetWindowFromId( nullptr, parentLanLobbyID );
 	buttonBack = TheWindowManager->winGetWindowFromId( nullptr,  buttonBackID);
@@ -718,84 +714,37 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 
 	for (EnumeratedIP *candidate = IPlist; candidate != nullptr; candidate = candidate->getNext())
 	{
-		/* 		fprintf(stderr, "[LAN86] LanLobbyMenuInit enumerated candidate %d.%d.%d.%d\n",
-			PRINTF_IP_AS_4_INTS(candidate->getIP()));
-		fflush(stderr); */
 		if (candidate->getIP() == IP)
 		{
 			foundPreferredIP = TRUE;
 			break;
 		}
 	}
-	/* 	fprintf(stderr, "[LAN86] LanLobbyMenuInit preferredLANIP=%d.%d.%d.%d globalDefaultIP=%d.%d.%d.%d foundPreferred=%d\n",
-		PRINTF_IP_AS_4_INTS(preferredLANIP), PRINTF_IP_AS_4_INTS(TheGlobalData->m_defaultIP), foundPreferredIP);
-	fflush(stderr); */
 
 	if (IP != 0 && foundPreferredIP)
 	{
 		IPSource = (preferredLANIP == IP) ? L"Options LAN IP" : L"Global default LAN IP";
 		// GeneralsX @build GitHubCopilot 12/04/2026 Make LAN lobby explicitly honor configured LAN IP preference when it is still valid.
-		/* 		fprintf(stderr, "[LAN86] LanLobbyMenuInit - using preferred LAN IP %d.%d.%d.%d from %ls\n",
-			PRINTF_IP_AS_4_INTS(IP), IPSource);
-		fflush(stderr); */
 	}
 	else
 	{
-		/*
-		while (IPlist && IPlist->getNext())
-		{
-			IPlist = IPlist->getNext();
-		}
-		*/
-		DEBUG_ASSERTCRASH(IPlist, ("No IP addresses found!"));
-		if (!IPlist)
-		{
-			/// @todo: display error and exit lan lobby if no IPs are found
-		}
 
 		IPSource = L"Enumerated LAN IP fallback";
 		IP = IPlist->getIP();
 		// GeneralsX @build GitHubCopilot 11/04/2026 Log auto-selected LAN IP to diagnose cross-platform discovery failures.
-		/* 		fprintf(stderr, "[LAN86] LanLobbyMenuInit - auto-selected LAN IP %d.%d.%d.%d from enumeration\n",
-			PRINTF_IP_AS_4_INTS(IP));
-		fprintf(stderr, "[LAN86] LanLobbyMenuInit fallback IP %d.%d.%d.%d preferred=%d.%d.%d.%d found=%d\n",
-			PRINTF_IP_AS_4_INTS(IP), PRINTF_IP_AS_4_INTS(preferredLANIP), foundPreferredIP);
-		fflush(stderr); */
 	}
 
-	if (foundPreferredIP)
-	{
-		/* 		fprintf(stderr, "[LAN86] LanLobbyMenuInit preferred IP source=%ls ip=%d.%d.%d.%d\n",
-			IPSource, PRINTF_IP_AS_4_INTS(IP));
-		fflush(stderr); */
-	}
-#if defined(RTS_DEBUG)
-	UnicodeString str;
-	str.format(L"%s: %d.%d.%d.%d", IPSource, PRINTF_IP_AS_4_INTS(IP));
-	GadgetListBoxAddEntryText(listboxChatWindow, str, chatSystemColor, -1, 0);
-#endif
 
 	// TheLAN->init() sets us to be in a LAN menu screen automatically.
 	TheLAN->init();
 	// GeneralsX @build GitHubCopilot 11/04/2026 Log LAN bind attempt from lobby startup path.
-	/* 	fprintf(stderr, "[LAN86] LanLobbyMenuInit SetLocalIP begin %d.%d.%d.%d\n", PRINTF_IP_AS_4_INTS(IP));
-	fflush(stderr); */
 	if (TheLAN->SetLocalIP(IP) == FALSE) {
 		LANSocketErrorDetected = TRUE;
 		// GeneralsX @build GitHubCopilot 11/04/2026 Explicit failure breadcrumb for LAN socket initialization.
-		/* 		fprintf(stderr, "[LAN86] LanLobbyMenuInit SetLocalIP failed %d.%d.%d.%d\n", PRINTF_IP_AS_4_INTS(IP));
-		fflush(stderr); */
-	}
-	else
-	{
-		// GeneralsX @build GitHubCopilot 11/04/2026 Explicit success breadcrumb for LAN socket initialization.
-		/* 		fprintf(stderr, "[LAN86] LanLobbyMenuInit SetLocalIP ok %d.%d.%d.%d\n", PRINTF_IP_AS_4_INTS(IP));
-		fflush(stderr); */
 	}
 
 	//Initialize the gadgets on the window
 	//UnicodeString	txtInput;
-	//txtInput.translate(IPs.getMachineName());
 	LANPreferences prefs;
 	defaultName = prefs.getUserName();
 	defaultName.truncateTo(g_lanPlayerNameLength);
@@ -813,33 +762,13 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	defaultName.truncateTo(g_lanPlayerNameLength);
 	TheLAN->RequestSetName(defaultName);
 	// GeneralsX @build GitHubCopilot 11/04/2026 Trace initial LAN discovery request from menu bootstrap.
-	/* 	fprintf(stderr, "[LAN86] LanLobbyMenuInit RequestLocations initial\n");
-	fflush(stderr); */
 	TheLAN->RequestLocations();
 
-	/*
-	UnicodeString unicodeChat;
-
-	unicodeChat = L"Local IP list:";
-	GadgetListBoxAddEntryText(listboxChatWindow, unicodeChat, chatSystemColor, -1, 0);
-
-	IPlist = IPs.getAddresses();
-	while (IPlist)
-	{
-		unicodeChat.translate(IPlist->getIPstring());
-		GadgetListBoxAddEntryText(listboxChatWindow, unicodeChat, chatSystemColor, -1, 0);
-		IPlist = IPlist->getNext();
-	}
-	*/
-
 	// Set Keyboard to Main Parent
-	//TheWindowManager->winSetFocus( parentLanLobby );
 	TheWindowManager->winSetFocus( textEntryChat );
 	if (!LanIsOnline())
 		CreateLANGameInfoWindow(staticTextGameInfo);
 
-	//TheShell->showShellMap(FALSE);
-	//shellmapOn = FALSE;
 	// coming out of a game, re-load the shell map
 	TheShell->showShellMap(TRUE);
 
@@ -854,16 +783,6 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 	GameWindow *win = TheWindowManager->winGetWindowFromId(nullptr, LanLobbyKey("GadgetParent"));
 	if(win)
 		win->winHide(TRUE);
-
-
-	// animate controls
-	//TheShell->registerWithAnimateManager(parentLanLobby, WIN_ANIMATION_SLIDE_TOP, TRUE);
-//	TheShell->registerWithAnimateManager(buttonHost, WIN_ANIMATION_SLIDE_LEFT, TRUE, 600);
-//	TheShell->registerWithAnimateManager(buttonJoin, WIN_ANIMATION_SLIDE_LEFT, TRUE, 400);
-//	TheShell->registerWithAnimateManager(buttonDirectConnect, WIN_ANIMATION_SLIDE_LEFT, TRUE, 200);
-//	//TheShell->registerWithAnimateManager(buttonOptions, WIN_ANIMATION_SLIDE_LEFT, TRUE, 1);
-//	TheShell->registerWithAnimateManager(buttonBack, WIN_ANIMATION_SLIDE_RIGHT, TRUE, 1);
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -871,7 +790,6 @@ void LanLobbyMenuInit( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 static void shutdownComplete( WindowLayout *layout )
 {
-
 	LANisShuttingDown = false;
 
 	// hide the layout
@@ -886,7 +804,6 @@ static void shutdownComplete( WindowLayout *layout )
 	}
 
 	LANnextScreen = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -901,15 +818,12 @@ void LanLobbyMenuShutdown( WindowLayout *layout, void *userData )
 
 	DestroyGameInfoWindow();
 	// hide menu
-	//layout->hide( TRUE );
 
 	TheLAN->RequestLobbyLeave( true );
 
 	// Reset the LAN singleton
-	//TheLAN->reset();
 
 	// our shutdown is complete
-	//TheShell->shutdownComplete( layout );
 	TheWritableGlobalData->m_useFpsLimit = useFpsLimit;
 
 	LANisShuttingDown = true;
@@ -921,18 +835,13 @@ void LanLobbyMenuShutdown( WindowLayout *layout, void *userData )
 
 	if( popImmediate )
 	{
-
 		shutdownComplete( layout );
 		return;
-
 	}
 
 	TheShell->reverseAnimatewindow();
 	TheTransitionHandler->reverse(LanIsOnline() ? "WOLCustomLobbyFade" : "LanLobbyFade");
-	//if(	shellmapOn)
-//		TheShell->showShellMap(TRUE);
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** Lan Lobby menu update method */
@@ -974,15 +883,12 @@ void LanLobbyMenuUpdate( WindowLayout * layout, void *userData)
 
 	if (LANSocketErrorDetected == TRUE) {
 		LANSocketErrorDetected = FALSE;
-		DEBUG_LOG(("SOCKET ERROR!  BAILING!"));
 		MessageBoxOk(TheGameText->fetch("GUI:NetworkError"), TheGameText->fetch("GUI:SocketError"), nullptr);
 
 		// we have a socket problem, back out to the main menu.
 		TheWindowManager->winSendSystemMsg(buttonBack->winGetParent(), GBM_SELECTED,
 																			 (WindowMsgData)buttonBack, buttonBackID);
 	}
-
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -993,7 +899,6 @@ WindowMsgHandledType LanLobbyMenuInput( GameWindow *window, UnsignedInt msg,
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -1004,11 +909,9 @@ WindowMsgHandledType LanLobbyMenuInput( GameWindow *window, UnsignedInt msg,
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -1017,18 +920,13 @@ WindowMsgHandledType LanLobbyMenuInput( GameWindow *window, UnsignedInt msg,
 					{
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																							(WindowMsgData)buttonBack, buttonBackID );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
@@ -1044,8 +942,6 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 
 	switch( msg )
 	{
-
-
 		case GWM_CREATE:
 			{
 				SignalUIInteraction(SHELL_SCRIPT_HOOK_LAN_OPENED);
@@ -1111,7 +1007,6 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 						RefreshGameInfoWindow(theGame, theGame->getName());
 					else
 						HideGameInfoWindow(TRUE);
-
 				}
 				break;
 			}
@@ -1124,19 +1019,14 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 
 				if ( controlID == buttonBackID )
 				{
-					//shellmapOn = TRUE;
 					LANbuttonPushed = true;
-					DEBUG_LOG(("Back was hit - popping to main menu"));
 					TheShell->pop();
 					delete TheLAN;
 					TheLAN = nullptr;
-					//TheTransitionHandler->reverse("LanLobbyFade");
-
 				}
 				else if ( controlID == buttonHostID )
 				{
 					TheLAN->RequestGameCreate( L"", FALSE);
-
 				}
 				else if ( controlID == buttonClearID )
 				{
@@ -1145,13 +1035,9 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 																						GEM_UPDATE_TEXT,
 																						(WindowMsgData)textEntryPlayerName,
 																						0 );
-
 				}
 				else if ( controlID == buttonJoinID )
 				{
-
-					//TheShell->push( "Menus/LanGameOptionsMenu.wnd" );
-
 					int rowSelected = -1;
 					GadgetListBoxGetSelected( listboxGames, &rowSelected );
 
@@ -1167,7 +1053,6 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 					{
 						GadgetListBoxAddEntryText(listboxChatWindow, TheGameText->fetch("LAN:ErrorNoGameSelected") , chatSystemColor, -1, 0);
 					}
-
 				}
 				else if ( controlID == buttonChatID )
 				{
@@ -1237,7 +1122,6 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 
 					// Put the whitespace-free version in the box
 					GadgetTextEntrySetText( textEntryPlayerName, txtInput );
-
 				}
 				break;
 			}
@@ -1252,7 +1136,6 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 				// send it to the other clients on the lan
 				if ( controlID == textEntryChatID )
 				{
-
 					// read the user's input
 					txtInput.set(GadgetTextEntryGetText( textEntryChat ));
 					// Clear the text entry line
@@ -1266,31 +1149,11 @@ WindowMsgHandledType LanLobbyMenuSystem( GameWindow *window, UnsignedInt msg,
 					{
 						TheLAN->RequestPlayerChat(txtInput);
 					}
-
 				}
-				/*
-				else if ( controlID == textEntryPlayerNameID )
-				{
-					// grab the user's name
-					txtInput.set(GadgetTextEntryGetText( textEntryPlayerName ));
-
-					// Clean up the text (remove leading/trailing chars, etc)
-					txtInput.trim();
-
-					// send it over the network
-					if (!txtInput.isEmpty())
-						TheLAN->RequestSetName(txtInput);
-
-					// Put the whitespace-free version in the box
-					GadgetTextEntrySetText( textEntryPlayerName, txtInput );
-
-				}
-				*/
 				break;
 			}
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;

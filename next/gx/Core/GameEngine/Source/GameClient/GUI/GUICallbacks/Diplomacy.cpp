@@ -54,7 +54,6 @@
 #include "GameNetwork/GameInfo.h"
 #include "GameNetwork/NetworkInterface.h"
 
-
 //-------------------------------------------------------------------------------------------------
 
 static NameKeyType staticTextPlayerID[MAX_SLOTS];
@@ -130,7 +129,6 @@ static void releaseWindowPointers()
 	}
 }
 
-
 //-------------------------------------------------------------------------------------------------
 
 static void updateFunc( WindowLayout *layout, void *param )
@@ -189,7 +187,6 @@ void ShowDiplomacy( Bool immediate )
 	if (!TheInGameUI->getInputEnabled() || TheGameLogic->isIntroMoviePlaying() ||
 			TheGameLogic->isLoadingMap())
 		return;
-
 
 	if (TheInGameUI->isQuitMenuVisible())
 		return;
@@ -255,8 +252,6 @@ void ShowDiplomacy( Bool immediate )
 	TheInGameUI->registerWindowLayout(theLayout);
 	grabWindowPointers();
 	PopulateInGameDiplomacyPopup();
-
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -317,43 +312,33 @@ void ToggleDiplomacy( Bool immediate )
 	}
 }
 
-
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 WindowMsgHandledType DiplomacyInput( GameWindow *window, UnsignedInt msg,
 																			WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
 			UnsignedByte key = mData1;
-//			UnsignedByte state = mData2;
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
 					HideDiplomacy();
 					return MSG_HANDLED;
-					//return MSG_IGNORED;
 				}
-
 			}
 
 			return MSG_HANDLED;
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -365,9 +350,6 @@ WindowMsgHandledType DiplomacySystem( GameWindow *window, UnsignedInt msg,
 		//---------------------------------------------------------------------------------------------
 		case GGM_FOCUS_CHANGE:
 		{
-//			Bool focus = (Bool) mData1;
-			//if (focus)
-				//TheWindowManager->winSetGrabWindow( chatTextEntry );
 			break;
 		}
 
@@ -418,17 +400,14 @@ WindowMsgHandledType DiplomacySystem( GameWindow *window, UnsignedInt msg,
 				}
 			}
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }
 
 void PopulateInGameDiplomacyPopup()
@@ -567,6 +546,4 @@ void PopulateInGameDiplomacyPopup()
 		++rowNum;
 	}
 }
-
-
 

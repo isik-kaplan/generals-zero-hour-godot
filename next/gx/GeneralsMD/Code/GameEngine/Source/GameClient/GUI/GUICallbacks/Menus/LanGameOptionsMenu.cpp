@@ -29,7 +29,6 @@
 ///////////////////////////////////////////////////////////////////////////////////////
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
-
 #include "Common/PlayerTemplate.h"
 #include "Common/GameEngine.h"
 #include "Common/UserPreferences.h"
@@ -61,7 +60,6 @@
 #include "GameClient/GameText.h"
 #include "GameNetwork/GUIUtil.h"
 #include "GeneralsX/AI/AIStrategyRegistry.h"
-
 
 extern char *LANnextScreen;
 extern Bool LANisShuttingDown;
@@ -96,11 +94,6 @@ static NameKeyType comboBoxTeamID[MAX_SLOTS] = { NAMEKEY_INVALID,NAMEKEY_INVALID
 																										NAMEKEY_INVALID,NAMEKEY_INVALID,
 																										NAMEKEY_INVALID,NAMEKEY_INVALID,
 																										NAMEKEY_INVALID,NAMEKEY_INVALID };
-
-//static NameKeyType buttonStartPositionID[MAX_SLOTS] = { NAMEKEY_INVALID,NAMEKEY_INVALID,
-//																										NAMEKEY_INVALID,NAMEKEY_INVALID,
-//																										NAMEKEY_INVALID,NAMEKEY_INVALID,
-//																										NAMEKEY_INVALID,NAMEKEY_INVALID };
 
 static NameKeyType buttonMapStartPositionID[MAX_SLOTS] = { NAMEKEY_INVALID,NAMEKEY_INVALID,
 																										NAMEKEY_INVALID,NAMEKEY_INVALID,
@@ -143,8 +136,6 @@ static GameWindow *comboBoxPlayerTemplate[MAX_SLOTS] = {0};
 
 static GameWindow *comboBoxTeam[MAX_SLOTS] = {0};
 
-//static GameWindow *buttonStartPosition[MAX_SLOTS] = {0};
-//
 static GameWindow *buttonMapStartPosition[MAX_SLOTS] = {0};
 
 //external declarations of the Gadgets the callbacks can use
@@ -190,7 +181,6 @@ void updateMapStartSpots( GameInfo *myGame, GameWindow *buttonMapStartPositions[
 void positionStartSpots( GameInfo *myGame, GameWindow *buttonMapStartPositions[], GameWindow *mapWindow);
 void LanPositionStartSpots()
 {
-
 	positionStartSpots( TheLAN->GetMyGame(), buttonMapStartPosition, windowMap);
 }
 static void playerTooltip(GameWindow *window,
@@ -222,7 +212,6 @@ static void playerTooltip(GameWindow *window,
 	LANPlayer *player = slot->getUser();
 	if (!player)
 	{
-		DEBUG_ASSERTCRASH(myGame->getIP(i) == 0, ("No player info in listbox!"));
 		TheMouse->setCursorTooltip( UnicodeString::TheEmptyString );
 		return;
 	}
@@ -396,7 +385,6 @@ void StartPressed()
 			TheLAN->RequestAccept();
 		}
 	}
-
 }
 
 void LANEnableStartButton(Bool enabled)
@@ -572,8 +560,6 @@ static void handleStartPositionSelection(Int player, int startPos)
 		}
 	}
 }
-
-
 
 static void handleTeamSelection(int index)
 {
@@ -756,25 +742,15 @@ void InitLanGameGadgets()
 
 	// Initialize the pointers to our gadgets
 	parentLanGameOptions = TheWindowManager->winGetWindowFromId( nullptr, parentLanGameOptionsID );
-	DEBUG_ASSERTCRASH(parentLanGameOptions, ("Could not find the parentLanGameOptions"));
 	buttonChat = TheWindowManager->winGetWindowFromId( parentLanGameOptions,buttonChatID  );
-	DEBUG_ASSERTCRASH(buttonChat, ("Could not find the buttonChat"));
 	buttonSelectMap = TheWindowManager->winGetWindowFromId( parentLanGameOptions,buttonSelectMapID  );
-	DEBUG_ASSERTCRASH(buttonSelectMap, ("Could not find the buttonSelectMap"));
 	buttonStart = TheWindowManager->winGetWindowFromId( parentLanGameOptions,buttonStartID  );
-	DEBUG_ASSERTCRASH(buttonStart, ("Could not find the buttonStart"));
 	buttonBack = TheWindowManager->winGetWindowFromId( parentLanGameOptions,  buttonBackID);
-	DEBUG_ASSERTCRASH(buttonBack, ("Could not find the buttonBack"));
 	listboxChatWindowLanGame = TheWindowManager->winGetWindowFromId( parentLanGameOptions, listboxChatWindowLanGameID );
-	DEBUG_ASSERTCRASH(listboxChatWindowLanGame, ("Could not find the listboxChatWindowLanGame"));
 	textEntryChat = TheWindowManager->winGetWindowFromId( parentLanGameOptions, textEntryChatID );
-	DEBUG_ASSERTCRASH(textEntryChat, ("Could not find the textEntryChat"));
 	textEntryMapDisplay = TheWindowManager->winGetWindowFromId( parentLanGameOptions, textEntryMapDisplayID );
-	DEBUG_ASSERTCRASH(textEntryMapDisplay, ("Could not find the textEntryMapDisplay"));
   checkboxLimitSuperweapons = TheWindowManager->winGetWindowFromId( parentLanGameOptions, checkboxLimitSuperweaponsID );
-  DEBUG_ASSERTCRASH(checkboxLimitSuperweapons, ("Could not find the checkboxLimitSuperweapons"));
   comboBoxStartingCash = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxStartingCashID );
-  DEBUG_ASSERTCRASH(comboBoxStartingCash, ("Could not find the comboBoxStartingCash"));
 	PopulateStartingCashComboBox(comboBoxStartingCash, TheLAN->GetMyGame());
 	checkboxLimitArmiesID = LanRoomKey( "CheckBoxLimitArmies" );
 	checkboxLimitArmies = TheWindowManager->winGetWindowFromId( parentLanGameOptions, checkboxLimitArmiesID );
@@ -801,10 +777,8 @@ void InitLanGameGadgets()
 	}
 
 	windowMap = TheWindowManager->winGetWindowFromId( parentLanGameOptions,windowMapID  );
-	DEBUG_ASSERTCRASH(windowMap, ("Could not find the LanGameOptionsMenu.wnd:MapWindow" ));
 
 	Int localSlotNum = TheLAN->GetMyGame()->getLocalSlotNum();
-	DEBUG_ASSERTCRASH(localSlotNum >= 0, ("Bad slot number!"));
 
 	//Tooltip function is being set for techBuildings, and supplyDocks
 	windowMap->winSetTooltipFunc(MapSelectorTooltip);
@@ -833,24 +807,16 @@ void InitLanGameGadgets()
 			GeneralsX::AI::populateAIStrategyComboBox(comboBoxPlayer[i], white, GeneralsX::AI::AIGameMode::LAN);
 			GadgetComboBoxSetSelectedPos(comboBoxPlayer[i],0);
 		}
-		/*
-		if(i != 0)
-		{
-			TheLAN->GetMyGame()->getLANSlot(i)->setState(SLOT_OPEN);
-		}
-		*/
 
 		tmpString.format("ComboBoxColor%d", i);
 		comboBoxColorID[i] = LanRoomKey( tmpString.str() );
 		comboBoxColor[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxColorID[i] );
-		DEBUG_ASSERTCRASH(comboBoxColor[i], ("Could not find the comboBoxColor[%d]",i ));
 		PopulateColorComboBox(i, comboBoxColor, TheLAN->GetMyGame());
 		GadgetComboBoxSetSelectedPos(comboBoxColor[i], 0);
 
 		tmpString.format("ComboBoxPlayerTemplate%d", i);
 		comboBoxPlayerTemplateID[i] = LanRoomKey( tmpString.str() );
 		comboBoxPlayerTemplate[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxPlayerTemplateID[i] );
-		DEBUG_ASSERTCRASH(comboBoxPlayerTemplate[i], ("Could not find the comboBoxPlayerTemplate[%d]",i ));
 		PopulatePlayerTemplateComboBox(i, comboBoxPlayerTemplate, TheLAN->GetMyGame(), TRUE);
 
 		// add tooltips to the player template combobox and listbox
@@ -860,25 +826,17 @@ void InitLanGameGadgets()
 		tmpString.format("ComboBoxTeam%d", i);
 		comboBoxTeamID[i] = LanRoomKey( tmpString.str() );
 		comboBoxTeam[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxTeamID[i] );
-		DEBUG_ASSERTCRASH(comboBoxTeam[i], ("Could not find the comboBoxTeam[%d]",i ));
 		PopulateTeamComboBox(i, comboBoxTeam, TheLAN->GetMyGame());
 
 		tmpString.clear();
 		tmpString.format("ButtonAccept%d", i);
 		buttonAcceptID[i] = LanRoomKey( tmpString.str() );
 		buttonAccept[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, buttonAcceptID[i] );
-		DEBUG_ASSERTCRASH(buttonAccept[i], ("Could not find the buttonAccept[%d]",i ));
 		buttonAccept[i]->winSetTooltipFunc(gameAcceptTooltip);
-//
-//		tmpString.format("LanGameOptionsMenu.wnd:ButtonStartPosition%d", i);
-//		buttonStartPositionID[i] = LanRoomKey( tmpString.str() );
-//		buttonStartPosition[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, buttonStartPositionID[i] );
-//		DEBUG_ASSERTCRASH(buttonStartPosition[i], ("Could not find the ButtonStartPosition[%d]",i ));
 
 		tmpString.format("ButtonMapStartPosition%d", i);
 		buttonMapStartPositionID[i] = LanRoomKey( tmpString.str() );
 		buttonMapStartPosition[i] = TheWindowManager->winGetWindowFromId( parentLanGameOptions, buttonMapStartPositionID[i] );
-		DEBUG_ASSERTCRASH(buttonMapStartPosition[i], ("Could not find the ButtonMapStartPosition[%d]",i ));
 
 		if(i !=0 && buttonAccept[i])
 			buttonAccept[i]->winHide(TRUE);
@@ -935,7 +893,6 @@ void InitLanGameGadgets()
 			}
 		}
 	}
-
 }
 
 void DeinitLanGameGadgets()
@@ -964,7 +921,6 @@ void DeinitLanGameGadgets()
 		comboBoxPlayerTemplate[i] = nullptr;
 		comboBoxTeam[i] = nullptr;
 		buttonAccept[i] = nullptr;
-//		buttonStartPosition[i] = nullptr;
 		buttonMapStartPosition[i] = nullptr;
 	}
 }
@@ -978,7 +934,6 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 	{
 		// If we init while the game is in progress, we are really returning to the menu
 		// after the game.  So, we pop the menu and go back to the lobby.  Whee!
-		DEBUG_LOG(("Popping to lobby after a game!"));
 		TheShell->popImmediate();
 		return;
 	}
@@ -1028,7 +983,6 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 			TheLAN->GetMyGame()->adjustSlotsForMap(); // BGC- adjust the slots for the selected map.
 		}
 
-		//GadgetTextEntrySetText(comboBoxPlayer[0], TheLAN->GetMyName());
 		lanUpdateSlotList();
 		updateGameOptions();
 		start = 1; // leave my combo boxes usable
@@ -1038,8 +992,6 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 	}
 	else
 	{
-
-		//DEBUG_LOG(("LanGameOptionsMenuInit(): map is %s", TheLAN->GetMyGame()->getMap().str()));
 		buttonStart->winSetText(TheGameText->fetch("GUI:Accept"));
 		buttonSelectMap->winEnable( FALSE );
     checkboxLimitSuperweapons->winEnable( FALSE ); // Can look but only host can touch
@@ -1061,16 +1013,8 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 		comboBoxColor[i]->winEnable(FALSE);
 		comboBoxPlayerTemplate[i]->winEnable(FALSE);
 		comboBoxTeam[i]->winEnable(FALSE);
-//		buttonStartPosition[i]->winEnable(FALSE);
 	}
 
-//	for (i = 0; i < MAX_SLOTS; ++i)
-//	{
-//		if (buttonStartPosition[i])
-//			buttonStartPosition[i]->winHide(TRUE); // not picking start spots this way any more
-//	}
-//
-	// Show the Menu
 	layout->hide( FALSE );
 
 	// Set Keyboard to Main Parent
@@ -1088,8 +1032,6 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 	TheTransitionHandler->setGroup(LanIsOnline() ? "GameSpyGameOptionsMenuFade" : "LanGameOptionsFade");
 
 	// animate controls
-	//TheShell->registerWithAnimateManager(buttonBack, WIN_ANIMATION_SLIDE_RIGHT, TRUE, 1);
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1135,11 +1077,8 @@ void updateGameOptions()
         break;
       }
     }
-
-    DEBUG_ASSERTCRASH( index < itemCount, ("Could not find new starting cash amount %d in list", theGame->getStartingCash().countMoney() ) );
 	}
 }
-
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -1152,18 +1091,11 @@ void setLANPlayerTooltip(LANPlayer* player)
 		tooltip.format(TheGameText->fetch("TOOLTIP:LANPlayer"), player->getLogin().str(), player->getHost().str());
 	}
 
-#if defined(RTS_DEBUG)
-	UnicodeString ip;
-	ip.format(L" - %d.%d.%d.%d", PRINTF_IP_AS_4_INTS(player->getIP()));
-	tooltip.concat(ip);
-#endif
-
 	if (!tooltip.isEmpty())
 	{
 		TheMouse->setCursorTooltip( tooltip );
 	}
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** This is called when a shutdown is complete for this menu */
@@ -1186,7 +1118,6 @@ static void shutdownComplete( WindowLayout *layout )
 	}
 
 	LANnextScreen = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1203,27 +1134,14 @@ void LanGameOptionsMenuShutdown( WindowLayout *layout, void *userData )
 	Bool popImmediate = *(Bool *)userData;
 	if( popImmediate )
 	{
-
 		shutdownComplete( layout );
 		return;
-
 	}
 
 	TheShell->reverseAnimatewindow();
 	TheTransitionHandler->reverse(LanIsOnline() ? "GameSpyGameOptionsMenuFade" : "LanGameOptionsFade");
 	if (TheLAN)
 		TheLAN->ResetGameStartTimer();
-
-	/*
-	// hide menu
-	layout->hide( TRUE );
-
-	// Reset the LAN singleton
-//	TheLAN->reset();
-
-	// our shutdown is complete
-	TheShell->shutdownComplete( layout );
-	*/
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1233,7 +1151,6 @@ void LanGameOptionsMenuUpdate( WindowLayout * layout, void *userData)
 {
 	if(LANisShuttingDown && TheShell->isAnimFinished() && TheTransitionHandler->isFinished())
 		shutdownComplete(layout);
-	//TheLAN->update(); // this is handled in the lobby
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1244,7 +1161,6 @@ WindowMsgHandledType LanGameOptionsMenuInput( GameWindow *window, UnsignedInt ms
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -1275,7 +1191,6 @@ WindowMsgHandledType LanGameOptionsMenuInput( GameWindow *window, UnsignedInt ms
 	}
 	return MSG_IGNORED;
 }
-
 
 //-------------------------------------------------------------------------------------------------
 /** Lan Game Options menu window system callback */
@@ -1396,8 +1311,6 @@ WindowMsgHandledType LanGameOptionsMenuSystem( GameWindow *window, UnsignedInt m
 							mapSelectLayout = nullptr;
 						}
 					TheLAN->RequestGameLeave();
-					//TheShell->pop();
-
 				}
 				else if ( controlID == buttonChatID )
 				{
@@ -1415,20 +1328,16 @@ WindowMsgHandledType LanGameOptionsMenuSystem( GameWindow *window, UnsignedInt m
 				}
 				else if ( controlID == buttonSelectMapID )
 				{
-					//buttonBack->winEnable( false );
-
 					mapSelectLayout = TheWindowManager->winCreateLayout( LanMapLayout() );
 					mapSelectLayout->runInit();
 					mapSelectLayout->hide( FALSE );
 					mapSelectLayout->bringForward();
-
 				}
 				else if ( controlID == buttonStartID )
 				{
 					if (TheLAN->AmIHost())
 					{
 						StartPressed();
-						//TheLAN->RequestGameStart();
 					}
 					else
 					{
@@ -1438,7 +1347,6 @@ WindowMsgHandledType LanGameOptionsMenuSystem( GameWindow *window, UnsignedInt m
 						// Disable the accept button
 						EnableAcceptControls(TRUE, TheLAN->GetMyGame(), comboBoxPlayer, comboBoxColor, comboBoxPlayerTemplate,
 							comboBoxTeam, buttonAccept, buttonStart, buttonMapStartPosition);
-
 					}
 				}
         else if ( controlID == checkboxLimitSuperweaponsID )
@@ -1542,7 +1450,6 @@ WindowMsgHandledType LanGameOptionsMenuSystem( GameWindow *window, UnsignedInt m
 				// send it to the other clients on the lan
 				if ( controlID == textEntryChatID )
 				{
-
 					// read the user's input
 					txtInput.set(GadgetTextEntryGetText( textEntryChat ));
 					// Clear the text entry line
@@ -1554,7 +1461,6 @@ WindowMsgHandledType LanGameOptionsMenuSystem( GameWindow *window, UnsignedInt m
 					{
 						TheLAN->RequestPlayerChat(txtInput);
 					}
-
 				}
 				break;
 			}
@@ -1583,8 +1489,6 @@ void PostToLanGameOptions( PostToLanGameType post )
 			updateGameOptions();
 			lanUpdateSlotList();
 
-			//buttonBack->winEnable( true );
-
 			for(Int i = 0; i < MAX_SLOTS; ++i)
 			{
 				game->getSlot(i)->setStartPos(-1);
@@ -1595,7 +1499,6 @@ void PostToLanGameOptions( PostToLanGameType post )
 		}
 		case MAP_BACK:
 		{
-				//buttonBack->winEnable( true );
 		}
 		default:
 			return;

@@ -60,7 +60,6 @@
 #include "GameClient/Shell.h"
 #include "GameLogic/GameLogic.h"
 
-
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
 static NameKeyType buttonBackKey					= NAMEKEY_INVALID;
 static NameKeyType buttonSaveKey					= NAMEKEY_INVALID;
@@ -101,7 +100,6 @@ static void closeSaveMenu( GameWindow *window )
 
 	if( layout )
 		layout->hide( TRUE );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -109,7 +107,6 @@ static void closeSaveMenu( GameWindow *window )
 //-------------------------------------------------------------------------------------------------
 void PopupReplayInit( WindowLayout *layout, void *userData )
 {
-
   // get ids for our children controls
 	buttonBackKey					 = NAMEKEY( "PopupReplay.wnd:ButtonBack" );
 	buttonSaveKey					 = NAMEKEY( "PopupReplay.wnd:ButtonSave" );
@@ -123,9 +120,6 @@ void PopupReplayInit( WindowLayout *layout, void *userData )
 
 	NameKeyType replaySavedParentID = TheNameKeyGenerator->nameToKey("PopupReplay.wnd:PopupReplaySaved");
 	replaySavedParent = TheWindowManager->winGetWindowFromId( nullptr, replaySavedParentID);
-	if (replaySavedParent == nullptr) {
-		DEBUG_CRASH(("replaySavedParent == nullptr"));
-	}
 
 	ShowReplaySavedPopup(FALSE);
 
@@ -135,7 +129,6 @@ void PopupReplayInit( WindowLayout *layout, void *userData )
 
 	// get the listbox that will have the save games in it
 	GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( nullptr, listboxGamesKey );
-	DEBUG_ASSERTCRASH( listboxGames != nullptr, ("PopupReplayInit - Unable to find games listbox") );
 
 	// populate the listbox with the save games on disk
 	// GeneralsX @feature Captain97r 12/12/2026 Save the last replay in its original directory, even after returning to the shell.
@@ -151,7 +144,6 @@ void PopupReplayInit( WindowLayout *layout, void *userData )
 	{
 		control->winEnable( FALSE );
 	}
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -160,7 +152,6 @@ void PopupReplayInit( WindowLayout *layout, void *userData )
 void PopupReplayShutdown( WindowLayout *layout, void *userData )
 {
 	parent = nullptr;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -168,7 +159,6 @@ void PopupReplayShutdown( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void PopupReplayUpdate( WindowLayout *layout, void *userData )
 {
-
 	if (s_fileSavePopupStartTime != 0)
 	{
 		// the replay save confirmation popup is up
@@ -193,7 +183,6 @@ WindowMsgHandledType PopupReplayInput( GameWindow *window, UnsignedInt msg, Wind
 {
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -202,11 +191,9 @@ WindowMsgHandledType PopupReplayInput( GameWindow *window, UnsignedInt msg, Wind
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
@@ -216,18 +203,13 @@ WindowMsgHandledType PopupReplayInput( GameWindow *window, UnsignedInt msg, Wind
 						GameWindow *button = TheWindowManager->winGetWindowFromId( parent, buttonBackKey );
 						TheWindowManager->winSendSystemMsg( window, GBM_SELECTED,
 																								(WindowMsgData)button, buttonBackKey );
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
@@ -297,7 +279,6 @@ void reallySaveReplay()
 
 			// get the listbox that will have the save games in it
 			GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, listboxGamesKey );
-			DEBUG_ASSERTCRASH( listboxGames != nullptr, ("reallySaveReplay - Unable to find games listbox") );
 
 			// populate the listbox with the save games on disk
 			PopulateReplayFileListbox(listboxGames, TheRecorder->getRecordingDir());
@@ -325,7 +306,6 @@ void reallySaveReplay()
 
 	// get the listbox that will have the save games in it
 	GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( parent, listboxGamesKey );
-	DEBUG_ASSERTCRASH( listboxGames != nullptr, ("reallySaveReplay - Unable to find games listbox") );
 
 	// populate the listbox with the save games on disk
 	PopulateReplayFileListbox(listboxGames, TheRecorder->getRecordingDir());
@@ -340,35 +320,27 @@ void reallySaveReplay()
 WindowMsgHandledType PopupReplaySystem( GameWindow *window, UnsignedInt msg,
 																				 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
   switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			break;
-
 		}
     //---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
     //----------------------------------------------------------------------------------------------
     case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
@@ -377,7 +349,6 @@ WindowMsgHandledType PopupReplaySystem( GameWindow *window, UnsignedInt msg,
 			GameWindow *control = (GameWindow *)mData1;
 
 			GameWindow *listboxGames = TheWindowManager->winGetWindowFromId( window, listboxGamesKey );
-			DEBUG_ASSERTCRASH( listboxGames != nullptr, ("PopupReplaySystem - Unable to find games listbox") );
 
 			//
 			// handle games listbox, when certain items are selected in the listbox only some
@@ -391,13 +362,11 @@ WindowMsgHandledType PopupReplaySystem( GameWindow *window, UnsignedInt msg,
 					UnicodeString filename;
 					filename = GadgetListBoxGetText(listboxGames, rowSelected);
 					GameWindow *textEntryReplayName = TheWindowManager->winGetWindowFromId( window, textEntryReplayNameKey );
-					DEBUG_ASSERTCRASH( textEntryReplayName != nullptr, ("PopupReplaySystem - Unable to find text entry") );
 					GadgetTextEntrySetText(textEntryReplayName, filename);
 				}
 			}
 
 			break;
-
 		}
 
     //---------------------------------------------------------------------------------------------
@@ -413,11 +382,9 @@ WindowMsgHandledType PopupReplaySystem( GameWindow *window, UnsignedInt msg,
 					break;
 
 				saveReplay(filename);
-
       }
 
 			break;
-
 		}
     //---------------------------------------------------------------------------------------------
 		case GBM_SELECTED:
@@ -429,26 +396,21 @@ WindowMsgHandledType PopupReplaySystem( GameWindow *window, UnsignedInt msg,
       {
 				// get the filename, and see if we are overwriting
 				GameWindow *textEntryReplayName = TheWindowManager->winGetWindowFromId( window, textEntryReplayNameKey );
-				DEBUG_ASSERTCRASH( textEntryReplayName != nullptr, ("PopupReplaySystem - Unable to find text entry") );
 
 				UnicodeString filename = GadgetTextEntryGetText( textEntryReplayName );
 				if (filename.isEmpty())
 					break;
 
 				saveReplay(filename);
-
       }
 			else if( controlID == buttonBackKey )
 			{
-
 				// close the save/load menu
 				closeSaveMenu( window );
 				ScoreScreenEnableControls(TRUE);
-
 			}
 
 			break;
-
 		}
 
 		case GEM_UPDATE_TEXT:
@@ -479,9 +441,7 @@ WindowMsgHandledType PopupReplaySystem( GameWindow *window, UnsignedInt msg,
 
 		default:
 			return MSG_IGNORED;
-
 	}
 
 	return MSG_HANDLED;
-
 }

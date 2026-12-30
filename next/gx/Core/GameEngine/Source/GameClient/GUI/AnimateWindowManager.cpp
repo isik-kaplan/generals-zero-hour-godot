@@ -101,9 +101,7 @@ void AnimateWindow::setAnimData( 	ICoord2D startPos, ICoord2D endPos,
 	m_vel = vel;
 	m_startTime = startTime;
 	m_endTime = endTime;
-
 }
-
 } // namespace wnd
 
 //-----------------------------------------------------------------------------
@@ -153,7 +151,6 @@ AnimateWindowManager::~AnimateWindowManager()
 	clearWinList(m_winMustFinishList);
 }
 
-
 void AnimateWindowManager::init()
 {
 	clearWinList(m_winList);
@@ -190,7 +187,6 @@ void AnimateWindowManager::update()
 			wnd::AnimateWindow *animWin = *it;
 			if (!animWin)
 			{
-				DEBUG_CRASH(("There's No AnimateWindow in the AnimateWindow List"));
 				return;
 			}
 			processAnim = getProcessAnimate( animWin->getAnimType() );
@@ -219,7 +215,6 @@ void AnimateWindowManager::update()
 		wnd::AnimateWindow *animWin = *it;
 		if (!animWin)
 		{
-			DEBUG_CRASH(("There's No AnimateWindow in the AnimateWindow List"));
 			return;
 		}
 		processAnim = getProcessAnimate( animWin->getAnimType() );
@@ -237,17 +232,14 @@ void AnimateWindowManager::update()
 	}
 }
 
-
 void AnimateWindowManager::registerGameWindow(GameWindow *win, AnimTypes animType, Bool needsToFinish, UnsignedInt ms, UnsignedInt delayMs)
 {
 	if(!win)
 	{
-		DEBUG_CRASH(("Win was null as it was passed into registerGameWindow... not good indeed"));
 		return;
 	}
 	if(animType <= WIN_ANIMATION_NONE || animType >= WIN_ANIMATION_COUNT )
 	{
-		DEBUG_CRASH(("an Invalid WIN_ANIMATION type was passed into registerGameWindow... please fix me "));
 		return;
 	}
 
@@ -318,7 +310,6 @@ ProcessAnimateWindow *AnimateWindowManager::getProcessAnimate( AnimTypes animTyp
 
 void AnimateWindowManager::reverseAnimateWindow()
 {
-
 	m_reverse = TRUE;
 	m_needsUpdate = TRUE;
 	ProcessAnimateWindow *processAnim = nullptr;
@@ -330,7 +321,6 @@ void AnimateWindowManager::reverseAnimateWindow()
 		wnd::AnimateWindow *animWin = *it;
 		if (!animWin)
 		{
-			DEBUG_CRASH(("There's No AnimateWindow in the AnimateWindow List"));
 			return;
 		}
 		if(animWin->getDelay() > maxDelay)
@@ -344,7 +334,6 @@ void AnimateWindowManager::reverseAnimateWindow()
 		wnd::AnimateWindow *animWin = *it;
 		if (!animWin)
 		{
-			DEBUG_CRASH(("There's No AnimateWindow in the AnimateWindow List"));
 			return;
 		}
 		// Run the window through the processAnim's init function.
@@ -365,7 +354,6 @@ void AnimateWindowManager::reverseAnimateWindow()
 		wnd::AnimateWindow *animWin = *it;
 		if (!animWin)
 		{
-			DEBUG_CRASH(("There's No AnimateWindow in the AnimateWindow List"));
 			return;
 		}
 		processAnim = getProcessAnimate( animWin->getAnimType() );
@@ -375,12 +363,10 @@ void AnimateWindowManager::reverseAnimateWindow()
 		animWin->setFinished(FALSE);
 		it ++;
 	}
-
 }
 
 void AnimateWindowManager::resetToRestPosition()
 {
-
 	m_reverse = TRUE;
 	m_needsUpdate = TRUE;
 
@@ -390,7 +376,6 @@ void AnimateWindowManager::resetToRestPosition()
 		wnd::AnimateWindow *animWin = *it;
 		if (!animWin)
 		{
-			DEBUG_CRASH(("There's No AnimateWindow in the AnimateWindow List"));
 			return;
 		}
 		ICoord2D restPos = animWin->getRestPos();
@@ -405,7 +390,6 @@ void AnimateWindowManager::resetToRestPosition()
 		wnd::AnimateWindow *animWin = *it;
 		if (!animWin)
 		{
-			DEBUG_CRASH(("There's No AnimateWindow in the AnimateWindow List"));
 			return;
 		}
 		ICoord2D restPos = animWin->getRestPos();
@@ -414,13 +398,9 @@ void AnimateWindowManager::resetToRestPosition()
 			win->winSetPosition(restPos.x, restPos.y);
 		it ++;
 	}
-
-
 }
 
 //-----------------------------------------------------------------------------
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
-
-
 

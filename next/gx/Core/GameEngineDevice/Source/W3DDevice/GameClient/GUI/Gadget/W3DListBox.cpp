@@ -22,7 +22,6 @@
 //																																						//
 ////////////////////////////////////////////////////////////////////////////////
 
-
 // FILE: W3DListBox.cpp ///////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 //
@@ -48,7 +47,6 @@
 #include <stdlib.h>
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetListBox.h"
 #include "W3DDevice/GameClient/W3DGadget.h"
@@ -81,8 +79,6 @@ static void drawHiliteBar( const Image *left, const Image *right,
 	ICoord2D start, end;
 	Int i;
 	IRegion2D clipRegion;
-
-
 
 	barWindowSize.x = endX - startX;
 	barWindowSize.y = endY - startY;
@@ -117,21 +113,17 @@ static void drawHiliteBar( const Image *left, const Image *right,
 	// how many whole repeating pieces will fit in that width
 	pieces = centerWidth / center->getImageWidth();
 
-
-
 	// draw the pieces
 	start.x = leftEnd.x;
 	start.y = startY + yOffset;
 	end.y = start.y + barWindowSize.y;
 	for( i = 0; i < pieces; i++ )
 	{
-
 		end.x = start.x + center->getImageWidth();
 		TheWindowManager->winDrawImage( center,
 																		start.x, start.y,
 																		end.x, end.y );
 		start.x += center->getImageWidth();
-
 	}
 
 	//
@@ -148,20 +140,16 @@ static void drawHiliteBar( const Image *left, const Image *right,
 	centerWidth = rightStart.x - start.x;
 	if( centerWidth )
 	{
-
 		pieces = centerWidth / smallCenter->getImageWidth() + 1;
 		end.y = start.y + barWindowSize.y;
 		for( i = 0; i < pieces; i++ )
 		{
-
 			end.x = start.x + smallCenter->getImageWidth();
 			TheWindowManager->winDrawImage( smallCenter,
 																			start.x, start.y,
 																			end.x, end.y );
 			start.x += smallCenter->getImageWidth();
-
 		}
-
 	}
 	TheDisplay->enableClipping(FALSE);
 	// draw left end
@@ -175,7 +163,6 @@ static void drawHiliteBar( const Image *left, const Image *right,
 	end.x = start.x + rightSize.x;
 	end.y = start.y + barWindowSize.y;
 	TheWindowManager->winDrawImage(right, start.x, start.y, end.x, end.y);
-
 }
 
 // drawListBoxText ============================================================
@@ -191,7 +178,6 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 	Bool selected;
 	Int listLineHeight;
 	Color textColor;
-//	W3DGameWindow *w3dWindow = static_cast<W3DGameWindow *>(window);
 	IRegion2D clipRegion;
 	ICoord2D start, end;
 
@@ -199,10 +185,8 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 	// save the clipping information region cause we're going to use it here
 	// in drawing the text
 	//
-//	TheWindowManager->winGetClipRegion( &clipRegion );
 
 	// set clip region to inside the outline box.
-//	TheWindowManager->winSetClipRegion( x, y, width, height );
 
 	// set the text clip region to the outline of the listbox
 	clipRegion.lo.x = x + 1;
@@ -214,7 +198,6 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 
 	for( i = 0; ; i++ )
 	{
-
 		if( i > 0 )
 			if( list->listData[(i - 1)].listHeight >
 					(list->displayPos + list->displayHeight) )
@@ -230,7 +213,6 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 		}
 
 		listLineHeight = list->listData[i].height + 1;
-		//textColor =  list->listData[i].textColor;
 		selected = FALSE;
 
 		if( list->multiSelect )
@@ -257,37 +239,30 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 		// this item is selected, draw the selection color or image
 		if( selected )
 		{
-
 			if( useImages )
 			{
 				const Image *left, *right, *center, *smallCenter;
 
 				if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 				{
-
 					left				= GadgetListBoxGetDisabledSelectedItemImageLeft( window );
 					right				= GadgetListBoxGetDisabledSelectedItemImageRight( window );
 					center			= GadgetListBoxGetDisabledSelectedItemImageCenter( window );
 					smallCenter = GadgetListBoxGetDisabledSelectedItemImageSmallCenter( window );
-
 				}
 				else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 				{
-
 					left				= GadgetListBoxGetHiliteSelectedItemImageLeft( window );
 					right				= GadgetListBoxGetHiliteSelectedItemImageRight( window );
 					center			= GadgetListBoxGetHiliteSelectedItemImageCenter( window );
 					smallCenter = GadgetListBoxGetHiliteSelectedItemImageSmallCenter( window );
-
 				}
 				else
 				{
-
 					left				= GadgetListBoxGetEnabledSelectedItemImageLeft( window );
 					right				= GadgetListBoxGetEnabledSelectedItemImageRight( window );
 					center			= GadgetListBoxGetEnabledSelectedItemImageCenter( window );
 					smallCenter = GadgetListBoxGetEnabledSelectedItemImageSmallCenter( window );
-
 				}
 
 				// draw select image across area
@@ -308,7 +283,6 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 
 				if( left && right && center && smallCenter )
 					drawHiliteBar( left, right, center, smallCenter, start.x + 1, start.y, end.x , end.y );
-
 			}
 			else
 			{
@@ -374,13 +348,8 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 																				 WIN_DRAW_LINE_WIDTH,
 																				 start.x, start.y,
 																				 end.x, end.y );
-
 			}
-
 		}
-
-
-
 
 		Color dropColor = TheWindowManager->winMakeColor( 0, 0, 0, 255 );
 		DisplayString *string;
@@ -407,7 +376,6 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 				if( columnRegion.hi.y > clipRegion.hi.y )
 					columnRegion.hi.y = clipRegion.hi.y;
 
-				// Display the Text Case;
 				if(cells[j].cellType == LISTBOX_TEXT)
 				{
 					textColor = cells[j].color;
@@ -425,11 +393,9 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 													drawY,
 													textColor,
 													dropColor );
-
 					}
 					else
 					{
-
 						// make sure the font of the text is the same as the windows
 						if( string->getFont() != window->winGetFont() )
 							string->setFont( window->winGetFont() );
@@ -472,20 +438,14 @@ static void drawListBoxText( GameWindow *window, WinInstanceData *instData,
 					TheWindowManager->winDrawImage( (const Image *)cells[j].data,
 																offsetX, offsetY,
 																offsetX + width, offsetY + height,cells[j].color );
-
 				}
 				columnX = columnX + list->columnWidth[j];
 			}
 		}
 
-
 		drawY += listLineHeight;
 		TheDisplay->enableClipping(FALSE);
 	}
-
-//	TheWindowManager->winSetClipRegion( clipRegion.lo.x, clipRegion.lo.y,
-//																			clipRegion.hi.x, clipRegion.hi.y );
-
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -540,7 +500,6 @@ void W3DGadgetListBoxDraw( GameWindow *window, WinInstanceData *instData )
 	// Draw the title
 	if( title && title->getTextLength() )
 	{
-
 		// set the font of this text to that of the window if not already
 		if( title->getFont() != window->winGetFont() )
 			title->setFont( window->winGetFont() );
@@ -550,7 +509,6 @@ void W3DGadgetListBoxDraw( GameWindow *window, WinInstanceData *instData )
 
 		y += fontHeight + 1;
 		height -= fontHeight + 1;
-
 	}
 
 	// draw the back border
@@ -571,14 +529,10 @@ void W3DGadgetListBoxDraw( GameWindow *window, WinInstanceData *instData )
 
 		list->slider->winGetSize( &sliderSize.x, &sliderSize.y );
 		width -= (sliderSize.x +3);
-
 	}
 
 	// draw the text
 	drawListBoxText( window, instData, x, y + 4 , width, height-4, TRUE );
-
-
-
 }
 
 // W3DGadgetListBoxImageDraw ==================================================
@@ -608,7 +562,6 @@ void W3DGadgetListBoxImageDraw( GameWindow *window, WinInstanceData *instData )
 
 		list->slider->winGetSize( &sliderSize.x, &sliderSize.y );
 		width -= sliderSize.x;
-
 	}
 
 	// get the image
@@ -643,13 +596,11 @@ void W3DGadgetListBoxImageDraw( GameWindow *window, WinInstanceData *instData )
 		TheWindowManager->winDrawImage( image,
 																		start.x, start.y,
 																		end.x, end.y );
-
 	}
 
 	// Draw the title
 	if( title && title->getTextLength() )
 	{
-
 		// set font to font of the window if not already
 		if( title->getFont() != window->winGetFont() )
 			title->setFont( window->winGetFont() );
@@ -659,13 +610,9 @@ void W3DGadgetListBoxImageDraw( GameWindow *window, WinInstanceData *instData )
 
 		y += TheWindowManager->winFontHeight( instData->getFont() );
 		height -= TheWindowManager->winFontHeight( instData->getFont() ) + 1;
-
 	}
 
 	// draw the listbox text
 	drawListBoxText( window, instData, x, y+4, width, height-4, TRUE );
-
-
-
 }
 

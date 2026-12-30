@@ -73,7 +73,6 @@ public:
 	AsciiString m_fontName;
 	Int m_point;
 	Bool m_bold;
-
 };
 
 class HeaderTemplateManager
@@ -91,8 +90,6 @@ public:
 	HeaderTemplate *newHeaderTemplate( AsciiString name );
 
 	GameFont *getFontFromTemplate( AsciiString name );
-	HeaderTemplate *getFirstHeader();
-	HeaderTemplate *getNextHeader( HeaderTemplate *ht );
 
 	void onResolutionChanged();
 
@@ -101,9 +98,7 @@ private:
 	typedef std::list< HeaderTemplate* > HeaderTemplateList;
 	typedef HeaderTemplateList::iterator HeaderTemplateListIt;
 	HeaderTemplateList m_headerTemplateList;
-
 };
-
 
 //-----------------------------------------------------------------------------
 // INLINING ///////////////////////////////////////////////////////////////////

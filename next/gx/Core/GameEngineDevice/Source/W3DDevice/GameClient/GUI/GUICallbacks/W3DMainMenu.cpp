@@ -65,7 +65,6 @@
 #include "GameClient/Credits.h"
 
 #include "GameClient/Gadget.h"
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetPushButton.h"
 #include "GameClient/DisplayStringManager.h"
@@ -151,7 +150,6 @@ static void advancePosition(GameWindow *window, const Image *image, UnsignedInt 
 		}
 	}
 	TheDisplay->drawImage(image,x, y, x + image->getImageWidth(), y + image->getImageHeight());
-
 }
 
 void W3DShellMenuSchemeDraw( GameWindow *window, WinInstanceData *instData )
@@ -165,8 +163,6 @@ void W3DShellMenuSchemeDraw( GameWindow *window, WinInstanceData *instData )
 
 void W3DMainMenuDraw( GameWindow *window, WinInstanceData *instData )
 {
-	//W3DGameWinDefaultDraw( window, instData );
-
 	//R:83 G:78 B:52
 
 	static UnsignedInt color = BrownishColor;
@@ -176,8 +172,6 @@ void W3DMainMenuDraw( GameWindow *window, WinInstanceData *instData )
 
 	window->winGetScreenPosition(&pos.x, &pos.y);
 	window->winGetSize(&size.x,&size.y);
-
-
 
 	IRegion2D	topHorizontal1 ={pos.x, pos.y, pos.x + size.x, pos.y	};
 	IRegion2D	topHorizontal1drop ={pos.x, pos.y+1, pos.x + size.x, pos.y+1	};
@@ -195,9 +189,6 @@ void W3DMainMenuDraw( GameWindow *window, WinInstanceData *instData )
 	IRegion2D	vertical2 ={pos.x + Int(size.x * .445), pos.y, pos.x + Int(size.x * .445), height 	};
 	IRegion2D	vertical3 ={pos.x + Int(size.x * .6662), pos.y, pos.x + Int(size.x * .6662), height 	};
 	IRegion2D	vertical4 ={pos.x + Int(size.x * .885), pos.y , pos.x + Int(size.x * .885), height 	};
-//	static IRegion2D	verticle5 ={pos.x + (size.x * .7250), pos.y + (size.y * .12), pos.x + (size.x * .7250), pos.y + (size.y * .86) 	};
-//	static IRegion2D	verticle6 ={pos.x + (size.x * .9062), pos.y + (size.y * .12), pos.x + (size.x * .9062), pos.y + (size.y * .86) 	};
-
 
 	TheDisplay->drawLine(topHorizontal1.lo.x,topHorizontal1.lo.y,topHorizontal1.hi.x,topHorizontal1.hi.y,2,color);
 	TheDisplay->drawLine(topHorizontal1drop.lo.x,topHorizontal1drop.lo.y,topHorizontal1drop.hi.x,topHorizontal1drop.hi.y,2,colorDrop);
@@ -208,32 +199,19 @@ void W3DMainMenuDraw( GameWindow *window, WinInstanceData *instData )
 	TheDisplay->drawLine(bottomHorizontal2.lo.x,bottomHorizontal2.lo.y,bottomHorizontal2.hi.x,bottomHorizontal2.hi.y,2,color);
 	TheDisplay->drawLine(bottomHorizontal2drop.lo.x,bottomHorizontal2drop.lo.y,bottomHorizontal2drop.hi.x,bottomHorizontal2drop.hi.y,2,colorDrop);
 
-
-
 	TheDisplay->drawLine(vertical1.lo.x,vertical1.lo.y,vertical1.hi.x,vertical1.hi.y,3,color);
 	TheDisplay->drawLine(vertical2.lo.x,vertical2.lo.y,vertical2.hi.x,vertical2.hi.y,3,color);
 	TheDisplay->drawLine(vertical3.lo.x,vertical3.lo.y,vertical3.hi.x,vertical3.hi.y,3,color);
 	TheDisplay->drawLine(vertical4.lo.x,vertical4.lo.y,vertical4.hi.x,vertical4.hi.y,3,color);
-//	TheDisplay->drawLine(verticle5.lo.x,verticle5.lo.y,verticle5.hi.x,verticle5.hi.y,3,color);
-//	TheDisplay->drawLine(verticle6.lo.x,verticle6.lo.y,verticle6.hi.x,verticle6.hi.y,3,color);
-//	TheDisplay->drawLine(m_rightLineFromButton.lo.x,m_rightLineFromButton.lo.y,m_rightLineFromButton.hi.x,m_rightLineFromButton.hi.y,3,color1,color2);
-
-
-
 
 	advancePosition(nullptr, TheMappedImageCollection->findImageByName("MainMenuPulse"),pos.x,pos.y,size.x, size.y);
 
-	//TheDisplay->drawLine();
-
 	// draw GeneralsX credit in bottom-left
 	W3DGeneralsXCreditDraw(window, instData);
-
 }
 
 void W3DMainMenuFourDraw( GameWindow *window, WinInstanceData *instData )
 {
-	//W3DGameWinDefaultDraw( window, instData );
-
 	//R:83 G:78 B:52
 
 	static UnsignedInt color = BrownishColor;
@@ -243,8 +221,6 @@ void W3DMainMenuFourDraw( GameWindow *window, WinInstanceData *instData )
 
 	window->winGetScreenPosition(&pos.x, &pos.y);
 	window->winGetSize(&size.x,&size.y);
-
-
 
 	IRegion2D	topHorizontal1 ={pos.x, pos.y, pos.x + size.x, pos.y	};
 	IRegion2D	topHorizontal1drop ={pos.x, pos.y+1, pos.x + size.x, pos.y+1	};
@@ -260,11 +236,7 @@ void W3DMainMenuFourDraw( GameWindow *window, WinInstanceData *instData )
 
 	IRegion2D	vertical1 ={pos.x + Int(size.x * .295), pos.y , pos.x + Int(size.x * .295), height 	};
 	IRegion2D	vertical2 ={pos.x + Int(size.x * .59), pos.y, pos.x + Int(size.x * .59), height 	};
-	//IRegion2D	vertical3 ={pos.x + (size.x * .6662), pos.y, pos.x + (size.x * .6662), height 	};
 	IRegion2D	vertical4 ={pos.x + Int(size.x * .885), pos.y , pos.x + Int(size.x * .885), height 	};
-//	static IRegion2D	verticle5 ={pos.x + (size.x * .7250), pos.y + (size.y * .12), pos.x + (size.x * .7250), pos.y + (size.y * .86) 	};
-//	static IRegion2D	verticle6 ={pos.x + (size.x * .9062), pos.y + (size.y * .12), pos.x + (size.x * .9062), pos.y + (size.y * .86) 	};
-
 
 	TheDisplay->drawLine(topHorizontal1.lo.x,topHorizontal1.lo.y,topHorizontal1.hi.x,topHorizontal1.hi.y,2,color);
 	TheDisplay->drawLine(topHorizontal1drop.lo.x,topHorizontal1drop.lo.y,topHorizontal1drop.hi.x,topHorizontal1drop.hi.y,2,colorDrop);
@@ -275,95 +247,20 @@ void W3DMainMenuFourDraw( GameWindow *window, WinInstanceData *instData )
 	TheDisplay->drawLine(bottomHorizontal2.lo.x,bottomHorizontal2.lo.y,bottomHorizontal2.hi.x,bottomHorizontal2.hi.y,2,color);
 	TheDisplay->drawLine(bottomHorizontal2drop.lo.x,bottomHorizontal2drop.lo.y,bottomHorizontal2drop.hi.x,bottomHorizontal2drop.hi.y,2,colorDrop);
 
-
-
 	TheDisplay->drawLine(vertical1.lo.x,vertical1.lo.y,vertical1.hi.x,vertical1.hi.y,3,color);
 	TheDisplay->drawLine(vertical2.lo.x,vertical2.lo.y,vertical2.hi.x,vertical2.hi.y,3,color);
-	//TheDisplay->drawLine(vertical3.lo.x,vertical3.lo.y,vertical3.hi.x,vertical3.hi.y,3,color);
 	TheDisplay->drawLine(vertical4.lo.x,vertical4.lo.y,vertical4.hi.x,vertical4.hi.y,3,color);
-//	TheDisplay->drawLine(verticle5.lo.x,verticle5.lo.y,verticle5.hi.x,verticle5.hi.y,3,color);
-//	TheDisplay->drawLine(verticle6.lo.x,verticle6.lo.y,verticle6.hi.x,verticle6.hi.y,3,color);
-//	TheDisplay->drawLine(m_rightLineFromButton.lo.x,m_rightLineFromButton.lo.y,m_rightLineFromButton.hi.x,m_rightLineFromButton.hi.y,3,color1,color2);
-
-
-
 
 	advancePosition(nullptr, TheMappedImageCollection->findImageByName("MainMenuPulse"),pos.x,pos.y,size.x, size.y);
 
-	//TheDisplay->drawLine();
-
 	// GeneralsX @bugfix BenderAI 31/03/2026 Draw credits in both menu variants.
 	W3DGeneralsXCreditDraw(window, instData);
-
 }
-
 
 void W3DMetalBarMenuDraw( GameWindow *window, WinInstanceData *instData )
 {
-	//ICoord2D original, size;
-//	TheDisplay->setClipRegion(&clipRegion);
 	window->winDrawBorder();
-	//window->winGetScreenPosition(&original.x, &original.y);
-	//window->winGetSize(&size.x, &size.y);
-	//blitBorderRect( original.x, original.y, size.x, size.y );
-	//W3DGameWinDefaultDraw( window, instData );
-//	TheDisplay->enableClipping(FALSE);
 }
-
-
-	//W3DGameWinDefaultDraw( window, instData );
-//
-//	//R:83 G:78 B:52
-//
-//
-////	UnsignedInt color = GameMakeColor(113,108,82,212);
-//	ICoord2D pos, size;
-//
-//	window->winGetScreenPosition(&pos.x, &pos.y);
-//	window->winGetSize(&size.x,&size.y);
-//
-//	const Image *image = TheMappedImageCollection->findImageByName("LogoGlow");
-//
-//	if(!image)
-//		return;
-//
-//	Int Width = size.x + image->getImageWidth();
-//
-//	static Int x = pos.x - image->getImageWidth();
-//	static Int y = pos.y - (image->getImageHeight()/2);
-//
-//	static UnsignedInt m_startTime = timeGetTime();
-//	Int time = timeGetTime() - m_startTime;
-//	Real percentDone = INT_TO_REAL(time) / 15624;
-//
-//	if(percentDone >= 1)
-//	{
-////			y = pos.y + size.y - (image->getImageHeight()/2) - 2;
-//			m_startTime = timeGetTime();
-//	}
-//		else
-//		{
-//			x = (percentDone * Width) - image->getImageWidth();
-//		}
-//
-//	IRegion2D clip;
-//	clip.lo.x = pos.x;
-//	clip.lo.y = pos.y - image->getImageHeight();
-//	clip.hi.x = pos.x + size.x;
-//	clip.hi.y = pos.y + size.y;
-//	TheDisplay->setClipRegion(&clip);
-//	Int alpha;
-//	if(percentDone > .5)
-//		alpha = ((1-percentDone) * 2) * 255;
-//	else
-//		alpha = ( percentDone * 2) * 255;
-//
-//	TheDisplay->drawImage(image,x, y , x + image->getImageWidth(), y + image->getImageHeight(), GameMakeColor(255,255,255,alpha));
-//	//TheDisplay->drawImage(image,x, y , x + image->getImageWidth(), y + image->getImageHeight(), GameMakeColor(255,200,250,alpha));
-//	TheDisplay->enableClipping(FALSE );
-//	//TheDisplay->drawLine();
-//
-
 
 void W3DClockDraw( GameWindow *window, WinInstanceData *instData )
 {
@@ -385,7 +282,6 @@ void W3DClockDraw( GameWindow *window, WinInstanceData *instData )
 
 	DisplayString *dString;
 	dString = instData->getTextDisplayString();
-
 
 	dString->setFont(TheFontLibrary->getFont("Arial",16,0));
 
@@ -410,7 +306,6 @@ void W3DClockDraw( GameWindow *window, WinInstanceData *instData )
 
 	// GeneralsX @bugfix BenderAI 31/03/2026 Draw credit from clock callback to match a proven always-visible main-menu draw path.
 	W3DGeneralsXCreditDraw(window, instData);
-
 }
 
 void W3DGeneralsXCreditDraw( GameWindow *window, WinInstanceData *instData )
@@ -456,7 +351,6 @@ void W3DGeneralsXCreditDraw( GameWindow *window, WinInstanceData *instData )
 
 	dString->setClipRegion(&clipRegion);
 	dString->draw(textPos.x, textPos.y, GameMakeColor(255,255,255,255), GameMakeColor(0,0,0,255));
-
 }
 
 void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
@@ -473,7 +367,6 @@ void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
 	window->winGetScreenPosition(&x, &y);
 	window->winGetSize(&width,&height);
 
-//	TheDisplay->setClipRegion(&clipRegion);
 	Int originalX = x;
 	Int originalY = y;
 	Int maxX = x + width;
@@ -493,24 +386,19 @@ void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
 	image = TheMappedImageCollection->findImageByName("FrameCornerHorizontal");
 	if(image)
 	{
-
 		for( x=(originalX + 10); x <= x2; x += BORDER_LINE_SIZE )
 		{
-
 			TheDisplay->drawImage( image,
 														 x, y, x + size, y + size );
 			TheDisplay->drawImage( image,
 														 x, y2, x + size, y2 + size );
-
 		}
-
 
 		x2 = maxX - BORDER_CORNER_SIZE;
 
 		// x == place to draw remainder if any
 		if( (x2 - x) >= (BORDER_LINE_SIZE / 2) )
 		{
-
 			//Blit Half piece
 			TheDisplay->drawImage( image,
 														 x, y, x + halfSize, y + size );
@@ -518,9 +406,7 @@ void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
 														 x, y2, x + halfSize, y2 + size );
 
 			x += (BORDER_LINE_SIZE / 2);
-
 		}
-
 
 		// x2 - x ... must now be less than a half piece
 		// check for equals and if not blit an adjusted half piece border pieces have
@@ -535,14 +421,12 @@ void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
 														 x, y, x + halfSize, y + size );
 			TheDisplay->drawImage( image,
 														 x, y2, x + halfSize, y2 + size );
-
 		}
 	}
 	image = TheMappedImageCollection->findImageByName("FrameCornerVertical");
 
 	if( image )
 	{
-
 		// Draw Vertical Lines
 		// All border pieces are based on a 10 pixel offset from the centerline
 		x = originalX - 10;
@@ -551,12 +435,10 @@ void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
 
 		for( y=(originalY + 10); y <= y2; y += BORDER_LINE_SIZE )
 		{
-
 			TheDisplay->drawImage( image,
 														 x, y, x + size, y + size );
 			TheDisplay->drawImage( image,
 														 x2, y, x2 + size, y + size );
-
 		}
 
 		y2 = maxY - BORDER_CORNER_SIZE;
@@ -564,7 +446,6 @@ void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
 		// y == place to draw remainder if any
 		if( (y2 - y) >= (BORDER_LINE_SIZE / 2) )
 		{
-
 			//Blit Half piece
 			TheDisplay->drawImage( image,
 														 x, y, x + size, y + halfSize );
@@ -587,7 +468,6 @@ void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
 														 x, y, x + size, y + halfSize );
 			TheDisplay->drawImage( image,
 														 x2, y, x2 + size, y + halfSize );
-
 		}
 	}
 
@@ -610,9 +490,7 @@ void W3DMainMenuMapBorder( GameWindow *window, WinInstanceData *instData )
 												 x, y, x + size, y + size );
 
 	TheDisplay->enableClipping(FALSE);
-
 }
-
 
 //Specialized drawing function for the buttons with the weird drop shadow
 // W3DMainMenuButtonDropShadowDraw ===============================================
@@ -634,14 +512,12 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 	xOffset = instData->m_imageOffset.x;
 	yOffset = instData->m_imageOffset.y;
 
-
 	//
 	// get pointer to image we want to draw depending on our state,
 	// see GadgetPushButton.h for info
 	//
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			leftImage					= GadgetButtonGetLeftDisabledSelectedImage( window );
@@ -650,17 +526,13 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 		}
 		else
 		{
-
 			leftImage					= GadgetButtonGetLeftDisabledImage( window );
 			rightImage				= GadgetButtonGetRightDisabledImage( window );
 			centerImage				= GadgetButtonGetMiddleDisabledImage( window );
-
 		}
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			leftImage					= GadgetButtonGetLeftHiliteSelectedImage( window );
@@ -669,17 +541,13 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 		}
 		else
 		{
-
 			leftImage					= GadgetButtonGetLeftHiliteImage( window );
 			rightImage				= GadgetButtonGetRightHiliteImage( window );
 			centerImage				= GadgetButtonGetMiddleHiliteImage( window );
-
 		}
-
 	}
 	else
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			leftImage					= GadgetButtonGetLeftEnabledSelectedImage( window );
@@ -688,13 +556,10 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 		}
 		else
 		{
-
 			leftImage					= GadgetButtonGetLeftEnabledImage( window );
 			rightImage				= GadgetButtonGetRightEnabledImage( window );
 			centerImage				= GadgetButtonGetMiddleEnabledImage( window );
-
 		}
-
 	}
 
 	// sanity, we need to have these images to make it look right
@@ -724,7 +589,6 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 
 	if( centerWidth <= 0)
 	{
-//		TheDisplay->setClipRegion(&clipRegion);
 		// draw left end
 		start.x = origin.x + xOffset;
 		start.y = origin.y + yOffset;
@@ -741,7 +605,6 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 	}
 	else
 	{
-
 		// how many whole repeating pieces will fit in that width
 		pieces = centerWidth / centerImage->getImageWidth();
 
@@ -749,16 +612,13 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 		start.x = leftEnd.x;
 		start.y = origin.y + yOffset;
 		end.y = start.y + size.y + yOffset; //centerImage->getImageHeight() + yOffset;
-//		TheDisplay->setClipRegion(&clipRegion);
 		for( i = 0; i < pieces; i++ )
 		{
-
 			end.x = start.x + centerImage->getImageWidth();
 			TheWindowManager->winDrawImage( centerImage,
 																			start.x, start.y,
 																			end.x, end.y );
 			start.x += centerImage->getImageWidth();
-
 		}
 
 		// we will draw the image but clip the parts we don't want to show
@@ -778,7 +638,6 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 			TheDisplay->enableClipping(FALSE);
 		}
 
-//		TheDisplay->setClipRegion(&clipRegion);
 		// draw left end
 		start.x = origin.x + xOffset;
 		start.y = origin.y + yOffset;
@@ -799,7 +658,6 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 	// get window position
 	window->winGetScreenPosition( &start.x, &start.y );
 	window->winGetSize( &size.x, &size.y );
-
 
 	// if we have a video buffer, draw the video buffer
 	if ( instData->m_videoBuffer )
@@ -833,10 +691,7 @@ void W3DMainMenuButtonDropShadowDraw( GameWindow *window,
 			TheDisplay->drawOpenRect(start.x - 1, start.y - 1, size.x + 2, size.y + 2, 1, pData->colorBorder);
 		}
 	}
-
-//	TheDisplay->enableClipping(FALSE);
 }
-
 
 // drawButtonText =============================================================
 /** Draw button text to the screen */
@@ -886,10 +741,8 @@ void drawText( GameWindow *window, WinInstanceData *instData )
 	// where to draw
 	textPos.x = origin.x + (size.x / 2) - (width / 2);
 	textPos.y = origin.y + (size.y / 2) - (height / 2);
-//	text->setClipRegion(&clipRegion);
 	// draw it
 	text->draw( textPos.x, textPos.y, textColor, dropColor );
-
 }
 
 // W3DMainMenuRandomTextDraw ==================================================
@@ -927,15 +780,12 @@ void W3DMainMenuRandomTextDraw( GameWindow *window, WinInstanceData *instData )
 	textPos.y = origin.y + (size.y / 2) - (textHeight / 2);
 	text->setClipRegion(&textclipRegion);
 	text->draw( textPos.x, textPos.y, textColor, textOutlineColor );
-
 }
 void W3DThinBorderDraw( GameWindow *window, WinInstanceData *instData )
 {
 	ICoord2D start, size;
 	const Image *image;
 
-	//W3DGameWinDefaultDraw( window, instData );
-//	TheDisplay->setClipRegion(&clipRegion);
 	window->winGetScreenPosition( &start.x, &start.y );
 	window->winGetSize( &size.x, &size.y );
 	image = window->winGetEnabledImage( 0 );
@@ -949,113 +799,14 @@ void W3DThinBorderDraw( GameWindow *window, WinInstanceData *instData )
 		end.x = begin.x + size.x;
 		end.y = begin.y + size.y;
 		TheWindowManager->winDrawImage( image, begin.x, begin.y, end.x, end.y );
-
 	}
 	// get window position
 
-//	TheDisplay->drawOpenRect(start.x - 1, start.y - 1, size.x + 2, size.y + 2, 1, BrownishColor);
 	TheDisplay->enableClipping(FALSE);
 }
 
 void W3DMainMenuInit( WindowLayout *layout, void *userData )
 {
-/*
-	GameWindow *parent = layout->getFirstWindow();
-//	NameKeyType buttonWorldBuilderID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:ButtonWorldBuilder" );
-//	GameWindow *buttonWorldBuilder = TheWindowManager->winGetWindowFromId( parent, buttonWorldBuilderID );
-//	if (buttonWorldBuilder)
-//		buttonWorldBuilder->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-
-	NameKeyType staticTextRandom1ID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:StaticTextRandom1" );
-	NameKeyType staticTextRandom2ID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:StaticTextRandom2" );
-	GameWindow *staticTextRandom1 = TheWindowManager->winGetWindowFromId( parent, staticTextRandom1ID);
-	GameWindow *staticTextRandom2 = TheWindowManager->winGetWindowFromId( parent, staticTextRandom2ID);
-	if (staticTextRandom1)
-		staticTextRandom1->winSetDrawFunc(W3DMainMenuRandomTextDraw);
-	if (staticTextRandom2)
-		staticTextRandom2->winSetDrawFunc(W3DMainMenuRandomTextDraw);
-
-//	//NameKeyType getUpdateID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:ButtonGetUpdate" );
-	NameKeyType buttonUSAID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:ButtonUSA" );
-	NameKeyType buttonGLAID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:ButtonGLA" );
-	NameKeyType buttonChinaID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:ButtonChina" );
-	NameKeyType skirmishID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:ButtonSkirmish" );
-	NameKeyType onlineID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:ButtonOnline" );
-	NameKeyType networkID = TheNameKeyGenerator->nameToKey( "MainMenu.wnd:ButtonNetwork" );
-
-	GameWindow *button = TheWindowManager->winGetWindowFromId( parent, skirmishID );
-	if (button)
-		button->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	button = TheWindowManager->winGetWindowFromId( parent, onlineID );
-	if (button)
-		button->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	button = TheWindowManager->winGetWindowFromId( parent, networkID );
-	if (button)
-		button->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-
-//GameWindow *getUpdate = TheWindowManager->winGetWindowFromId( parent, getUpdateID );
-		//	if (getUpdate)
-		//		getUpdate->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-
-	GameWindow *buttonUSA = TheWindowManager->winGetWindowFromId( parent, buttonUSAID );
-	if (buttonUSA)
-		buttonUSA->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	GameWindow *buttonGLA = TheWindowManager->winGetWindowFromId( parent, buttonGLAID );
-	if (buttonGLA)
-		buttonGLA->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	GameWindow *buttonChina = TheWindowManager->winGetWindowFromId( parent, buttonChinaID );
-	if (buttonChina)
-		buttonChina->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-
-	GameWindow *win = nullptr;
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonMultiBack"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonSingleBack"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonExit"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonOptions"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonMultiplayer"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonSinglePlayer"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonReplay"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonLoadGame"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonLoadReplay"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonLoadReplayBack"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonTRAINING"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-
-	win = TheWindowManager->winGetWindowFromId(parent, TheNameKeyGenerator->nameToKey("MainMenu.wnd:ButtonCredits"));
-	if(win)
-		win->winSetDrawFunc(W3DMainMenuButtonDropShadowDraw);
-
-	GameWindow *clipRegionWin = TheWindowManager->winGetWindowFromId( parent, TheNameKeyGenerator->nameToKey( "MainMenu.wnd:MapBorder" ));
-	Int x,y,width,height;
-	clipRegionWin->winGetScreenPosition(&x, &y);
-	clipRegionWin->winGetSize(&width, &height);
-	clipRegion.lo.x = x - 10;
-	clipRegion.lo.y = y ;
-	clipRegion.hi.x = x + width + 10;
-	clipRegion.hi.y = y + height + 10;
-*/
 	MainMenuInit( layout, userData );
 }
 

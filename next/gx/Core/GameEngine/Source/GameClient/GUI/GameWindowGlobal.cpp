@@ -76,9 +76,7 @@
 void GameWindowManager::winDrawImage( const Image *image, Int startX, Int startY,
 																			Int endX, Int endY, Color color )
 {
-
 	TheDisplay->drawImage( image, startX, startY, endX, endY, color );
-
 }
 
 // GameWindowManager::winFillRect =============================================
@@ -88,11 +86,9 @@ void GameWindowManager::winFillRect( Color color, Real width,
 																		 Int startX, Int startY,
 																		 Int endX, Int endY )
 {
-
 	TheDisplay->drawFillRect( startX, startY,
 														endX - startX, endY - startY,
 														color );
-
 }
 
 // GameWindowManager::winOpenRect =============================================
@@ -102,11 +98,9 @@ void GameWindowManager::winOpenRect( Color color, Real width,
 																		 Int startX, Int startY,
 																		 Int endX, Int endY )
 {
-
 	TheDisplay->drawOpenRect( startX, startY,
 														endX - startX, endY - startY,
 														width, color );
-
 }
 
 // GameWindowManager::winDrawLine =============================================
@@ -116,9 +110,7 @@ void GameWindowManager::winDrawLine( Color color, Real width,
 																		 Int startX, Int startY,
 																		 Int endX, Int endY )
 {
-
 	TheDisplay->drawLine( startX, startY, endX, endY, width, color );
-
 }
 
 // GameWindowManager::winFindImage ============================================
@@ -128,13 +120,11 @@ void GameWindowManager::winDrawLine( Color color, Real width,
 //=============================================================================
 const Image *GameWindowManager::winFindImage( const char *name )
 {
-
 	assert( TheMappedImageCollection );
 	if( TheMappedImageCollection )
 		return TheMappedImageCollection->findImageByName( name );
 
 	return nullptr;
-
 }
 
 // GameWindowManager::winMakeColor ============================================
@@ -146,9 +136,7 @@ Color GameWindowManager::winMakeColor( UnsignedByte red,
 																			 UnsignedByte blue,
 																			 UnsignedByte alpha )
 {
-
 	return GameMakeColor( red, green, blue, alpha );
-
 }
 
 // GameWindowManager::winFormatText ===========================================
@@ -157,9 +145,7 @@ Color GameWindowManager::winMakeColor( UnsignedByte red,
 void GameWindowManager::winFormatText( GameFont *font, UnicodeString text, Color color,
 																			 Int x, Int y, Int width, Int height )
 {
-
 	/// @todo make all display string rendering go through here!
-
 }
 
 // GameWindowManager::winGetTextSize ==========================================
@@ -168,7 +154,6 @@ void GameWindowManager::winFormatText( GameFont *font, UnicodeString text, Color
 void GameWindowManager::winGetTextSize( GameFont *font, UnicodeString text,
 																				Int *width, Int *height, Int maxWidth )
 {
-
 	/// @todo make display string size stuff go through here
 
 	if( width )
@@ -176,7 +161,6 @@ void GameWindowManager::winGetTextSize( GameFont *font, UnicodeString text,
 
 	if( height )
 		*height = 0;
-
 }
 
 // GameWindowManager::winFontHeight ===========================================
@@ -184,12 +168,10 @@ void GameWindowManager::winGetTextSize( GameFont *font, UnicodeString text,
 //=============================================================================
 Int GameWindowManager::winFontHeight( GameFont *font )
 {
-
 	if (font == nullptr)
 		return 0;
 
 	return font->height;
-
 }
 
 // GameWindowManager::winIsDigit ==============================================
@@ -197,9 +179,7 @@ Int GameWindowManager::winFontHeight( GameFont *font )
 //=============================================================================
 Int GameWindowManager::winIsDigit( Int c )
 {
-
 	return iswdigit( c );
-
 }
 
 // GameWindowManager::winIsAscii ==============================================
@@ -207,9 +187,7 @@ Int GameWindowManager::winIsDigit( Int c )
 //=============================================================================
 Int GameWindowManager::winIsAscii( Int c )
 {
-
 	return iswascii( c );
-
 }
 
 // GameWindowManager::winIsAlNum ==============================================
@@ -217,9 +195,7 @@ Int GameWindowManager::winIsAscii( Int c )
 //=============================================================================
 Int GameWindowManager::winIsAlNum( Int c )
 {
-
 	return iswalnum( c );
-
 }
 
 // GameWindowManager::winFindFont =============================================
@@ -229,12 +205,10 @@ GameFont *GameWindowManager::winFindFont( AsciiString fontName,
 																					Int pointSize,
 																					Bool bold )
 {
-
 	assert( TheFontLibrary );
 	if( TheFontLibrary )
 		return TheFontLibrary->getFont( fontName, pointSize, bold );
 
 	return nullptr;
-
 }
 

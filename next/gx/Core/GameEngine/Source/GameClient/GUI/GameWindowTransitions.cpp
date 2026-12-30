@@ -63,12 +63,10 @@
 GameWindowTransitionsHandler *TheTransitionHandler = nullptr;
 const FieldParse GameWindowTransitionsHandler::m_gameWindowTransitionsFieldParseTable[] =
 {
-
 	{ "Window",		GameWindowTransitionsHandler::parseWindow,	nullptr, 0	},
 	{ "FireOnce",	INI::parseBool,															nullptr, offsetof( TransitionGroup, m_fireOnce) 	},
 
 	{ nullptr,										nullptr,													nullptr, 0 }
-
 };
 
 void INI::parseWindowTransitions( INI* ini )
@@ -82,7 +80,6 @@ void INI::parseWindowTransitions( INI* ini )
 
 	// find existing item if present
 
-	DEBUG_ASSERTCRASH( TheTransitionHandler, ("parseWindowTransitions: TheTransitionHandler doesn't exist yet") );
 	if( !TheTransitionHandler )
 		return;
 
@@ -91,12 +88,9 @@ void INI::parseWindowTransitions( INI* ini )
 	g = TheTransitionHandler->getNewGroup( name );
 
 	// sanity
-	DEBUG_ASSERTCRASH( g, ("parseWindowTransitions: Unable to allocate group '%s'", name.str()) );
 
 	// parse the ini definition
 	ini->initFromINI( g, TheTransitionHandler->getFieldParse() );
-
-
 }
 //-----------------------------------------------------------------------------
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////
@@ -137,7 +131,6 @@ Transition *getTransitionForStyle( Int style )
 		return NEW ScoreScaleUpTransition;
 
 	default:
-		DEBUG_CRASH(("getTransitionForStyle:: An invalid style was passed in. Style = %d", style));
 		return nullptr;
 	}
 	return nullptr;
@@ -205,7 +198,6 @@ Bool TransitionWindow::isFinished()
 
 void TransitionWindow::reverse( Int totalFrames )
 {
-	//m_currentFrameDelay = totalFrames - (m_transition->getFrameLength() + m_frameDelay);
 	if(m_transition)
 		m_transition->reverse();
 }
@@ -270,7 +262,6 @@ void TransitionGroup::init()
 		tWin->init();
 		it++;
 	}
-
 }
 
 void TransitionGroup::update()
@@ -345,7 +336,6 @@ void TransitionGroup::reverse()
 		it++;
 	}
 	m_currentFrame = (Real)totalFrames;
-//	m_currentFrame ++;
 }
 
 Bool TransitionGroup::isReversed()
@@ -403,7 +393,6 @@ GameWindowTransitionsHandler::GameWindowTransitionsHandler()
 	m_pendingGroup = nullptr;
 	m_drawGroup = nullptr;
 	m_secondaryDrawGroup = nullptr;
-
 }
 
 GameWindowTransitionsHandler::~GameWindowTransitionsHandler()
@@ -435,7 +424,6 @@ void GameWindowTransitionsHandler::load()
 	INI ini;
 	// Read from INI all the ControlBarSchemes
 	ini.loadFileDirectory( "Data\\INI\\WindowTransitions", INI_LOAD_OVERWRITE, nullptr );
-
 }
 
 void GameWindowTransitionsHandler::reset()
@@ -444,7 +432,6 @@ void GameWindowTransitionsHandler::reset()
 	m_pendingGroup = nullptr;
 	m_drawGroup = nullptr;
 	m_secondaryDrawGroup = nullptr;
-
 }
 
 void GameWindowTransitionsHandler::update()
@@ -478,7 +465,6 @@ void GameWindowTransitionsHandler::update()
 	if(m_currentGroup && m_currentGroup->isFinished() && m_currentGroup->isReversed())
 		m_currentGroup = nullptr;
 }
-
 
 void GameWindowTransitionsHandler::draw()
 {
@@ -515,9 +501,6 @@ void GameWindowTransitionsHandler::setGroup(AsciiString groupName, Bool immediat
 	m_currentGroup = findGroup(groupName);
 	if(m_currentGroup)
 		m_currentGroup->init();
-
-
-
 }
 
 void GameWindowTransitionsHandler::reverse( AsciiString groupName )
@@ -582,7 +565,6 @@ TransitionGroup *GameWindowTransitionsHandler::getNewGroup( AsciiString name )
 	// test to see if we're trying to add an already existing group.
 	if(findGroup(name))
 	{
-		DEBUG_CRASH(("GameWindowTransitionsHandler::getNewGroup - We already have a group %s", name.str()));
 		return nullptr;
 	}
 	TransitionGroup *g = NEW TransitionGroup;

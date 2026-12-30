@@ -22,7 +22,6 @@
 //																																						//
 ////////////////////////////////////////////////////////////////////////////////
 
-
 // FILE: W3DPushButton.cpp ////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 //
@@ -49,16 +48,12 @@
 
 // USER INCLUDES //////////////////////////////////////////////////////////////
 #include "GameClient/Gadget.h"
-#include "GameClient/GameWindowGlobal.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetPushButton.h"
 #include "GameClient/Display.h"
 #include "W3DDevice/GameClient/W3DGameWindow.h"
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/W3DGadget.h"
-
-
-
 
 // DEFINES ////////////////////////////////////////////////////////////////////
 
@@ -135,7 +130,6 @@ static void drawButtonText( GameWindow *window, WinInstanceData *instData )
 
 	// draw it
 	text->draw( textPos.x, textPos.y, textColor, dropColor );
-
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -160,7 +154,6 @@ void W3DGadgetPushButtonDraw( GameWindow *window, WinInstanceData *instData )
 	//
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			color			= GadgetButtonGetDisabledSelectedColor( window );
@@ -171,11 +164,9 @@ void W3DGadgetPushButtonDraw( GameWindow *window, WinInstanceData *instData )
 			color			= GadgetButtonGetDisabledColor( window );
 			border		= GadgetButtonGetDisabledBorderColor( window );
 		}
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			color			= GadgetButtonGetHiliteSelectedColor( window );
@@ -186,11 +177,9 @@ void W3DGadgetPushButtonDraw( GameWindow *window, WinInstanceData *instData )
 			color			= GadgetButtonGetHiliteColor( window );
 			border		= GadgetButtonGetHiliteBorderColor( window );
 		}
-
 	}
 	else
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			color			= GadgetButtonGetEnabledSelectedColor( window );
@@ -201,7 +190,6 @@ void W3DGadgetPushButtonDraw( GameWindow *window, WinInstanceData *instData )
 			color			= GadgetButtonGetEnabledColor( window );
 			border		= GadgetButtonGetEnabledBorderColor( window );
 		}
-
 	}
 
 	// compute draw position
@@ -213,15 +201,12 @@ void W3DGadgetPushButtonDraw( GameWindow *window, WinInstanceData *instData )
 	// box and border
 	if( border != WIN_COLOR_UNDEFINED )
 	{
-
 		TheWindowManager->winOpenRect( border, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 
 	if( color != WIN_COLOR_UNDEFINED )
 	{
-
 		// draw inside border
 		start.x++;
 		start.y++;
@@ -229,7 +214,6 @@ void W3DGadgetPushButtonDraw( GameWindow *window, WinInstanceData *instData )
 		end.y--;
 		TheWindowManager->winFillRect( color, WIN_DRAW_LINE_WIDTH,
 																	 start.x, start.y, end.x, end.y );
-
 	}
 
 	// draw the button text
@@ -270,11 +254,7 @@ void W3DGadgetPushButtonDraw( GameWindow *window, WinInstanceData *instData )
 			TheDisplay->drawOpenRect(origin.x -1, origin.y - 1, size.x + 2, size.y + 2,1 , pData->colorBorder);
 		}
 	}
-
 }
-
-
-
 
 // W3DGadgetPushButtonImageDraw ===============================================
 /** Draw pushbutton with user supplied images */
@@ -296,7 +276,6 @@ void W3DGadgetPushButtonImageDraw( GameWindow *window,
 			start.x += instData->m_imageOffset.x;
 			start.y += instData->m_imageOffset.y;
 
-			DEBUG_CRASH( ("Button at %d,%d is attempting to render with W3DGadgetPushButtonImageDrawThree(), but is using overlay states! Forcing the code to use W3DGadgetPushButtonImageDrawOne() instead.", start.x, start.y ) );
 			W3DGadgetPushButtonImageDrawOne( window, instData );
 		}
 		else
@@ -330,39 +309,31 @@ void W3DGadgetPushButtonImageDrawOne( GameWindow *window,
 		//altered states. If they do, then we won't render the auto-overlay versions.
 		if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 		{
-
 			if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 				image			= GadgetButtonGetDisabledSelectedImage( window );
 			else
 				image			= GadgetButtonGetDisabledImage( window );
-
 		}
 		else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 		{
-
 			if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 				image			= GadgetButtonGetHiliteSelectedImage( window );
 			else
 				image			= GadgetButtonGetHiliteImage( window );
-
 		}
 		else
 		{
-
 			if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 				image			= GadgetButtonGetHiliteSelectedImage( window );
 		}
 	}
 
-
 	// draw the image
 	if( image )
 	{
-
 		// get window position
 		window->winGetScreenPosition( &start.x, &start.y );
 		window->winGetSize( &size.x, &size.y );
-
 
 		// offset position by image offset
 		start.x += instData->m_imageOffset.x;
@@ -406,7 +377,6 @@ void W3DGadgetPushButtonImageDrawOne( GameWindow *window,
 	window->winGetScreenPosition( &start.x, &start.y );
 	window->winGetSize( &size.x, &size.y );
 
-
 	// if we have a video buffer, draw the video buffer
 	if ( instData->m_videoBuffer )
 	{
@@ -438,9 +408,7 @@ void W3DGadgetPushButtonImageDrawOne( GameWindow *window,
 
 		if( pData->drawBorder && pData->colorBorder != GAME_COLOR_UNDEFINED )
 		{
-
 			TheDisplay->drawOpenRect(start.x - 1, start.y - 1, size.x + 2, size.y + 2, 1, pData->colorBorder);
-
 		}
 	}
 
@@ -485,10 +453,8 @@ void W3DGadgetPushButtonImageDrawOne( GameWindow *window,
 	}
 }
 
-
 void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *instData )
 {
-
 	const Image *leftImage, *rightImage, *centerImage;
 	ICoord2D origin, size, start, end;
 	Int xOffset, yOffset;
@@ -502,14 +468,12 @@ void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *inst
 	xOffset = instData->m_imageOffset.x;
 	yOffset = instData->m_imageOffset.y;
 
-
 	//
 	// get pointer to image we want to draw depending on our state,
 	// see GadgetPushButton.h for info
 	//
 	if( BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE )
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			leftImage					= GadgetButtonGetLeftDisabledSelectedImage( window );
@@ -518,17 +482,13 @@ void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *inst
 		}
 		else
 		{
-
 			leftImage					= GadgetButtonGetLeftDisabledImage( window );
 			rightImage				= GadgetButtonGetRightDisabledImage( window );
 			centerImage				= GadgetButtonGetMiddleDisabledImage( window );
-
 		}
-
 	}
 	else if( BitIsSet( instData->getState(), WIN_STATE_HILITED ) )
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			leftImage					= GadgetButtonGetLeftHiliteSelectedImage( window );
@@ -537,17 +497,13 @@ void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *inst
 		}
 		else
 		{
-
 			leftImage					= GadgetButtonGetLeftHiliteImage( window );
 			rightImage				= GadgetButtonGetRightHiliteImage( window );
 			centerImage				= GadgetButtonGetMiddleHiliteImage( window );
-
 		}
-
 	}
 	else
 	{
-
 		if( BitIsSet( instData->getState(), WIN_STATE_SELECTED ) )
 		{
 			leftImage					= GadgetButtonGetLeftEnabledSelectedImage( window );
@@ -556,13 +512,10 @@ void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *inst
 		}
 		else
 		{
-
 			leftImage					= GadgetButtonGetLeftEnabledImage( window );
 			rightImage				= GadgetButtonGetRightEnabledImage( window );
 			centerImage				= GadgetButtonGetMiddleEnabledImage( window );
-
 		}
-
 	}
 
 	// sanity, we need to have these images to make it look right
@@ -608,7 +561,6 @@ void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *inst
 	}
 	else
 	{
-
 		// how many whole repeating pieces will fit in that width
 		pieces = centerWidth / centerImage->getImageWidth();
 
@@ -618,13 +570,11 @@ void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *inst
 		end.y = start.y + size.y + yOffset; //centerImage->getImageHeight() + yOffset;
 		for( i = 0; i < pieces; i++ )
 		{
-
 			end.x = start.x + centerImage->getImageWidth();
 			TheWindowManager->winDrawImage( centerImage,
 																			start.x, start.y,
 																			end.x, end.y );
 			start.x += centerImage->getImageWidth();
-
 		}
 
 		// we will draw the image but clip the parts we don't want to show
@@ -664,7 +614,6 @@ void W3DGadgetPushButtonImageDrawThree(GameWindow *window, WinInstanceData *inst
 	// get window position
 	window->winGetScreenPosition( &start.x, &start.y );
 	window->winGetSize( &size.x, &size.y );
-
 
 	// if we have a video buffer, draw the video buffer
 	if ( instData->m_videoBuffer )

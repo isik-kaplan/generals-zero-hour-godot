@@ -98,12 +98,10 @@ typedef WindowMsgHandledType (*GameWinSystemFunc)( GameWindow *,
 
 enum
 {
-
 	WIN_MAX_WINDOWS			= 576,
 	CURSOR_MOVE_TOL_SQ	= 4,
 	TOOLTIP_DELAY				= 10,
 	WIN_TOOLTIP_LEN			= 64,					// max length of tooltip text
-
 };
 
 // macros for easier conversion -----------------------------------------------
@@ -115,7 +113,6 @@ enum
 //-----------------------------------------------------------------------------
 enum GameWindowMessage CPP_11(: Int)
 {
-
 	GWM_NONE = 0,
 
 	GWM_CREATE,									GWM_DESTROY,
@@ -134,7 +131,6 @@ enum GameWindowMessage CPP_11(: Int)
 	// comment on the static declaration for additional info
 	GWM_INPUT_FOCUS,						GWM_MOUSE_POS,
 	GWM_IME_CHAR,								GWM_IME_STRING
-
 };
 
 // WinInputReturnCode ------------------------------------------------------
@@ -147,14 +143,12 @@ enum WinInputReturnCode CPP_11(: Int)
 	WIN_INPUT_USED,
 };
 
-
 #define GWM_USER 32768
 
 // Window status flags --------------------------------------------------------
 //-----------------------------------------------------------------------------
 enum
 {
-
 	WIN_STATUS_NONE								= 0x00000000,		// No status bits set at all
 	WIN_STATUS_ACTIVE							= 0x00000001,		// At the top of the window list
 	WIN_STATUS_TOGGLE							= 0x00000002,		// If set, click to toggle
@@ -189,7 +183,6 @@ enum
 	WIN_STATUS_SHORTCUT_BUTTON		= 0x04000000,   // Oh god... this is a total hack for shortcut buttons to handle rendering text top left corner...
 };
 
-
 // Message Box Button flags --------------------------------------------------------
 //-----------------------------------------------------------------------------
 enum
@@ -199,7 +192,6 @@ enum
 	MSG_BOX_OK							= 0x08, //Display the Ok button
 	MSG_BOX_CANCEL					= 0x04, //Display the Cancel button
 };
-
 
 // WindowMessageBoxData ---------------------------------------------------------
 /** Data attached to each Message box window */
@@ -238,7 +230,6 @@ public:
 
 	GameWindow();
 	// already defined by MPO.
-	// virtual ~GameWindow();
 
 	/// draw border for this window only, NO child windows or anything
 	virtual void winDrawBorder() = 0;
@@ -250,7 +241,6 @@ public:
 	Int winGetWindowId();  ///< return window id for this window
 	Int winSetSize( Int width, Int height );  ///< set size
 	Int winGetSize( Int *width, Int *height );  ///< return size
-	Int winActivate();  ///< pop window to top of list and activate
 	Int winBringToTop();  ///< bring this window to the top of the win list
 	Int winEnable( Bool enable );  /**< enable/disable a window, a disbled
 																 window can be seen but accepts no input */
@@ -266,9 +256,7 @@ public:
 	Int winSetPosition( Int x, Int y );  ///< set window position
 	Int winGetPosition( Int *x, Int *y );  ///< get window position
 	Int winGetScreenPosition( Int *x, Int *y );  ///< get screen coordinates
-	Int winGetRegion( IRegion2D *region );  ///< get window region
 	Int winSetCursorPosition( Int x, Int y );  ///< set window cursor position
-	Int winGetCursorPosition( Int *x, Int *y );  ///< get window cursor position
 
 	// --------------------------------------------------------------------------
 	// new methods for setting images
@@ -295,10 +283,6 @@ public:
 
 	// --------------------------------------------------------------------------
 	// draw methods and data
-	Int winDrawWindow();  ///< draws the default background
-	void winSetDrawOffset( Int x, Int y );  ///< set offset for drawing background image data
-	void winGetDrawOffset( Int *x, Int *y );  ///< get draw offset
-	void winSetHiliteState( Bool state );  ///< set hilite state
 	void winSetTooltip( UnicodeString tip );  ///< set tooltip text
   Int  getTooltipDelay() { return m_instData.m_tooltipDelay; } ///< get tooltip delay
   void setTooltipDelay(Int delay) { m_instData.m_tooltipDelay = delay; } ///< set tooltip delay
@@ -330,14 +314,11 @@ public:
 	void winSetUserData( void *userData );  ///< set the user data
 
 	// hierarchy methods
-	Int winSetParent( GameWindow *parent );  ///< set parent
 	GameWindow *winGetParent();  ///< get parent
 	Bool winIsChild( GameWindow *child );  ///< verifies parent
 	GameWindow *winGetChild();  ///< get the child window
 	Int winSetOwner( GameWindow *owner );  ///< set owner
 	GameWindow *winGetOwner();  ///< get window's owner
-	void winSetNext( GameWindow *next );  ///< set next pointer
-	void winSetPrev( GameWindow *prev );  ///< set prev pointer
 	GameWindow *winGetNext();  ///< get next window in window list
 	GameWindow *winGetPrev();  ///< get previous window in window list
 
@@ -354,9 +335,6 @@ public:
 	Int winSetInputFunc( GameWinInputFunc input );  ///< set input
 	Int winSetDrawFunc( GameWinDrawFunc draw );  ///< set draw
 	Int winSetTooltipFunc( GameWinTooltipFunc tooltip );  ///< set tooltip
-	Int winSetCallbacks( GameWinInputFunc input,
-											 GameWinDrawFunc draw,
-											 GameWinTooltipFunc tooltip );  ///< set draw, input, tooltip
 
 	// pick correlation ---------------------------------------------------------
 	Bool winPointInWindow( Int x, Int y );  /**is point inside this window?
@@ -372,12 +350,9 @@ public:
 
   // get the callbacks for a window -------------------------------------------
 	GameWinInputFunc		winGetInputFunc();
-	GameWinSystemFunc		winGetSystemFunc();
-	GameWinDrawFunc			winGetDrawFunc();
 	GameWinTooltipFunc	winGetTooltipFunc();
 
 	// editor access only -------------------------------------------------------
-	void winSetEditData( GameWindowEditData *editData );
 	GameWindowEditData *winGetEditData();
 
 protected:
@@ -390,10 +365,6 @@ protected:
 
 	void normalizeWindowRegion();  ///< put UL corner in window region.lo
 
-	GameWindow *findFirstLeaf();  ///< return first leaf of branch
-	GameWindow *findLastLeaf();  ///< return last leaf of branch
-	GameWindow *findPrevLeaf();  ///< return prev leav in tree
-	GameWindow *findNextLeaf();  ///< return next leaf in tree
 
 	// **************************************************************************
 
@@ -432,7 +403,6 @@ protected:
 
 	// vector of window transitions that have a relation to the current GameWindow
 	std::vector<TransitionWindow*> m_transitionWindows;
-
 };
 
 // TheSuperHackers @feature helmutbuhler 24/04/2025
@@ -453,14 +423,12 @@ class ModalWindow : public MemoryPoolObject
 public:
 	GameWindow *window;						// Pointer to Modal Window
 	ModalWindow *next;		// Next Window Pointer
-
 };
 EMPTY_DTOR(ModalWindow)
 
 // Errors returned by window functions
 enum
 {
-
 	WIN_ERR_OK								=  0,	// No Error
 	WIN_ERR_GENERAL_FAILURE		= -1,	// General library failure
 	WIN_ERR_INVALID_WINDOW		= -2,	// Window parameter was invalid
@@ -468,17 +436,14 @@ enum
 	WIN_ERR_MOUSE_CAPTURED		= -4,	// Mouse already captured
 	WIN_ERR_KEYBOARD_CAPTURED	= -5,	// Keyboard already captured
 	WIN_ERR_OUT_OF_WINDOWS		= -6		// Too many windows have been created
-
 };
 
 // Input capture/release flags
 enum
 {
-
 	WIN_CAPTURE_MOUSE			= 0x00000001,		// capture mouse
 	WIN_CAPTURE_KEYBOARD  = 0x00000002,		// capture keyboard
 	WIN_CAPTURE_ALL       = 0xFFFFFFFF,		// capture keyboard and mouse
-
 };
 
 // INLINING ///////////////////////////////////////////////////////////////////

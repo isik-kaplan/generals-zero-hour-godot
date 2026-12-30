@@ -79,7 +79,6 @@
 
 extern void GadgetRadioSetText( GameWindow *g, UnicodeString text );
 extern void GadgetRadioSetSelection( GameWindow *g, Bool sendMsg );
-extern void GadgetRadioSetGroup( GameWindow *g, Int group, Int screen );
 
 inline void GadgetRadioSetEnabledImage( GameWindow *g, const Image *image )						{ g->winSetEnabledImage( 0, image ); }
 inline void GadgetRadioSetEnabledColor( GameWindow *g, Color color )								{ g->winSetEnabledColor( 0, color ); }
@@ -141,6 +140,5 @@ inline Color		 GadgetRadioGetHiliteCheckedBoxBorderColor( GameWindow *g )			{ re
 inline const Image *GadgetRadioGetSelectedImage( GameWindow *g )									{ return g->winGetHiliteImage( 3 ); }
 inline const Image *GadgetRadioGetSelectedUncheckedBoxImage( GameWindow *g )					{ return g->winGetHiliteImage( 4 ); }
 inline const Image *GadgetRadioGetSelectedCheckedBoxImage( GameWindow *g )						{ return g->winGetHiliteImage( 5 ); }
-
 
 // EXTERNALS //////////////////////////////////////////////////////////////////

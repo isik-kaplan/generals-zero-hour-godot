@@ -48,7 +48,6 @@
 //-----------------------------------------------------------------------------
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
-
 //-----------------------------------------------------------------------------
 // USER INCLUDES //////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -89,21 +88,16 @@ void CreditsMenuInit( WindowLayout *layout, void *userData )
 	parentMainMenuID = TheNameKeyGenerator->nameToKey( "CreditsMenu.wnd:ParentCreditsWindow" );
 	parentMainMenu = TheWindowManager->winGetWindowFromId( nullptr, parentMainMenuID );
 
-
 	// show menu
 	layout->hide( FALSE );
 
 	// set keyboard focus to main parent
 	TheWindowManager->winSetFocus( parentMainMenu );
 
-
-
 	TheAudio->removeAudioEvent( AHSV_StopTheMusicFade );
 	AudioEventRTS event( "Credits" );
 	event.setShouldFade( TRUE );
 	TheAudio->addAudioEvent( &event );
-
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -123,7 +117,6 @@ void CreditsMenuShutdown( WindowLayout *layout, void *userData )
 	TheShell->shutdownComplete( layout );
 
 	TheAudio->removeAudioEvent( AHSV_StopTheMusicFade );
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -131,7 +124,6 @@ void CreditsMenuShutdown( WindowLayout *layout, void *userData )
 //-------------------------------------------------------------------------------------------------
 void CreditsMenuUpdate( WindowLayout *layout, void *userData )
 {
-
 	if(TheCredits)
 	{
 		TheWindowManager->winSetFocus( parentMainMenu );
@@ -141,7 +133,6 @@ void CreditsMenuUpdate( WindowLayout *layout, void *userData )
 	}
 	else
 		TheShell->pop();
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -150,10 +141,8 @@ void CreditsMenuUpdate( WindowLayout *layout, void *userData )
 WindowMsgHandledType CreditsMenuInput( GameWindow *window, UnsignedInt msg,
 																						WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CHAR:
 		{
@@ -162,35 +151,26 @@ WindowMsgHandledType CreditsMenuInput( GameWindow *window, UnsignedInt msg,
 
 			switch( key )
 			{
-
 				// ----------------------------------------------------------------------------------------
 				case KEY_ESC:
 				{
-
 					//
 					// send a simulated selected event to the parent window of the
 					// back/exit button
 					//
 					if( BitIsSet( state, KEY_STATE_UP ) )
 					{
-
 						TheShell->pop();
-
 					}
 
 					// don't let key fall through anywhere else
 					return MSG_HANDLED;
-
 				}
-
 			}
-
 		}
-
 	}
 
 	return MSG_IGNORED;
-
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -199,42 +179,32 @@ WindowMsgHandledType CreditsMenuInput( GameWindow *window, UnsignedInt msg,
 WindowMsgHandledType CreditsMenuSystem( GameWindow *window, UnsignedInt msg,
 														 WindowMsgData mData1, WindowMsgData mData2 )
 {
-
 	switch( msg )
 	{
-
 		// --------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
-
 			break;
-
 		}
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		// --------------------------------------------------------------------------------------------
 		case GWM_INPUT_FOCUS:
 		{
-
 			// if we're givin the opportunity to take the keyboard focus we must say we want it
 			if( mData1 == TRUE )
 				*(Bool *)mData2 = TRUE;
 
 			return MSG_HANDLED;
-
 		}
 		//---------------------------------------------------------------------------------------------
 		case GBM_SELECTED:
 		{
-
 			break;
 		}
 

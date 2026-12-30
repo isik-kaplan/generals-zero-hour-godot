@@ -86,24 +86,19 @@ WindowMsgHandledType MOTDSystem( GameWindow *window, UnsignedInt msg,
 {
 	switch( msg )
 	{
-
 		// ------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-
 			// load id's needed
 			closeButtonID = TheNameKeyGenerator->nameToKey( "MOTD.wnd:CloseMOTD" );
 
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-
 			break;
-
 		}
 
 		// ------------------------------------------------------------------------
@@ -116,7 +111,6 @@ WindowMsgHandledType MOTDSystem( GameWindow *window, UnsignedInt msg,
 				window->winHide( !window->winIsHidden() );
 
 			break;
-
 		}
 
 		default:
@@ -124,7 +118,5 @@ WindowMsgHandledType MOTDSystem( GameWindow *window, UnsignedInt msg,
 	}
 
 	return MSG_HANDLED;
-
 }
-
 

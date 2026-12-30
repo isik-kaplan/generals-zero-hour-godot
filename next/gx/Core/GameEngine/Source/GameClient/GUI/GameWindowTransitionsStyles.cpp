@@ -71,32 +71,22 @@ static void drawTypeText( GameWindow *window, DisplayString *str);
 
 static Color getFlashTransitionColor( UnsignedByte alpha )
 {
-#if RTS_GENERALS
-	return GameMakeColor( 255, 203, 45, alpha );
-#elif RTS_ZEROHOUR
 	return GameMakeColor( 255, 255, 255, alpha );
-#endif
 }
 
 static Color getFullFadeTransitionColor( UnsignedByte alpha )
 {
-#if RTS_GENERALS
-	return GameMakeColor( 255, 190, 0, alpha );
-#elif RTS_ZEROHOUR
 	return GameMakeColor( 60, 60, 180, alpha );
-#endif
 }
 //-----------------------------------------------------------------------------
 // PUBLIC FUNCTIONS ///////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
 Transition::Transition ()
 {
-
 }
 
 Transition::~Transition()
 {
-
 }
 //-----------------------------------------------------------------------------
 
@@ -127,7 +117,6 @@ void FlashTransition::init( GameWindow *win )
 	update(FLASHTRANSITION_START);
 	m_isFinished = FALSE;
 	m_isForward = TRUE;
-
 }
 
 void FlashTransition::update( Int frame )
@@ -140,7 +129,6 @@ void FlashTransition::update( Int frame )
 	}
 	if(frame < FLASHTRANSITION_START || frame > FLASHTRANSITION_END)
 	{
-		DEBUG_CRASH(("FlashTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -163,7 +151,6 @@ void FlashTransition::update( Int frame )
 			{
 				TheAudio->addAudioEvent( &buttonClick );
 			}
-
 		}
 		FALLTHROUGH;
 
@@ -198,8 +185,6 @@ void FlashTransition::update( Int frame )
 		}
 		break;
 	}
-
-
 }
 
 void FlashTransition::reverse()
@@ -212,7 +197,6 @@ void FlashTransition::reverse()
 	}
 	m_isFinished = FALSE;
 	m_isForward = FALSE;
-
 }
 
 void FlashTransition::draw()
@@ -278,7 +262,6 @@ void FlashTransition::skip()
 
 //-----------------------------------------------------------------------------
 
-
 ButtonFlashTransition::ButtonFlashTransition ()
 {
 	m_frameLength = BUTTONFLASHTRANSITION_END;
@@ -319,7 +302,6 @@ void ButtonFlashTransition::update( Int frame )
 	}
 	if(frame < BUTTONFLASHTRANSITION_START || frame > BUTTONFLASHTRANSITION_END)
 	{
-		DEBUG_CRASH(("ButtonFlashTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -425,23 +407,14 @@ void ButtonFlashTransition::update( Int frame )
 				break;
 			if(m_isForward)
 			{
-//				AudioEventRTS buttonClick("GUIBlip");
-//
-//				if( TheAudio )
-//				{
-//					TheAudio->addAudioEvent( &buttonClick );
-//				}  // end if
-
 				m_win->winHide(FALSE);
 				m_drawState = frame;
 			}
 			else
 			{
-
 				m_win->winHide(TRUE);
 				m_drawState = BUTTONFLASHTRANSITION_FADE_TO_GRADE_OUT_4;
 			}
-
 		}
 		break;
 	case BUTTONFLASHTRANSITION_FADE_TO_GRADE_IN_2:
@@ -510,7 +483,6 @@ void ButtonFlashTransition::update( Int frame )
 		break;
 	case BUTTONFLASHTRANSITION_FADE_TO_GRADE_OUT_4:
 		{
-
 			if(!m_win)
 				break;
 			if(m_isForward)
@@ -523,7 +495,6 @@ void ButtonFlashTransition::update( Int frame )
 				m_win->winHide(FALSE);
 				m_drawState = BUTTONFLASHTRANSITION_FADE_TO_GRADE_IN_1;
 			}
-
 		}
 		break;
 	case BUTTONFLASHTRANSITION_END:
@@ -539,7 +510,6 @@ void ButtonFlashTransition::update( Int frame )
 	}
 	if(frame > BUTTONFLASHTRANSITION_FADE_TO_BACKGROUND_4 && frame < BUTTONFLASHTRANSITION_FADE_TO_GRADE_IN_1)
 		m_drawState = BUTTONFLASHTRANSITION_SHOW_BACKGROUND;
-
 }
 
 void ButtonFlashTransition::reverse()
@@ -552,7 +522,6 @@ void ButtonFlashTransition::reverse()
 	}
 	m_isFinished = FALSE;
 	m_isForward = FALSE;
-
 }
 
 void ButtonFlashTransition::draw()
@@ -563,21 +532,18 @@ void ButtonFlashTransition::draw()
 	{
 		case BUTTONFLASHTRANSITION_FADE_IN_1:
 		{
-			//PushButtonImageDrawThree(m_win, 100);
 			TheDisplay->drawOpenRect(m_pos.x, m_pos.y,m_size.x, m_size.y, 1, getFlashTransitionColor( 100 ));
 			TheDisplay->drawFillRect(m_pos.x, m_pos.y,m_size.x, m_size.y, getFlashTransitionColor( 75 ));
 		}
 		break;
 		case BUTTONFLASHTRANSITION_FADE_IN_2:
 		{
-			//PushButtonImageDrawThree(m_win, 150);
 			TheDisplay->drawOpenRect(m_pos.x, m_pos.y,m_size.x, m_size.y, 1, getFlashTransitionColor( 150 ));
 			TheDisplay->drawFillRect(m_pos.x, m_pos.y,m_size.x, m_size.y, getFlashTransitionColor( 150 ));
 		}
 		break;
 		case BUTTONFLASHTRANSITION_FADE_IN_3:
 		{
-			//PushButtonImageDrawThree(m_win, 200);
 			TheDisplay->drawOpenRect(m_pos.x, m_pos.y,m_size.x, m_size.y, 1, getFlashTransitionColor( 200 ));
 			TheDisplay->drawFillRect(m_pos.x, m_pos.y,m_size.x, m_size.y, getFlashTransitionColor( 200 ));
 		}
@@ -659,7 +625,6 @@ void ButtonFlashTransition::draw()
 			PushButtonImageDrawThree(m_win, 255);
 		}
 		break;
-
 	}
 }
 
@@ -672,7 +637,6 @@ void ButtonFlashTransition::skip()
 	}
 	update(BUTTONFLASHTRANSITION_END);
 }
-
 
 //-----------------------------------------------------------------------------
 
@@ -715,7 +679,6 @@ void FadeTransition::update( Int frame )
 	}
 	if(frame < FADETRANSITION_START || frame > FADETRANSITION_END)
 	{
-		DEBUG_CRASH(("FadeTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -765,7 +728,6 @@ void FadeTransition::reverse()
 	}
 	m_isFinished = FALSE;
 	m_isForward = FALSE;
-
 }
 
 void FadeTransition::draw()
@@ -868,7 +830,6 @@ void ScaleUpTransition::init( GameWindow *win )
 	m_centerPos.y = m_pos.y + m_size.y / 2;
 	m_incrementSize.x = m_size.x / SCALEUPTRANSITION_END;
 	m_incrementSize.y = m_size.y / SCALEUPTRANSITION_END;
-
 }
 
 void ScaleUpTransition::update( Int frame )
@@ -881,7 +842,6 @@ void ScaleUpTransition::update( Int frame )
 	}
 	if(frame < SCALEUPTRANSITION_START || frame > SCALEUPTRANSITION_END)
 	{
-		DEBUG_CRASH(("ScaleUpTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -904,7 +864,6 @@ void ScaleUpTransition::update( Int frame )
 			{
 				TheAudio->addAudioEvent( &buttonClick );
 			}
-
 		}
 		FALLTHROUGH;
 
@@ -952,7 +911,6 @@ void ScaleUpTransition::reverse()
 	}
 	m_isFinished = FALSE;
 	m_isForward = FALSE;
-
 }
 
 void ScaleUpTransition::draw()
@@ -1014,7 +972,6 @@ void ScoreScaleUpTransition::init( GameWindow *win )
 	m_centerPos.y = m_pos.y + m_size.y / 2;
 	m_incrementSize.x = m_size.x / SCORESCALEUPTRANSITION_END;
 	m_incrementSize.y = m_size.y / SCORESCALEUPTRANSITION_END;
-
 }
 
 void ScoreScaleUpTransition::update( Int frame )
@@ -1027,7 +984,6 @@ void ScoreScaleUpTransition::update( Int frame )
 	}
 	if(frame < SCORESCALEUPTRANSITION_START || frame > SCORESCALEUPTRANSITION_END)
 	{
-		DEBUG_CRASH(("ScoreScaleUpTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -1050,7 +1006,6 @@ void ScoreScaleUpTransition::update( Int frame )
 			{
 				TheAudio->addAudioEvent( &buttonClick );
 			}
-
 		}
 		FALLTHROUGH;
 
@@ -1098,7 +1053,6 @@ void ScoreScaleUpTransition::reverse()
 	}
 	m_isFinished = FALSE;
 	m_isForward = FALSE;
-
 }
 
 void ScoreScaleUpTransition::draw()
@@ -1170,7 +1124,6 @@ void MainMenuScaleUpTransition::init( GameWindow *win )
 	m_incrementSize.y = (m_growSize.y - m_size.y) / MAINMENUSCALEUPTRANSITION_END;
 	const Image *image = m_win->winGetDisabledImage(0);
 	m_growWin->winSetEnabledImage(0, image);
-
 }
 
 void MainMenuScaleUpTransition::update( Int frame )
@@ -1183,7 +1136,6 @@ void MainMenuScaleUpTransition::update( Int frame )
 	}
 	if(frame < MAINMENUSCALEUPTRANSITION_START || frame > MAINMENUSCALEUPTRANSITION_END)
 	{
-		DEBUG_CRASH(("MainMenuScaleUpTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -1192,7 +1144,6 @@ void MainMenuScaleUpTransition::update( Int frame )
 			// GeneralsX @bugfix fbraz3 05/11/2026 Issue #381: Complete transition even if target window is null
 			if(m_isForward)
 				break;
-//			m_win->winHide(TRUE);
 			if(m_growWin)
 				m_growWin->winHide(TRUE);
 			m_isFinished = TRUE;
@@ -1227,7 +1178,6 @@ void MainMenuScaleUpTransition::update( Int frame )
 			m_growWin->winHide(TRUE);
 		m_drawState = frame;
 	}
-
 }
 
 void MainMenuScaleUpTransition::reverse()
@@ -1318,9 +1268,6 @@ void MainMenuMediumScaleUpTransition::init( GameWindow *win )
 
 	m_incrementSize.x = (m_growSize.x - m_size.x) / MAINMENUMEDIUMSCALEUPTRANSITION_END;
 	m_incrementSize.y = (m_growSize.y - m_size.y) / MAINMENUMEDIUMSCALEUPTRANSITION_END;
-//	const Image *image = m_win->winGetEnabledImage(0);
-	//m_growWin->winSetEnabledImage(0, image);
-
 }
 
 void MainMenuMediumScaleUpTransition::update( Int frame )
@@ -1333,7 +1280,6 @@ void MainMenuMediumScaleUpTransition::update( Int frame )
 	}
 	if(frame < MAINMENUMEDIUMSCALEUPTRANSITION_START || frame > MAINMENUMEDIUMSCALEUPTRANSITION_END)
 	{
-		DEBUG_CRASH(("MainMenuMediumScaleUpTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -1394,7 +1340,6 @@ void MainMenuMediumScaleUpTransition::reverse()
 		m_win->winHide(TRUE);
 	if(m_growWin)
 		m_growWin->winHide(TRUE);
-
 }
 
 void MainMenuMediumScaleUpTransition::draw()
@@ -1472,7 +1417,6 @@ void MainMenuSmallScaleDownTransition::init( GameWindow *win )
 	m_incrementSize.y = (m_growSize.y - m_size.y) / MAINMENUSMALLSCALEDOWNTRANSITION_END;
 	const Image *image = m_win->winGetEnabledImage(0);
 	m_growWin->winSetEnabledImage(0, image);
-
 }
 
 void MainMenuSmallScaleDownTransition::update( Int frame )
@@ -1485,7 +1429,6 @@ void MainMenuSmallScaleDownTransition::update( Int frame )
 	}
 	if(frame < MAINMENUSMALLSCALEDOWNTRANSITION_START || frame > MAINMENUSMALLSCALEDOWNTRANSITION_END)
 	{
-		DEBUG_CRASH(("MainMenuSmallScaleDownTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -1536,7 +1479,6 @@ void MainMenuSmallScaleDownTransition::reverse()
 	}
 	m_isFinished = FALSE;
 	m_isForward = FALSE;
-
 }
 
 void MainMenuSmallScaleDownTransition::draw()
@@ -1613,7 +1555,6 @@ void TextTypeTransition::update( Int frame )
 	}
 	if(frame < TEXTTYPETRANSITION_START || frame > TEXTTYPETRANSITION_END)
 	{
-		DEBUG_CRASH(("TextTypeTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -1641,7 +1582,6 @@ void TextTypeTransition::update( Int frame )
 	{
 		if(m_win)
 			m_win->winHide(FALSE);
-
 	}
 	if(frame > TEXTTYPETRANSITION_START && frame < m_frameLength)
 	{
@@ -1710,7 +1650,6 @@ CountUpTransition::CountUpTransition ()
 	m_win = nullptr;
 	m_drawState = -1;
 	m_isForward = TRUE;
-
 }
 
 CountUpTransition::~CountUpTransition()
@@ -1745,7 +1684,6 @@ void CountUpTransition::init( GameWindow *win )
 	AsciiString tempStr;
 	tempStr.translate(m_fullText);
 	m_intValue = atoi(tempStr.str());
-	DEBUG_LOG(("CountUpTransition::init %hs %s %d", m_fullText.str(), tempStr.str(), m_intValue));
 	if(m_intValue < COUNTUPTRANSITION_END)
 	{
 		m_countState = COUNT_ONES;
@@ -1778,7 +1716,6 @@ void CountUpTransition::update( Int frame )
 	}
 	if(frame < COUNTUPTRANSITION_START || frame > COUNTUPTRANSITION_END)
 	{
-		DEBUG_CRASH(("CountUpTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -1812,7 +1749,6 @@ void CountUpTransition::update( Int frame )
 	{
 		if(m_win)
 			m_win->winHide(FALSE);
-
 	}
 	if(frame > COUNTUPTRANSITION_START && frame < m_frameLength)
 	{
@@ -1853,7 +1789,6 @@ void CountUpTransition::reverse()
 	}
 	m_isFinished = FALSE;
 	m_isForward = FALSE;
-
 }
 
 void CountUpTransition::draw()
@@ -1879,13 +1814,11 @@ ScreenFadeTransition::ScreenFadeTransition ()
 	m_win = nullptr;
 	m_drawState = -1;
 	m_isForward = TRUE;
-
 }
 
 ScreenFadeTransition::~ScreenFadeTransition()
 {
 	m_win = nullptr;
-
 }
 
 void ScreenFadeTransition::init( GameWindow *win )
@@ -1900,7 +1833,6 @@ void ScreenFadeTransition::init( GameWindow *win )
 	m_pos.y = m_pos.x = 0;
 	m_size.x = TheDisplay->getWidth();
 	m_size.y = TheDisplay->getHeight();
-
 }
 
 void ScreenFadeTransition::update( Int frame )
@@ -1908,7 +1840,6 @@ void ScreenFadeTransition::update( Int frame )
 	m_drawState = -1;
 	if(frame < SCREENFADETRANSITION_START || frame > SCREENFADETRANSITION_END)
 	{
-		DEBUG_CRASH(("ScreenFadeTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -1937,14 +1868,12 @@ void ScreenFadeTransition::draw()
 	if(alpha > 255)
 		alpha = 255;
 	TheDisplay->drawFillRect(m_pos.x, m_pos.y, m_size.x, m_size.y , GameMakeColor(0,0,0,alpha));
-
 }
 
 void ScreenFadeTransition::skip()
 {
 	update(SCREENFADETRANSITION_END);
 }
-
 
 //-----------------------------------------------------------------------------
 
@@ -1955,7 +1884,6 @@ ControlBarArrowTransition::ControlBarArrowTransition ()
 	m_drawState = -1;
 	m_isForward = TRUE;
 	m_arrowImage = nullptr;
-
 }
 
 ControlBarArrowTransition::~ControlBarArrowTransition()
@@ -1993,7 +1921,6 @@ void ControlBarArrowTransition::init( GameWindow *win )
 
 	m_size.x = m_arrowImage->getImageWidth();
 	m_size.y = m_arrowImage->getImageHeight();
-
 }
 
 void ControlBarArrowTransition::update( Int frame )
@@ -2001,7 +1928,6 @@ void ControlBarArrowTransition::update( Int frame )
 	m_drawState = -1;
 	if(frame < CONTROLBARARROWTRANSITION_START || frame > CONTROLBARARROWTRANSITION_END)
 	{
-		DEBUG_CRASH(("ControlBarArrowTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -2032,7 +1958,6 @@ void ControlBarArrowTransition::draw()
 	{
 		Int yPos = 	m_pos.y + m_incrementPos.y* m_drawState;
 		TheDisplay->drawImage(m_arrowImage, m_pos.x, yPos, m_pos.x + m_size.x, yPos + m_size.y );
-
 	}
 	else
 	{
@@ -2043,17 +1968,12 @@ void ControlBarArrowTransition::draw()
 
 		TheDisplay->drawImage(m_arrowImage, m_pos.x, yPos, m_pos.x + m_size.x, yPos + m_size.y , GameMakeColor(255,255,255,alpha));
 	}
-
 }
 
 void ControlBarArrowTransition::skip()
 {
 	update(CONTROLBARARROWTRANSITION_END);
 }
-
-
-
-
 
 //-----------------------------------------------------------------------------
 
@@ -2063,13 +1983,11 @@ FullFadeTransition::FullFadeTransition ()
 	m_win = nullptr;
 	m_drawState = -1;
 	m_isForward = TRUE;
-
 }
 
 FullFadeTransition::~FullFadeTransition()
 {
 	m_win = nullptr;
-
 }
 
 void FullFadeTransition::init( GameWindow *win )
@@ -2089,7 +2007,6 @@ void FullFadeTransition::init( GameWindow *win )
 	m_isForward = TRUE;
 
 	m_percent = 1.0f / (FULLFADETRANSITION_END/2);
-
 }
 
 void FullFadeTransition::update( Int frame )
@@ -2102,7 +2019,6 @@ void FullFadeTransition::update( Int frame )
 	}
 	if(frame < FULLFADETRANSITION_START || frame > FULLFADETRANSITION_END)
 	{
-		DEBUG_CRASH(("FullFadeTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -2115,7 +2031,6 @@ void FullFadeTransition::update( Int frame )
 			if(m_win)
 				m_win->winHide(TRUE);
 			m_isFinished = TRUE;
-
 		}
 		break;
 	case FULLFADETRANSITION_END:
@@ -2126,7 +2041,6 @@ void FullFadeTransition::update( Int frame )
 			if(m_win)
 				m_win->winHide(FALSE);
 			m_isFinished = TRUE;
-
 		}
 	}
 	if(frame == FULLFADETRANSITION_END/2)
@@ -2187,13 +2101,11 @@ TextOnFrameTransition::TextOnFrameTransition ()
 	m_frameLength = TEXTONFRAMETRANSITION_END;
 	m_win = nullptr;
 	m_isForward = TRUE;
-
 }
 
 TextOnFrameTransition::~TextOnFrameTransition()
 {
 	m_win = nullptr;
-
 }
 
 void TextOnFrameTransition::init( GameWindow *win )
@@ -2223,7 +2135,6 @@ void TextOnFrameTransition::update( Int frame )
 	}
 	if(frame < TEXTONFRAMETRANSITION_START || frame > TEXTONFRAMETRANSITION_END)
 	{
-		DEBUG_CRASH(("TextOnFrameTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
@@ -2236,7 +2147,6 @@ void TextOnFrameTransition::update( Int frame )
 			if(m_win)
 				m_win->winHide(TRUE);
 			m_isFinished = TRUE;
-
 		}
 		break;
 	case TEXTONFRAMETRANSITION_END:
@@ -2247,7 +2157,6 @@ void TextOnFrameTransition::update( Int frame )
 			if(m_win)
 				m_win->winHide(FALSE);
 			m_isFinished = TRUE;
-
 		}
 	}
 }
@@ -2286,13 +2195,11 @@ ReverseSoundTransition::ReverseSoundTransition ()
 	m_frameLength = REVERSESOUNDTRANSITION_END;
 	m_win = nullptr;
 	m_isForward = TRUE;
-
 }
 
 ReverseSoundTransition::~ReverseSoundTransition()
 {
 	m_win = nullptr;
-
 }
 
 void ReverseSoundTransition::init( GameWindow *win )
@@ -2305,18 +2212,15 @@ void ReverseSoundTransition::update( Int frame )
 {
 	if(frame < REVERSESOUNDTRANSITION_START || frame > REVERSESOUNDTRANSITION_END)
 	{
-		DEBUG_CRASH(("ReverseSoundTransition::update - Frame is out of the range the this update can handle %d", frame));
 		return;
 	}
 	switch (frame) {
 	case REVERSESOUNDTRANSITION_START:
 		{
-
 			if(m_isForward  )
 				break;
 
 			m_isFinished = TRUE;
-
 		}
 		break;
 
@@ -2336,7 +2240,6 @@ void ReverseSoundTransition::update( Int frame )
 			if(!m_isForward  )
 				break;
 			m_isFinished = TRUE;
-
 		}
 	}
 }
@@ -2356,8 +2259,6 @@ void ReverseSoundTransition::skip()
 	if (!m_isFinished)
 		update(REVERSESOUNDTRANSITION_END);
 }
-
-
 
 //-----------------------------------------------------------------------------
 // PRIVATE FUNCTIONS //////////////////////////////////////////////////////////
@@ -2430,7 +2331,6 @@ void PushButtonImageDrawThree(GameWindow *window, Int alpha )
 	}
 	else
 	{
-
 		// how many whole repeating pieces will fit in that width
 		pieces = centerWidth / centerImage->getImageWidth();
 
@@ -2440,14 +2340,12 @@ void PushButtonImageDrawThree(GameWindow *window, Int alpha )
 		end.y = start.y + size.y + yOffset; //centerImage->getImageHeight() + yOffset;
 		for( i = 0; i < pieces; i++ )
 		{
-
 			end.x = start.x + centerImage->getImageWidth();
 
 			TheDisplay->drawImage( centerImage,
 																			start.x, start.y,
 																			end.x, end.y,color );
 			start.x += centerImage->getImageWidth();
-
 		}
 
 		// we will draw the image but clip the parts we don't want to show
@@ -2479,7 +2377,6 @@ void PushButtonImageDrawThree(GameWindow *window, Int alpha )
 		end.y = start.y + size.y;
 		TheDisplay->drawImage(rightImage, start.x, start.y, end.x, end.y,color);
 	}
-
 }
 
 static void drawTypeText( GameWindow *window, DisplayString *str)
@@ -2515,9 +2412,7 @@ static void drawTypeText( GameWindow *window, DisplayString *str)
 	{
 		text->setWordWrapCentered(FALSE);
 		str->setWordWrapCentered(FALSE);
-
 	}
-
 
 	// how much space will this text take up
 	text->getSize( &textWidth, &textHeight );
@@ -2530,7 +2425,6 @@ static void drawTypeText( GameWindow *window, DisplayString *str)
 
 	if( tData->centered )
 	{
-
 		textPos.x = origin.x + (size.x / 2) - (textWidth / 2);
 		textPos.y = origin.y + (size.y / 2) - (textHeight / 2);
 		str->setClipRegion(&clipRegion);
@@ -2538,14 +2432,10 @@ static void drawTypeText( GameWindow *window, DisplayString *str)
 	}
 	else
 	{
-
 		// draw the text
 		textPos.x = origin.x + 7;
 		textPos.y = origin.y + (size.y / 2) - (textHeight / 2);
 		str->setClipRegion(&clipRegion);
 		str->draw( textPos.x, textPos.y, textColor, textDropColor );
-
 	}
-
-
 }
