@@ -2308,6 +2308,8 @@ AGAIN:
 	//PredictiveLODOptimizerClass::Optimize_LODs( 5000 );
 
 	/// @todo: I'm assuming the first view is our main 3D view.
+	if (TheHostApp.viewStarts && !TheGlobalData->m_loadScreenRender)
+		TheHostApp.viewStarts();
 	W3DView *primaryW3DView=(W3DView *)getFirstView();
 
 	const Bool freezeTime = TheFramePacer->isTimeFrozen();
@@ -2453,6 +2455,8 @@ AGAIN:
 				Renderer::Set_Transform(RenderTransform_Projection, uiIdentity);
 
 				drawInterface(now);
+				if (TheHostApp.frameDrawn)
+					TheHostApp.frameDrawn();
 
 				if ( m_debugDisplayCallback )
 				{

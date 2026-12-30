@@ -28,6 +28,7 @@
 
 #ifdef __EMSCRIPTEN__
 #include <GLES3/gl3.h>
+#include <emscripten.h>
 #endif
 
 #include <cstdio>
@@ -1676,6 +1677,21 @@ uint32_t compileWebGLShader(uint32_t shaderType, const char *source, std::string
 	return shader;
 }
 
+#ifdef __EMSCRIPTEN__
+// The page may have had the browser compile this program while the game's files were loading (player/shaders.mjs). 0: it has not.
+EM_JS(uint32_t, programFromPage, (uint32_t vertShader, uint32_t fragShader), {
+	const make = Module["programFromPage"];
+	const p = make && make(GLctx.getShaderSource(GL.shaders[vertShader]), GLctx.getShaderSource(GL.shaders[fragShader]));
+	if (!p) return 0;
+	const id = GL.getNewId(GL.programs);
+	p.name = id; // the same as glCreateProgram and glLinkProgram do
+	p.maxUniformLength = p.maxAttributeLength = p.maxUniformBlockNameLength = 0;
+	p.uniformIdCounter = 1; p.uniformLocsById = 0; p.uniformSizeAndIdsByName = {};
+	GL.programs[id] = p;
+	return id;
+});
+#endif
+
 bool linkWebGLProgram(uint32_t vertShader, uint32_t fragShader, uint32_t &outProgram, std::string &outError)
 {
 	if (!vertShader || !fragShader)
@@ -1683,15 +1699,19 @@ bool linkWebGLProgram(uint32_t vertShader, uint32_t fragShader, uint32_t &outPro
 		outError = "Invalid shader stage for linkWebGLProgram";
 		return false;
 	}
-	GLuint program = glCreateProgram();
+	GLuint program = programFromPage(vertShader, fragShader);
 	if (!program)
 	{
-		outError = "glCreateProgram failed";
-		return false;
+		program = glCreateProgram();
+		if (!program)
+		{
+			outError = "glCreateProgram failed";
+			return false;
+		}
+		glAttachShader(program, vertShader);
+		glAttachShader(program, fragShader);
+		glLinkProgram(program);
 	}
-	glAttachShader(program, vertShader);
-	glAttachShader(program, fragShader);
-	glLinkProgram(program);
 
 	GLint linked = 0;
 	glGetProgramiv(program, GL_LINK_STATUS, &linked);

@@ -43,6 +43,7 @@
 #include "Common/OptionPreferences.h"
 #include "Common/version.h"
 #include "Common/GameLOD.h"
+#include "GameNetwork/LANAPICallbacks.h"
 #include "GameClient/AnimateWindowManager.h"
 #include "GameClient/ExtendedMessageBox.h"
 #include "GameClient/MessageBox.h"

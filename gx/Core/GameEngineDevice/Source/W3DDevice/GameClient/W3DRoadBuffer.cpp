@@ -162,6 +162,13 @@ RoadType::~RoadType()
 //=============================================================================
 void RoadType::applyTexture()
 {
+	if (!m_roadTexture) // only the kinds of road that this map has
+	{
+		m_roadTexture = W3DAssetManager::Get_Instance()->Get_Texture(m_name.str(), MIP_LEVELS_3);
+		m_roadTexture->Get_Filter().Set_Mip_Mapping( TextureFilterClass::FILTER_TYPE_BEST );
+		m_roadTexture->Get_Filter().Set_U_Addr_Mode(TextureFilterClass::TEXTURE_ADDRESS_REPEAT);
+		m_roadTexture->Get_Filter().Set_V_Addr_Mode(TextureFilterClass::TEXTURE_ADDRESS_REPEAT);
+	}
  	W3DShaderManager::setTexture(0,m_roadTexture);
 	Renderer::Set_Index_Buffer(m_indexRoad,0);
 	Renderer::Set_Vertex_Buffer(m_vertexRoad);
@@ -179,18 +186,6 @@ void RoadType::loadTexture(AsciiString path, Int ID)
 	m_name = path;
 	if (TheHostApp.draws)
 		return; // the host loads the texture
-	/// @todo - delay loading textures and only load textures referenced by map.
-	WW3DAssetManager *pMgr = W3DAssetManager::Get_Instance();
-
-	m_roadTexture = pMgr->Get_Texture(path.str(), MIP_LEVELS_3);
-	//Hack to disable texture reduction
-	//m_roadTexture = pMgr->Get_Texture(path.str(), MIP_LEVELS_3, WW3D_FORMAT_UNKNOWN,true,TextureBaseClass::TEX_REGULAR, false);
-
-	m_roadTexture->Get_Filter().Set_Mip_Mapping( TextureFilterClass::FILTER_TYPE_BEST );
-
-	m_roadTexture->Get_Filter().Set_U_Addr_Mode(TextureFilterClass::TEXTURE_ADDRESS_REPEAT);
-	m_roadTexture->Get_Filter().Set_V_Addr_Mode(TextureFilterClass::TEXTURE_ADDRESS_REPEAT);
-
 	m_vertexRoad=NEW_REF(DX8VertexBufferClass,(DX8_FVF_XYZDUV1,TheGlobalData->m_maxRoadVertex+4, (s_dynamic?DX8VertexBufferClass::USAGE_DYNAMIC:DX8VertexBufferClass::USAGE_DEFAULT)));
 	m_indexRoad=NEW_REF(DX8IndexBufferClass,(TheGlobalData->m_maxRoadIndex+4, (s_dynamic?DX8IndexBufferClass::USAGE_DYNAMIC:DX8IndexBufferClass::USAGE_DEFAULT)));
 	m_numRoadVertices=0;

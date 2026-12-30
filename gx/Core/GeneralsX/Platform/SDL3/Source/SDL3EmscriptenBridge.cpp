@@ -265,6 +265,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE Int GeneralsXLanEndFrame()
 	return TheVictoryConditions != nullptr ? TheVictoryConditions->getEndFrame() : 0;
 }
 
+extern Bool ReplayViewerFrame();
 static void *s_gxPumpEngine = nullptr;
 static Bool s_gxInFrame = FALSE;
 
@@ -288,6 +289,11 @@ void SDL3GameEngine::browserFrame(void *enginePointer)
 		return;
 	}
 
+	if (ReplayViewerFrame())
+	{
+		s_gxInFrame = FALSE;
+		return;
+	}
 	const Bool canDraw = GeneralsX::Graphics::canSubmitFrame() ? TRUE : FALSE;
 	TheGameClient->setDrawingEnabled(canDraw);
 	engine->executeFrame();

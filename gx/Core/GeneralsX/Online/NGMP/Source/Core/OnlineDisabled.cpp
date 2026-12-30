@@ -17,6 +17,7 @@
 
 #include "PreRTS.h"
 
+#if defined(SAGE_USE_GAMESPY) // the browser program has no online menus at all
 #if defined(min)
 #undef min
 #endif
@@ -49,3 +50,4 @@ void NGMP_OnlineServices_LobbyInterface::LeaveCurrentLobby() {}
 void NetworkMesh::Disconnect() {}
 void NetworkMesh::StopLoadingKeepalive() {}
 NGMP::NGMPWebSocket::~NGMPWebSocket() {}
+#endif

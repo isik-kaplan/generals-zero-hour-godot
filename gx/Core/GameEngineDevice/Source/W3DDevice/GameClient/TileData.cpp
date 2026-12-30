@@ -46,6 +46,7 @@ TileData::TileData()
 // GeneralsX @feature mrkinglollipop 11/07/2026 Bumps this local mip-extent copy to match TileData.h's
 // 8-level chain (128/64/32/16/8/4/2/1); shadows the header's #defines (as it did
 // before this change) -- kept in sync manually.
+#if !defined(__EMSCRIPTEN__)
 #define TILE_PIXEL_EXTENT_MIP1 128
 #define TILE_PIXEL_EXTENT_MIP2 64
 #define TILE_PIXEL_EXTENT_MIP3 32
@@ -54,6 +55,7 @@ TileData::TileData()
 #define TILE_PIXEL_EXTENT_MIP6 4
 #define TILE_PIXEL_EXTENT_MIP7 2
 #define TILE_PIXEL_EXTENT_MIP8 1
+#endif
 
 Bool TileData::hasRGBDataForWidth(Int width)
 {
@@ -96,8 +98,10 @@ void TileData::updateMips()
 	doMip(m_tileDataMip32, TILE_PIXEL_EXTENT_MIP3, m_tileDataMip16);
 	doMip(m_tileDataMip16, TILE_PIXEL_EXTENT_MIP4, m_tileDataMip8);
 	doMip(m_tileDataMip8, TILE_PIXEL_EXTENT_MIP5, m_tileDataMip4);
+#if !defined(__EMSCRIPTEN__) // starts at 64, so the sixth has one pixel
 	doMip(m_tileDataMip4, TILE_PIXEL_EXTENT_MIP6, m_tileDataMip2);
 	doMip(m_tileDataMip2, TILE_PIXEL_EXTENT_MIP7, m_tileDataMip1);
+#endif
 }
 
 

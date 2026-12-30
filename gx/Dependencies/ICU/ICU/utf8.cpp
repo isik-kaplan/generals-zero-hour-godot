@@ -39,7 +39,7 @@
 #define UTF8_WCHAR_IS_UTF16 0
 #endif
 
-#if !UTF8_WCHAR_IS_UTF16 && !defined(RTS_HAS_ICU)
+#if !UTF8_WCHAR_IS_UTF16 && !defined(RTS_HAS_ICU) && !defined(RTS_UTF8_BUILTIN)
 #error "A 32-bit unichar requires linked ICU"
 #endif
 
@@ -148,6 +148,55 @@ static size_t Utf8_To_Wide_Convert(unichar* dest, size_t destLen, const char* sr
 }
 
 #endif
+
+#elif defined(RTS_UTF8_BUILTIN)
+
+// 32-bit unichar only: every element is a whole codepoint.
+static size_t Wide_To_Utf8_Convert(char* dest, size_t destLen, const unichar* src, size_t srcLen)
+{
+	size_t length = 0;
+	for (size_t i = 0; i < srcLen; ++i)
+	{
+		unsigned int c = static_cast<unsigned int>(src[i]);
+		if (c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF))
+			c = UTF8_REPLACEMENT_CHAR;
+		unsigned char bytes[4];
+		size_t count;
+		if (c < 0x80) { bytes[0] = static_cast<unsigned char>(c); count = 1; }
+		else if (c < 0x800) { bytes[0] = 0xC0 | (c >> 6); bytes[1] = 0x80 | (c & 0x3F); count = 2; }
+		else if (c < 0x10000) { bytes[0] = 0xE0 | (c >> 12); bytes[1] = 0x80 | ((c >> 6) & 0x3F); bytes[2] = 0x80 | (c & 0x3F); count = 3; }
+		else { bytes[0] = 0xF0 | (c >> 18); bytes[1] = 0x80 | ((c >> 12) & 0x3F); bytes[2] = 0x80 | ((c >> 6) & 0x3F); bytes[3] = 0x80 | (c & 0x3F); count = 4; }
+		for (size_t k = 0; k < count; ++k, ++length)
+			if (length < destLen)
+				dest[length] = static_cast<char>(bytes[k]);
+	}
+	return length;
+}
+
+static size_t Utf8_To_Wide_Convert(unichar* dest, size_t destLen, const char* src, size_t srcLen)
+{
+	size_t length = 0;
+	for (size_t i = 0; i < srcLen; ++length)
+	{
+		const unsigned char first = static_cast<unsigned char>(src[i++]);
+		const int more = first < 0x80 ? 0 : first >= 0xC2 && first < 0xE0 ? 1 : first >= 0xE0 && first < 0xF0 ? 2 : first >= 0xF0 && first < 0xF5 ? 3 : -1;
+		if (more < 0 || srcLen - i < static_cast<size_t>(more))
+			return UTF8_INVALID;
+		unsigned int c = more == 0 ? first : first & (0x3F >> more);
+		for (int k = 0; k < more; ++k)
+		{
+			const unsigned char next = static_cast<unsigned char>(src[i++]);
+			if ((next & 0xC0) != 0x80)
+				return UTF8_INVALID;
+			c = (c << 6) | (next & 0x3F);
+		}
+		if ((more == 2 && (c < 0x800 || (c >= 0xD800 && c <= 0xDFFF))) || (more == 3 && (c < 0x10000 || c > 0x10FFFF)))
+			return UTF8_INVALID;
+		if (length < destLen)
+			dest[length] = static_cast<unichar>(c);
+	}
+	return length;
+}
 
 #elif defined(RTS_ICU_DYNAMIC)
 

@@ -1077,8 +1077,10 @@ Bool MiniAudioManager::isMusicPlaying(void) const
 Bool MiniAudioManager::hasMusicTrackCompleted(const AsciiString &trackName, Int numberOfTimes) const
 {
 	// Scripts put silence after a piece this way. It depends on what this computer plays, so in a match it may decide about music only.
+#if !defined(__EMSCRIPTEN__) // the browser plays music without a stream of ours
 	for (const PlayingAudio *p : m_playingSounds)
 		if (p->m_musicStream && !p->m_requestStop && p->m_audioEventRTS->getEventName() == trackName) return p->m_musicStream->passes() >= numberOfTimes;
+#endif
 	return FALSE;
 }
 

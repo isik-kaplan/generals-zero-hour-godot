@@ -33,6 +33,7 @@
 // GeneralsX @refactor Meeseeks 17/11/2026 Delegate Emscripten browser hooks to Core/GameEngineDevice/WebGPUDevice/WebGPUBrowserBridge.cpp.
 extern "C" {
 void GeneralsXBrowserYield(unsigned int ms);
+void ViewerWaitForFiles(int progress);
 void GeneralsXBrowserSuspendAudio(void);
 void GeneralsXBrowserResumeAudio(void);
 int GeneralsXBrowserShouldHoldMatch(void);
@@ -1196,6 +1197,7 @@ void GameLogic::updateLoadProgress( Int progress )
 #if defined(__EMSCRIPTEN__)
 		GeneralsXBrowserSuspendAudio();
 		GeneralsXBrowserYield(0);
+		ViewerWaitForFiles(progress);
 #endif
 	}
 
@@ -1279,7 +1281,7 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 
 	setLoadingMap( TRUE );
 #if defined(__EMSCRIPTEN__)
-	GeneralsXBrowserYield(250);
+	GeneralsXBrowserYield(0);
 	GeneralsXBrowserSuspendAudio();
 #endif
 
@@ -2020,7 +2022,11 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 	else
 	{
 		Int progressCount = LOAD_PROGRESS_LOOP_ALL_THE_FREAKN_OBJECTS;
+#if defined(__EMSCRIPTEN__)
+		Int timer = 0;
+#else
 		Int timer = timeGetTime();
+#endif
 		for (MapObject *pMapObj = MapObject::getFirstMapObject(); pMapObj; pMapObj = pMapObj->getNext())
 		{
 
@@ -2116,12 +2122,18 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 
 			}
 
+#if defined(__EMSCRIPTEN__)
+			if (++timer % 100 == 0) // by work, not by time: the page knows for each step which files it needs, see ViewerWaitForFiles
+#else
 			if(timeGetTime() > timer + 500)
+#endif
 			{
 				if(progressCount < LOAD_PROGRESS_MAX_ALL_THE_FREAKN_OBJECTS)
 					progressCount ++;
 				updateLoadProgress(progressCount);
+#if !defined(__EMSCRIPTEN__)
 				timer = timeGetTime();
+#endif
 			}
 
 		}

@@ -46,8 +46,17 @@ if(SAGE_USE_SDL3 OR NOT WIN32)
         ${CMAKE_CURRENT_SOURCE_DIR}/SDL3/Source/SDL3PlatformFactory.cpp
     )
     if(EMSCRIPTEN)
+        target_include_directories(corei_gx_platform_private INTERFACE ${CMAKE_SOURCE_DIR}/Godot ${CMAKE_SOURCE_DIR}/Core/GameEngine/Include/Precompiled)
+        # Readers of the replay and view files, without the engine's own headers.
+        find_package(ZLIB REQUIRED)
+        add_library(web_replay_files STATIC ${CMAKE_SOURCE_DIR}/Godot/zhe_replay.cpp ${CMAKE_SOURCE_DIR}/Godot/zhe_view.cpp)
+        set_target_properties(web_replay_files PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+        target_link_libraries(web_replay_files PRIVATE ZLIB::ZLIB)
+        target_link_libraries(corei_gx_platform_private INTERFACE web_replay_files)
         target_sources(corei_gx_platform_private INTERFACE
             ${CMAKE_CURRENT_SOURCE_DIR}/SDL3/Source/SDL3EmscriptenBridge.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/SDL3/Source/ReplayViewer.cpp
+            ${CMAKE_SOURCE_DIR}/Godot/zhe_viewgame.cpp
         )
     endif()
     if(NOT WIN32)

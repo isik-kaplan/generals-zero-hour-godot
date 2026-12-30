@@ -428,14 +428,17 @@ bool WebGLBackend::createSwapchainTargets(uint32_t width, uint32_t height, uint3
 		GLint maxSamples = 0;
 		glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);
 		const GLsizei samples = static_cast<GLsizei>((std::min)(4, maxSamples));
-		if (samples >= 2)
+		// WebGL copies smoothed pixels to the canvas only if both have the same format, and the canvas has no alpha. Try which one this browser takes.
+		for (const GLenum format : { GL_RGB8, GL_RGBA8 })
 		{
+			if (samples < 2)
+				break;
 			glGenFramebuffers(1, &m_msaaFbo);
 			glGenRenderbuffers(1, &m_msaaColorRbo);
 			glGenRenderbuffers(1, &m_msaaDepthRbo);
 
 			glBindRenderbuffer(GL_RENDERBUFFER, m_msaaColorRbo);
-			glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, GL_RGBA8, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+			glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, format, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
 
 			glBindRenderbuffer(GL_RENDERBUFFER, m_msaaDepthRbo);
 			glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, GL_DEPTH24_STENCIL8, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
@@ -447,7 +450,19 @@ bool WebGLBackend::createSwapchainTargets(uint32_t width, uint32_t height, uint3
 			glBindFramebuffer(GL_FRAMEBUFFER, 0);
 			glBindRenderbuffer(GL_RENDERBUFFER, 0);
 
+			bool copies = false;
 			if (status == GL_FRAMEBUFFER_COMPLETE)
+			{
+				while (glGetError() != GL_NO_ERROR) {}
+				glBindFramebuffer(GL_READ_FRAMEBUFFER, m_msaaFbo);
+				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+				glBlitFramebuffer(0, 0, static_cast<GLint>(width), static_cast<GLint>(height),
+					0, 0, static_cast<GLint>(width), static_cast<GLint>(height), GL_COLOR_BUFFER_BIT, GL_NEAREST);
+				copies = glGetError() == GL_NO_ERROR;
+				glBindFramebuffer(GL_FRAMEBUFFER, 0);
+				fprintf(stderr, "INFO: smoothing with %d samples, format %x: %s\n", static_cast<int>(samples), format, copies ? "works" : "refused");
+			}
+			if (copies)
 			{
 				m_msaaW = width;
 				m_msaaH = height;
@@ -1089,7 +1104,15 @@ bool WebGLBackend::copyTexture(
 	}
 	else
 	{
-		glBindFramebuffer(GL_READ_FRAMEBUFFER, m_msaaFbo ? m_msaaFbo : 0u);
+		if (m_msaaFbo)
+		{
+			// Smoothed pixels cannot be turned upside down while they are copied: put them on the canvas first.
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, m_msaaFbo);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+			glBlitFramebuffer(0, 0, static_cast<GLint>(srcW), static_cast<GLint>(srcH),
+				0, 0, static_cast<GLint>(srcW), static_cast<GLint>(srcH), GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		}
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
 	}
 
 	const uint32_t dstW = (std::max)(1u, dstRes->width >> dstMip);
@@ -1933,53 +1956,8 @@ bool WebGLBackend::updateBuffer(
 	const bool isIndex = (res.desc.type == RHI::GfxBufferType::Index);
 	const GLenum target = isIndex ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER;
 
-	if (mode == RHI::GfxBufferUpdateMode::Discard &&
-		res.desc.usage == RHI::GfxBufferUsage::Dynamic &&
-		offsetBytes == 0u)
-	{
-		std::vector<ScratchPoolEntry> &pool = isIndex ? m_discardIboPool : m_discardVboPool;
-		size_t &cursor = isIndex ? m_discardIboCursor : m_discardVboCursor;
-		if (cursor >= pool.size())
-		{
-			GLuint newBuf = 0u;
-			glGenBuffers(1, &newBuf);
-			if (newBuf)
-			{
-				pool.push_back(ScratchPoolEntry{ newBuf, 0u });
-			}
-		}
-		if (cursor < pool.size() && pool[cursor].glBuffer != 0u)
-		{
-			ScratchPoolEntry &entry = pool[cursor++];
-			if (isIndex && m_boundVao != 0u)
-			{
-				glBindVertexArray(0);
-				m_boundVao = 0u;
-			}
-			if (isIndex)
-			{
-				glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, entry.glBuffer);
-			}
-			else if (m_boundArrayBuffer != entry.glBuffer)
-			{
-				glBindBuffer(GL_ARRAY_BUFFER, entry.glBuffer);
-				m_boundArrayBuffer = entry.glBuffer;
-			}
-			if (entry.capacity < sizeBytes)
-			{
-				size_t newCap = 4096u;
-				while (newCap < sizeBytes) newCap *= 2u;
-				glBufferData(target, static_cast<GLsizeiptr>(newCap), nullptr, GL_STREAM_DRAW);
-				entry.capacity = newCap;
-			}
-			glBufferSubData(target, 0, static_cast<GLsizeiptr>(sizeBytes), data);
-			res.usingScratch = true;
-			res.scratchGlBuffer = entry.glBuffer;
-			res.scratchOffset = 0u;
-			return true;
-		}
-	}
-
+	// Each buffer keeps its own storage. A pool shared by all of them, reused after every picture, let one batch overwrite
+	// the vertices of another that is written once and drawn in many pictures: huge brown sheets over the ground.
 	res.usingScratch = false;
 	res.scratchGlBuffer = 0u;
 	res.scratchOffset = 0u;

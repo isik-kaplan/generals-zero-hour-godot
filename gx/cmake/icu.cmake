@@ -13,11 +13,16 @@ add_library(deps_icu STATIC)
 set(RTS_ICU_LINKED FALSE)
 set(RTS_ICU_DYNAMIC FALSE)
 
-if(NOT WIN32 OR RTS_BUILD_OPTION_TESTS)
+if(EMSCRIPTEN)
+    # The browser needs only the UTF-8 conversions, which utf8.cpp then does itself.
+    target_compile_definitions(deps_icu PUBLIC RTS_UTF8_BUILTIN)
+elseif(NOT WIN32 OR RTS_BUILD_OPTION_TESTS)
     find_package(ICU QUIET COMPONENTS uc OPTIONAL_COMPONENTS data)
 endif()
 
-if(WIN32)
+if(EMSCRIPTEN)
+    message(STATUS "ICU4C: not used, built-in UTF-8 conversion")
+elseif(WIN32)
     set(RTS_ICU_DYNAMIC TRUE)
     target_compile_definitions(deps_icu PUBLIC RTS_ICU_DYNAMIC)
     message(STATUS "ICU4C: IcuLoader resolves UTF conversion exports from icu.dll; Win32 fallback if unavailable")

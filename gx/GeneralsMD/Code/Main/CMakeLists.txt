@@ -70,7 +70,7 @@ if(EMSCRIPTEN)
         "-sENVIRONMENT=web,worker,node"
         "-lnodefs.js"
         "-sEXPORT_NAME=createGeneralsX"
-        "-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,NODEFS,addRunDependency,removeRunDependency,callMain,ccall"
+        "-sEXPORTED_RUNTIME_METHODS=HEAPU8,GL,ENV,UTF8ToString,FS,IDBFS,NODEFS,addRunDependency,removeRunDependency,callMain,ccall"
     )
     set_target_properties(z_generals PROPERTIES SUFFIX ".js")
 

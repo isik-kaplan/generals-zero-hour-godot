@@ -51,6 +51,23 @@ typedef struct {
 // LEGACY_TILE_PIXEL_EXTENT (see WorldHeightMap.cpp) is the pre-patch 64px grid cell
 // size that unmodified base/custom-map TGAs are still packed in; the loader detects
 // and nearest-neighbor upscales those on read so they keep working unmodified.
+#if defined(__EMSCRIPTEN__)
+// The browser gets the original game's files, whose tiles have 64 pixels, and lays them out as EA did. Enlarged to 256 they hold nothing more,
+// take 16 times the memory, and the ground's three mip levels end at the full size: then nothing is averaged far away, and grass looks grainy.
+#define TILE_PIXEL_EXTENT 64
+#define TILE_BYTES_PER_PIXEL 4
+#define DATA_LEN_BYTES TILE_PIXEL_EXTENT*TILE_PIXEL_EXTENT*TILE_BYTES_PER_PIXEL
+#define DATA_LEN_PIXELS TILE_PIXEL_EXTENT*TILE_PIXEL_EXTENT
+#define TILE_PIXEL_EXTENT_MIP1 32
+#define TILE_PIXEL_EXTENT_MIP2 16
+#define TILE_PIXEL_EXTENT_MIP3 8
+#define TILE_PIXEL_EXTENT_MIP4 4
+#define TILE_PIXEL_EXTENT_MIP5 2
+#define TILE_PIXEL_EXTENT_MIP6 1
+#define TILE_PIXEL_EXTENT_MIP7 1 // these two are not used
+#define TILE_PIXEL_EXTENT_MIP8 1
+#define TEXTURE_WIDTH 2048
+#else
 #define TILE_PIXEL_EXTENT 256
 #define TILE_BYTES_PER_PIXEL 4
 #define DATA_LEN_BYTES TILE_PIXEL_EXTENT*TILE_PIXEL_EXTENT*TILE_BYTES_PER_PIXEL
@@ -64,6 +81,7 @@ typedef struct {
 #define TILE_PIXEL_EXTENT_MIP7 2
 #define TILE_PIXEL_EXTENT_MIP8 1
 #define TEXTURE_WIDTH 8192 // GeneralsX @feature mrkinglollipop 11/07/2026 Bumps atlas TEXTURE_WIDTH 2048->8192 (was 2048). MoltenVK/Metal cap is 16384.
+#endif
 
 /** This class holds the bitmap data from the .tga texture files.  It is used to
 create the D3D texture in the game and 3d windows, and to create DIB data for the
