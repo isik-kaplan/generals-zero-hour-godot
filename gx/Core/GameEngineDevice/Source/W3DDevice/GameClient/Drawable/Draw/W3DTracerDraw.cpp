@@ -40,6 +40,7 @@
 #include "W3DDevice/GameClient/Module/W3DTracerDraw.h"
 #include "WW3D2/line3d.h"
 #include "W3DDevice/GameClient/W3DScene.h"
+#include "WW3D2/ww3d.h"
 
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -136,8 +137,8 @@ void W3DTracerDraw::doDrawModule(const Matrix3D* transformMtx)
 	UnsignedInt expDate = getDrawable()->getExpirationDate();
 	if (expDate != 0)
 	{
-		Real decay = m_opacity / (expDate - TheGameLogic->getFrame());
-		m_opacity -= decay;
+		for (Int left = (Int)(expDate - TheGameLogic->getFrame()) + WW3D::Get_Sync_Steps(), step = WW3D::Get_Sync_Steps(); step > 0; --step)
+			m_opacity -= m_opacity / std::max(1, --left);
 		m_theTracer->Set_Opacity( m_opacity );
 	}
 
@@ -145,7 +146,7 @@ void W3DTracerDraw::doDrawModule(const Matrix3D* transformMtx)
 	if (m_speedInDistPerFrame != 0.0f)
 	{
 		Matrix3D pos = m_theTracer->Get_Transform();
-		pos.Translate( Vector3( m_speedInDistPerFrame, 0.0f, 0.0 ) );
+		pos.Translate( Vector3( m_speedInDistPerFrame * WW3D::Get_Sync_Steps(), 0.0f, 0.0 ) );
 		m_theTracer->Set_Transform( pos );
 	}
 

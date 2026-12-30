@@ -48,6 +48,7 @@
 #include "GameLogic/ScriptEngine.h"
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameClient/Module/W3DTruckDraw.h"
+#include "WW3D2/ww3d.h"
 
 
 //-------------------------------------------------------------------------------------------------
@@ -364,7 +365,7 @@ void W3DTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 	if (WW3D::Get_Sync_Frame_Time() == 0)
 		return;
 
-	const Real ACCEL_THRESHOLD = 0.01f;
+	const Real ACCEL_THRESHOLD = 0.01f * logicRateFromBaseRate(1.0f) * logicRateFromBaseRate(1.0f);
 	const Real SIZE_CAP = 2.0f;
 	// get object from logic
 	Object *obj = getDrawable()->getObject();
@@ -388,6 +389,7 @@ void W3DTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 	const TWheelInfo *wheelInfo = getDrawable()->getWheelInfo();	// note, can return null!
 	AIUpdateInterface *ai = obj->getAI();
 	if (m_cabBone && wheelInfo) {
+		const Real nearer = 1.0f - powf(1.0f - moduleData->m_rotationDampingFactor, logicRateFromBaseRate(1.0f) * WW3D::Get_Sync_Steps());
 		Matrix3D cabXfrm(1);
 		cabXfrm.Make_Identity();
 		Real desiredAngle = wheelInfo->m_wheelAngle*moduleData->m_cabRotationFactor;
@@ -410,7 +412,7 @@ void W3DTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 		}
 
 		Real deltaAngle = desiredAngle - m_curCabRotation;
-		deltaAngle *= moduleData->m_rotationDampingFactor;
+		deltaAngle *= nearer;
 		m_curCabRotation += deltaAngle;
 		cabXfrm.Rotate_Z(m_curCabRotation);
 		getRenderObject()->Capture_Bone( m_cabBone );
@@ -418,7 +420,7 @@ void W3DTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 		if (m_trailerBone && wheelInfo) {
 			desiredAngle = -wheelInfo->m_wheelAngle*moduleData->m_trailerRotationFactor;
 			Real deltaAngle = desiredAngle - m_curTrailerRotation;
-			deltaAngle *= moduleData->m_rotationDampingFactor;
+			deltaAngle *= nearer;
 			m_curTrailerRotation += deltaAngle;
 			cabXfrm.Make_Identity();
 			cabXfrm.Rotate_Z(m_curTrailerRotation);
@@ -442,8 +444,8 @@ void W3DTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 			}
 		}
 
-		m_frontWheelRotation += rotationFactor*speed;
-		m_rearWheelRotation += rotationFactor*(speed + powerslideRotationAddition);
+		m_frontWheelRotation += rotationFactor*speed*WW3D::Get_Sync_Steps();
+		m_rearWheelRotation += rotationFactor*WW3D::Get_Sync_Steps()*(speed + logicRateFromBaseRate(powerslideRotationAddition));
 		m_frontWheelRotation = WWMath::Normalize_Angle(m_frontWheelRotation);
 		m_rearWheelRotation = WWMath::Normalize_Angle(m_rearWheelRotation);
 
@@ -551,6 +553,7 @@ void W3DTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 		}
 		if (ParticleSystem *particleSys = TheParticleSystemManager->findParticleSystem(m_truckEffectIDs[DustEffect])) {
 			// Need more dust the faster we go.
+			speed /= logicRateFromBaseRate(1.0f); // as at 30 steps a second
 			if (speed>SIZE_CAP) {
 				speed = SIZE_CAP;
 			}

@@ -45,6 +45,7 @@
 #include "Common/GameState.h"
 
 #include <Utility/algorithm_adapter.h>
+#include "WW3D2/ww3d.h"
 
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -78,7 +79,7 @@ void W3DRopeDraw::buildSegments()
 	DEBUG_ASSERTCRASH(m_segments.empty(), ("Hmmn, not empty"));
 	m_segments.clear();
 
-	Int numSegs = ceil(m_maxLen / m_wobbleLen);
+	Int numSegs = std::min((Real)ceil(m_maxLen / m_wobbleLen), 1000.0f); // real ropes have about 20; the rules of a map can make a piece as short as they like
 	Real eachLen = m_maxLen / (Real)numSegs;
 	Coord3D pos = *getDrawable()->getPosition();
 	for (int i = 0; i < numSegs; ++i, pos.z += eachLen)
@@ -203,16 +204,19 @@ void W3DRopeDraw::doDrawModule(const Matrix3D* transformMtx)
 		}
 	}
 
-	m_curWobblePhase += m_wobbleRate;
-	if (m_curWobblePhase > 2*PI)
-		m_curWobblePhase -= 2*PI;
+	for (Int step = WW3D::Get_Sync_Steps(); step > 0; --step)
+	{
+		m_curWobblePhase += m_wobbleRate;
+		if (m_curWobblePhase > 2*PI)
+			m_curWobblePhase -= 2*PI;
 
-	m_curZOffset += m_curSpeed;
-	m_curSpeed += m_accel;
-	if (m_curSpeed > m_maxSpeed)
-		m_curSpeed = m_maxSpeed;
-	else if (m_curSpeed < -m_maxSpeed)
-		m_curSpeed = -m_maxSpeed;
+		m_curZOffset += m_curSpeed;
+		m_curSpeed += m_accel;
+		if (m_curSpeed > m_maxSpeed)
+			m_curSpeed = m_maxSpeed;
+		else if (m_curSpeed < -m_maxSpeed)
+			m_curSpeed = -m_maxSpeed;
+	}
 }
 
 // ------------------------------------------------------------------------------------------------

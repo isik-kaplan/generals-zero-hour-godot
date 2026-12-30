@@ -58,6 +58,10 @@ Real normalizeAngle(Real angle)
 	if( std::isnan(angle) )
 		return 0;// ARGH!!!! Don't assert and then not handle it!  Error bad!  Fix error!
 
+	const Real less = angle - 2*PI;
+	if (less == angle)
+		return 0; // so large that a turn makes no difference, as in a damaged map: the loops below would never end
+
 	while (angle > PI)
 		angle -= 2*PI;
 

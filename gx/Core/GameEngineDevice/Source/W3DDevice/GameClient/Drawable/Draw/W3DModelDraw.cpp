@@ -71,6 +71,7 @@
 #include "WW3D2/mesh.h"
 #include "WW3D2/meshmdl.h"
 #include "Common/BitFlagsIO.h"
+#include "WW3D2/ww3d.h"
 
 
 //-------------------------------------------------------------------------------------------------
@@ -2678,16 +2679,18 @@ void W3DModelDraw::handleClientRecoil()
 		count = (count>recoilCount)?recoilCount:count;
 		for (Int i = 0; i < count; ++i)
 		{
-			if (barrels[i].m_muzzleFlashBone != 0)
+			// Coldwake: 30 times a second, however many pictures are drawn; the flash is seen until the barrel is back
+			const Bool fired = recoils[i].m_state == WeaponRecoilInfo::RECOIL_START, idle = recoils[i].m_state == WeaponRecoilInfo::IDLE;
+			Int moves = idle ? 0 : recoils[i].moves(WW3D::Get_Sync_Steps());
+			if ((moves || idle) && barrels[i].m_muzzleFlashBone != 0)
 			{
-				Bool hidden = recoils[i].m_state != WeaponRecoilInfo::RECOIL_START;
-				barrels[i].setMuzzleFlashHidden(m_renderObject, hidden);
+				barrels[i].setMuzzleFlashHidden(m_renderObject, !fired);
 			}
 
 			const Real TINY_RECOIL = 0.01f;
 			if (barrels[i].m_recoilBone != 0)
 			{
-				switch (recoils[i].m_state )
+				for (; moves > 0; --moves) switch (recoils[i].m_state )
 				{
 					case WeaponRecoilInfo::IDLE:
 						// nothing
@@ -2709,7 +2712,7 @@ void W3DModelDraw::handleClientRecoil()
 						break;
 
 					case WeaponRecoilInfo::SETTLE:
-						recoils[i].m_shift -= d->m_recoilSettle;
+						recoils[i].m_shift -= d->m_recoilSettle.atRate(BaseFps);
 						if (recoils[i].m_shift <= 0.0f)
 						{
 							recoils[i].m_shift = 0.0f;
@@ -2731,7 +2734,7 @@ void W3DModelDraw::handleClientRecoil()
 			}
 			else
 			{
-				recoils[i].m_state = WeaponRecoilInfo::IDLE;
+				if (moves) recoils[i].m_state = fired ? WeaponRecoilInfo::RECOIL : WeaponRecoilInfo::IDLE;
 				//DEBUG_LOG(("reset Draw %08lx state %08lx",this,m_curState));
 			}
 		}
@@ -4081,7 +4084,8 @@ Bool W3DModelDraw::handleWeaponFireFX(WeaponSlotType wslot, Int specificBarrelTo
 		}
 		WeaponRecoilInfo& recoil = m_weaponRecoilInfoVec[wslot][specificBarrelToUse];
 		recoil.m_state = WeaponRecoilInfo::RECOIL_START;
-		recoil.m_recoilRate = getW3DModelDrawModuleData()->m_initialRecoil;
+		recoil.m_recoilRate = getW3DModelDrawModuleData()->m_initialRecoil.atRate(BaseFps);
+		recoil.m_waited = -1;
 		if (info.m_muzzleFlashBone != 0)
 			info.setMuzzleFlashHidden(m_renderObject, false);
 	}

@@ -2168,7 +2168,7 @@ void W3DDisplay::drawInterface(UnsignedInt now)
 			width = ( TheDisplay->getWidth() - m_cinematicDisplayString->getWidth() ) / 2;
 		m_cinematicDisplayString->draw( width, height, color, backColor );
 
-		m_cinematicTextFrames--;
+		m_cinematicTextFrames = std::max(0, (Int)m_cinematicTextFrames - WW3D::Get_Sync_Steps());
 	}
 }
 
@@ -2208,7 +2208,10 @@ void W3DDisplay::draw()
 	{
 		// The clock of the animations, as further below for the original drawing.
 		WW3D::Update_Logic_Frame_Time(TheFramePacer->getLogicTimeStepMilliseconds());
-		WW3D::Sync(TheGameLogic->hasUpdated());
+		static UnsignedInt s_stepBefore = 0;
+		const UnsignedInt stepNow = TheGameLogic->getFrame(), passed = stepNow - s_stepBefore;
+		s_stepBefore = stepNow;
+		WW3D::Sync(!TheGameLogic->hasUpdated() ? 0 : passed <= 8 ? std::max(1, (Int)passed) : 1); // the engine never does more than 8 for one picture: another game
 		// The most detailed level, as further below. The level it starts with leaves out the less important particles.
 		TheGameLODManager->setDynamicLODLevel(DYNAMIC_GAME_LOD_VERY_HIGH);
 		if (!((!TheFramePacer->isTimeFrozen() || TheFramePacer->isGameHalted()) && TheScriptEngine->isTimeFast()))

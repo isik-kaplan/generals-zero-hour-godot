@@ -1212,7 +1212,7 @@ Bool RecorderClass::replayMatchesGameVersion(AsciiString filename)
 
 Bool RecorderClass::ReplayHeader::rulesDiffer() const
 {
-	return rules != 0 && rules != simulationRules();
+	return rules != 0 && !replayRulesFit(rules);
 }
 
 Bool RecorderClass::replayMatchesGameVersion(const ReplayHeader& header)

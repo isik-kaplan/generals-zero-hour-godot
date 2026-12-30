@@ -138,6 +138,8 @@ Bool W3DTerrainLogic::loadMap( AsciiString filename , Bool query )
 
 		// now, get all the boundaries, and set the current active boundary to boundary 0.
 		m_boundaries = terrainHeightMap->getAllBoundaries();
+		for (const ICoord2D &b : m_boundaries)
+			if (b.x / 2 > m_mapDX || b.y / 2 > m_mapDY) throw ERROR_CORRUPT_FILE_FORMAT; // pathfinder and shroud make their grids this large. Real maps go to 1.2 times their size, and a little below 0
 		m_activeBoundary = 0;
 
 		Int i, j, minHt, maxHt;

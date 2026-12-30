@@ -641,7 +641,7 @@ void zheFlashes(std::vector<float> &out)
 		Vector3 color; light->Get_Diffuse(&color);
 		if (light->Get_Type() != LightClass::DIRECTIONAL && outer > 0.1 && outer > inner && g_view.has(at.X, at.Y, (float)outer))
 			out.insert(out.end(), {at.X, at.Z, -at.Y, (float)std::max(inner, 0.0), color.X, color.Y, color.Z, (float)outer});
-		light->On_Frame_Update(); // grows, fades and ends
+		for (int i = WW3D::Get_Sync_Steps(); i > 0; --i) light->On_Frame_Update(); // grows, fades and ends
 	}
 }
 

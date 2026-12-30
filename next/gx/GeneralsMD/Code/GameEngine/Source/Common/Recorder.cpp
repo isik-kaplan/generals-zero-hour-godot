@@ -966,7 +966,7 @@ void RecorderClass::handleCRCMessage(UnsignedInt newCRC, Int playerIndex, Bool f
 
 Bool RecorderClass::ReplayHeader::rulesDiffer() const
 {
-	return rules != 0 && rules != simulationRules();
+	return rules != 0 && !replayRulesFit(rules);
 }
 
 Bool RecorderClass::replayMatchesGameVersion(const ReplayHeader& header)

@@ -46,6 +46,7 @@
 #include "W3DDevice/GameClient/W3DGameClient.h"
 #include "W3DDevice/GameClient/Module/W3DTankTruckDraw.h"
 #include "WW3D2/matinfo.h"
+#include "WW3D2/ww3d.h"
 
 // TheSuperHackers @info Is disabled by default and therefore compatible with the Retail INI setups.
 #define SHOW_DEFAULT_TANK_DEBRIS (0)
@@ -500,7 +501,7 @@ void W3DTankTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 	if (WW3D::Get_Sync_Frame_Time() == 0)
 		return;
 
-	const Real ACCEL_THRESHOLD = 0.01f;
+	const Real ACCEL_THRESHOLD = 0.01f * logicRateFromBaseRate(1.0f) * logicRateFromBaseRate(1.0f);
 	const Real SIZE_CAP = 2.0f;
 	// get object from logic
 	Object *obj = getDrawable()->getObject();
@@ -527,8 +528,8 @@ void W3DTankTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 		const Real rotationFactor = getW3DTankTruckDrawModuleData()->m_rotationSpeedMultiplier;
 		const Real powerslideRotationAddition = getW3DTankTruckDrawModuleData()->m_powerslideRotationAddition * m_isPowersliding;
 
-		m_frontWheelRotation += rotationFactor*speed;
-		m_rearWheelRotation += rotationFactor*(speed+powerslideRotationAddition);
+		m_frontWheelRotation += rotationFactor*speed*WW3D::Get_Sync_Steps();
+		m_rearWheelRotation += rotationFactor*WW3D::Get_Sync_Steps()*(speed+logicRateFromBaseRate(powerslideRotationAddition));
 		m_frontWheelRotation = WWMath::Normalize_Angle(m_frontWheelRotation);
 		m_rearWheelRotation = WWMath::Normalize_Angle(m_rearWheelRotation);
 
@@ -609,6 +610,7 @@ void W3DTankTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 		}
 		if (ParticleSystem *particleSys = TheParticleSystemManager->findParticleSystem(m_truckEffectIDs[DustEffect])) {
 			// Need more dust the faster we go.
+			speed /= logicRateFromBaseRate(1.0f); // as at 30 steps a second
 			if (speed>SIZE_CAP) {
 				speed = SIZE_CAP;
 			}
@@ -652,6 +654,7 @@ void W3DTankTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 
 	//Tank update
 	const Real DEBRIS_THRESHOLD = 0.00001f;
+	const Real perPicture = 1.0f / logicRateFromBaseRate(1.0f); // speeds below are meant for 30 steps a second
 
 		// if tank is moving, kick up dust and debris
 	Real velMag = vel->x*vel->x + vel->y*vel->y;		// only care about moving on the ground
@@ -660,7 +663,7 @@ void W3DTankTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 
 	// kick debris higher the faster we move
 	Coord3D velMult;
-	velMag = (Real)sqrt( velMag );
+	velMag = (Real)sqrt( velMag ) * perPicture;
 
 	velMult.x = 0.5f * velMag + 0.1f;
 	if (velMult.x > 1.0f)
@@ -694,7 +697,7 @@ void W3DTankTruckDraw::doDrawModule(const Matrix3D* transformMtx)
 	if (m_treadCount)
 	{
 		Real offset_u;
-		Real treadScrollSpeed=getW3DTankTruckDrawModuleData()->m_treadAnimationRate;
+		Real treadScrollSpeed=WW3D::Get_Sync_Steps()*getW3DTankTruckDrawModuleData()->m_treadAnimationRate;
 		TreadObjectInfo *pTread=m_treads;
 		Real maxSpeed=obj->getAIUpdateInterface()->getCurLocomotorSpeed();
 /* Commented out because these vehicles are presumed not to turn via treads.

@@ -430,6 +430,8 @@ protected:
 
 		Int numRopes = m_ropes.size();
 		xfer->xferInt(&numRopes);
+		if (numRopes < 0 || numRopes > 10000)
+			throw XFER_READ_ERROR;
 
 		if (version >= 2)
 		{

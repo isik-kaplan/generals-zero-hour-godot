@@ -20,6 +20,8 @@ inline uint32_t simulationRules()
 	static const uint32_t rules = other ? (uint32_t)atoi(other) : kSimulationRules;
 	return rules;
 }
+// Rules 12 changed only what is sent over the network, so replays of 11 (version 0.4) still come out the same. Raise this with every change of the simulation.
+inline bool replayRulesFit(uint32_t rules) { return rules >= 11 && rules <= simulationRules(); }
 // As sent in the lobby, in place of the program's checksum, which differs between Mac and Windows. Older builds send that checksum, or 0.
 inline uint32_t simulationRulesStamp() { return 0x5A520000u | (simulationRules() & 0xFFFF); }
 // Rules and game data in one number, for the relay.

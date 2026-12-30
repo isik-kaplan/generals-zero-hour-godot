@@ -162,7 +162,7 @@ void zheViewFollow(bool on) { s_follow = on; }
 bool zheViewAdd(const std::vector<uint8_t> &file)
 {
 	ZhePlayerView v;
-	if (!zheViewRead(file, v) || v.rules != simulationRules()) return false;
+	if (!zheViewRead(file, v) || !replayRulesFit(v.rules)) return false;
 	s_followed = nullptr; // may point into the list
 	s_views.erase(std::remove_if(s_views.begin(), s_views.end(), [&](const ZhePlayerView &o) { return o.seat == v.seat; }), s_views.end());
 	s_views.push_back(std::move(v));

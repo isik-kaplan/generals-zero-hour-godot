@@ -47,6 +47,7 @@
 #include "W3DDevice/GameClient/W3DDisplay.h"
 #include "W3DDevice/GameClient/W3DScene.h"
 #include "W3DDevice/GameClient/W3DShadow.h"
+#include "WW3D2/ww3d.h"
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -236,7 +237,7 @@ void W3DDebrisDraw::doDrawModule(const Matrix3D* transformMtx)
 
 		Int oldState = m_state;
 		Object* obj = getDrawable()->getObject();
-		const Int MIN_FINAL_FRAMES = 3;
+		const Int MIN_FINAL_FRAMES = logicFramesFromBaseFrames(3);
 		if (m_state != FINAL && obj != nullptr && !obj->isAboveTerrain() && m_frames > MIN_FINAL_FRAMES)
 		{
 			m_state = FINAL;
@@ -257,7 +258,7 @@ void W3DDebrisDraw::doDrawModule(const Matrix3D* transformMtx)
 			}
 			m_renderObject->Set_Animation(hanim, 0, m);
 		}
-		++m_frames;
+		m_frames += WW3D::Get_Sync_Steps();
 	}
 }
 

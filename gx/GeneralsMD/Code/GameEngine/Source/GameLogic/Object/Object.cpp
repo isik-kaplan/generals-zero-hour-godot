@@ -3579,7 +3579,7 @@ void Object::updateObjValuesFromMapProperties(Dict* properties)
 
 	// set the veterancy level
 	valInt = properties->getInt(TheKey_objectVeterancy, &exists);
-	if (exists) {
+	if (exists && valInt >= LEVEL_FIRST && valInt <= LEVEL_LAST) { // it is an index
 		if (m_experienceTracker && m_experienceTracker->isTrainable())
 		{
 			m_experienceTracker->setVeterancyLevel((VeterancyLevel)valInt);

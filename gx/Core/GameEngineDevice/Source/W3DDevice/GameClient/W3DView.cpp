@@ -490,7 +490,7 @@ void W3DView::buildCameraTransform( Matrix3D *transform, const Vector3 &sourcePo
 	//WST 11/12/2002 New camera shaker system
 	// TheSuperHackers @tweak The camera shaker is now decoupled from the render update.
 	// TheSuperHackers @todo Move Update_Camera_Shaker to the W3DView::update function.
-	CameraShakerSystem.Timestep(TheFramePacer->getLogicTimeStepMilliseconds());
+	CameraShakerSystem.Timestep(TheFramePacer->getLogicTimeStepSeconds()); // it counts in seconds; with milliseconds every shake was over at once
 	CameraShakerSystem.Update_Camera_Shaker(sourcePos, &m_shakerAngles);
 	transform->Rotate_X(m_shakerAngles.X);
 	transform->Rotate_Y(m_shakerAngles.Y);

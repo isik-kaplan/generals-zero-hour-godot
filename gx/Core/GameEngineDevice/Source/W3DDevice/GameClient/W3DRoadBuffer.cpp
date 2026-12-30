@@ -598,6 +598,7 @@ void W3DRoadBuffer::loadFloat4PtSection(RoadSegment *pRoad, Vector2 loc,
 	roadVector.Normalize();
 	Vector2 curVector;
 	Int uCount = (roadLen/MAP_XY_FACTOR)+1;
+	uCount = std::min(uCount, m_map->getXExtent()+m_map->getYExtent()); // longer ones only leave the map, a point far away took minutes
 	if (uCount<2) uCount = 2;
 	Int vCount = (2*halfHeight/MAP_XY_FACTOR)+1;
 	if (vCount<2) vCount = 2;
@@ -824,6 +825,7 @@ void W3DRoadBuffer::loadLit4PtSection(RoadSegment *pRoad, UnsignedShort *ib, Ver
 	info.roadVector.Normalize();
 	Vector2 curVector;
 	Int uCount = (roadLen/MAP_XY_FACTOR)+1;
+	uCount = std::min(uCount, m_map->getXExtent()+m_map->getYExtent()); // longer ones only leave the map, a point far away took minutes
 	Int vCount = (2*halfHeight/MAP_XY_FACTOR)+1;
 
 
