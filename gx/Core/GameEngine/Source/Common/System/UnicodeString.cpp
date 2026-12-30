@@ -577,6 +577,7 @@ void UnicodeString::format_va(const WideChar* format, va_list args)
 	// the duration of the call so Cyrillic format strings pass through correctly.
 #ifndef _WIN32
 	static locale_t s_utf8_locale = newlocale(LC_CTYPE_MASK, "UTF-8", (locale_t)0);
+	if (!s_utf8_locale) s_utf8_locale = newlocale(LC_CTYPE_MASK, "C.UTF-8", (locale_t)0); // its name on Linux
 	locale_t old_locale = uselocale(s_utf8_locale);
 #endif
 	const int result = vswprintf(buf, sizeof(buf)/sizeof(WideChar), effectiveFormat, args);

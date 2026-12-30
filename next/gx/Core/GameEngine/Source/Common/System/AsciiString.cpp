@@ -44,7 +44,7 @@ static std::wstring formatOfHere(const WideChar *f)
 
 int print(WideChar *to, size_t size, const WideChar *format, va_list args)
 {
-	static const locale_t utf8 = newlocale(LC_CTYPE_MASK, "UTF-8", (locale_t)0); // the plain locale refuses letters like Cyrillic ones
+	static const locale_t mac = newlocale(LC_CTYPE_MASK, "UTF-8", (locale_t)0), utf8 = mac ? mac : newlocale(LC_CTYPE_MASK, "C.UTF-8", (locale_t)0); // the plain locale refuses letters like Cyrillic ones
 	const locale_t before = uselocale(utf8);
 	const int length = vswprintf(to, size, formatOfHere(format).c_str(), args);
 	uselocale(before);
