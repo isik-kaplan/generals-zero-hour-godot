@@ -3761,7 +3761,9 @@ void InGameUI::postWindowDraw()
 		drawSystemTime(hudOffsetX, hudOffsetY);
 	}
 
-	if ( (m_gameTimePointSize > 0) && !TheGameLogic->isInShellGame() && TheGameLogic->isInGame() )
+	extern Bool barInMenu();
+	if ( ((m_gameTimePointSize > 0) && !TheGameLogic->isInShellGame() && TheGameLogic->isInGame())
+		|| (TheHostApp.bar.clock && (barInMenu() || (!TheGameLogic->isInShellGame() && TheGameLogic->isInGame()))) )
 	{
 		drawGameTime();
 	}
@@ -6116,7 +6118,7 @@ void InGameUI::refreshGameTimeResources()
 	}
 
 	m_gameTimePointSize = TheGlobalData->m_gameTimeFontSize;
-	Int adjustedGameTimeFontSize = TheGlobalLanguageData->adjustFontSize(m_gameTimePointSize);
+	Int adjustedGameTimeFontSize = TheGlobalLanguageData->adjustFontSize(m_gameTimePointSize > 0 ? m_gameTimePointSize : 11); // 11: for the clock of our control bar
 	GameFont* gameTimeFont = TheWindowManager->winFindFont(m_gameTimeFont, adjustedGameTimeFontSize, m_gameTimeBold);
 	m_gameTimeString->setFont(gameTimeFont);
 	m_gameTimeFrameString->setFont(gameTimeFont);
@@ -6344,6 +6346,12 @@ void InGameUI::drawGameTime()
 	}
 
 	// TheSuperHackers @info this implicitly offsets the game timer from the right instead of left of the screen
+	if (m_gameTimePointSize <= 0) // only the clock of our control bar: no parts of a second, a little away from the edge
+	{
+		const Int edge = TheDisplay->getHeight() / 100;
+		m_gameTimeString->draw(TheDisplay->getWidth() - edge - m_gameTimeString->getWidth(), edge, m_gameTimeColor, m_gameTimeDropColor);
+		return;
+	}
 	int horizontalTimerOffset = TheDisplay->getWidth() - (Int)m_gameTimePosition.x - m_gameTimeString->getWidth() - m_gameTimeFrameString->getWidth();
 	int horizontalFrameOffset = TheDisplay->getWidth() - (Int)m_gameTimePosition.x - m_gameTimeFrameString->getWidth();
 

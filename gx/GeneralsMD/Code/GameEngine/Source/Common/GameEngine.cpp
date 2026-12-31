@@ -83,6 +83,7 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Locomotor.h"
 #include "GameLogic/RankInfo.h"
+#include "GameLogic/ScriptClock.h"
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/SidesList.h"
 
@@ -325,7 +326,15 @@ Bool GameEngine::isTimeFrozen()
 	if (TheNetwork != nullptr)
 		return false;
 
-	if (TheTacticalView != nullptr)
+	if (rulesInPlay() >= 13)
+	{
+		// The replay of a network game: nor did time stand still there.
+		if (TheRecorder && TheRecorder->isPlaybackMode() && rts::isMultiplayerGame(TheRecorder->getGameMode()))
+			return false;
+		if (TheScriptClock.isTimeFrozen())
+			return true;
+	}
+	else if (TheTacticalView != nullptr)
 	{
 		if (TheTacticalView->isTimeFrozen() && !TheTacticalView->isCameraMovementFinished())
 			return true;

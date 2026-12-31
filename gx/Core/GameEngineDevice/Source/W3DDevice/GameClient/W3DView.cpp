@@ -102,11 +102,15 @@
 #include "WW3D2/Renderer.h"
 
 #include "W3DDevice/GameClient/CameraShakeSystem.h"
+#include "GameNetwork/SimulationRules.h"
 
 #include <Utility/algorithm_adapter.h>
 
 // 30 fps
 Real TheW3DFrameLengthInMsec = MSEC_PER_LOGICFRAME_REAL; // default is 33msec/frame == 30fps. but we may change it depending on sys config.
+// The length of a scripted camera movement is in steps of this game, 60 or 30 a second. Counted in thirtieths, as before rules 13, it
+// took twice as long at 60. Scripts can wait for the camera, so older replays keep that.
+inline Real scriptedStep() { return rulesInPlay() >= 13 ? MSEC_PER_LOGICFRAME_REAL : TheW3DFrameLengthInMsec; }
 static const Real DRAWABLE_OVERSCAN = 75.0f;  ///< 3D world coords of how much to overscan in the 3D screen region
 
 constexpr const Real NearZ = MAP_XY_FACTOR; ///< Set the near to MAP_XY_FACTOR. Improves z buffer resolution.
@@ -1417,7 +1421,7 @@ Bool W3DView::updateCameraMovements()
 	// TheSuperHackers @info bobtista 17/12/2026 Fast forward updates logic on every render update, so advance one whole frame per update.
 	if (milliseconds > 0.0f && TheFramePacer->isLogicFastForwarding())
 	{
-		milliseconds = TheW3DFrameLengthInMsec;
+		milliseconds = scriptedStep();
 	}
 
 	Bool didUpdate = false;
@@ -1862,7 +1866,9 @@ void W3DView::getAxisAlignedViewRegion(Region3D &axisAlignedRegion)
 	}
 	else
 	{
-		if( WorldHeightMap *heightMap = TheTerrainRenderObject->getMap() )
+		// The host draws the whole terrain and nothing moves the drawn part of the map with the camera.
+		WorldHeightMap *heightMap = TheHostApp.runsUi ? nullptr : TheTerrainRenderObject->getMap();
+		if( heightMap )
 		{
 			const Region2D region = heightMap->getDrawRegion2D();
 			axisAlignedRegion.setXY(region);
@@ -3561,8 +3567,8 @@ static Real makeQuadraticS(Real t)
 // ------------------------------------------------------------------------------------------------
 void W3DView::rotateCameraOneFrame(Real milliseconds)
 {
-	const Real frames = milliseconds / TheW3DFrameLengthInMsec;
-	m_rcInfo.curFrame += frames;
+	m_rcInfo.curFrame += milliseconds / scriptedStep();
+	const Real frames = milliseconds / TheW3DFrameLengthInMsec; // thirtieths, for the blend below
 	if (TheGlobalData->m_disableCameraMovement) {
 		if (m_rcInfo.curFrame >= m_rcInfo.numFrames + m_rcInfo.numHoldFrames) {
 			removeScriptedState(Scripted_Rotate);
@@ -3637,7 +3643,7 @@ void W3DView::rotateCameraOneFrame(Real milliseconds)
 // ------------------------------------------------------------------------------------------------
 void W3DView::zoomCameraOneFrame(Real milliseconds)
 {
-	m_zcInfo.curFrame += milliseconds / TheW3DFrameLengthInMsec;
+	m_zcInfo.curFrame += milliseconds / scriptedStep();
 	if (TheGlobalData->m_disableCameraMovement) {
 		if (m_zcInfo.curFrame >= m_zcInfo.numFrames) {
 			removeScriptedState(Scripted_Zoom);
@@ -3663,7 +3669,7 @@ void W3DView::zoomCameraOneFrame(Real milliseconds)
 // ------------------------------------------------------------------------------------------------
 void W3DView::pitchCameraOneFrame(Real milliseconds)
 {
-	m_pcInfo.curFrame += milliseconds / TheW3DFrameLengthInMsec;
+	m_pcInfo.curFrame += milliseconds / scriptedStep();
 	if (TheGlobalData->m_disableCameraMovement) {
 		if (m_pcInfo.curFrame >= m_pcInfo.numFrames) {
 			removeScriptedState(Scripted_Pitch);

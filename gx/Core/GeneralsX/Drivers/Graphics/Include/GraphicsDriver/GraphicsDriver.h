@@ -281,5 +281,13 @@ bool drawBillboardsInstanced(
  */
 void resetGraphicsDriverStateForTesting();
 
+#ifdef __EMSCRIPTEN__
+/// The web player goes back by putting an earlier copy of the engine's memory in place. This uploads again what differs on the graphics card.
+void uploadOutdated();
+constexpr uint32_t GPU_STAMPS = 65536u; ///< per kind: buffers, textures
+/// The number of the last upload, then the upload that lies in each buffer and each texture. The web player defines it outside the memory it copies.
+extern uint32_t *const g_gpuStamps;
+#endif
+
 } // namespace Graphics
 } // namespace GeneralsX

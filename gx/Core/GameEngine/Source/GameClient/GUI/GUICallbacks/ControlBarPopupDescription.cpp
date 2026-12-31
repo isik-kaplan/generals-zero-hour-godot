@@ -86,6 +86,7 @@
 #include "GameClient/GameText.h"
 #include "GameClient/GameFont.h"
 #include "GameClient/GUICallbacks.h"
+#include "GameClient/HotKey.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/DisplayStringManager.h"
@@ -420,7 +421,7 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 
 		}
 
-		name = TheGameText->fetch(commandButton->getTextLabel().str());
+		name = TheHotKeyManager->nameWithKey(TheGameText->fetch(commandButton->getTextLabel().str()), prevWindow);
 
 		if( thingTemplate && commandButton->getCommandType() != GUI_COMMAND_PURCHASE_SCIENCE )
 		{

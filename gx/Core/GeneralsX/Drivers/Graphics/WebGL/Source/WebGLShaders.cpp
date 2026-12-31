@@ -511,6 +511,8 @@ vec4 finalize_pixel_output(vec4 color, float fog)
 }
 )GLSL";
 
+// The ways of mixing are a switch, not a row of returns: Direct3D's compiler needed 6.7 s for the returns, and for 3 s of that the browser's graphics
+// process answered nobody. So it is 1.6 s and 4 ms, with the same pixels.
 const char *kCombinerPixelBodyGles3 = R"GLSL(
 vec4 texture_argument(uint selector, vec4 texture_color, vec4 diffuse, vec4 specular, vec4 current, vec4 tempReg)
 {
@@ -530,56 +532,66 @@ vec4 texture_argument(uint selector, vec4 texture_color, vec4 diffuse, vec4 spec
 
 vec3 combine_color(uint op, vec4 first, vec4 second, vec4 arg0, vec4 texture_color, vec4 diffuse, vec4 current)
 {
-    if (op == 2u)  return first.rgb;
-    if (op == 3u)  return second.rgb;
-    if (op == 5u)  return 2.0 * first.rgb * second.rgb;
-    if (op == 6u)  return 4.0 * first.rgb * second.rgb;
-    if (op == 7u)  return first.rgb + second.rgb;
-    if (op == 8u)  return first.rgb + second.rgb - vec3(0.5);
-    if (op == 9u)  return 2.0 * (first.rgb + second.rgb - vec3(0.5));
-    if (op == 10u) return first.rgb - second.rgb;
-    if (op == 11u) return first.rgb + second.rgb - first.rgb * second.rgb;
-    if (op == 12u) return mix(second.rgb, first.rgb, diffuse.a);
-    if (op == 13u) return mix(second.rgb, first.rgb, texture_color.a);
-    if (op == 14u) return mix(second.rgb, first.rgb, u_ps.texture_factor.a);
-    if (op == 15u) return first.rgb + second.rgb * (1.0 - first.a);
-    if (op == 16u) return mix(second.rgb, first.rgb, current.a);
-    if (op == 17u) return first.rgb * second.rgb;
-    if (op == 18u) return first.rgb + second.rgb * first.a;
-    if (op == 19u) return first.rgb * second.a + second.rgb;
-    if (op == 20u) return (1.0 - first.a) * second.rgb + first.rgb;
-    if (op == 21u) return (1.0 - second.a) * first.rgb + second.rgb;
-    if (op == 24u) { float d = 4.0 * dot(first.rgb - vec3(0.5), second.rgb - vec3(0.5)); return vec3(d); }
-    if (op == 25u) return arg0.rgb + first.rgb * second.rgb;
-    if (op == 26u) return mix(second.rgb, first.rgb, arg0.rgb);
-    return first.rgb * second.rgb;
+    vec3 r;
+    switch (op)
+    {
+    case 2u: r = first.rgb; break;
+    case 3u: r = second.rgb; break;
+    case 5u: r = 2.0 * first.rgb * second.rgb; break;
+    case 6u: r = 4.0 * first.rgb * second.rgb; break;
+    case 7u: r = first.rgb + second.rgb; break;
+    case 8u: r = first.rgb + second.rgb - vec3(0.5); break;
+    case 9u: r = 2.0 * (first.rgb + second.rgb - vec3(0.5)); break;
+    case 10u: r = first.rgb - second.rgb; break;
+    case 11u: r = first.rgb + second.rgb - first.rgb * second.rgb; break;
+    case 12u: r = mix(second.rgb, first.rgb, diffuse.a); break;
+    case 13u: r = mix(second.rgb, first.rgb, texture_color.a); break;
+    case 14u: r = mix(second.rgb, first.rgb, u_ps.texture_factor.a); break;
+    case 15u: r = first.rgb + second.rgb * (1.0 - first.a); break;
+    case 16u: r = mix(second.rgb, first.rgb, current.a); break;
+    case 17u: r = first.rgb * second.rgb; break;
+    case 18u: r = first.rgb + second.rgb * first.a; break;
+    case 19u: r = first.rgb * second.a + second.rgb; break;
+    case 20u: r = (1.0 - first.a) * second.rgb + first.rgb; break;
+    case 21u: r = (1.0 - second.a) * first.rgb + second.rgb; break;
+    case 24u: r = vec3(4.0 * dot(first.rgb - vec3(0.5), second.rgb - vec3(0.5))); break;
+    case 25u: r = arg0.rgb + first.rgb * second.rgb; break;
+    case 26u: r = mix(second.rgb, first.rgb, arg0.rgb); break;
+    default: r = first.rgb * second.rgb; break;
+    }
+    return r;
 }
 
 float combine_alpha(uint op, vec4 first, vec4 second, vec4 arg0, vec4 texture_color, vec4 diffuse, vec4 current)
 {
-    if (op == 1u)  return current.a;
-    if (op == 2u)  return first.a;
-    if (op == 3u)  return second.a;
-    if (op == 5u)  return 2.0 * first.a * second.a;
-    if (op == 6u)  return 4.0 * first.a * second.a;
-    if (op == 7u)  return first.a + second.a;
-    if (op == 8u)  return first.a + second.a - 0.5;
-    if (op == 9u)  return 2.0 * (first.a + second.a - 0.5);
-    if (op == 10u) return first.a - second.a;
-    if (op == 11u) return first.a + second.a - first.a * second.a;
-    if (op == 12u) return mix(second.a, first.a, diffuse.a);
-    if (op == 13u) return mix(second.a, first.a, texture_color.a);
-    if (op == 14u) return mix(second.a, first.a, u_ps.texture_factor.a);
-    if (op == 15u) return first.a + second.a * (1.0 - first.a);
-    if (op == 16u) return mix(second.a, first.a, current.a);
-    if (op == 18u) return first.a + second.a * first.a;
-    if (op == 19u) return first.a * second.a + second.a;
-    if (op == 20u) return (1.0 - first.a) * second.a + first.a;
-    if (op == 21u) return (1.0 - second.a) * first.a + second.a;
-    if (op == 24u) return 4.0 * dot(first.rgb - vec3(0.5), second.rgb - vec3(0.5));
-    if (op == 25u) return arg0.a + first.a * second.a;
-    if (op == 26u) return mix(second.a, first.a, arg0.a);
-    return first.a * second.a;
+    float r;
+    switch (op)
+    {
+    case 1u: r = current.a; break;
+    case 2u: r = first.a; break;
+    case 3u: r = second.a; break;
+    case 5u: r = 2.0 * first.a * second.a; break;
+    case 6u: r = 4.0 * first.a * second.a; break;
+    case 7u: r = first.a + second.a; break;
+    case 8u: r = first.a + second.a - 0.5; break;
+    case 9u: r = 2.0 * (first.a + second.a - 0.5); break;
+    case 10u: r = first.a - second.a; break;
+    case 11u: r = first.a + second.a - first.a * second.a; break;
+    case 12u: r = mix(second.a, first.a, diffuse.a); break;
+    case 13u: r = mix(second.a, first.a, texture_color.a); break;
+    case 14u: r = mix(second.a, first.a, u_ps.texture_factor.a); break;
+    case 15u: r = first.a + second.a * (1.0 - first.a); break;
+    case 16u: r = mix(second.a, first.a, current.a); break;
+    case 18u: r = first.a + second.a * first.a; break;
+    case 19u: r = first.a * second.a + second.a; break;
+    case 20u: r = (1.0 - first.a) * second.a + first.a; break;
+    case 21u: r = (1.0 - second.a) * first.a + second.a; break;
+    case 24u: r = 4.0 * dot(first.rgb - vec3(0.5), second.rgb - vec3(0.5)); break;
+    case 25u: r = arg0.a + first.a * second.a; break;
+    case 26u: r = mix(second.a, first.a, arg0.a); break;
+    default: r = first.a * second.a; break;
+    }
+    return r;
 }
 
 vec4 apply_stage(vec4 current, vec4 tempReg, vec4 diffuse, vec4 specular, vec4 texture_color, uint color_op, uint color_arg1, uint color_arg2, uint color_arg0, uint alpha_op, uint alpha_arg1, uint alpha_arg2, uint alpha_arg0)

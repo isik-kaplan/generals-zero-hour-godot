@@ -51,6 +51,7 @@ var flood: MeshInstance3D # water that a broken dam lets go; only three missions
 var flood_pictures: Array[ImageTexture] = [null, null] # its heights now and one step before
 var flood_moved := false
 var bar_page: CanvasLayer # while the player changes the control bar
+var keys_page: CanvasLayer # while the player changes the keys
 var last := {} # numbers of the newest picture, for the tests
 
 func _ready() -> void:
@@ -85,9 +86,12 @@ func _ready() -> void:
 	app.start({server = options.get("server", online.get_value("server", "address", "")), room = options.get("room", online.get_value("server", "room", "")), game_dir = game, base_dir = options.get("base", find_base(game)), user_dir = user + "/", old_options = options.get("old_options", old_options()), own_bar = own_bar(), width = size.x, height = size.y,
 		fps = maxi(60, int(DisplayServer.screen_get_refresh_rate())) if not options.has("script") else 60, sound = 1 if AudioServer.get_driver_name() == "Dummy" else 2, args = arguments(), agreed = agreed()})
 	get_tree().auto_accept_quit = false
+	app.set_key_names(key_labels())
+	box.keys.pressed.connect(open_keys)
 	if options.has("script"):
 		add_child(preload("res://apptest.gd").new())
 	var account := preload("res://account.gd")
+	box.address = account.SITE
 	if account.OPEN or options.has("site"):
 		add_child(account.new())
 	opened = Time.get_ticks_msec()
@@ -316,6 +320,29 @@ func _process(_delta: float) -> void:
 	if f.has("screenshot"):
 		screenshot(f.screenshot)
 	last = f
+
+# The page for the keys, from the main menu or from the page of the control bar.
+func open_keys() -> void:
+	if keys_page:
+		return
+	keys_page = preload("res://keys_page.gd").new()
+	keys_page.app = app
+	keys_page.codes = KEYS
+	keys_page.labels = key_labels()
+	keys_page.file = user_folder.path_join("keys.cfg")
+	keys_page.closed.connect(func() -> void: keys_page = null)
+	add_child(keys_page)
+
+# What is printed on the keys of this keyboard, by scan code: the game knows them by their place.
+func key_labels() -> PackedStringArray:
+	var out := PackedStringArray()
+	out.resize(256)
+	for key: Key in KEYS:
+		var label := key
+		if DisplayServer.get_name() != "headless" and (key < KEY_0 or key > KEY_9): # a French keyboard has other signs on these, but everybody calls them by their number
+			label = DisplayServer.keyboard_get_label_from_physical(key)
+		out[KEYS[key]] = String.chr(label).to_upper() if label > 32 and label < 0x3000 else OS.get_keycode_string(label).replace("Kp ", "Num ")
+	return out
 
 # The picture for the shadows takes 128 MB of graphics memory, so it exists only while they are switched on.
 func sun_shadows(on: bool) -> void:
@@ -866,9 +893,11 @@ func _notification(what: int) -> void:
 		leave()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		app.input(5, 0, 0, 0, what == NOTIFICATION_APPLICATION_FOCUS_IN, false)
+		if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+			app.set_key_names(key_labels()) # the layout may be another one now
 
 func _input(event: InputEvent) -> void:
-	if bar_page or box.takes(event): # the page has the mouse and the keys
+	if bar_page or keys_page or box.takes(event): # the page has the mouse and the keys
 		return
 	if event is InputEventMouse:
 		var at := Vector2i(event.position / ui_root.scale)

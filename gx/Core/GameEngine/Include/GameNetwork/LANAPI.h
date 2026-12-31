@@ -354,6 +354,7 @@ public:
 //	virtual void RequestSlotList();																					///< Pump out the Slot info.
 	virtual void RequestLobbyLeave( Bool forced ) override;																///< Announce that we're leaving the lobby
 	virtual void ResetGameStartTimer() override;
+	void startQuickMatch( const AsciiString &map, LANGameSlot (&players)[2], Int seed, Int rate ); ///< Coldwake: two players have agreed on this match, without a room
 
 	// On functions are (generally) the result of network traffic
 	virtual void OnGameList( LANGameInfo *gameList ) override;																							///< List of games
@@ -408,6 +409,7 @@ protected:
 	AsciiString					m_hostName;						///< machine name
 	UnsignedInt					m_gameStartTime;
 	Bool								m_saidGameStart = FALSE;
+	Bool								m_quickMatch = FALSE;	///< Coldwake: its settings are not the player's own
 	Int									m_gameStartSeconds;
 
 	// GeneralsX @feature Captain97r 12/12/2026 Bind replies to the selected room even if discovery refreshes the list.

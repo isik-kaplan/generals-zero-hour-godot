@@ -48,6 +48,11 @@ class ZeroHourApp : public RefCounted
 		ClassDB::bind_method(D_METHOD("input", "kind", "x", "y", "code", "down", "twice"), &ZeroHourApp::input);
 		ClassDB::bind_method(D_METHOD("bar_text", "text"), &ZeroHourApp::bar_text);
 		ClassDB::bind_method(D_METHOD("set_bar", "text", "side"), &ZeroHourApp::set_bar);
+		ClassDB::bind_method(D_METHOD("keys_text", "text"), &ZeroHourApp::keys_text);
+		ClassDB::bind_method(D_METHOD("set_keys", "text"), &ZeroHourApp::set_keys);
+		ClassDB::bind_method(D_METHOD("set_key_names", "names"), &ZeroHourApp::set_key_names);
+		ClassDB::bind_method(D_METHOD("key_name", "code"), &ZeroHourApp::key_name);
+		ClassDB::bind_method(D_METHOD("key_list"), &ZeroHourApp::key_list);
 		ClassDB::bind_method(D_METHOD("is_running"), &ZeroHourApp::is_running);
 		ClassDB::bind_method(D_METHOD("error"), &ZeroHourApp::error);
 		ClassDB::bind_method(D_METHOD("quit"), &ZeroHourApp::quit);
@@ -342,6 +347,29 @@ public:
 	void input(int kind, int x, int y, int code, bool down, bool twice) { ZheInput i; i.kind = kind; i.x = x; i.y = y; i.code = code; i.down = down; i.twice = twice; zheInput(i); }
 	String bar_text(const String &text) { return String(zheBarText(text.utf8().get_data()).c_str()); }
 	void set_bar(const String &text, int side) { zheSetBar(text.utf8().get_data(), side); }
+	// The player's keys, see KeySettings.h and zhe_app.h.
+	String keys_text(const String &text) { return String(zheKeysText(text.utf8().get_data()).c_str()); }
+	void set_keys(const String &text) { zheSetKeys(text.utf8().get_data()); }
+	void set_key_names(const PackedStringArray &names)
+	{
+		std::vector<std::wstring> all;
+		for (int64_t i = 0; i < names.size() && i < 256; ++i) all.push_back(names[i].wide_string().get_data());
+		zheSetKeyNames(all);
+	}
+	String key_name(int code) { return String(zheKeyName(code).c_str()); }
+	Array key_list()
+	{
+		Array all;
+		for (const ZheKeyEntry &e : zheKeyList())
+		{
+			Dictionary d; PackedInt32Array sets;
+			for (int s : e.sets) sets.push_back(s);
+			d["name"] = String(e.name.c_str()); d["text"] = String(e.text.c_str()); d["own"] = String(e.own.c_str()); d["where"] = e.where; d["held"] = e.held; d["fixed"] = e.fixed;
+			d["power"] = e.power; d["armies"] = e.armies; d["sets"] = sets;
+			all.push_back(d);
+		}
+		return all;
+	}
 	bool is_running() const { return m_running; }
 	bool still_hosting() { return zheStillHosting(); }
 	// For the player's account, see ZheOnline.

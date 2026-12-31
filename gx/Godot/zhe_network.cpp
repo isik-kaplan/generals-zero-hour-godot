@@ -6,6 +6,7 @@
 #include "zhe_app.h"
 #include "zhe_link.h"
 #include "zhe_orders.h"
+#include "zhe_quick.h"
 #include "match_host.h"
 #include "room.h"
 
@@ -50,6 +51,7 @@
 #include <deque>
 #include <map>
 #include <mutex>
+#include <random>
 #include <thread>
 
 Bool hasValidTransferFileExtension(const AsciiString &filePath);
@@ -75,6 +77,7 @@ std::unique_ptr<lockstep::RoomClient> s_server; // when matches go through a ser
 bool s_public = false; // it is the one for everybody; no other gets a ticket, because a server could use it in the player's name
 lockstep::MatchHost s_relays; // outlives the match, because the others may play on
 int s_loss = 0;             // simulated, for tests
+uint32_t s_quickMatch = 0;  // the number of the match that quick match is starting; the server knows it already
 
 void put(Bytes &b, uint32_t v, int n) { for (int i = 0; i < n; ++i) b.push_back((uint8_t)(v >> (8 * i))); }
 Bytes order(uint16_t type) { Bytes b; put(b, type, 2); return b; }
@@ -127,6 +130,7 @@ struct Seat
 	uint32_t address = 0; int port = 0; uint32_t match = 0; int seat = -1; uint64_t token = 0; int rate = 0; uint32_t ip = 0;
 	UnicodeString name; AsciiString options;
 	lockstep::RoomClient::Seats who; // empty: unknown
+	bool quick = false; // made by quick match
 	static AsciiString path() { AsciiString p = TheGlobalData->getPath_UserData(); p.concat("match.cfg"); return p; }
 	static void forget() { remove(path().str()); }
 	void write() const
@@ -139,6 +143,7 @@ struct Seat
 		fprintf(f, "\n%s\n", options.str());
 		if (!who.people.empty()) fprintf(f, "%s", hexOf(who.key, 16).c_str());
 		for (const auto &p : who.people) fprintf(f, " %s%s", hexOf(p.id, 16).c_str(), p.name.c_str());
+		if (quick) fprintf(f, "\nquick");
 		if (fclose(f) == 0) replaceFile(part.str(), path().str());
 	}
 	bool read()
@@ -152,9 +157,11 @@ struct Seat
 		ok = ok && fscanf(f, " %2047[^\n]", line) == 1;
 		// Older versions wrote no more than that.
 		const auto bytes = [](const char *hex, uint8_t *out) { for (int i = 0; i < 16; ++i) { unsigned v; if (sscanf(hex + 2 * i, "%2x", &v) != 1) return false; out[i] = (uint8_t)v; } return true; };
-		char word[64];
-		if (ok && fscanf(f, " %63s", word) == 1 && strlen(word) == 32 && bytes(word, who.key))
-			while (who.people.size() < MAX_SLOTS && fscanf(f, " %63s", word) == 1 && strlen(word) >= 32) { lockstep::Person p; if (!bytes(word, p.id)) break; p.name = word + 32; who.people.push_back(p); }
+		char word[64] = "";
+		const auto next = [&] { word[0] = 0; return fscanf(f, " %63s", word) == 1; };
+		if (ok && next() && strlen(word) == 32 && bytes(word, who.key))
+			while (next() && who.people.size() < MAX_SLOTS && strlen(word) >= 32) { lockstep::Person p; if (!bytes(word, p.id)) break; p.name = word + 32; who.people.push_back(p); }
+		quick = !strcmp(word, "quick");
 		fclose(f);
 		options = line; token = secret;
 		return ok && token && port > 0 && port < 65536 && seat >= 0 && seat < MAX_SLOTS && time(nullptr) - when < 600;
@@ -205,9 +212,11 @@ public:
 			printf("ZHE network: back in seat %d, match %08X\n", m_local, match); fflush(stdout);
 			return;
 		}
+		m_seat.quick = s_server && s_quickMatch && s_quickMatch == match; // only startQuick sets it, so no other match can get the mark
+		s_quickMatch = 0;
 		if (s_server)
 		{
-			if (game->amIHost()) { std::vector<uint32_t> people; for (const auto &s : seats) people.push_back(s.address); s_server->startMatch(match, people); }
+			if (game->amIHost() && !m_seat.quick) { std::vector<uint32_t> people; for (const auto &s : seats) people.push_back(s.address); s_server->startMatch(match, people); }
 			m_link = zheLobbyLink(s_server->server(), s_server->port(), match, (uint8_t)m_local, s_loss, s_server->token(match, seats[0].address), build());
 			keepSeat(game, s_server->server(), s_server->port());
 			printf("ZHE network: seat %d, match %08X%s, through the server, map %s\n", m_local, match, game->amIHost() ? ", host" : "", game->getMap().str()); fflush(stdout);
@@ -441,7 +450,7 @@ private:
 	{
 		if (Clock::now() - m_logged < std::chrono::seconds(5)) return;
 		if (m_seat.token && m_state == PLAYING && Clock::now() - m_seatKept > std::chrono::seconds(10)) { m_seatKept = Clock::now(); m_seat.write(); }
-		if (m_state == PLAYING && Clock::now() - m_reported > std::chrono::seconds(10)) report(false);
+		if (m_state == PLAYING && Clock::now() - m_reported > std::chrono::seconds(m_seat.quick ? 4 : 10)) report(false); // after a crash the last one decides whether a quick match counts
 		static const bool log = getenv("ZHE_NET_LOG") != nullptr;
 		m_logged = Clock::now();
 		if (!log) return;
@@ -657,7 +666,7 @@ private:
 		std::string map = m_map.str(); map = map.substr(map.find_last_of("\\/") + 1); map = map.substr(0, map.rfind('.'));
 		const std::string key = hexOf(who.key, 16), rules = std::to_string(m_money) + " money, " + (m_limited ? "limited superweapons" : "superweapons");
 		tellReport(key, "{\"key\":\"" + key + "\",\"map\":" + quoted(map.c_str(), (int)map.size(), 100) + ",\"rules\":\"" + rules + "\",\"turns\":" + std::to_string(m_crcTurn) + ",\"checksum\":" + std::to_string(m_crc)
-			+ ",\"winning_team\":" + (winner < 0 ? "null" : std::to_string(winner)) + ",\"players\":[" + players + "],\"statistics\":" + zheReportStatistics() + "}", ends);
+			+ ",\"winning_team\":" + (winner < 0 ? "null" : std::to_string(winner)) + ",\"quick\":" + (m_seat.quick ? "true" : "false") + ",\"decided_turn\":" + (winner < 0 ? "null" : std::to_string((decided ? TheVictoryConditions->getEndFrame() : TheGameLogic->getFrame()) / m_stepsPerTurn)) + ",\"players\":[" + players + "],\"statistics\":" + zheReportStatistics() + "}", ends);
 		m_told = ends;
 	}
 
@@ -855,6 +864,94 @@ void zheOfferReturn()
 	}
 }
 
+// ---- quick match, see zhe_quick.h
+namespace
+{
+std::unique_ptr<QuickPairing> s_quick;
+std::map<uint32_t, AsciiString> s_quickMaps; // those that the player allows, by their checksum
+
+int64_t milliseconds() { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count(); }
+uint32_t checksum(const std::string &text) { uint32_t h = 2166136261u; for (const char c : text) h = (h ^ (uint8_t)c) * 16777619u; return h; }
+uint32_t checksumOf(const MapMetaData &map)
+{
+	std::string name = map.m_fileName.str(); name = name.substr(name.find_last_of("\\/") + 1);
+	for (char &c : name) c = (char)tolower((unsigned char)c);
+	return checksum(name + "/" + std::to_string(map.m_filesize) + "/" + std::to_string(map.m_CRC));
+}
+
+bool armyExists(int army)
+{
+	if (army == PLAYERTEMPLATE_RANDOM) return true;
+	const PlayerTemplate *t = army >= 0 && army < ThePlayerTemplateStore->getPlayerTemplateCount() ? ThePlayerTemplateStore->getNthPlayerTemplate(army) : nullptr;
+	return t && !t->getStartingBuilding().isEmpty() && t->getName().compareNoCase("FactionBossGeneral") != 0;
+}
+
+std::vector<uint32_t> seatsOf(const QuickMatch &m) { std::vector<uint32_t> seats(MAX_SLOTS, 0); for (int i = 0; i < 2; ++i) seats[i] = m.players[i].address; return seats; }
+
+void makePairing()
+{
+	QuickPairing::World w;
+	w.send = [](uint32_t to, const Bytes &data) { if (s_server) s_server->send(to, data.data(), data.size()); };
+	w.random = [] { static std::random_device device; return (uint64_t)device() << 32 | device(); };
+	w.armyExists = armyExists;
+	w.make = [](const QuickMatch &m) { if (s_server) s_server->startMatch(m.number, seatsOf(m)); }; // the connection repeats it by itself until the server answers
+	w.made = [](const QuickMatch &m) { lockstep::RoomClient::Seats seats; return s_server && s_server->seats(m.number, m.players[0].address, seats); };
+	s_quick = std::make_unique<QuickPairing>(std::move(w));
+}
+
+void startQuick(const QuickMatch &m)
+{
+	LANGameSlot players[2];
+	for (int i = 0; i < 2; ++i)
+	{
+		UnicodeString name; for (const char16_t c : m.players[i].name) name.concat((WideChar)c);
+		if (i == 1 && m.players[0].name == m.players[1].name) { name.truncateTo((Int)QuickPairing::kMaxName - 2); name.concat(L" 2"); }
+		players[i].setState(SLOT_PLAYER, name, m.players[i].address);
+		players[i].setPlayerTemplate(m.players[i].army);
+	}
+	s_quickMatch = m.number;
+	static_cast<LANAPI *>(TheLAN)->startQuickMatch(s_quickMaps[m.map], players, (Int)m.number, m.rate);
+	s_quickMatch = 0;
+}
+
+bool quickSearch(int army, const std::vector<std::string> &maps)
+{
+	if (!s_server || !s_quick || !TheLAN || TheNetwork || !armyExists(army)) return false;
+	QuickWish wish;
+	wish.build = build(); wish.version = checksum(zheVersion()); wish.army = army; wish.rate = OptionPreferences().getNativeSimulationRate() == 60 ? 60 : 30;
+	const UnicodeString name = TheLAN->GetMyName();
+	for (int i = 0; i < name.getLength(); ++i) wish.name += (char16_t)name.getCharAt(i);
+	s_quickMaps.clear();
+	for (const std::string &file : maps) if (const MapMetaData *map = TheMapCache->findMap(file.c_str())) { const uint32_t sum = checksumOf(*map); s_quickMaps[sum] = map->m_fileName; wish.maps.push_back(sum); }
+	if (wish.maps.empty()) return false;
+	s_quick->search(s_server->address(), wish, milliseconds());
+	return true;
+}
+
+bool quickCancel() { return !s_quick || s_quick->cancel(); }
+
+HostApp::Quick quickStep()
+{
+	HostApp::Quick now;
+	if (!s_server || !s_quick) return now;
+	s_quick->step(milliseconds());
+	now.connected = s_server->here(); now.looking = s_quick->looking(); now.seconds = (int)((milliseconds() - s_quick->since()) / 1000); now.left = (int)((s_quick->left() + 999) / 1000);
+	const QuickPairing::State state = s_quick->state();
+	now.state = state == QuickPairing::SEARCHING ? HostApp::QUICK_SEARCHING : state == QuickPairing::COUNTING ? HostApp::QUICK_COUNTING : state == QuickPairing::FINAL ? HostApp::QUICK_FINAL : state == QuickPairing::PLAY ? HostApp::QUICK_STARTED : HostApp::QUICK_OFF;
+	if (state < QuickPairing::COUNTING) return now;
+	const QuickMatch match = s_quick->match(); const QuickMatch::Player &other = match.players[match.players[0].address == s_server->address()];
+	lockstep::Person me, they; const bool known = s_server->who(s_server->address(), me), theyToo = s_server->who(other.address, they);
+	now.rated = known && theyToo; now.opponent = other.name;
+	if (state == QuickPairing::PLAY)
+	{
+		printf("ZHE quick match %08X\n", match.number); fflush(stdout);
+		makePairing(); // for the next search
+		startQuick(match);
+	}
+	return now;
+}
+} // namespace
+
 ZheOnline zheOnline()
 {
 	std::lock_guard<std::mutex> hold(s_accountLock);
@@ -903,12 +1000,21 @@ bool zheUseServer(const std::string &server, const std::string &room)
 	auto client = std::make_unique<lockstep::RoomClient>(server.substr(0, colon), colon == std::string::npos ? "8089" : server.substr(colon + 1), getenv("ZHE_SAMEROOM") ? room : room + "\nrules " + std::to_string(simulationRules())); // other builds meet in another room; ZHE_SAMEROOM: for tests
 	if (!client->found()) return false;
 	s_server = std::move(client);
+	makePairing();
 	TheHostApp.lobbyAddress = s_server->address();
 	TheHostApp.account = [] { std::lock_guard<std::mutex> hold(s_accountLock); s_account.people = s_server ? s_server->peopleChanged() : 0; return s_account; };
 	TheHostApp.accountWish = [](HostApp::AccountWish wish) { std::lock_guard<std::mutex> hold(s_accountLock); s_online.wish = wish; };
 	TheHostApp.signedInAs = [](unsigned address, std::string &name) { lockstep::Person p; if (!s_server || !s_server->who(address, p)) return false; name = p.name; return true; };
 	TheHostApp.lobbySend = [](unsigned to, const unsigned char *data, unsigned size) { s_server->send(to, data, size); };
-	TheHostApp.lobbyReceive = [](unsigned &from, unsigned char *data, unsigned size) { uint32_t sender = 0; const int n = s_server->receive(sender, data, size); from = sender; return n; };
+	TheHostApp.lobbyReceive = [](unsigned &from, unsigned char *data, unsigned size) {
+		for (;;)
+		{
+			uint32_t sender = 0; const int n = s_server->receive(sender, data, size); from = sender;
+			if (n <= 0 || !QuickPairing::ours(data, (size_t)n)) return n;
+			s_quick->receive(sender, data, (size_t)n, milliseconds());
+		}
+	};
+	TheHostApp.quickSearch = quickSearch; TheHostApp.quickCancel = quickCancel; TheHostApp.quickStep = quickStep;
 	return true;
 }
 

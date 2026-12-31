@@ -47,6 +47,7 @@
 
 #include "PreRTS.h"
 #include "Common/HostApp.h"
+#include "Common/PaintedLetters.h"
 #include "Common/ArchiveFile.h"
 #include "Common/ArchiveFileSystem.h"
 #include "Common/AsciiString.h"
@@ -183,6 +184,50 @@ static Bool applyChanges(const std::string &original, const std::string &changes
 	return TRUE;
 }
 
+// Our bar writes the key in force on each button. A pack that has the letters painted in its pictures (PaintedLetters.h) would show a
+// second one, so its button pictures and their list are left out; the next pack or the game has them too.
+static void leaveOutPaintedLetters(const ArchiveFileMap &archives, ArchivedDirectoryInfo &root, const std::string &gamesLists)
+{
+	for (const auto &a : archives)
+	{
+		ArchiveFile *archive = a.second;
+		if (archive == s_ownBar || isOriginalArchive(archive->getName().str())) continue;
+		FilenameList names;
+		archive->getFileListInDirectory("", "", "*", names, TRUE);
+		std::vector<std::pair<std::string, std::function<std::string()>>> pictures;
+		std::vector<std::string> out;
+		std::string lists;
+		for (const AsciiString &name : names)
+		{
+			const std::string p = plainPath(name.str()), file = p.substr(p.rfind('\\') + 1);
+			if (p.compare(0, 22, "data\\ini\\mappedimages\\") == 0) lists += wholeFile(archive->openFile(name.str())) + "\n";
+			else if (file.find("userinterface512_") == std::string::npos) continue;
+			else pictures.emplace_back(file.substr(0, file.rfind('.')), [archive, name] { return wholeFile(archive->openFile(name.str())); });
+			out.push_back(p);
+		}
+		if (pictures.empty()) continue;
+		// A changed list of the buttons themselves would name pictures that are gone then.
+		if (!TheHostApp.originalArchivesOnly && archive->friend_getArchivedFileInfo("Data\\INI\\CommandButton.ini")) continue;
+		PaintedLetters::Icons icons;
+		PaintedLetters::list(lists.empty() ? gamesLists : lists, icons);
+		if (!PaintedLetters::painted(icons, pictures)) continue;
+		for (const std::string &p : out)
+		{
+			ArchivedDirectoryInfo *dir = &root;
+			size_t from = 0;
+			for (size_t end; dir && (end = p.find('\\', from)) != std::string::npos; from = end + 1)
+			{
+				const auto next = dir->m_directories.find(AsciiString(p.substr(from, end - from).c_str()));
+				dir = next == dir->m_directories.end() ? nullptr : &next->second;
+			}
+			if (!dir) continue;
+			const auto same = dir->m_files.equal_range(AsciiString(p.substr(from).c_str()));
+			for (auto i = same.first; i != same.second;) i = i->second == archive ? dir->m_files.erase(i) : std::next(i);
+		}
+		fprintf(stderr, "INFO: the button pictures in %s have letters painted on them and are not used\n", archive->getName().str());
+	}
+}
+
 // All of it or nothing: a bar with only some of its windows could not be used.
 void ArchiveFileSystem::loadOwnBar(const Char *path)
 {
@@ -214,6 +259,13 @@ void ArchiveFileSystem::loadOwnBar(const Char *path)
 	s_ownTexts.swap(texts);
 	loadIntoDirectoryTree(bar, TRUE);
 	m_archiveFileMap[path] = bar;
+	std::string lists;
+	FilenameList mapped;
+	getFileListInDirectory("", "Data\\INI\\MappedImages\\TextureSize_512\\", "*.ini", mapped, TRUE);
+	for (const AsciiString &name : mapped)
+		for (FileInstance i = 0; ArchiveFile *archive = getArchiveFile(name, i); ++i)
+			if (isOriginalArchive(archive->getName().str())) { lists += wholeFile(archive->openFile(name.str())) + "\n"; break; }
+	leaveOutPaintedLetters(m_archiveFileMap, m_rootDirectory, lists);
 	fprintf(stderr, "INFO: our own control bar is used\n");
 }
 

@@ -474,6 +474,7 @@ void RecorderClass::stopPlayback() {
 	// GeneralsX @bugfix fbraz3 22/09/2026 Reset playback frame state and mode on termination (#315, #325)
 	m_nextFrame = -1;
 	m_mode = RECORDERMODETYPE_NONE;
+	g_replayRules = 0;
 	if (m_file != nullptr) {
 		m_file->close();
 		m_file = nullptr;
@@ -581,6 +582,7 @@ void RecorderClass::startRecording(GameDifficulty diff, GameMode originalGameMod
 
 	reset();
 
+	g_replayRules = 0;
 	m_mode = RECORDERMODETYPE_RECORD;
 	m_originalGameMode = originalGameMode;
 
@@ -1438,6 +1440,7 @@ Bool RecorderClass::playbackFile(AsciiString filename)
 	// Previously a failed open left the recorder in playback mode with a NULL m_file, and the next
 	// update dereferenced it, for example when the replay is deleted during the version mismatch prompt.
 	m_mode = RECORDERMODETYPE_PLAYBACK;
+	g_replayRules = header.rules;
 
 	m_currentReplayFilename = filename;
 	m_playbackFrameCount = header.frameCount;

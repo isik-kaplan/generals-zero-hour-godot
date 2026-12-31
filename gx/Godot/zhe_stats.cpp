@@ -24,6 +24,7 @@
 #ifndef ZHE_VERSION
 #define ZHE_VERSION ""
 #endif
+const char *zheVersion() { return ZHE_VERSION; }
 bool zheStartEngine(const std::string &gameDir, const std::string &baseDir, const std::string &userDir, const std::vector<std::string> &args, std::string &error);
 
 namespace

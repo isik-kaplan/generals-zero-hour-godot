@@ -88,24 +88,10 @@ Bool CaveSystem::canSwitchIndexToIndex( Int oldIndex, Int newIndex )
 
 void CaveSystem::registerNewCave( Int theIndex )
 {
-	Bool needToCreate = FALSE;
-	if( theIndex >= m_tunnelTrackerVector.size() )
-	{
-		// You are new and off the edge, so I will fill NULLs up to you and then make a newTracker at that spot
-		while( theIndex >= m_tunnelTrackerVector.size() )
-			m_tunnelTrackerVector.push_back( nullptr );
-
-		needToCreate = TRUE;
-	}
-	else
-	{
-		// else you either exist or have existed, so I will either let things be or re-create that slot
-		if( m_tunnelTrackerVector[theIndex] == nullptr )
-			needToCreate = TRUE;
-	}
-
-	if( needToCreate )// if true, we new theIndex is the index of a nullptr to be filled
-		m_tunnelTrackerVector[theIndex] = newInstance(TunnelTracker);
+	// A tracker for every number up to this one, also for those that no cave of the map has: the checksum and the saved game go
+	// through the whole list, and a place without a tracker stopped both.
+	while( theIndex >= (Int)m_tunnelTrackerVector.size() )
+		m_tunnelTrackerVector.push_back( newInstance(TunnelTracker) );
 }
 
 void CaveSystem::unregisterCave( Int theIndex )

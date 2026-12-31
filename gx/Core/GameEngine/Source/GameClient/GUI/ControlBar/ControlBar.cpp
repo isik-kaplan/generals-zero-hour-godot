@@ -1745,7 +1745,7 @@ void ControlBar::onPlayerRankChanged(const Player *p)
 
 	if(!(m_lastFlashedAtPointValue > ThePlayerList->getLocalPlayer()->getSciencePurchasePoints()))
 	{
-		if(TheTransitionHandler && TheInGameUI->getInputEnabled())
+		if(TheTransitionHandler && TheInGameUI->getInputEnabled() && !TheTransitionHandler->isPlaying("ControlBarArrow"))
 			TheTransitionHandler->setGroup("ControlBarArrow");
 	}
 //	populateSpecialPowerShortcut((Player *)p);
@@ -1762,7 +1762,7 @@ void ControlBar::onPlayerSciencePurchasePointsChanged(const Player *p)
 		return;
 	if(!(m_lastFlashedAtPointValue > ThePlayerList->getLocalPlayer()->getSciencePurchasePoints()))
 	{
-		if(TheTransitionHandler && TheInGameUI->getInputEnabled())
+		if(TheTransitionHandler && TheInGameUI->getInputEnabled() && !TheTransitionHandler->isPlaying("ControlBarArrow"))
 			TheTransitionHandler->setGroup("ControlBarArrow");
 	}
 //	populateSpecialPowerShortcut((Player *)p);
@@ -2560,11 +2560,7 @@ void ControlBar::setControlCommand( GameWindow *button, const CommandButton *com
 	setCommandBarBorder(button, commandButton->getCommandButtonMappedBorderType());
 
 	if (TheHotKeyManager)
-	{
-		AsciiString hotKey =	TheHotKeyManager->searchHotKey(commandButton->getTextLabel());
-		if(hotKey.isNotEmpty())
-			TheHotKeyManager->addHotKey(button, hotKey);
-	}
+		TheHotKeyManager->addButton(button, commandButton);
 	GadgetButtonSetAltSound(button, "GUICommandBarClick");
 
 }
@@ -3106,6 +3102,9 @@ void ControlBar::showBarInMenu( const PlayerTemplate *pt )
 	markUIDirty();
 }
 
+// The bar is shown over the main menu's battle, which looks different from a match on its radar.
+Bool barInMenu() { return s_shownCommands != nullptr && TheGameLogic->isInShellGame(); }
+
 extern Int ownBarRaised();
 extern Int ownBarRoom( Bool right, Int bottom );
 
@@ -3368,6 +3367,14 @@ void ControlBar::initSpecialPowershortcutBar( Player *player)
 		}
 	}
 
+	const Bool ownFrames = !TheHostApp.ownBar.empty() && m_specialPowerShortcutParent && m_specialPowerShortcutParent->winGetParent() == nullptr;
+	if (ownFrames) // room for the right edge of drawPowerFrame
+	{
+		Int x, y;
+		m_specialPowerShortcutParent->winGetPosition(&x, &y);
+		m_specialPowerShortcutParent->winSetPosition(x - 8 * TheDisplay->getUILayoutWidth() / 1920, y);
+	}
+
 	tempName = layoutName;
 	tempName.concat(":ButtonCommand%d");
 	parentName = layoutName;
@@ -3390,6 +3397,10 @@ void ControlBar::initSpecialPowershortcutBar( Player *player)
 			id = TheNameKeyGenerator->nameToKey( windowName.str() );
 			m_specialPowerShortcutButtonParents[ i ] =
 				TheWindowManager->winGetWindowFromId( m_specialPowerShortcutParent, id );
+			extern void drawPowerFrame( GameWindow *window, WinInstanceData * );
+			GameWindow *frame = ownFrames ? m_specialPowerShortcutButtonParents[ i ] : nullptr;
+			if (frame && frame->winGetEnabledImage( 0 ) && strstr( frame->winGetEnabledImage( 0 )->getName().str(), "ProTraySmall" ))
+				frame->winSetDrawFunc( drawPowerFrame );
 		}
 	}
 

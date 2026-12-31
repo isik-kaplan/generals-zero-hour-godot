@@ -553,7 +553,7 @@ public:
 
 				//We just landed... see if we can get a better space forward so we don't stop and pause
 				//at our initially assigned spot.
-				Coord3D pos;
+				Coord3D pos = ppinfo.parkingSpace; // an ordinary airfield finds no better one
 				pp->calcBestParkingAssignment( jet->getID(), &pos );
 
 				movePath->appendNode( &pos, LAYER_GROUND );

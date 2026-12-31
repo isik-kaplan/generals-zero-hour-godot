@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Common/BarSettings.h"
+#include "Common/KeySettings.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -23,6 +24,12 @@ struct HostApp
 	void (*lobbySend)(unsigned to, const unsigned char *data, unsigned size) = nullptr;
 	int (*lobbyReceive)(unsigned &from, unsigned char *data, unsigned size) = nullptr;
 	bool (*goOnline)(bool online) = nullptr; // the menu's buttons: play through the public server, or in the local network. False: it cannot be reached
+	// Quick match (Godot/zhe_quick.h): the host finds another player of the lobby who wants the same, and starts the match.
+	enum QuickState { QUICK_OFF, QUICK_SEARCHING, QUICK_COUNTING, QUICK_FINAL, QUICK_STARTED }; // FINAL: it is too late to cancel
+	struct Quick { QuickState state = QUICK_OFF; bool connected = false, rated = false; int looking = 0, seconds = 0, left = 0; std::u16string opponent; }; // looking: people, seconds: since the search began, left: of the count-down, rated: both have an account
+	bool (*quickSearch)(int army, const std::vector<std::string> &maps) = nullptr; // army: -1 is random; maps: names of their files. False: not possible
+	bool (*quickCancel)() = nullptr; // false: too late
+	Quick (*quickStep)() = nullptr; // for every picture while the player is searching
 	bool originalArchivesOnly = false; // from the archives of mods only the look is used, see isLookFile
 	std::string skippedArchives; // names of archives that are not used at all, in small letters, each between two line ends
 	bool (*replayOrderFits)(const GameMessage &order, int player) = nullptr; // the check of the other players' orders, for those of a replay
@@ -45,7 +52,10 @@ struct HostApp
 	void (*frameDrawn)() = nullptr; // the 2D drawing of a frame is complete
 	std::string ownBar; // the file with our control bar; when it is named, those in other archives are not used
 	BarSettings bar;    // what the player changed about it
+	int barSide = -1;   // whose bar is shown, as in BarSettings::sides(); -1: another bar
 	bool barPage = false; // the player wants to change it: the menu's button was pressed
+	KeySettings keys;     // the keys that the player changed
+	std::vector<std::wstring> keyNames; // what is printed on this computer's keyboard, by scan code; empty where that is not known
 	// The player's account at the website. Everything about it is done by the host; the lobby shows it and passes the buttons on.
 	enum AccountState { GUEST, SIGNING_IN, SIGNED_IN };
 	struct Account { bool there = false; AccountState state = GUEST; int uploads = 2; std::string name, message; unsigned messages = 0, people = 0; }; // there: a website to sign in at; uploads: 0 nothing, 1 replays, 2 also what the player saw; message: a line for the player, new when messages has changed; people: changes when signedInAs has news

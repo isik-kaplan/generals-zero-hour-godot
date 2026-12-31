@@ -55,6 +55,7 @@
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/ScriptActions.h"
 #include "GameLogic/ScriptConditions.h"
+#include "GameLogic/ScriptClock.h"
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/SidesList.h"
 
@@ -5275,6 +5276,7 @@ void ScriptEngine::reset()
 	m_endGameTimer = -1;
 	m_closeWindowTimer = -1;
 	m_letterBoxActive = FALSE;
+	TheScriptClock = ScriptClock();
 
 	m_callingTeam = nullptr;
 	m_callingObject = nullptr;
@@ -5441,6 +5443,7 @@ DECLARE_PERF_TIMER(ScriptEngine)
 void ScriptEngine::update()
 {
 	USE_PERF_TIMER(ScriptEngine)
+	TheScriptClock.step();
 	if (m_firstUpdate) {
 		createNamedCache();
 		particleEditorUpdate();

@@ -1038,7 +1038,7 @@ bool zheReadTexture(const std::string &name, std::vector<uint8_t> &out, bool &dd
 		bool ok = file->Is_Available() && file->Open(FileClass::READ);
 		if (ok) { out.resize(file->Size()); ok = !out.empty() && file->Read(out.data(), (int)out.size()) == (int)out.size(); file->Close(); }
 		_TheFileFactory->Return_File(file);
-		if (ok) { dds = out.size() > 4 && memcmp(out.data(), "DDS ", 4) == 0; if (dds) TheHostApp.bar.paint(name, out); return true; } // the name does not tell
+		if (ok) { dds = out.size() > 4 && memcmp(out.data(), "DDS ", 4) == 0; if (dds) TheHostApp.bar.paint(name, out, TheHostApp.barSide); return true; } // the name does not tell
 	}
 	return false;
 }

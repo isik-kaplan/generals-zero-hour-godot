@@ -25,10 +25,10 @@ target_link_options(emscripten_runtime INTERFACE
     "-sASYNCIFY=1"
     # GeneralsX @port Codex 04/08/2026 Match the native process stack required by legacy global-data initialization.
     "-sSTACK_SIZE=1048576"
-    # GeneralsX @build Codex 05/08/2026 Fixed 2 GiB heap. Do NOT raise: growth detaches WASM heap views
+    # GeneralsX @build Codex 05/08/2026 Fixed heap of 2 GiB less one page (Firefox takes no picture data from a full 2 GiB). Do NOT raise: growth detaches WASM heap views
     # (black canvas), resizable buffers break TextDecoder, and >2GiB heaps hit signed-pointer casts all over this
     # 2003 codebase (also black canvas). More memory = MEMORY64 rebuild + pointer audit, tracked separately.
-    "-sINITIAL_MEMORY=2147483648"
+    "-sINITIAL_MEMORY=2147418112"
     # GeneralsX @feature Codex 05/08/2026 IDBFS keeps the user data dir (Options.ini, saves) across page loads.
     "-lidbfs.js"
 )

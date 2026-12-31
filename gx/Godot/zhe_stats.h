@@ -4,6 +4,7 @@
 #pragma once
 #include <string>
 
+const char *zheVersion(); // of the program, such as 0.5.3
 void zheInstallReplays(); // before the engine starts
 
 // All players as JSON; times are in turns of 1/30 second. minutes: over how many minutes the income is averaged, 0.1 to 60.

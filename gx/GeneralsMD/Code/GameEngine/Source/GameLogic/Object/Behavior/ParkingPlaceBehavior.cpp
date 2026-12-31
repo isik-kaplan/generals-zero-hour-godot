@@ -386,6 +386,8 @@ void ParkingPlaceBehavior::calcPPInfo( ObjectID id, PPInfo *info )
 		info->parkingOrientation = d->m_parkInHangars ? ppi->m_hangarStartOrient : ppi->m_orientation;
 		info->runwayStart = rr.m_start;
 		info->runwayEnd = rr.m_end;
+		info->runwayLandingStart = rr.m_end; // a jet that still has its carrier's deck status lands the ordinary way
+		info->runwayLandingEnd = rr.m_start;
 		info->runwayApproach = rr.m_end;
 		//const Real APPROACH_DIST = 0.5f;	// no, too short, planes may not have enough space to drop altitude
 		const Real APPROACH_DIST = 0.75f;

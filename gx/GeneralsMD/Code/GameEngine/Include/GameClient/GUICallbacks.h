@@ -208,6 +208,13 @@ extern void WOLMessageWindowShutdown( WindowLayout *layout, void *userData );
 extern WindowMsgHandledType WOLMessageWindowSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 extern WindowMsgHandledType WOLMessageWindowInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
 
+// Coldwake: quick match in the online lobby, with the layout of the menu below
+extern void LanQuickMatchMenuInit( WindowLayout *layout, void *userData );
+extern void LanQuickMatchMenuUpdate( WindowLayout *layout, void *userData );
+extern void LanQuickMatchMenuShutdown( WindowLayout *layout, void *userData );
+extern WindowMsgHandledType LanQuickMatchMenuSystem( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
+extern WindowMsgHandledType LanQuickMatchMenuInput( GameWindow *window, UnsignedInt msg, WindowMsgData mData1, WindowMsgData mData2 );
+
 // WOL Quick Match Menu ----------------------------------------------------------------------------
 extern void WOLQuickMatchMenuInit( WindowLayout *layout, void *userData );
 extern void WOLQuickMatchMenuUpdate( WindowLayout *layout, void *userData );

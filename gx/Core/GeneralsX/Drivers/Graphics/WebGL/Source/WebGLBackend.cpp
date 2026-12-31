@@ -25,6 +25,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 #include "WebGLBackend.h"
+#include "GraphicsDriver/GraphicsDriver.h"
 
 #ifdef __EMSCRIPTEN__
 #include <GLES3/gl3.h>
@@ -356,6 +357,27 @@ void WebGLBackend::resetStateCache()
 	m_hasLastVsCustomBlock = false;
 	m_hasLastPsCustomBlock = false;
 }
+
+void WebGLBackend::memoryRestored()
+{
+	WebGLBackend *active = g_activeWebGLBackend.load(std::memory_order_acquire);
+	if (!active || !active->m_gpuVao)
+	{
+		return;
+	}
+	// What is bound in the browser belongs to the later moment, so it is not what this memory says.
+	glBindVertexArray(active->m_gpuVao);
+	for (uint32_t loc = 0u; loc < active->m_gpuVaoAttribs.size(); ++loc)
+	{
+		glDisableVertexAttribArray(loc);
+		glVertexAttrib4f(loc, loc == 2u ? 1.0f : 0.0f, loc == 2u ? 1.0f : 0.0f, loc == 1u || loc == 2u ? 1.0f : 0.0f, loc == 1u ? 0.0f : 1.0f);
+	}
+	glBindVertexArray(0);
+	active->resetStateCache();
+	uploadOutdated();
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void ViewerMemoryRestored() { WebGLBackend::memoryRestored(); }
 
 bool WebGLBackend::canSubmitFrameActive()
 {

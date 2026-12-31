@@ -20,6 +20,7 @@
 
 #include "Common/FramePacer.h"
 #include "Common/AudioAffect.h"
+#include "Common/AudioSettings.h"
 #include "Common/GameAudio.h"
 #include "Common/HostApp.h"
 #include "Common/GameUtility.h"
@@ -41,6 +42,7 @@
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Object.h"
 
+#include "GraphicsDriver/GraphicsDriver.h"
 #include "zhe_replay.h"
 #include "zhe_view.h"
 
@@ -137,6 +139,19 @@ extern "C" EMSCRIPTEN_KEEPALIVE void ViewerMusic(Int on)
 		AudioEventRTS track(name.c_str());
 		TheAudio->addAudioEvent(&track);
 	}
+}
+
+/// The options' volumes of the running match, also for sounds that play already. 1 is as loud as the game's own setting; at 0 sounds go on unheard, so that engines and fires are there again afterwards.
+extern "C" EMSCRIPTEN_KEEPALIVE void ViewerVolume(double music, double effects)
+{
+	if (!TheAudio)
+		return;
+	const AudioSettings *own = TheAudio->getAudioSettings();
+	const auto set = [](double volume, Real full, AudioAffect which) { TheAudio->setVolume(static_cast<Real>(volume) * full, static_cast<AudioAffect>(which | AudioAffect_SystemSetting)); };
+	set(music, own->m_preferredMusicVolume, AudioAffect_Music);
+	set(effects, own->m_preferredSoundVolume, AudioAffect_Sound);
+	set(effects, own->m_preferred3DSoundVolume, AudioAffect_Sound3D);
+	set(effects, own->m_preferredSpeechVolume, AudioAffect_Speech);
 }
 
 /// One step of the match as GameEngine::update does it between two pictures.
@@ -343,10 +358,16 @@ static void object(std::string &out, const Object *o)
 // Kept states, for going back. The page keeps copies of the engine's memory between two pictures; here only the changed pages are found:
 // each 4096 bytes get a 64 bit fingerprint. The table is outside what is kept, or it would change what it describes.
 static const size_t PAGE = 4096;
-alignas(4096) static uint64_t s_prints[(size_t(2) << 30) / PAGE];
+static struct alignas(4096)
+{
+	uint64_t prints[(size_t(2) << 30) / PAGE];
+	uint32_t stamps[1 + 2 * GeneralsX::Graphics::GPU_STAMPS]; // what lies on the graphics card stays too when the memory goes back
+} s_outside;
+static uint64_t *const s_prints = s_outside.prints;
+uint32_t *const GeneralsX::Graphics::g_gpuStamps = s_outside.stamps;
 
 extern "C" EMSCRIPTEN_KEEPALIVE uint64_t *ViewerPrints() { return s_prints; }
-extern "C" EMSCRIPTEN_KEEPALIVE Int ViewerPrintsSize() { return sizeof s_prints; }
+extern "C" EMSCRIPTEN_KEEPALIVE Int ViewerPrintsSize() { return sizeof s_outside; }
 
 static uint64_t fingerprint(const uint8_t *from)
 {
@@ -377,7 +398,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE uint64_t *ViewerEmptyPrint()
 extern "C" EMSCRIPTEN_KEEPALIVE Int ViewerPrintMemory()
 {
 	const size_t pages = (reinterpret_cast<size_t>(sbrk(0)) + PAGE - 1) / PAGE;
-	const size_t own = reinterpret_cast<size_t>(s_prints) / PAGE, ownEnd = own + sizeof s_prints / PAGE;
+	const size_t own = reinterpret_cast<size_t>(s_prints) / PAGE, ownEnd = own + sizeof s_outside / PAGE;
 	for (size_t p = 0; p < pages; ++p)
 	{
 		if (p >= own && p < ownEnd)

@@ -46,6 +46,25 @@ void zheInput(const ZheInput &input);
 // -1 ends that. The settings count from then on; the caller saves them. Returns the text with everything that is not allowed taken out.
 std::string zheBarText(const std::string &text);
 void zheSetBar(const std::string &text, int side);
+// The keys that the player changed, see KeySettings.h; from any thread, and as with the control bar the caller saves them.
+std::string zheKeysText(const std::string &text);
+std::string zheKeyName(int code); // empty: not a key to choose
+void zheSetKeys(const std::string &text);
+void zheSetKeyNames(std::vector<std::wstring> names); // what is printed on the keyboard, by scan code
+// Everything that has a key or can get one, made once before the first picture.
+struct ZheKeyEntry
+{
+	std::string name;       // in keys.cfg
+	std::wstring text;      // in the game's language, may be empty
+	std::string own;        // the key without a change, as in keys.cfg
+	int where = 0;          // of CommandMap.ini: 1 menus, 2 matches, 4 only while watching; 0 for a command button
+	bool held = false;      // it lasts as long as the key is down
+	bool fixed = false;     // cannot be changed, but the key is taken
+	bool power = false;     // of the row at the right that is always there
+	int armies = 0;         // 1 USA, 2 China, 4 GLA
+	std::vector<int> sets;  // the sets of buttons it is in: those of one set are seen together
+};
+const std::vector<ZheKeyEntry> &zheKeyList();
 unsigned zheBarColors(); // engine's thread: changes when the bar's pictures have other colours
 
 struct ZheUiVertex { float x, y, u, v; uint32_t argb; };

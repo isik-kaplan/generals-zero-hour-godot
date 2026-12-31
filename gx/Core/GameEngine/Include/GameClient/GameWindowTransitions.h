@@ -670,6 +670,7 @@ public:
 	static const FieldParse m_gameWindowTransitionsFieldParseTable[];																				///< the parse table
 	static void parseWindow( INI* ini, void *instance, void *store, const void *userData );
 
+	Bool isPlaying( const AsciiString &name ) { TransitionGroup *group = findGroup( name ); return group && ( m_pendingGroup == group || ( m_currentGroup == group && !group->isFinished() ) ); }
 	void setGroup(AsciiString groupName, Bool immediate = FALSE);		// THis will be the next group to fire off.
 	void reverse( AsciiString groupName );// reverse the animations for the current group.
 	void remove( AsciiString groupName, Bool skipPending = FALSE );// remove the animation from the current or pending groups.

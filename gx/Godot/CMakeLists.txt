@@ -2,7 +2,7 @@
 # The networking core, its sockets and the replay files, also apart from the engine's headers.
 set(ZHE_NET_DIR "${CMAKE_SOURCE_DIR}/../net")
 set(ZHE_TICKET ${ZHE_NET_DIR}/ticket.cpp ${ZHE_NET_DIR}/monocypher/monocypher.c ${ZHE_NET_DIR}/monocypher/monocypher-ed25519.c)
-add_library(zhe_net OBJECT zhe_link.cpp zhe_replay.cpp zhe_view.cpp ${ZHE_NET_DIR}/lockstep.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/room.cpp ${ZHE_TICKET})
+add_library(zhe_net OBJECT zhe_link.cpp zhe_quick.cpp zhe_replay.cpp zhe_view.cpp ${ZHE_NET_DIR}/lockstep.cpp ${ZHE_NET_DIR}/match_host.cpp ${ZHE_NET_DIR}/room.cpp ${ZHE_TICKET})
 target_include_directories(zhe_net PRIVATE ${ZHE_NET_DIR})
 target_link_libraries(zhe_net PRIVATE core_compression) # for zlib, whose names clash with the engine's headers
 set_target_properties(zhe_net PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
@@ -39,6 +39,7 @@ function(zhe_link_engine target)
 endfunction()
 
 # Plays a real match without a window or Godot, for testing.
+add_executable(quick_test EXCLUDE_FROM_ALL quick_test.cpp zhe_quick.cpp) # the search for quick matches without the game
 add_executable(match_test match_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp zhe_stats.cpp zhe_viewgame.cpp $<TARGET_OBJECTS:zhe_net>)
 zhe_link_engine(match_test)
 add_executable(app_test app_test.cpp zhe_api.cpp zhe_app.cpp zhe_lab.cpp zhe_checks.cpp zhe_looks.cpp zhe_effects.cpp zhe_network.cpp zhe_orders.cpp zhe_stats.cpp zhe_viewgame.cpp $<TARGET_OBJECTS:zhe_net>)

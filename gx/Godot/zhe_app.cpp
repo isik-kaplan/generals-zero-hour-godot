@@ -35,7 +35,10 @@
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/Gadget.h"
 #include "GameClient/InGameUI.h"
+#include "GameClient/GameText.h"
+#include "GameClient/HotKey.h"
 #include "GameClient/Keyboard.h"
+#include "GameClient/MetaEvent.h"
 #include "GameClient/Mouse.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/Shell.h"
@@ -145,6 +148,76 @@ GameWindow *textField()
 
 std::string s_barText; int s_barSide = -1; bool s_barNew = false; // under s_inputLock
 unsigned s_barColors = 0;
+std::string s_keysText; bool s_keysNew = false; std::vector<std::wstring> s_keyNames; // under s_inputLock
+std::vector<ZheKeyEntry> s_keyList;
+
+std::wstring withoutLetter(const UnicodeString &text)
+{
+	std::wstring s = text.str();
+	s.erase(std::remove(s.begin(), s.end(), L'&'), s.end());
+	return s;
+}
+
+void makeKeyList()
+{
+	for (const MetaMapRec *map = TheMetaMap->getFirstMetaMapRec(); map; map = map->m_next)
+	{
+		ZheKeyEntry e;
+		Bool held, changeable;
+		e.name = MetaMap::getKeyName(map, &held, &changeable).str();
+		KeySettings::Key own;
+		own.code = map->m_ownKey == MK_NONE ? 0 : map->m_ownKey;
+		own.mods = (map->m_ownModState & CTRL ? KeySettings::CTRL : 0) | (map->m_ownModState & ALT ? KeySettings::ALT : 0) | (map->m_ownModState & SHIFT ? KeySettings::SHIFT : 0);
+		if (map->m_ownUsableIn == COMMANDUSABLE_NONE || (held && map->m_transition != DOWN)) continue;
+		e.own = KeySettings::keyText(own);
+		e.text = map->m_displayName.str();
+		e.where = map->m_ownUsableIn & 7;
+		if (e.name == "toggle_fast_forward_replay") e.where = 4; // it does nothing in a match
+		e.held = held; e.fixed = !changeable;
+		s_keyList.push_back(e);
+	}
+	for (const char *way : {"up", "down", "left", "right"})
+	{
+		ZheKeyEntry e;
+		e.name = std::string("scroll_") + way; e.own = way; e.where = 2; e.held = true;
+		s_keyList.push_back(e);
+	}
+	std::map<std::string, ZheKeyEntry> buttons;
+	const auto add = [&](const CommandButton *b) -> ZheKeyEntry * {
+		const std::string name = KeySettings::lower(b->getTextLabel().str());
+		if (!KeySettings::goodName(name) || name == "controlbar:stop" || b->getCommandType() == GUI_COMMAND_PURCHASE_SCIENCE || b->getName().startsWithNoCase("NonCommand")) return nullptr;
+		ZheKeyEntry &e = buttons[name];
+		if (!e.name.empty()) return &e;
+		e.name = name;
+		const UnicodeString text = TheGameText->fetch(b->getTextLabel());
+		e.text = withoutLetter(text);
+		AsciiString letter = TheHotKeyManager->searchHotKey(text);
+		letter.toLower();
+		KeySettings::Key own;
+		if (letter.isNotEmpty()) own.code = KeySettings::codeOf([&](int c) { return TheKeyboard->getPrintableKey((KeyDefType)c, 0) == (WideChar)(UnsignedByte)letter.getCharAt(0); });
+		e.own = KeySettings::keyText(own);
+		return &e;
+	};
+	int number = 0;
+	for (CommandSet *set = TheControlBar->friend_getCommandSets(); set; set = set->friend_getNext(), ++number)
+	{
+		const std::string name = set->getName().str();
+		const bool power = name.find("SpecialPowerShortcut") != std::string::npos;
+		for (int i = 0; i < MAX_COMMANDS_PER_SET; ++i)
+		{
+			const CommandButton *b = set->getCommandButton(i);
+			ZheKeyEntry *e = b ? add(b) : nullptr;
+			if (!e) continue;
+			e->armies |= (name.find("America") != std::string::npos || name.find("USA") != std::string::npos ? 1 : 0) | (name.find("China") != std::string::npos ? 2 : 0) | (name.find("GLA") != std::string::npos ? 4 : 0);
+			e->power |= power;
+			if (e->sets.empty() || e->sets.back() != number) e->sets.push_back(number);
+		}
+	}
+	// Buttons that the engine shows without a set, for example to cancel a building.
+	for (const char *name : {"Command_CancelConstruction", "Command_CancelUnitCreate", "Command_StructureExit", "Command_Evacuate"})
+		if (const CommandButton *b = TheControlBar->findCommandButton(name)) add(b);
+	for (const auto &b : buttons) s_keyList.push_back(b.second);
+}
 
 // The main menu goes while its page for the control bar shows the bar in its place.
 void showBar(const std::string &text, int side)
@@ -169,6 +242,19 @@ bool inMainMenu()
 
 void takeInput()
 {
+	{
+		std::lock_guard<std::mutex> lock(s_inputLock);
+		if (!s_keyNames.empty()) TheHostApp.keyNames.swap(s_keyNames);
+		s_keyNames.clear();
+		if (s_keysNew)
+		{
+			TheHostApp.keys = KeySettings::read(s_keysText);
+			TheMetaMap->applyPlayersKeys();
+			TheHotKeyManager->reset();
+			TheControlBar->markUIDirty();
+		}
+		s_keysNew = false;
+	}
 	std::string text; int side = -1; bool changed;
 	{ std::lock_guard<std::mutex> lock(s_inputLock); changed = s_barNew; s_barNew = false; text.swap(s_barText); side = s_barSide; }
 	if (changed) showBar(text, side);
@@ -420,7 +506,20 @@ void zheSetBar(const std::string &text, int side)
 	std::lock_guard<std::mutex> lock(s_inputLock);
 	s_barText = text; s_barSide = side; s_barNew = true;
 }
-unsigned zheBarColors() { return s_barColors; }
+std::string zheKeysText(const std::string &text) { return KeySettings::read(text).text(); }
+std::string zheKeyName(int code) { const char *name = KeySettings::codeName(code); return name ? name : ""; }
+void zheSetKeys(const std::string &text)
+{
+	std::lock_guard<std::mutex> lock(s_inputLock);
+	s_keysText = text; s_keysNew = true;
+}
+void zheSetKeyNames(std::vector<std::wstring> names)
+{
+	std::lock_guard<std::mutex> lock(s_inputLock);
+	s_keyNames.swap(names);
+}
+const std::vector<ZheKeyEntry> &zheKeyList() { return s_keyList; }
+unsigned zheBarColors() { return s_barColors * 16 + (TheHostApp.bar.colors.empty() ? 0 : TheHostApp.barSide + 1); } // the frame of the powers at the side has the colour of the bar in sight
 
 // ZHE_STATS=<file with lines "W name">: prints the numbers that the running game holds, for check-stats.py
 template<class T> const T *field(const void *of, const FieldParse *table, const char *name)
@@ -476,10 +575,10 @@ void printStats(const char *names)
 	if (f) fclose(f);
 }
 
-std::string wholeFile(const std::string &name)
+std::string wholeFile(const std::string &name, size_t most = SIZE_MAX)
 {
 	std::string all; char part[4096];
-	if (FILE *f = fopen(name.c_str(), "rb")) { for (size_t n; (n = fread(part, 1, sizeof part, f)) > 0;) all.append(part, n); fclose(f); }
+	if (FILE *f = fopen(name.c_str(), "rb")) { for (size_t n; all.size() < most && (n = fread(part, 1, sizeof part, f)) > 0;) all.append(part, n); fclose(f); }
 	return all;
 }
 bool shadowsChosen(const std::string &userDir) { const std::string s = wholeFile(userDir + "Options.ini"); return s.find("UseShadowVolumes") != std::string::npos || s.find("StaticGameLOD") != std::string::npos; }
@@ -549,6 +648,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	if (!o.oldOptions.empty()) borrowOptions(o.oldOptions);
 	TheHostApp.ownBar = o.ownBar;
 	TheHostApp.bar = BarSettings::read(wholeFile(o.userDir + "bar.cfg"));
+	TheHostApp.keys = KeySettings::read(wholeFile(o.userDir + "keys.cfg", KeySettings::LARGEST_TEXT));
 	Init_D3D_To_WW3_Conversion(); // normally done when a graphics device starts
 #ifndef _WIN32
 	{
@@ -572,6 +672,7 @@ bool zheRunApp(const ZheAppOptions &o, const std::function<void(ZheAppFrame &)> 
 	TheWritableGlobalData->m_useFpsLimit = TRUE;
 	TheFramePacer->enableFramesPerSecondLimit(TRUE);
 	TheFramePacer->setFramesPerSecondLimit(s_fps);
+	makeKeyList();
 	if (getenv("ZHE_STATS")) printStats(getenv("ZHE_STATS"));
 	TheGameEngine->execute();
 	zheStopRecording();

@@ -60,6 +60,7 @@ public:
 	bool isDeviceLost() const override { return m_contextLost; }
 	bool canSubmitFrame() const override;
 	static bool canSubmitFrameActive();
+	static void memoryRestored(); ///< the web player has put an earlier copy of the engine's memory in place
 
 	bool supportsCustomPixelShaders() const override { return true; }
 	RHI::PixelShaderHandle createPixelShader(const uint32_t *bytecode, uint32_t dwordCount) override;

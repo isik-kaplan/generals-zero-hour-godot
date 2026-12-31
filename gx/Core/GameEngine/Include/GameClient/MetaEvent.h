@@ -351,6 +351,11 @@ public:
 	MappableKeyCategories		m_category;				///< This is the category the key falls under
 	UnicodeString						m_description;		///< The description string for the keys
 	UnicodeString						m_displayName;		///< The display name of our command
+	// The player may have changed the key (HostApp::keys). These are the ones from the files.
+	MappableKeyType					m_ownKey;
+	MappableKeyModState			m_ownModState;
+	CommandUsableInType			m_ownUsableIn;
+	Bool										m_changed;
 };
 EMPTY_DTOR(MetaMapRec)
 
@@ -362,6 +367,7 @@ private:
 
 	Int						m_lastKeyDown;	// really a MappableKeyType
 	Int						m_lastModState;	// really a MappableKeyModState
+	Int						m_takenKey = MK_NONE;	// went down for a key that the player chose: nobody else sees it go up
 
 	enum { NUM_MOUSE_BUTTONS = 3 };
 	ICoord2D m_mouseDownPosition[NUM_MOUSE_BUTTONS];
@@ -408,6 +414,10 @@ public:
 	void generateMetaMap();
 
 	void verifyMetaMap();
+
+	void applyPlayersKeys(); ///< HostApp::keys over what the files say
+	/// The name of an entry in keys.cfg, BEGIN_ and END_ of the same thing share one. Not changeable: what belongs to developers, and Escape for the menu.
+	static AsciiString getKeyName(const MetaMapRec *map, Bool *held = nullptr, Bool *changeable = nullptr);
 
 	const MetaMapRec *getFirstMetaMapRec() const { return m_metaMaps; }
 };

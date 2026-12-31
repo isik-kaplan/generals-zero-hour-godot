@@ -45,6 +45,7 @@
 #include <memory>
 #include <unordered_map>
 #include <utility>
+#include <unordered_set>
 #include <vector>
 
 namespace GeneralsX
@@ -317,7 +318,40 @@ class D3D8Direct3D;
 class D3D8Device;
 class D3D8Texture;
 
-class D3D8VertexBuffer final : public IDirect3DVertexBuffer8
+#ifdef __EMSCRIPTEN__
+// The web player goes back by putting an earlier copy of the engine's memory in place. What lies on the graphics card stays as it was last, so everything
+// that was uploaded has a number, once here in the engine's memory and once in g_gpuStamps, which is not part of the copies: where they differ, it is uploaded again.
+class GpuStamp
+{
+public:
+	explicit GpuStamp(uint32_t kind) : m_first(1u + kind * GPU_STAMPS) { s_all.insert(this); }
+	virtual ~GpuStamp() { s_all.erase(this); }
+	GpuStamp(const GpuStamp &) = delete;
+	GpuStamp &operator=(const GpuStamp &) = delete;
+	virtual void uploadAgain() = 0;
+
+	void uploaded(uint32_t handle)
+	{
+		m_stamp = ++g_gpuStamps[0];
+		if (handle < GPU_STAMPS) g_gpuStamps[m_first + handle] = m_stamp;
+	}
+	bool outdated(uint32_t handle) const { return m_stamp != 0u && (handle >= GPU_STAMPS || g_gpuStamps[m_first + handle] != m_stamp); }
+
+	static std::unordered_set<GpuStamp *> s_all;
+
+private:
+	uint32_t m_first;
+	uint32_t m_stamp = 0u;
+};
+std::unordered_set<GpuStamp *> GpuStamp::s_all;
+#define GPU_STAMP_BASE , public GpuStamp
+#define GPU_UPLOADED(handle) uploaded(handle)
+#else
+#define GPU_STAMP_BASE
+#define GPU_UPLOADED(handle) ((void)0)
+#endif
+
+class D3D8VertexBuffer final : public IDirect3DVertexBuffer8 GPU_STAMP_BASE
 {
 public:
 	D3D8VertexBuffer(D3D8Device *device, UINT length, DWORD usage, DWORD fvf, D3DPOOL pool);
@@ -343,6 +377,12 @@ public:
 	UINT size() const { return m_size; }
 	DWORD fvf() const { return m_fvf; }
 	RHI::BufferHandle ensureGpuBuffer();
+#ifdef __EMSCRIPTEN__
+	void uploadAgain() override
+	{
+		if (m_gpuBuffer != RHI::kInvalidBuffer && hasCpuMirror() && outdated(m_gpuBuffer)) uploadAll();
+	}
+#endif
 
 private:
 	void ensureCpuMirror()
@@ -352,6 +392,7 @@ private:
 			m_data.resize(m_size);
 		}
 	}
+	void uploadAll();
 
 	ULONG m_refs = 1;
 	D3D8Device *m_device;
@@ -369,7 +410,7 @@ private:
 	DWORD m_lockFlags = 0;
 };
 
-class D3D8IndexBuffer final : public IDirect3DIndexBuffer8
+class D3D8IndexBuffer final : public IDirect3DIndexBuffer8 GPU_STAMP_BASE
 {
 public:
 	D3D8IndexBuffer(D3D8Device *device, UINT length, DWORD usage, D3DFORMAT format, D3DPOOL pool);
@@ -395,6 +436,12 @@ public:
 	UINT size() const { return m_size; }
 	D3DFORMAT format() const { return m_format; }
 	RHI::BufferHandle ensureGpuBuffer();
+#ifdef __EMSCRIPTEN__
+	void uploadAgain() override
+	{
+		if (m_gpuBuffer != RHI::kInvalidBuffer && hasCpuMirror() && outdated(m_gpuBuffer)) uploadAll();
+	}
+#endif
 
 private:
 	void ensureCpuMirror()
@@ -404,6 +451,7 @@ private:
 			m_data.resize(m_size);
 		}
 	}
+	void uploadAll();
 
 	ULONG m_refs = 1;
 	D3D8Device *m_device;
@@ -479,7 +527,7 @@ private:
 	RHI::TextureHandle m_gpuTexture = RHI::kInvalidTexture;
 };
 
-class D3D8Texture final : public IDirect3DTexture8
+class D3D8Texture final : public IDirect3DTexture8 GPU_STAMP_BASE
 {
 public:
 	D3D8Texture(D3D8Device *device, UINT width, UINT height, UINT levels, DWORD usage, D3DFORMAT format, D3DPOOL pool);
@@ -522,6 +570,14 @@ public:
 	void markDirty();
 	void markCleanGpuOnly() { std::fill(m_dirtyLevels.begin(), m_dirtyLevels.end(), 0u); }
 	bool upload();
+#ifdef __EMSCRIPTEN__
+	void uploadAgain() override
+	{
+		if (m_gpuHandle == RHI::kInvalidTexture || (m_usage & D3DUSAGE_RENDERTARGET) || isDepthStencil() || !outdated(m_gpuHandle)) return;
+		std::fill(m_dirtyLevels.begin(), m_dirtyLevels.end(), 1u);
+		upload();
+	}
+#endif
 
 private:
 
@@ -4662,6 +4718,9 @@ HRESULT D3D8Device::DrawIndexedPrimitiveUP(D3DPRIMITIVETYPE type, UINT minVertex
 // ============================================================================
 
 D3D8VertexBuffer::D3D8VertexBuffer(D3D8Device *device, UINT length, DWORD usage, DWORD fvf, D3DPOOL pool) :
+#ifdef __EMSCRIPTEN__
+	GpuStamp(0u),
+#endif
 	m_device(device),
 	m_size(length),
 	m_usage(usage),
@@ -4788,7 +4847,7 @@ HRESULT D3D8VertexBuffer::Unlock()
 				if (newlyCreated && (m_lockOffset != 0u || m_lockSize != m_size))
 				{
 					ensureCpuMirror();
-					m_device->backend()->updateBuffer(m_gpuBuffer, 0u, m_data.data(), m_size, RHI::GfxBufferUpdateMode::Default);
+					uploadAll();
 				}
 				else if (m_lockSize > 0u)
 				{
@@ -4798,11 +4857,18 @@ HRESULT D3D8VertexBuffer::Unlock()
 						m_data.data() + m_lockOffset,
 						m_lockSize,
 						mapBufferUpdateMode(m_lockFlags));
+					GPU_UPLOADED(m_gpuBuffer);
 				}
 			}
 		}
 	}
 	return D3D_OK;
+}
+
+void D3D8VertexBuffer::uploadAll()
+{
+	m_device->backend()->updateBuffer(m_gpuBuffer, 0u, m_data.data(), m_size, RHI::GfxBufferUpdateMode::Default);
+	GPU_UPLOADED(m_gpuBuffer);
 }
 
 RHI::BufferHandle D3D8VertexBuffer::ensureGpuBuffer()
@@ -4823,7 +4889,7 @@ RHI::BufferHandle D3D8VertexBuffer::ensureGpuBuffer()
 	m_gpuBuffer = m_device->backend()->createBuffer(desc);
 	if (m_gpuBuffer != RHI::kInvalidBuffer)
 	{
-		m_device->backend()->updateBuffer(m_gpuBuffer, 0u, m_data.data(), m_size, RHI::GfxBufferUpdateMode::Default);
+		uploadAll();
 	}
 	return m_gpuBuffer;
 }
@@ -4846,6 +4912,9 @@ HRESULT D3D8VertexBuffer::GetDesc(D3DVERTEXBUFFER_DESC *desc)
 // ============================================================================
 
 D3D8IndexBuffer::D3D8IndexBuffer(D3D8Device *device, UINT length, DWORD usage, D3DFORMAT format, D3DPOOL pool) :
+#ifdef __EMSCRIPTEN__
+	GpuStamp(0u),
+#endif
 	m_device(device),
 	m_size(length),
 	m_usage(usage),
@@ -4972,7 +5041,7 @@ HRESULT D3D8IndexBuffer::Unlock()
 				if (newlyCreated && (m_lockOffset != 0u || m_lockSize != m_size))
 				{
 					ensureCpuMirror();
-					m_device->backend()->updateBuffer(m_gpuBuffer, 0u, m_data.data(), m_size, RHI::GfxBufferUpdateMode::Default);
+					uploadAll();
 				}
 				else if (m_lockSize > 0u)
 				{
@@ -4982,11 +5051,18 @@ HRESULT D3D8IndexBuffer::Unlock()
 						m_data.data() + m_lockOffset,
 						m_lockSize,
 						mapBufferUpdateMode(m_lockFlags));
+					GPU_UPLOADED(m_gpuBuffer);
 				}
 			}
 		}
 	}
 	return D3D_OK;
+}
+
+void D3D8IndexBuffer::uploadAll()
+{
+	m_device->backend()->updateBuffer(m_gpuBuffer, 0u, m_data.data(), m_size, RHI::GfxBufferUpdateMode::Default);
+	GPU_UPLOADED(m_gpuBuffer);
 }
 
 RHI::BufferHandle D3D8IndexBuffer::ensureGpuBuffer()
@@ -5007,7 +5083,7 @@ RHI::BufferHandle D3D8IndexBuffer::ensureGpuBuffer()
 	m_gpuBuffer = m_device->backend()->createBuffer(desc);
 	if (m_gpuBuffer != RHI::kInvalidBuffer)
 	{
-		m_device->backend()->updateBuffer(m_gpuBuffer, 0u, m_data.data(), m_size, RHI::GfxBufferUpdateMode::Default);
+		uploadAll();
 	}
 	return m_gpuBuffer;
 }
@@ -5029,6 +5105,9 @@ HRESULT D3D8IndexBuffer::GetDesc(D3DINDEXBUFFER_DESC *desc)
 // ============================================================================
 
 D3D8Texture::D3D8Texture(D3D8Device *device, UINT width, UINT height, UINT levels, DWORD usage, D3DFORMAT format, D3DPOOL pool) :
+#ifdef __EMSCRIPTEN__
+	GpuStamp(1u),
+#endif
 	m_device(device),
 	m_usage(usage),
 	m_format(format),
@@ -5263,6 +5342,7 @@ bool D3D8Texture::upload()
 			return false;
 		}
 	}
+	GPU_UPLOADED(m_gpuHandle);
 	markCleanGpuOnly();
 	return true;
 }
@@ -5799,5 +5879,16 @@ HRESULT D3D8Direct3D::CreateDevice(UINT adapter, D3DDEVTYPE type, HWND window, D
 }
 
 } // namespace Common
+
+#ifdef __EMSCRIPTEN__
+void uploadOutdated()
+{
+	for (Common::GpuStamp *what : Common::GpuStamp::s_all)
+	{
+		what->uploadAgain();
+	}
+}
+#endif
+
 } // namespace Graphics
 } // namespace GeneralsX

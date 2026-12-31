@@ -700,6 +700,8 @@ public:
 	/// find existing command set
 	const CommandSet *findCommandSet( const AsciiString& name );
 
+	CommandSet *friend_getCommandSets() { return m_commandSets; }
+
 	void showPurchaseScience();
 	void hidePurchaseScience();
 	void togglePurchaseScience();

@@ -2643,10 +2643,12 @@ void GameLogic::tryStartNewGame( Bool loadingSaveGame )
 #endif
 
 
+#ifndef __EMSCRIPTEN__ // the replay player on the website has its own buttons, and F is full screen there
   if ( isInReplayGame() && TheInGameUI && TheGameText )
   {
 		TheInGameUI->messageNoFormat( TheGameText->FETCH_OR_SUBSTITUTE( "GUI:FastForwardInstructions", L"Press F to toggle Fast Forward" ) );
   }
+#endif
 
 #ifdef PROFILER_ENABLED
 	AsciiString message;

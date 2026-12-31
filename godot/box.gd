@@ -3,6 +3,9 @@ extends CanvasLayer
 signal chosen(number: int)
 var in_menu := false # the main menu is open and no match runs, from the engine
 var button := Button.new()
+var keys := Button.new() # opens the page for the keys
+var web := Button.new() # opens the website
+var address := "" # of the website; without one its button does not show
 var panel := PanelContainer.new()
 var title := Label.new()
 var text := Label.new()
@@ -15,6 +18,15 @@ func _ready() -> void:
 	button.position = Vector2(98, 786)
 	button.visible = false
 	add_child(button)
+	keys.position = Vector2(98, 738)
+	keys.text = "Keys"
+	keys.visible = false
+	add_child(keys)
+	web.position = Vector2(98, 690)
+	web.text = "Website"
+	web.visible = false
+	web.pressed.connect(func() -> void: OS.shell_open(address))
+	add_child(web)
 	panel.visible = false
 	panel.add_theme_stylebox_override("panel", frame(Color(0.04, 0.065, 0.09, 0.94), Color("3f5a70"), 22))
 	add_child(panel)
@@ -28,9 +40,11 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 16)
 	for c: Control in [title, text, bar, check, row]:
 		all.add_child(c)
-	for c: Control in [button, text, bar, check]:
+	for c: Control in [button, keys, web, text, bar, check]:
 		c.add_theme_font_size_override("font_size", 19)
 	look(button)
+	look(keys)
+	look(web)
 	check.focus_mode = Control.FOCUS_NONE
 
 func frame(fill: Color, line: Color, margin: int) -> StyleBoxFlat:
@@ -53,6 +67,8 @@ func _process(_delta: float) -> void:
 	var screen := get_viewport().get_visible_rect().size
 	scale = Vector2.ONE * screen.y / 900.0
 	button.visible = in_menu and not panel.visible and not button.text.is_empty()
+	keys.visible = in_menu and not panel.visible
+	web.visible = keys.visible and not address.is_empty()
 	panel.reset_size()
 	panel.position = ((screen / scale - panel.size) / 2).round()
 
@@ -89,4 +105,4 @@ func takes(event: InputEvent) -> bool:
 	return event is InputEventMouseButton and over(event.position)
 
 func over(at: Vector2) -> bool:
-	return panel.visible or (button.visible and button.get_global_rect().has_point(at / scale))
+	return panel.visible or [button, keys, web].any(func(b: Button) -> bool: return b.visible and b.get_global_rect().has_point(at / scale))

@@ -31,6 +31,7 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/GameUtility.h"
+#include "Common/HostApp.h"
 #include "Common/INI.h"
 #include "Common/MessageStream.h"
 #include "Common/Player.h"
@@ -41,6 +42,7 @@
 #include "GameClient/Drawable.h"
 #include "GameClient/Mouse.h"
 #include "GameClient/GameClient.h"
+#include "GameClient/HotKey.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/KeyDefs.h"
 #include "GameClient/LookAtXlat.h"
@@ -184,6 +186,8 @@ static const LookupListRec GameMessageMetaTypeNames[] =
 	{ "BEGIN_CAMERA_ZOOM_OUT",										GameMessage::MSG_META_BEGIN_CAMERA_ZOOM_OUT },
 	{ "END_CAMERA_ZOOM_OUT",											GameMessage::MSG_META_END_CAMERA_ZOOM_OUT },
 	{ "CAMERA_RESET",															GameMessage::MSG_META_CAMERA_RESET },
+	{ "ALT_CAMERA_ROTATE_LEFT",										GameMessage::MSG_META_ALT_CAMERA_ROTATE_LEFT },
+	{ "ALT_CAMERA_ROTATE_RIGHT",									GameMessage::MSG_META_ALT_CAMERA_ROTATE_RIGHT },
 #ifdef RTS_ZEROHOUR
 	{ "TOGGLE_CAMERA_TRACKING_DRAWABLE",					GameMessage::MSG_META_TOGGLE_CAMERA_TRACKING_DRAWABLE },
 #endif
@@ -604,6 +608,18 @@ void MetaEventTranslator::onKeyEvent(const GameMessage *msg, GameMessageDisposit
 		newModState |= ALT;
 	}
 
+	if (TheHotKeyManager && TheHotKeyManager->playersKey(systemKey,
+		(newModState & CTRL ? KeySettings::CTRL : 0) | (newModState & ALT ? KeySettings::ALT : 0) | (newModState & SHIFT ? KeySettings::SHIFT : 0),
+		(systemKeyState & KEY_STATE_DOWN) != 0, (systemKeyState & KEY_STATE_AUTOREPEAT) != 0))
+	{
+		disp = DESTROY_MESSAGE;
+		return;
+	}
+	if ((systemKeyState & KEY_STATE_UP) && key == m_takenKey)
+	{
+		m_takenKey = MK_NONE;
+		disp = DESTROY_MESSAGE;
+	}
 
 	for (const MetaMapRec *map = TheMetaMap->getFirstMetaMapRec(); map; map = map->m_next)
 	{
@@ -629,7 +645,7 @@ void MetaEventTranslator::onKeyEvent(const GameMessage *msg, GameMessageDisposit
 		// ok, now check for "normal" key transitions.
 		if (
 				map->m_key == key &&
-				map->m_modState == newModState &&
+				(map->m_modState == newModState || (map->m_changed && map->m_transition == UP)) &&
 				(
 					(map->m_transition == UP && (systemKeyState & KEY_STATE_UP)) ||
 					(map->m_transition == DOWN && (systemKeyState & KEY_STATE_DOWN)) //||
@@ -672,6 +688,8 @@ void MetaEventTranslator::onKeyEvent(const GameMessage *msg, GameMessageDisposit
 
 				/*GameMessage *metaMsg =*/ TheMessageStream->appendMessage(map->m_meta);
 				//DEBUG_LOG(("Frame %d: MetaEventTranslator::translateGameMessage() normal: %s", TheGameLogic->getFrame(), findGameMessageNameByType(map->m_meta)));
+				if (map->m_changed && map->m_transition == DOWN)
+					m_takenKey = key;
 			}
 			disp = DESTROY_MESSAGE;
 			break;
@@ -751,6 +769,7 @@ MetaMapRec *MetaMap::getMetaMapRec(GameMessage::Type t)
 	m->m_category = CATEGORY_MISC;
 	m->m_description.clear();
 	m->m_displayName.clear();
+	m->m_changed = FALSE;
 	m->m_next = m_metaMaps;
 	m_metaMaps = m;
 
@@ -988,6 +1007,53 @@ void MetaMap::generateMetaMap()
 		}
 	}
 #endif // defined(RTS_DEBUG)
+
+	for (MetaMapRec *map = m_metaMaps; map; map = map->m_next)
+	{
+		map->m_ownKey = map->m_key;
+		map->m_ownModState = map->m_modState;
+		map->m_ownUsableIn = map->m_usableIn;
+	}
+	applyPlayersKeys();
+}
+
+//-------------------------------------------------------------------------------------------------
+AsciiString MetaMap::getKeyName(const MetaMapRec *map, Bool *held, Bool *changeable)
+{
+	const std::string name = KeySettings::lower(findGameMessageNameByType(map->m_meta));
+	const size_t skip = name.compare(0, 6, "begin_") == 0 ? 6 : name.compare(0, 4, "end_") == 0 ? 4 : 0;
+	if (held) *held = skip != 0;
+	if (changeable) *changeable = map->m_category != CATEGORY_DEBUG && name != "options" && name != "help" && name.compare(0, 5, "demo_") != 0 && name.compare(0, 6, "debug_") != 0 && name.compare(0, 6, "cheat_") != 0;
+	return name.c_str() + skip;
+}
+
+//-------------------------------------------------------------------------------------------------
+void MetaMap::applyPlayersKeys()
+{
+	for (MetaMapRec *map = m_metaMaps; map; map = map->m_next)
+	{
+		map->m_key = map->m_ownKey;
+		map->m_modState = map->m_ownModState;
+		map->m_usableIn = map->m_ownUsableIn;
+		map->m_changed = FALSE;
+		Bool held, changeable;
+		const AsciiString name = getKeyName(map, &held, &changeable);
+		const KeySettings::Key *k = changeable ? TheHostApp.keys.find(name.str()) : nullptr;
+		if (!k)
+			continue;
+		const Int mods = (k->mods & KeySettings::CTRL ? CTRL : 0) | (k->mods & KeySettings::ALT ? ALT : 0) | (k->mods & KeySettings::SHIFT ? SHIFT : 0);
+		if (k->none())
+		{
+			map->m_usableIn = COMMANDUSABLE_NONE;
+			continue;
+		}
+		// What is held has one key, a plain one or Ctrl, Alt or Shift. Everything else needs a key besides those three.
+		if (held ? (k->code && k->mods) || (k->mods & (k->mods - 1)) : !k->code)
+			continue;
+		map->m_changed = k->code != map->m_ownKey || mods != map->m_ownModState;
+		map->m_key = (MappableKeyType)k->code;
+		map->m_modState = (MappableKeyModState)mods;
+	}
 }
 
 //-------------------------------------------------------------------------------------------------

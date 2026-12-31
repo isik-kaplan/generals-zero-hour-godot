@@ -1199,6 +1199,49 @@ void LANAPI::repeatGameStart()
 	m_transport->update(); // force a send
 }
 
+// Coldwake: nobody can join this match, because it is never open: it is played from the first moment on.
+void LANAPI::startQuickMatch( const AsciiString &map, LANGameSlot (&players)[2], Int seed, Int rate )
+{
+	const MapMetaData *data = TheMapCache->findMap(map);
+	if (!m_inLobby || m_currentGame || !data)
+		return;
+	RequestLobbyLeave(true);
+	m_inLobby = false;
+	m_saidGameStart = FALSE;
+	m_pendingAction = ACT_NONE;
+
+	LANGameInfo *game = NEW LANGameInfo;
+	game->setLocalIP(m_localIP);
+	game->enterGame();
+	game->setSimulationRate(rate);
+	game->setCRCInterval(networkCRCIntervalForRate(rate), GameInfo::crcIntervalForRate(rate));
+	UnicodeString name;
+	name.format(L"%8.8X%8.8X", players[0].getIP(), seed);
+	game->setName(name);
+	for (Int i = 0; i < 2; ++i)
+	{
+		players[i].setPort(NETWORK_BASE_PORT_NUMBER);
+		players[i].setMapAvailability(TRUE);
+		players[i].setTeamNumber(i);
+		game->setSlot(i, players[i]);
+	}
+	game->setMap(data->m_fileName);
+	game->setMapCRC(data->m_CRC);
+	game->setMapSize(data->m_filesize);
+	game->setSeed(seed);
+	Money money;
+	money.deposit(10000, FALSE, FALSE);
+	game->setStartingCash(money);
+	game->setSuperweaponRestriction(0);
+	game->setLastHeard(timeGetTime());
+	m_currentGame = game;
+	addGame(game);
+
+	m_quickMatch = TRUE;
+	OnGameStart();
+	m_quickMatch = FALSE;
+}
+
 void LANAPI::ResetGameStartTimer()
 {
 	m_gameStartTime = 0;

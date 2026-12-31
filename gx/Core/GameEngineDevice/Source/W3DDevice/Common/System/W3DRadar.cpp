@@ -29,6 +29,7 @@
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
+#include "Common/HostApp.h"
 #include "Common/AudioEventRTS.h"
 #include "Common/Debug.h"
 #include "Common/GlobalData.h"
@@ -278,6 +279,37 @@ void W3DRadar::drawHeroIcon( Int pixelX, Int pixelY, Int width, Int height, cons
 		// draw the icon
 		TheDisplay->drawImage( image, offsetScreen.x , offsetScreen.y, offsetScreen.x + iconWidth, offsetScreen.y + iconHeight );
 	}
+}
+
+//-------------------------------------------------------------------------------------------------
+/** The page for the control bar: the menu's battle has no fog and is seen from an odd side, so the
+	* radar shows its land as a player sees it at the start of a match, in the fog around the first base. */
+//-------------------------------------------------------------------------------------------------
+static void drawAsAtTheStart( Int x, Int y, Int width, Int height )
+{
+	const Color fog = GameMakeColor( 0, 0, 0, 127 );
+	const Int middleX = width * 50 / 100, middleY = height * 36 / 100, reach = width * 13 / 100;
+	for( Int row = 0; row < height; ++row )
+	{
+		const Int up = row - middleY, half = up * up < reach * reach ? (Int)sqrtf( (Real)(reach * reach - up * up) ) : 0;
+		if( half == 0 )
+			TheDisplay->drawFillRect( x, y + row, width, 1, fog );
+		else
+		{
+			TheDisplay->drawFillRect( x, y + row, middleX - half, 1, fog );
+			TheDisplay->drawFillRect( x + middleX + half, y + row, width - middleX - half, 1, fog );
+		}
+	}
+	const Color own = 0xFF000000 | TheHostApp.bar.color( std::max( 0, TheHostApp.barSide ) );
+	const Int dot = std::max( 2, width / 90 );
+	TheDisplay->drawFillRect( x + middleX, y + middleY, dot, dot, own );
+	TheDisplay->drawFillRect( x + middleX + 3 * dot, y + middleY - dot, dot, dot, own );
+	const Color top = GameMakeColor( 225, 225, 0, 255 ), bottom = GameMakeColor( 158, 158, 0, 255 ); // as in drawViewBox
+	const Int x0 = x + width * 31 / 100, x1 = x + width * 72 / 100, x2 = x + width * 64 / 100, x3 = x + width * 39 / 100, y0 = y + height * 24 / 100, y1 = y + height * 465 / 1000;
+	TheDisplay->drawLine( x0, y0, x1, y0, 1, top );
+	TheDisplay->drawLine( x1, y0, x2, y1, 1, top, bottom );
+	TheDisplay->drawLine( x2, y1, x3, y1, 1, bottom );
+	TheDisplay->drawLine( x3, y1, x0, y0, 1, bottom, top );
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -1463,6 +1495,13 @@ void W3DRadar::draw( Int pixelX, Int pixelY, Int width, Int height )
 
 	// draw the terrain texture
 	TheDisplay->drawImage( m_terrainImage, ul.x, ul.y, lr.x, lr.y );
+
+	extern Bool barInMenu();
+	if( barInMenu() )
+	{
+		drawAsAtTheStart( ul.x, ul.y, scaledWidth, scaledHeight );
+		return;
+	}
 
 	// refresh the overlay texture only as fallback if draw runs before any update
 	if (m_lastOverlayRefreshFrame == 0xffffffffu && m_overlayTexture != nullptr)

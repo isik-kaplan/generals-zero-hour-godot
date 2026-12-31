@@ -23,7 +23,7 @@ func _ready() -> void:
 				app.app.input(0, at.x, at.y, 0, false, false)
 			"click", "rclick":
 				var button := 1 if name == "click" else 2
-				if app.bar_page or app.box.over(at): # our own pages take their clicks from Godot, not from the engine
+				if app.bar_page or app.keys_page or app.box.over(at): # our own pages take their clicks from Godot, not from the engine
 					for down: bool in [true, false]:
 						var press := InputEventMouseButton.new()
 						press.position = at
@@ -41,6 +41,21 @@ func _ready() -> void:
 				app.app.input(1, at.x, at.y, button, false, false)
 			"drag": # x,y,x2,y2 with the left button
 				var to := Vector2i(int(value.get_slice(",", 2)), int(value.get_slice(",", 3)))
+				if app.bar_page: # our own page: Godot's drag and drop
+					for i in 14: # press, ten moves, two at the end, release
+						var way := Vector2(at).lerp(Vector2(to), clampf((i - 1) / 10.0, 0, 1))
+						var e: InputEventMouse = InputEventMouseButton.new() if i == 0 or i == 13 else InputEventMouseMotion.new()
+						e.position = way
+						e.global_position = way
+						e.button_mask = 0 if i == 13 else 1
+						if e is InputEventMouseButton:
+							e.button_index = 1
+							e.pressed = i == 0
+						else:
+							e.relative = Vector2(to - at) / 10.0
+						get_viewport().push_input(e, true)
+						await get_tree().create_timer(0.04).timeout
+					continue
 				app.app.input(0, at.x, at.y, 0, false, false)
 				app.app.input(1, at.x, at.y, 1, true, false)
 				for i in 10:
@@ -109,10 +124,26 @@ func _ready() -> void:
 				app.app.input(3, 0, 0, int(value), true, false)
 				await get_tree().create_timer(0.1).timeout
 				app.app.input(3, 0, 0, int(value), false, false)
+			"tap": # a key for our own pages: Godot's name of its place, with ctrl+, alt+ or shift+
+				for down: bool in [true, false]:
+					var press := InputEventKey.new()
+					press.physical_keycode = OS.find_keycode_from_string(value.get_slice("+", value.get_slice_count("+") - 1))
+					press.keycode = press.physical_keycode
+					press.ctrl_pressed = "ctrl+" in value
+					press.alt_pressed = "alt+" in value
+					press.shift_pressed = "shift+" in value
+					press.pressed = down
+					get_viewport().push_input(press, true)
 			"down", "up":
 				app.app.input(3, 0, 0, int(value), name == "down", false)
 			"text":
 				for c in value:
+					if app.bar_page:
+						var typed := InputEventKey.new()
+						typed.unicode = c.unicode_at(0)
+						typed.pressed = true
+						get_viewport().push_input(typed, true)
+						continue
 					app.app.input(4, 0, 0, c.unicode_at(0), true, false)
 			"flash": # waits until something explodes in sight, at most so many milliseconds
 				var until := Time.get_ticks_msec() + int(value)

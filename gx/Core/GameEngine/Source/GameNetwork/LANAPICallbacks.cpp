@@ -244,7 +244,8 @@ void LANAPI::OnGameStart()
       pref.setSuperweaponRestricted( m_currentGame->getSuperweaponRestriction() > 0 );
       pref.setStartingCash( m_currentGame->getStartingCash() );
     }
-		pref.write();
+		if (!m_quickMatch)
+			pref.write();
 
 		m_isInLANMenu = FALSE;
 		// GeneralsX @bugfix Captain97r 12/12/2026 Lock the agreed rate before the transfer loop can pump messages.

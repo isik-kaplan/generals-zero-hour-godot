@@ -371,6 +371,8 @@ static NameKeyType buttonSortNewestID = NAMEKEY_INVALID;
 static NameKeyType buttonSortMapID = NAMEKEY_INVALID;
 static NameKeyType buttonAccountID = NAMEKEY_INVALID;
 static NameKeyType buttonUploadsID = NAMEKEY_INVALID;
+static NameKeyType buttonQuickMatchID = NAMEKEY_INVALID;
+static GameWindow *buttonQuickMatch = nullptr;
 static Int accountShown = -1; // state and switch, -1: not yet
 static unsigned accountMessage = 0, accountPeople = 0;
 static GameWindow *arrowNewest = nullptr;
@@ -502,6 +504,61 @@ static void onlineGameTooltip(GameWindow *window, WinInstanceData *instData, Uns
 
 static Bool signedIn() { return LanIsOnline() && TheHostApp.account && TheHostApp.account().state == HostApp::SIGNED_IN; }
 
+// The row at the bottom. The button for signing in is only there when there is a website for it.
+static void arrangeButtons(Bool account)
+{
+	GameWindow *sign = TheWindowManager->winGetWindowFromId(nullptr, buttonAccountID);
+	if (!buttonQuickMatch || !buttonHost || !buttonJoin || !buttonBack)
+		return;
+	std::vector<GameWindow *> row = { buttonHost, buttonJoin, buttonQuickMatch };
+	if (account && sign)
+		row.push_back(sign);
+	row.push_back(buttonBack);
+	ICoord2D first, last, size;
+	buttonHost->winGetPosition(&first.x, &first.y);
+	buttonBack->winGetPosition(&last.x, &last.y);
+	buttonBack->winGetSize(&size.x, &size.y);
+	const Int whole = last.x + size.x - first.x, gap = whole / 60, count = (Int)row.size(), width = (whole - gap * (count - 1)) / count;
+	for (Int i = 0; i < count; ++i)
+	{
+		const Int x = i == count - 1 ? last.x + size.x - width : first.x + i * (width + gap);
+		row[i]->winSetPosition(x, first.y);
+		row[i]->winSetSize(width, size.y);
+	}
+}
+
+// It looks like the button for joining, which stands beside it.
+static void makeQuickMatchButton()
+{
+	buttonQuickMatch = nullptr;
+	buttonQuickMatchID = NAMEKEY_INVALID;
+	if (!TheHostApp.quickSearch || !buttonJoin)
+		return;
+	ICoord2D at, size;
+	buttonJoin->winGetPosition(&at.x, &at.y);
+	buttonJoin->winGetSize(&size.x, &size.y);
+	WinInstanceData data;
+	data.init();
+	data.m_id = buttonQuickMatchID = LanLobbyKey("ButtonQuickMatch");
+	data.m_style = GWS_PUSH_BUTTON | GWS_MOUSE_TRACK;
+	data.m_decoratedNameString = "WOLCustomLobby.wnd:ButtonQuickMatch";
+	buttonQuickMatch = TheWindowManager->gogoGadgetPushButton(buttonJoin->winGetParent(), WIN_STATUS_ENABLED | WIN_STATUS_IMAGE, at.x, at.y, size.x, size.y, &data, buttonJoin->winGetFont(), FALSE);
+	if (!buttonQuickMatch)
+		return;
+	for (Int i = 0; i < MAX_DRAW_DATA; ++i)
+	{
+		buttonQuickMatch->winSetEnabledImage(i, buttonJoin->winGetEnabledImage(i));
+		buttonQuickMatch->winSetDisabledImage(i, buttonJoin->winGetDisabledImage(i));
+		buttonQuickMatch->winSetHiliteImage(i, buttonJoin->winGetHiliteImage(i));
+	}
+	buttonQuickMatch->winSetEnabledTextColors(buttonJoin->winGetEnabledTextColor(), buttonJoin->winGetEnabledTextBorderColor());
+	buttonQuickMatch->winSetDisabledTextColors(buttonJoin->winGetDisabledTextColor(), buttonJoin->winGetDisabledTextBorderColor());
+	buttonQuickMatch->winSetHiliteTextColors(buttonJoin->winGetHiliteTextColor(), buttonJoin->winGetHiliteTextBorderColor());
+	GadgetButtonSetText(buttonQuickMatch, TheGameText->fetch("GUI:QuickMatch"));
+	buttonQuickMatch->winSetTooltip(UnicodeString(L"Finds an opponent for a match of one against one"));
+	arrangeButtons(FALSE);
+}
+
 // The two buttons of the account, the name, and what there is to tell. For every picture.
 static void showAccount()
 {
@@ -529,6 +586,7 @@ static void showAccount()
 	if (GameWindow *w = TheWindowManager->winGetWindowFromId(nullptr, buttonAccountID))
 	{
 		w->winHide(!account.there);
+		arrangeButtons(account.there);
 		GadgetButtonSetText(w, UnicodeString(isSignedIn ? L"Sign out" : account.state == HostApp::SIGNING_IN ? L"Cancel sign-in" : L"Sign in"));
 		w->winSetTooltip(UnicodeString(isSignedIn ? L"After signing out you play as a guest, and matches do not count for your account" : L"Opens the Coldwake website in your browser"));
 	}
@@ -556,7 +614,8 @@ static void showAccount()
 static void initOnlineLobby()
 {
 	accountShown = -1;
-	buttonAccountID = buttonUploadsID = NAMEKEY_INVALID;
+	buttonQuickMatch = nullptr;
+	buttonAccountID = buttonUploadsID = buttonQuickMatchID = NAMEKEY_INVALID;
 	buttonRefreshID = buttonSortNewestID = buttonSortMapID = NAMEKEY_INVALID;
 	arrowNewest = arrowMap = nullptr;
 	if (!LanIsOnline())
@@ -579,6 +638,7 @@ static void initOnlineLobby()
 		if (GameWindow *w = part("ButtonBuddy")) w->winHide(FALSE);
 	}
 	listboxGames->winSetTooltipFunc(onlineGameTooltip);
+	makeQuickMatchButton();
 
 	// The name stands where the old service had its list of rooms, and looks like the line for the chat.
 	GameWindow *rooms = part("ComboBoxGroupRooms");
@@ -636,6 +696,11 @@ static Bool onlineButton(Int id)
 			last = now;
 			TheLAN->RequestLocations();
 		}
+		return TRUE;
+	}
+	if (buttonQuickMatch && id == buttonQuickMatchID)
+	{
+		TheShell->push("Menus/WOLQuickMatchMenu.wnd");
 		return TRUE;
 	}
 	if (id == buttonAccountID || id == buttonUploadsID)

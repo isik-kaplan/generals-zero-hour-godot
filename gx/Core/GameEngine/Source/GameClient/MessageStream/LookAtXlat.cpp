@@ -244,7 +244,7 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 			if (TheShell && TheShell->isShellActive())
 				break;
 
-			switch (key)
+			switch (TheHostApp.keys.arrow(key))
 			{
 			case KEY_UP:
 				scrollDir[DIR_UP] = isPressed;

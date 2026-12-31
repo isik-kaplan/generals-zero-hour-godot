@@ -250,7 +250,8 @@ void CaveContain::onDie( const DamageInfo * damageInfo )
 //-------------------------------------------------------------------------------------------------
 void CaveContain::onCreate()
 {
-	m_caveIndex = getCaveContainModuleData()->m_caveIndexData;
+	const Int index = getCaveContainModuleData()->m_caveIndexData;
+	m_caveIndex = index >= 0 && index < 0xFFFF ? index : 0;		// from the INI of a map: the cave system makes a list that long
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -271,7 +272,7 @@ void CaveContain::onBuildComplete()
 //-------------------------------------------------------------------------------------------------
 void CaveContain::tryToSetCaveIndex( Int newIndex )
 {
-	if( newIndex < 0 || newIndex > 0xFFFF )	// from the script of a map: the cave system makes a list that long
+	if( newIndex < 0 || newIndex >= 0xFFFF )	// from the script of a map: the cave system makes a list that long
 		return;
 
 	if( TheCaveSystem->canSwitchIndexToIndex( m_caveIndex, newIndex ) )

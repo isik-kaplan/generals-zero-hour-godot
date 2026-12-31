@@ -924,6 +924,40 @@ void pickAndPlayUnitVoiceResponse( const DrawableList *list, GameMessage::Type m
 }
 
 
+// The next one goes from the newest to the oldest object, the previous one the other way, and both begin again at the end.
+static void selectNeighbour(Bool isNext, Bool onlyWorkers)
+{
+	Drawable *start = TheInGameUI->getFirstSelectedDrawable(), *newest = TheGameClient->firstDrawable(), *oldest = newest;
+	if (!newest || (start && !start->getObject()->isLocallyControlled())) return;
+	while (oldest->getNextDrawable()) oldest = oldest->getNextDrawable();
+	const auto step = [&](Drawable *drawable)
+	{
+		drawable = !drawable ? nullptr : isNext ? drawable->getPrevDrawable() : drawable->getNextDrawable();
+		return drawable ? drawable : isNext ? oldest : newest;
+	};
+	const auto fits = [onlyWorkers](const Drawable *drawable)
+	{
+		const Object *object = drawable->getObject();
+		return object && object->isLocallyControlled() && !object->isContained() && (onlyWorkers ? object->isKindOf(KINDOF_DOZER) : object->isMobile() && !object->isKindOf(KINDOF_NO_SELECT));
+	};
+	Drawable *const first = step(start), *drawable = first;
+	do
+	{
+		if (drawable != start && fits(drawable) && (isNext || !drawable->isSelected()))
+		{
+			TheInGameUI->deselectAllDrawables();
+			GameMessage *message = TheMessageStream->appendMessage(GameMessage::MSG_CREATE_SELECTED_GROUP);
+			message->appendBooleanArgument(TRUE);
+			message->appendObjectIDArgument(drawable->getObject()->getID());
+			TheInGameUI->selectDrawable(drawable);
+			TheTacticalView->userLookAt(drawable->getPosition());
+			return;
+		}
+		drawable = step(drawable);
+	} while (drawable != first);
+	if (start && TheInGameUI->getSelectCount() == 1 && fits(start)) TheTacticalView->userLookAt(start->getPosition()); // the only one: show where it is
+}
+
 //------------------------------------------------------------------------------------
 /**
  * Find a suitable command center to view.
@@ -2617,456 +2651,13 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 
 		//-----------------------------------------------------------------------------------------
 		case GameMessage::MSG_META_SELECT_NEXT_UNIT:
-		{
-			/* because list is prepended, iterate through backwards */
-
-			// if there is nothing on the screen, bail
-			if( TheGameClient->firstDrawable() == nullptr )
-				break;
-
-			// if nothing is selected
-			Drawable *temp;
-
-			if( TheInGameUI->getSelectCount() == 0 )
-			{
-				// get the last drawable
-				for( temp = TheGameClient->firstDrawable(); temp->getNextDrawable() != nullptr; temp = temp->getNextDrawable() )
-				{
-				}
-				// temp is the last drawable
-				for( temp; temp != nullptr; temp = temp->getPrevDrawable() )
-				{
-					const Object *object = temp->getObject();
-					// if you've reached the end of the list, don't select anything
-					if( !object )
-					{
-						break;
-					}
-					else if( object && object->isMobile() && object->isLocallyControlled() && !object->isContained() && !object->isKindOf( KINDOF_NO_SELECT ) )
-					{
-						// create a new group.
-						GameMessage *teamMsg = TheMessageStream->appendMessage( GameMessage::MSG_CREATE_SELECTED_GROUP );
-
-						//New group or add to group? Passed in value is true if we are creating a new group.
-						teamMsg->appendBooleanArgument( TRUE );
-
-						teamMsg->appendObjectIDArgument( object->getID() );
-
-						TheInGameUI->selectDrawable( temp );
-
-						// center on the unit
-						TheTacticalView->userLookAt(temp->getPosition());
-						break;
-					}
-				}
-			}
-			else
-			{
-				Drawable *newDrawable = nullptr;
-				Bool hack = FALSE;
-				Drawable *selectedDrawable = TheInGameUI->getFirstSelectedDrawable();
-				Object *selectedObject = selectedDrawable->getObject();
-				if( selectedObject->isLocallyControlled() )
-				{
-					// find the previous selectable drawable
-					temp = selectedDrawable->getPrevDrawable();
-					//temp = selectedDrawable;
-					for( ; temp != selectedDrawable; temp = temp->getPrevDrawable() )
-					{
-						if( hack == TRUE )
-						{
-							temp = temp->getNextDrawable();
-							hack = FALSE;
-						}
-						// if temp is null, set it to the last drawable and loop back to selected drawable
-						if( temp == nullptr )
-						{
-							for(temp = selectedDrawable; temp->getNextDrawable() != nullptr; temp = temp->getNextDrawable() )
-							{
-							}
-							hack = TRUE;
-						}
-						// else search for a previous selectable drawable
-						else
-						{
-							const Object *tempObject = temp->getObject();
-							if( tempObject && tempObject->isMobile() && tempObject->isLocallyControlled() && !tempObject->isContained() && !tempObject->isKindOf( KINDOF_NO_SELECT ) )
-							{
-								newDrawable = temp;
-								break;
-								//temp = selectedDrawable; // same as break
-							}
-						}
-					}
-					//if there is another selectable unit, select it
-					if(newDrawable != nullptr )
-					{
-						//deselect other units
-						TheInGameUI->deselectAllDrawables();
-
-						// create a new group.
-						GameMessage *teamMsg = TheMessageStream->appendMessage( GameMessage::MSG_CREATE_SELECTED_GROUP );
-
-						//New group so pass in value true
-						teamMsg->appendBooleanArgument( TRUE );
-						teamMsg->appendObjectIDArgument( newDrawable->getObject()->getID() );
-
-						// select the unit
-						TheInGameUI->selectDrawable( newDrawable );
-
-						// center on the unit
-						TheTacticalView->userLookAt(newDrawable->getPosition());
-					}
-				}
-			}
-
-			disp = DESTROY_MESSAGE;
-			break;
-		}
-
-		//-----------------------------------------------------------------------------------------
 		case GameMessage::MSG_META_SELECT_PREV_UNIT:
-		{
-			/* because list is prepended, iterate through forwards */
-
-			// if there is nothing on the screen, bail
-			if( TheGameClient->firstDrawable() == nullptr )
-				break;
-
-			Drawable *temp;
-			// if nothing is selected
-			if( TheInGameUI->getSelectCount() == 0 )
-			{
-				// get the first drawable
-				temp = TheGameClient->firstDrawable();
-				for( temp; temp != nullptr; temp = temp->getPrevDrawable() )
-				{
-					const Object *object = temp->getObject();
-					// if you've reached the end of the list, don't select anything
-					if( !object )
-					{
-						break;
-					}
-					else if( object && object->isMobile() && object->isLocallyControlled() && !object->isContained() && !object->isKindOf( KINDOF_NO_SELECT ) )
-					{
-						// create a new group.
-						GameMessage *teamMsg = TheMessageStream->appendMessage( GameMessage::MSG_CREATE_SELECTED_GROUP );
-
-						//New group or add to group? Passed in value is true if we are creating a new group.
-						teamMsg->appendBooleanArgument( TRUE );
-
-						teamMsg->appendObjectIDArgument( object->getID() );
-
-						TheInGameUI->selectDrawable( temp );
-
-						// center on the unit
-						TheTacticalView->userLookAt(temp->getPosition());
-						break;
-					}
-				}
-			}
-			else
-			{
-				Drawable *newDrawable = nullptr;
-				TheGameClient->getDrawableList();
-				Bool hack = FALSE; // takes care of when for loop skips firstdrawable
-				Drawable *selectedDrawable = TheInGameUI->getFirstSelectedDrawable();
-				Object *selectedObject = selectedDrawable->getObject();
-				if( selectedObject->isLocallyControlled() )
-				{
-					// find the next selectable drawable
-					temp = selectedDrawable->getNextDrawable();
-					//temp = selectedDrawable;
-					for( temp; temp != selectedDrawable; temp = temp->getNextDrawable() )
-					{
-						if( hack == TRUE )
-						{
-							temp = TheGameClient->firstDrawable();
-							hack = FALSE;
-							if( temp == selectedDrawable )
-							{
-								break;
-							}
-						}
-						// if temp is null, set it to the first drawable and loop forward to selected drawable
-						if( temp == nullptr )
-						{
-							temp = TheGameClient->firstDrawable();
-							hack = TRUE;
-							const Object *tempObject = temp->getObject();
-							// must take case of this case here or else the loop will break without getting newDrawable
-							if( tempObject && temp->getNextDrawable() == selectedDrawable && !temp->isSelected() &&
-								tempObject->isMobile() && tempObject->isLocallyControlled() && !tempObject->isContained() && !tempObject->isKindOf( KINDOF_NO_SELECT ) )
-							{
-								newDrawable = temp;
-								break;
-							}
-						}
-						// else search for a next selectable drawable
-						else
-						{
-							const Object *tempObject = temp->getObject();
-							if( tempObject && !temp->isSelected() && tempObject->isMobile() && tempObject->isLocallyControlled() && !tempObject->isContained() )
-							{
-								newDrawable = temp;
-								break;
-							}
-						}
-					}
-					//if there is another selectable unit, select it
-					if(newDrawable != nullptr )
-					{
-						//deselect other units
-						TheInGameUI->deselectAllDrawables();
-
-						// create a new group.
-						GameMessage *teamMsg = TheMessageStream->appendMessage( GameMessage::MSG_CREATE_SELECTED_GROUP );
-
-						//New group so pass in value true
-						teamMsg->appendBooleanArgument( TRUE );
-						teamMsg->appendObjectIDArgument( newDrawable->getObject()->getID() );
-
-						// select the unit
-						TheInGameUI->selectDrawable( newDrawable );
-
-						// center on the unit
-						TheTacticalView->userLookAt(newDrawable->getPosition());
-					}
-				}
-			}
-
-			disp = DESTROY_MESSAGE;
-			break;
-
-		}
-
-		//-----------------------------------------------------------------------------------------
 		case GameMessage::MSG_META_SELECT_NEXT_WORKER:
-		{
-			/* because list is prepended, iterate through backwards */
-
-			// if there is nothing on the screen, bail
-			if( TheGameClient->firstDrawable() == nullptr )
-				break;
-
-			Drawable *temp;
-			// if nothing is selected
-			if( TheInGameUI->getSelectCount() == 0 )
-			{
-				// get the last drawable
-				for( temp = TheGameClient->firstDrawable(); temp->getNextDrawable() != nullptr; temp = temp->getNextDrawable() )
-				{
-				}
-				// temp is the last drawable
-				for( temp; temp != nullptr; temp = temp->getPrevDrawable() )
-				{
-					const Object *object = temp->getObject();
-					// if you've reached the end of the list, don't select anything
-					if( !object )
-					{
-						break;
-					}
-					// make sure you select only workers
-					else if( object && object->isLocallyControlled() && !object->isContained() && object->isKindOf(KINDOF_DOZER) )
-					{
-						// create a new group.
-						GameMessage *teamMsg = TheMessageStream->appendMessage( GameMessage::MSG_CREATE_SELECTED_GROUP );
-						//New group so pass in value true
-						teamMsg->appendBooleanArgument( TRUE );
-						teamMsg->appendObjectIDArgument( object->getID() );
-						TheInGameUI->selectDrawable( temp );
-
-						// play the units sound
-						AudioEventRTS soundEvent = *temp->getTemplate()->getVoiceSelect();
-						soundEvent.setObjectID(object->getID());
-						TheAudio->addAudioEvent( &soundEvent );
-
-						// center on the unit
-						TheTacticalView->userLookAt(temp->getPosition());
-						break;
-					}
-				}
-			}
-			else
-			{
-				Drawable *newDrawable = nullptr;
-				Bool hack = FALSE;
-				Drawable *selectedDrawable = TheInGameUI->getFirstSelectedDrawable();
-				Object *selectedObject = selectedDrawable->getObject();
-				if( selectedObject->isLocallyControlled() )
-				{
-					// find the previous selectable drawable
-					temp = selectedDrawable->getPrevDrawable();
-					//temp = selectedDrawable;
-					for( ; temp != selectedDrawable; temp = temp->getPrevDrawable() )
-					{
-						if( hack == TRUE )
-						{
-							temp = temp->getNextDrawable();
-							hack = FALSE;
-						}
-						// if temp is null, set it to the last drawable and loop back to selected drawable
-						if( temp == nullptr )
-						{
-							for(temp = selectedDrawable; temp->getNextDrawable() != nullptr; temp = temp->getNextDrawable() )
-							{
-							}
-							hack = TRUE;
-						}
-						// else search for a previous selectable drawable
-						else
-						{
-							const Object *tempObject = temp->getObject();
-							if( tempObject && tempObject->isLocallyControlled() && !tempObject->isContained() && tempObject->isKindOf( KINDOF_DOZER ) )
-							{
-								newDrawable = temp;
-								break;
-								//temp = selectedDrawable; // same as break
-							}
-						}
-					}
-					//if there is another selectable unit, select it
-					if(newDrawable != nullptr )
-					{
-						//deselect other units
-						TheInGameUI->deselectAllDrawables();
-
-						// create a new group.
-						GameMessage *teamMsg = TheMessageStream->appendMessage( GameMessage::MSG_CREATE_SELECTED_GROUP );
-
-						//New group so pass in value true
-						teamMsg->appendBooleanArgument( TRUE );
-						teamMsg->appendObjectIDArgument( newDrawable->getObject()->getID() );
-
-						// select the unit
-						TheInGameUI->selectDrawable( newDrawable );
-
-						// center on the unit
-						TheTacticalView->userLookAt(newDrawable->getPosition());
-					}
-				}
-			}
-
-			disp = DESTROY_MESSAGE;
-			break;
-		}
-
-		//-----------------------------------------------------------------------------------------
 		case GameMessage::MSG_META_SELECT_PREV_WORKER:
-		{
-			/* because list is prepended, iterate through forwards */
-
-			// if there is nothing on the screen, bail
-			if( TheGameClient->firstDrawable() == nullptr )
-				break;
-
-			Drawable *temp;
-			// if nothing is selected
-			if( TheInGameUI->getSelectCount() == 0 )
-			{
-				// get the first drawable
-				temp = TheGameClient->firstDrawable();
-				for( temp; temp != nullptr; temp = temp->getPrevDrawable() )
-				{
-					const Object *object = temp->getObject();
-					// if you've reached the end of the list, don't select anything
-					if( !object )
-					{
-						break;
-					}
-					else if( object && object->isMobile() && object->isLocallyControlled() && !object->isContained() && object->isKindOf( KINDOF_DOZER ))
-					{
-						// create a new group.
-						GameMessage *teamMsg = TheMessageStream->appendMessage( GameMessage::MSG_CREATE_SELECTED_GROUP );
-
-						//New group or add to group? Passed in value is true if we are creating a new group.
-						teamMsg->appendBooleanArgument( TRUE );
-
-						teamMsg->appendObjectIDArgument( object->getID() );
-
-						TheInGameUI->selectDrawable( temp );
-
-						// center on the unit
-						TheTacticalView->userLookAt(temp->getPosition());
-						break;
-					}
-				}
-			}
-			else
-			{
-				Drawable *newDrawable = nullptr;
-				TheGameClient->getDrawableList();
-				Bool hack = FALSE; // takes care of when for loop skips firstdrawable
-				Drawable *selectedDrawable = TheInGameUI->getFirstSelectedDrawable();
-				Object *selectedObject = selectedDrawable->getObject();
-				if( selectedObject->isLocallyControlled() )
-				{
-					// find the next selectable drawable
-					temp = selectedDrawable->getNextDrawable();
-					//temp = selectedDrawable;
-					for( temp; temp != selectedDrawable; temp = temp->getNextDrawable() )
-					{
-						if( hack == TRUE )
-						{
-							temp = TheGameClient->firstDrawable();
-							hack = FALSE;
-							if( temp == selectedDrawable )
-							{
-								break;
-							}
-						}
-						// if temp is null, set it to the first drawable and loop forward to selected drawable
-						if( temp == nullptr )
-						{
-							temp = TheGameClient->firstDrawable();
-							hack = TRUE;
-							const Object *tempObject = temp->getObject();
-							// must take case of this case here or else the loop will break without getting newDrawable
-							if( tempObject && temp->getNextDrawable() == selectedDrawable && !temp->isSelected() &&
-								tempObject->isMobile() && tempObject->isLocallyControlled() && !tempObject->isContained() )
-							{
-								newDrawable = temp;
-								break;
-							}
-						}
-						// else search for a next selectable drawable
-						else
-						{
-							const Object *tempObject = temp->getObject();
-							if( tempObject && !temp->isSelected() && tempObject->isMobile() &&
-								  tempObject->isLocallyControlled() && !tempObject->isContained() && tempObject->isKindOf( KINDOF_DOZER ) )
-							{
-								newDrawable = temp;
-								break;
-							}
-						}
-					}
-					//if there is another selectable unit, select it
-					if(newDrawable != nullptr )
-					{
-						//deselect other units
-						TheInGameUI->deselectAllDrawables();
-
-						// create a new group.
-						GameMessage *teamMsg = TheMessageStream->appendMessage( GameMessage::MSG_CREATE_SELECTED_GROUP );
-
-						//New group so pass in value true
-						teamMsg->appendBooleanArgument( TRUE );
-						teamMsg->appendObjectIDArgument( newDrawable->getObject()->getID() );
-
-						// select the unit
-						TheInGameUI->selectDrawable( newDrawable );
-
-						// center on the unit
-						TheTacticalView->userLookAt(newDrawable->getPosition());
-					}
-				}
-			}
-
+			selectNeighbour( t == GameMessage::MSG_META_SELECT_NEXT_UNIT || t == GameMessage::MSG_META_SELECT_NEXT_WORKER,
+				t == GameMessage::MSG_META_SELECT_NEXT_WORKER || t == GameMessage::MSG_META_SELECT_PREV_WORKER );
 			disp = DESTROY_MESSAGE;
 			break;
-
-		}
 
 		//-----------------------------------------------------------------------------------------
 		case GameMessage::MSG_META_SELECT_NEXT_IDLE_WORKER:
@@ -3453,6 +3044,7 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 					if(TheInGameUI)
 						TheInGameUI->message("GUI:DetailsSetToLowest");
 				}
+				isLowDetails = !isLowDetails;
 			}
 			disp = DESTROY_MESSAGE;
 			break;

@@ -6,7 +6,7 @@
 #include <cctype>
 #include <string>
 
-#define COLDWAKE_VERSION "0.5.4" // the release tag must be v and this
+#define COLDWAKE_VERSION "0.6.0" // the release tag must be v and this
 
 Version *TheVersion = nullptr;
 

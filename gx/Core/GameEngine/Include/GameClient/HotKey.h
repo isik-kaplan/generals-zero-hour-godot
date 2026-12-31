@@ -53,6 +53,7 @@
 //-----------------------------------------------------------------------------
 // USER INCLUDES //////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
+#include "Common/KeySettings.h"
 #include "Common/SubsystemInterface.h"
 #include "Common/MessageStream.h"
 //-----------------------------------------------------------------------------
@@ -60,6 +61,7 @@
 //-----------------------------------------------------------------------------
 class AsciiString;
 class GameWindow;
+class CommandButton;
 //-----------------------------------------------------------------------------
 // TYPE DEFINES ///////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -95,12 +97,23 @@ public:
 	void addHotKey( GameWindow *win, const AsciiString& key);
 	Bool executeHotKey( const AsciiString& key); // called front eh HotKeyTranslator
 
+	// The player's own keys (HostApp::keys) go before the letters of the texts.
+	void addButton( GameWindow *win, const CommandButton *command ); ///< the window shows this command now
+	Bool playersKey( Int code, Int mods, Bool down, Bool again ); ///< TRUE: this key belongs to a button in sight, and nobody else may have it
+	UnicodeString keyInForce( GameWindow *button ); ///< what really presses this command button, as printed on the keyboard; empty without a key
+	UnicodeString nameWithKey( const UnicodeString& name, GameWindow *button ); ///< the button's text, with the key in force in place of its own letter
+	static UnicodeString keyName( const KeySettings::Key& key );
+
 	AsciiString searchHotKey( const AsciiString& label);
 	AsciiString searchHotKey( const UnicodeString& uStr );
 
 private:
 	typedef std::map<AsciiString, HotKey> HotKeyMap;
 	HotKeyMap m_hotKeyMap;
+	std::map<KeySettings::Key, GameWindow *> m_playersKeys;
+	Int m_heldCode = 0; // was pressed for m_heldButton, which is its owner until it is released
+	GameWindow *m_heldButton = nullptr;
+	const CommandButton *m_heldCommand = nullptr;
 };
 extern HotKeyManager *TheHotKeyManager;
 //-----------------------------------------------------------------------------

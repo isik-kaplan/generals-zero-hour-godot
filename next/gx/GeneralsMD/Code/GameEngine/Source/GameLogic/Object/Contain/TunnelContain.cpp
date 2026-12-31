@@ -41,6 +41,7 @@
 #include "GameLogic/Module/OpenContain.h"
 #include "GameLogic/Module/TunnelContain.h"
 #include "GameLogic/Object.h"
+#include "GameNetwork/SimulationRules.h"
 #include "GameLogic/PartitionManager.h"
 
 
@@ -301,6 +302,7 @@ Bool TunnelContain::isContained( const Object *obj ) const
 //-------------------------------------------------------------------------------------------------
 Bool TunnelContain::isValidContainerFor(const Object* obj, Bool checkCapacity) const
 {
+	if (rulesInPlay() >= 13 && (getObject()->testStatus(OBJECT_STATUS_SOLD) || getObject()->isEffectivelyDead())) return false; // nobody would move its passengers to another tunnel
 	Player *owningPlayer = getObject()->getControllingPlayer();
 	if( owningPlayer && owningPlayer->getTunnelSystem() )
 	{

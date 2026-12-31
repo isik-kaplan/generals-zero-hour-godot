@@ -243,7 +243,7 @@ func sign_in() -> void:
 		return
 	state = SIGNED_IN
 	not_before = 0.0
-	tell("Signed in as %s. One against one with another signed-in player counts for your rating.%s" % [player_name, " Your matches go to the website%s; the button Upload changes that." % ["", " with your view"][uploads - 1] if uploads else ""])
+	tell("Signed in as %s. A quick match against another signed-in player counts for your rating.%s" % [player_name, " Your matches go to the website%s; the button Upload changes that." % ["", " with your view"][uploads - 1] if uploads else ""])
 
 # What the browser brings back: only the one request that knows the mark counts. Everything else is refused and changes nothing.
 func wait_for_browser(door: TCPServer, mark: String, mine: int) -> Dictionary:
