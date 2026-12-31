@@ -51,10 +51,16 @@
 
 #include "Common/ArchiveFileSystem.h"
 #include "Common/GameAudio.h"
+#include "Common/HostApp.h"
 #include "Common/LocalFileSystem.h"
 #include "Common/PerfTimer.h"
 
 #include <Utility/algorithm_adapter.h>
+
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <string>
 
 
 
@@ -145,6 +151,80 @@ static const Char* getFileExistKey(Char* keyBuffer, size_t keyBufferSize, const 
 	return FileSystem::makePathKey(keyBuffer, keyBufferSize, filename) ? keyBuffer : filename;
 }
 #endif
+
+// Mods also put single files beside the archives of the game. Those would change the rules, or could not be read at all, so under
+// HostApp::originalArchivesOnly a file on disk counts only where the original game has such files itself: films, mouse pointers and the light
+// under water. Its three files with scripts for matches count while they are unchanged; changed ones only where nothing else looks like a
+// mod, because other editions of the game may have others. The folder of the player, always named in full, is not concerned.
+
+static bool isModHere()
+{
+	static const char *const PLACES[][2] = {{"Data/INI/", "*.ini"}, {"Window/", "*.wnd"}, {"Art/", "*.w3d"}, {"Art/", "*.dds"}, {"Art/", "*.tga"}};
+	for (const auto &place : PLACES)
+	{
+		FilenameList files;
+		TheLocalFileSystem->getFileListInDirectory(AsciiString::TheEmptyString, place[0], place[1], files, TRUE);
+		if (!files.empty()) return true;
+	}
+	return false;
+}
+
+// The unchanged file with these scripts. A mod may keep it under another name, as "Reforged" does. nullptr: there is none.
+static const Char *findOriginalScripts(const char *key)
+{
+	struct Script { const char *name, *key; size_t size; uint32_t mark; bool searched; std::string found; };
+	static Script s_scripts[] = {
+		{"Data\\Scripts\\MultiplayerScripts", "data\\scripts\\multiplayerscripts.scb", 10381, 0xb3198be0u, false, ""},
+		{"Data\\Scripts\\Scripts", "data\\scripts\\scripts.ini", 68743, 0x1c67429bu, false, ""},
+		{"Data\\Scripts\\SkirmishScripts", "data\\scripts\\skirmishscripts.scb", 2272629, 0xdd4bbd96u, false, ""},
+	};
+	static std::mutex s_mutex;
+	std::lock_guard<std::mutex> lock(s_mutex);
+	for (Script &script : s_scripts)
+	{
+		if (strcmp(key, script.key) != 0) continue;
+		if (!script.searched)
+		{
+			script.searched = true;
+			for (const char *kept : {"", "Retail"})
+			{
+				const std::string path = std::string(script.name) + kept + strrchr(script.key, '.');
+				File *file = TheLocalFileSystem->openFile(path.c_str(), File::READ | File::BINARY, 0);
+				if (!file) continue;
+				std::string text(script.size + 1, 0);
+				text.resize(std::max(file->read(&text[0], (Int)text.size()), 0));
+				file->close();
+				uint32_t mark = 2166136261u;
+				for (const char c : text) mark = (mark ^ (unsigned char)c) * 16777619u;
+				if (text.size() == script.size && mark == script.mark) { script.found = path; break; }
+				if (!*kept && !isModHere()) script.found = path; // perhaps of another edition of the game; the checksum of the data tells it to others
+				fprintf(stderr, "INFO: %s is not the known original and is %s\n", path.c_str(), script.found.empty() ? "not used" : "used all the same");
+				if (!script.found.empty()) break;
+			}
+		}
+		return script.found.empty() ? nullptr : script.found.c_str();
+	}
+	return nullptr;
+}
+
+// The name under which this file may be read from the disk, nullptr: only from the archives.
+static const Char *getLooseName(const Char *filename)
+{
+	if (!TheHostApp.originalArchivesOnly) return filename;
+	Char buffer[1024];
+	if (!FileSystem::makePathKey(buffer, ARRAY_SIZE(buffer), filename)) return nullptr;
+	const char *key = buffer;
+	while (key[0] == '.' && key[1] == '\\') key += 2;
+	if (key[0] == '\\' || (key[0] != 0 && key[1] == ':' && key[2] == '\\')) return filename; // named in full
+	if (!strchr(key, '\\') && !strchr(key, ':')) return filename; // beside the program
+	const auto starts = [](const char *text, const char *start) { return strncmp(text, start, strlen(start)) == 0; };
+	if (strcmp(key, "gentool\\fullviewport.dat") == 0) return filename; // one mark for how much of the land is seen
+	if (!starts(key, "data\\") || strstr(key, "\\..")) return nullptr;
+	key += 5;
+	const char *below = strchr(key, '\\'); // films can also lie in the folder of a language
+	if (starts(key, "movies\\") || starts(key, "cursors\\") || starts(key, "waterplane\\") || (below && starts(below, "\\movies\\"))) return filename;
+	return starts(key, "scripts\\") ? findOriginalScripts(key - 5) : nullptr;
+}
 
 
 //----------------------------------------------------------------------------
@@ -243,18 +323,19 @@ File*		FileSystem::openFile( const Char *filename, Int access, size_t bufferSize
 		remainingInstance -= modArchiveCount;
 	}
 
-	if ( TheLocalFileSystem != nullptr )
+	const Char *const looseName = (access & File::WRITE) ? filename : getLooseName(filename);
+	if ( TheLocalFileSystem != nullptr && looseName != nullptr )
 	{
 		if (remainingInstance != 0)
 		{
-			if (TheLocalFileSystem->doesFileExist(filename))
+			if (TheLocalFileSystem->doesFileExist(looseName))
 			{
 				--remainingInstance;
 			}
 		}
 		else
 		{
-			file = TheLocalFileSystem->openFile( filename, access, bufferSize );
+			file = TheLocalFileSystem->openFile( looseName, access, bufferSize );
 
 #if ENABLE_FILESYSTEM_EXISTENCE_CACHE
 			if (file != nullptr && (file->getAccess() & File::CREATE))
@@ -337,7 +418,8 @@ Bool FileSystem::doesFileExist(const Char *filename, FileInstance instance) cons
 		remainingInstance -= modArchiveCount;
 	}
 
-	if (TheLocalFileSystem->doesFileExist(filename))
+	const Char *const looseName = getLooseName(filename);
+	if (looseName != nullptr && TheLocalFileSystem->doesFileExist(looseName))
 	{
 		if (remainingInstance == 0)
 		{
@@ -383,7 +465,9 @@ Bool FileSystem::doesFileExist(const Char *filename, FileInstance instance) cons
 void FileSystem::getFileListInDirectory(const AsciiString& directory, const AsciiString& searchName, FilenameList &filenameList, Bool searchSubdirectories) const
 {
 	USE_PERF_TIMER(FileSystem)
-	TheLocalFileSystem->getFileListInDirectory(AsciiString::TheEmptyString, directory, searchName, filenameList, searchSubdirectories);
+	FilenameList looseFiles;
+	TheLocalFileSystem->getFileListInDirectory(AsciiString::TheEmptyString, directory, searchName, looseFiles, searchSubdirectories);
+	for (const AsciiString &name : looseFiles) if (getLooseName(name.str()) != nullptr) filenameList.insert(name);
 	TheArchiveFileSystem->getFileListInDirectory(AsciiString::TheEmptyString, directory, searchName, filenameList, searchSubdirectories);
 }
 
@@ -417,7 +501,8 @@ Bool FileSystem::getFileInfo(const AsciiString& filename, FileInfo *fileInfo, Fi
 		remainingInstance -= modArchiveCount;
 	}
 
-	if (TheLocalFileSystem->getFileInfo(filename, fileInfo)) {
+	const Char *const looseName = getLooseName(filename.str());
+	if (looseName != nullptr && TheLocalFileSystem->getFileInfo(looseName, fileInfo)) {
 		if (remainingInstance == 0) {
 			return TRUE;
 		}

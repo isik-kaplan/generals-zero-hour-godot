@@ -42,12 +42,34 @@ ZheView g_view;
 
 namespace
 {
+const CameraClass *cameraOfPlayer() { return TheHostApp.runsUi && TheTacticalView ? static_cast<W3DView *>(TheTacticalView)->get3DCamera() : nullptr; }
+
 class HostParticles : public ParticleSystemManager
 {
 public:
 	Int getOnScreenParticleCount() override { return m_onScreenParticleCount; }
 	void doParticles(RenderInfoClass &) override {}
 	void queueParticleRender() override {}
+	// As in EA's game: poison and radiation on the ground grow no thicker while more than MaxFieldParticleCount of their particles are seen,
+	// that is, lie in the box around all that the camera sees down to the lowest ground.
+	void countFieldParticles()
+	{
+		m_fieldParticleCount = 0;
+		const CameraClass *camera = cameraOfPlayer();
+		AABoxClass box;
+		if (camera && TheTerrainRenderObject) TheTerrainRenderObject->getMaximumVisibleBox(camera->Get_Frustum(), &box, TRUE);
+		else camera = nullptr;
+		for (ParticleSystem *sys : getAllParticleSystems())
+		{
+			if (!sys || sys->getPriority() != AREA_EFFECT || !sys->isFieldParticle() || sys->isUsingDrawables() || sys->isUsingSmudge()) continue;
+			for (Particle *p = sys->getFirstParticle(); p; p = p->m_systemNext)
+			{
+				const Coord3D &at = *p->getPosition();
+				const Real size = p->getSize();
+				m_fieldParticleCount += camera ? fabsf(at.x - box.Center.X) <= box.Extent.X + size && fabsf(at.y - box.Center.Y) <= box.Extent.Y + size && fabsf(at.z - box.Center.Z) <= box.Extent.Z + size : g_view.has(at.x, at.y, size);
+			}
+		}
+	}
 };
 
 int blendOf(const ShaderClass &shader)
@@ -117,7 +139,7 @@ int layerOf(const std::string &texture)
 void collectParticles(ZheEffects &out, Lines &lines)
 {
 	// As in the original, whatever turns to the viewer and is see-through is drawn from far to near.
-	const CameraClass *camera = TheHostApp.runsUi && TheTacticalView ? static_cast<W3DView *>(TheTacticalView)->get3DCamera() : nullptr;
+	const CameraClass *camera = cameraOfPlayer();
 	const Vector3 eye = camera ? camera->Get_Position() : Vector3(0, 0, 1000);
 	const Vector3 ahead = camera ? -camera->Get_Transform().Get_Z_Vector() : Vector3(0, 0.6f, -0.8f);
 	ZheSprites sorted = {"", ZHE_SORTED, false, {}, {}};
@@ -650,6 +672,7 @@ void zheEffects(ZheEffects &out)
 	out.sprites.clear(); out.lines.clear();
 	if (!TheParticleSystemManager || !W3DDisplay::m_3DScene) return;
 	Lines lines;
+	if (HostParticles *particles = dynamic_cast<HostParticles *>(TheParticleSystemManager)) particles->countFieldParticles();
 	collectParticles(out, lines);
 	collectLines(lines);
 	collectPaths(lines);

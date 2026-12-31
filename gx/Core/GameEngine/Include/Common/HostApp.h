@@ -26,7 +26,7 @@ struct HostApp
 	bool (*goOnline)(bool online) = nullptr; // the menu's buttons: play through the public server, or in the local network. False: it cannot be reached
 	// Quick match (Godot/zhe_quick.h): the host finds another player of the lobby who wants the same, and starts the match.
 	enum QuickState { QUICK_OFF, QUICK_SEARCHING, QUICK_COUNTING, QUICK_FINAL, QUICK_STARTED }; // FINAL: it is too late to cancel
-	struct Quick { QuickState state = QUICK_OFF; bool connected = false, rated = false; int looking = 0, seconds = 0, left = 0; std::u16string opponent; }; // looking: people, seconds: since the search began, left: of the count-down, rated: both have an account
+	struct Quick { QuickState state = QUICK_OFF; bool connected = false, rated = false, oldServer = false; int looking = 0, seconds = 0, left = 0; std::u16string opponent; }; // looking: people, seconds: since the search began, left: of the count-down, rated: both have an account, oldServer: the search has ended because the server knows no quick matches
 	bool (*quickSearch)(int army, const std::vector<std::string> &maps) = nullptr; // army: -1 is random; maps: names of their files. False: not possible
 	bool (*quickCancel)() = nullptr; // false: too late
 	Quick (*quickStep)() = nullptr; // for every picture while the player is searching

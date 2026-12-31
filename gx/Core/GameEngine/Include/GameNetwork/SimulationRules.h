@@ -11,7 +11,7 @@
 //  - changes what is sent over the network (orders in zhe_orders.*, zhe_network.cpp, net/lockstep.*, net/match_host.*, LANMessage).
 // Not for graphics, sound or menus. When in doubt, raise it: two equal builds refusing is impossible, two different ones
 // playing ends in a mismatch. Changed game data (INI) needs nothing: its checksum is compared too.
-constexpr uint32_t kSimulationRules = 13;
+constexpr uint32_t kSimulationRules = 14;
 
 // ZHE_RULES: for tests, pretends to be another build.
 inline uint32_t simulationRules()
@@ -20,7 +20,7 @@ inline uint32_t simulationRules()
 	static const uint32_t rules = other ? (uint32_t)atoi(other) : kSimulationRules;
 	return rules;
 }
-// Rules 12 changed only what is sent over the network. Every change of rules 13 to the simulation asks rulesInPlay(), so replays from
+// Rules 12 changed only what is sent over the network. Every change of rules 13 and 14 to the simulation asks rulesInPlay(), so replays from
 // 11 (version 0.4) on still come out the same. A change that cannot ask must raise the lowest number here.
 inline bool replayRulesFit(uint32_t rules) { return rules >= 11 && rules <= simulationRules(); }
 // The rules of the match that runs: those of the recording while a replay plays (the recorder sets it), otherwise ours.

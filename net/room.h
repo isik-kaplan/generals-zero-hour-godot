@@ -52,6 +52,7 @@ public:
 	void ticket(Bytes ticket); // empty: a guest again
 	enum Known : int { NO_ANSWER = -1, GUEST, SIGNED_IN, REFUSED };
 	Known known(); // what the server says of this computer's ticket
+	bool answers(); // does it answer who() and seats()? Asks for it, so false at first
 	bool who(uint32_t address, Person &person); // the server's word for who this is; asks for it, so false at first, and for guests
 	unsigned peopleChanged(); // another number: who() has something new to say
 	// The match that this address started: a number that nobody can guess, and who has which seat, the same for all its players.

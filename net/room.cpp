@@ -268,6 +268,7 @@ struct RoomClient::Impl
 	Clock::time_point answered{}, joined{};
 	Bytes ticket; Known known = NO_ANSWER; Clock::time_point shown{};
 	struct Asked { Clock::time_point when{}; bool answered = false; Person person; };
+	bool answers = false;
 	std::map<uint32_t, Asked> people; unsigned peopleChanged = 0; // by their made-up address
 	void askAgain() { for (auto &a : people) a.second.when = {}; }
 	uint32_t match = 0, owner = 0; bool wanted = false, seated = false; Seats seats; Clock::time_point askedSeats{};
@@ -294,6 +295,7 @@ struct RoomClient::Impl
 		else if (data[0] == kKnown && size == 10 && *p <= REFUSED && !ticket.empty()) { if (known != (Known)*p) askAgain(); known = (Known)*p; }
 		else if (data[0] == kIs && size > 13)
 		{
+			answers = true;
 			const auto of = people.find((uint32_t)get(p, 4)); Person person;
 			if (of != people.end() && get(p, end, person)) { of->second.answered = true; peopleChanged += of->second.person.name != person.name; of->second.person = person; }
 		}
@@ -381,6 +383,12 @@ void RoomClient::ticket(Bytes ticket)
 	m->ticket = std::move(ticket); m->known = NO_ANSWER; m->shown = {}; m->askAgain();
 }
 RoomClient::Known RoomClient::known() { std::lock_guard<std::mutex> hold(m->lock); return m->known; }
+bool RoomClient::answers()
+{
+	{ std::lock_guard<std::mutex> hold(m->lock); if (m->answers) return true; }
+	Person person; who(address(), person);
+	return false;
+}
 bool RoomClient::who(uint32_t address, Person &person)
 {
 	std::lock_guard<std::mutex> hold(m->lock);

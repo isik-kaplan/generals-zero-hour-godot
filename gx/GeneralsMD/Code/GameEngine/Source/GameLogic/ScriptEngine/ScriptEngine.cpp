@@ -32,6 +32,7 @@
 #include "Common/file.h"
 #include "Common/FileSystem.h"
 #include "Common/FramePacer.h"
+#include "Common/GameEngine.h"
 #include "Common/GameState.h"
 #include "Common/GameUtility.h"
 #include "Common/LatchRestore.h"
@@ -6342,6 +6343,9 @@ Bool ScriptEngine::evaluateFlag( Condition *pCondition )
 		return true;
 	}
 
+	if (rulesInPlay() >= 14 && TheGameEngine->isMultiplayerSession())
+		return false; // what was pressed on this computer
+
 	for (ListAsciiStringIt it = m_uiInteractions.begin(); it != m_uiInteractions.end(); ++it) {
 		if (it->compare(pCondition->getParameter(0)->getString()) == 0) {
 			// just return. This flag will be cleared up at the end of the ScriptEngine::update() call
@@ -7142,6 +7146,47 @@ Bool ScriptEngine::isVideoComplete( const AsciiString& completedVideo, Bool remo
 }
 
 //-------------------------------------------------------------------------------------------------
+/** Milliseconds a script waits for a sound or a speech. The files differ between languages, can be missing, and one of several recordings
+	is drawn by lot, so in a match all computers take the same number: the longest English recording for the names that known maps ask for. */
+//-------------------------------------------------------------------------------------------------
+static Real soundLengthForScripts( const AsciiString& name )
+{
+	static const struct { const char *name; Int milliseconds; } lengths[] =
+	{
+		{ "BuildingDisabled", 2952 },
+		{ "Cin_BaseAlarm", 2688 },
+		{ "Cin_JarmenLaugh", 3373 },
+		{ "Cin_MissileLaunchAlarm", 2514 },
+		{ "CrateMoney", 1195 },
+		{ "EvaUSA_Defeat", 1330 },
+		{ "EvaUSA_Victory", 1300 },
+		{ "MicrowaveTankVoiceAttack", 1724 },
+		{ "MicrowaveTankVoiceMove", 1686 },
+		{ "MisGLA03xBrf01", 1389 },
+		{ "MisUSA04xBrf01", 6480 },
+		{ "MisUSA07Crusader303", 2315 },
+		{ "Taunts_ChinaBoss015", 9442 },
+		{ "Taunts_ChinaBoss025", 3240 },
+		{ "Taunts_GCAnnouncer24", 2181 },
+		{ "Taunts_Infantry095", 7729 },
+		{ "Taunts_Infantry098", 4721 },
+		{ "Taunts_Laser096", 4814 },
+	};
+	const Int otherwise = 8000; // longer than nine of ten speeches
+
+	if (rulesInPlay() >= 14 && TheGameEngine->isMultiplayerSession())
+	{
+		for (const auto &sound : lengths)
+			if (name.compare(sound.name) == 0)
+				return INT_TO_REAL(sound.milliseconds);
+		return INT_TO_REAL(otherwise);
+	}
+
+	AudioEventRTS event(name);
+	return TheAudio->getAudioLengthMS(&event);
+}
+
+//-------------------------------------------------------------------------------------------------
 /** Determine whether a speech has completed */
 //-------------------------------------------------------------------------------------------------
 Bool ScriptEngine::isSpeechComplete( const AsciiString& testSpeech, Bool removeFromList )
@@ -7155,8 +7200,7 @@ Bool ScriptEngine::isSpeechComplete( const AsciiString& testSpeech, Bool removeF
 
 	if (findIt == m_testingSpeech.end()) {
 		PairAsciiStringUINT newPair;
-		AudioEventRTS event(testSpeech);
-		Real audioLength = TheAudio->getAudioLengthMS(&event);
+		Real audioLength = soundLengthForScripts(testSpeech);
 		UnsignedInt frameCount = REAL_TO_UNSIGNEDINT(audioLength / MSEC_PER_LOGICFRAME_REAL);
 
 		newPair.first = testSpeech;
@@ -7190,8 +7234,7 @@ Bool ScriptEngine::isAudioComplete( const AsciiString& testAudio, Bool removeFro
 
 	if (findIt == m_testingAudio.end()) {
 		PairAsciiStringUINT newPair;
-		AudioEventRTS event(testAudio);
-		Real audioLength = TheAudio->getAudioLengthMS(&event);
+		Real audioLength = soundLengthForScripts(testAudio);
 		UnsignedInt frameCount = REAL_TO_UNSIGNEDINT(audioLength / MSEC_PER_LOGICFRAME_REAL);
 
 		newPair.first = testAudio;

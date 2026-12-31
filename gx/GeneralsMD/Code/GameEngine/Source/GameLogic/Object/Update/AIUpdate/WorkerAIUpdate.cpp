@@ -1156,7 +1156,8 @@ Bool WorkerAIUpdate::gainOneBox( Int remainingStock )
 	//i will announce that this supply source is now empty
 	if (remainingStock == 0)
 	{
-		Object* bestWarehouse = getObject()->getControllingPlayer()->getResourceGatheringManager()->findBestSupplyWarehouse( getObject() );
+		ResourceGatheringManager *manager = getObject()->getControllingPlayer()->getResourceGatheringManager(); // the neutral player has none
+		Object* bestWarehouse = manager ? manager->findBestSupplyWarehouse( getObject() ) : nullptr;
 
 		Bool playDepleted = FALSE;
 		if ( bestWarehouse )

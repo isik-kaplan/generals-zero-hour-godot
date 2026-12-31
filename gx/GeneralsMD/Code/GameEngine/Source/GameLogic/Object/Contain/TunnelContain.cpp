@@ -348,7 +348,8 @@ const ContainedItemsList* TunnelContain::getContainedItemsList() const
 	{
 		return owningPlayer->getTunnelSystem()->getContainedItemsList();
 	}
-	return nullptr;
+	static const ContainedItemsList none; // the neutral player has no tunnel system; the search for hidden targets asks this list without a check
+	return &none;
 }
 
 UnsignedInt TunnelContain::getFullTimeForHeal() const

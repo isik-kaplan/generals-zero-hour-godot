@@ -369,6 +369,29 @@ Bool GameEngine::isGameHalted()
 /** -----------------------------------------------------------------------------------------------
  * Initialize the game engine by initializing the GameLogic and GameClient.
  */
+// Added to the checksum of the INI files, which decides who may play with whom and which replays fit. That one leaves out the scripts for
+// computer players and all INI files that only the control bar reads. 0 as long as both script files are the original and no mods are let in.
+static UnsignedInt getChecksumOfOtherData()
+{
+	static const struct { const char *name; UnsignedInt original; } SCRIPTS[] = {
+		{"Data\\Scripts\\SkirmishScripts.scb", 0xdd4bbd96u}, {"Data\\Scripts\\MultiplayerScripts.scb", 0xb3198be0u}, // the same marks as in getLooseName's file
+	};
+	UnsignedInt sum = TheHostApp.originalArchivesOnly ? 0 : 0x4d4f4453u;
+	for (const auto &script : SCRIPTS)
+	{
+		UnsignedInt mark = 2166136261u;
+		if (File *file = TheFileSystem->openFile(script.name, File::READ | File::BINARY))
+		{
+			unsigned char part[4096];
+			for (Int n; (n = file->read(part, sizeof(part))) > 0; )
+				for (Int i = 0; i < n; ++i) mark = (mark ^ part[i]) * 16777619u;
+			file->close();
+		}
+		if (mark != script.original) sum = (sum ^ mark) * 16777619u + 1;
+	}
+	return sum;
+}
+
 void GameEngine::init()
 {
 	try {
@@ -553,7 +576,7 @@ void GameEngine::init()
 			// Data/INI/GameData.ini. That loose file shadows the BIG-archived one when the engine loads
 			// GameData above, so replaying it here restores user precedence over SagePatch. Installs
 			// without a loose GameData.ini are unaffected, and the archived original is never reloaded.
-			if (TheLocalFileSystem->doesFileExist(USER_GAME_DATA_INI_PATH))
+			if (!TheHostApp.originalArchivesOnly && TheLocalFileSystem->doesFileExist(USER_GAME_DATA_INI_PATH))
 			{
 				ini.load(USER_GAME_DATA_INI_PATH, INI_LOAD_OVERWRITE, nullptr);
 			}
@@ -778,7 +801,7 @@ void GameEngine::init()
 
 
 		xferCRC.close();
-		TheWritableGlobalData->m_iniCRC = xferCRC.getCRC();
+		TheWritableGlobalData->m_iniCRC = xferCRC.getCRC() ^ getChecksumOfOtherData();
 		DEBUG_LOG(("INI CRC is 0x%8.8X", TheGlobalData->m_iniCRC));
 
 		TheSubsystemList->postProcessLoadAll();

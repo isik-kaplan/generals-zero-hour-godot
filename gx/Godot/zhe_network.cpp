@@ -868,6 +868,7 @@ void zheOfferReturn()
 namespace
 {
 std::unique_ptr<QuickPairing> s_quick;
+int64_t s_quickAsked = 0; // since then the server could have answered, see quickStep
 std::map<uint32_t, AsciiString> s_quickMaps; // those that the player allows, by their checksum
 
 int64_t milliseconds() { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count(); }
@@ -925,6 +926,7 @@ bool quickSearch(int army, const std::vector<std::string> &maps)
 	for (const std::string &file : maps) if (const MapMetaData *map = TheMapCache->findMap(file.c_str())) { const uint32_t sum = checksumOf(*map); s_quickMaps[sum] = map->m_fileName; wish.maps.push_back(sum); }
 	if (wish.maps.empty()) return false;
 	s_quick->search(s_server->address(), wish, milliseconds());
+	s_quickAsked = milliseconds();
 	return true;
 }
 
@@ -935,6 +937,9 @@ HostApp::Quick quickStep()
 	HostApp::Quick now;
 	if (!s_server || !s_quick) return now;
 	s_quick->step(milliseconds());
+	// An older server never says that a match exists, so nobody would ever begin. Shorter than the count-down: until then the search can end.
+	if (s_server->answers() || !s_server->here()) s_quickAsked = milliseconds();
+	else if (milliseconds() - s_quickAsked > 5000 && s_quick->state() != QuickPairing::IDLE && s_quick->cancel()) { now.oldServer = true; return now; }
 	now.connected = s_server->here(); now.looking = s_quick->looking(); now.seconds = (int)((milliseconds() - s_quick->since()) / 1000); now.left = (int)((s_quick->left() + 999) / 1000);
 	const QuickPairing::State state = s_quick->state();
 	now.state = state == QuickPairing::SEARCHING ? HostApp::QUICK_SEARCHING : state == QuickPairing::COUNTING ? HostApp::QUICK_COUNTING : state == QuickPairing::FINAL ? HostApp::QUICK_FINAL : state == QuickPairing::PLAY ? HostApp::QUICK_STARTED : HostApp::QUICK_OFF;

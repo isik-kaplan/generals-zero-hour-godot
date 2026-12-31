@@ -190,6 +190,8 @@ void follow()
 	const HostApp::Quick now = TheHostApp.quickStep();
 	if (now.state != before)
 		showState(now.state);
+	if (now.oldServer)
+		say(UnicodeString(L"The server does not know quick matches yet"), GameMakeColor(255, 80, 80, 255));
 	UnicodeString text, opponent;
 	for (const char16_t c : now.opponent)
 		opponent.concat((WideChar)c);
